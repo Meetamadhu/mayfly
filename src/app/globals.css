@@ -6905,7 +6905,7 @@ html[data-theme="dark"] .ct-hero h1, html[data-theme="dark"] .ct-sent h2, html[d
 html[data-theme="dark"] .ct-hero { background: radial-gradient(ellipse 60% 120% at 85% 0%, rgba(61, 219, 176, 0.16), transparent 70%), #0b1322; border-bottom-color: #1c2a44; }
 html[data-theme="dark"] .ct-hero p, html[data-theme="dark"] .ct-way small, html[data-theme="dark"] .ct-side .ct-note { color: #c0cbe0; }
 html[data-theme="dark"] .ct-way { background: #111c33; border-color: #22314f; }
-html[data-theme="dark"] .ct-way-icon:not(.ct-way-linkedin) { background: rgba(61, 219, 176, 0.14); color: #8ff0cf; }
+html[data-theme="dark"] .ct-way-icon:not(.ct-way-linkedin):not(.ct-way-whatsapp) { background: rgba(61, 219, 176, 0.14); color: #8ff0cf; }
 html[data-theme="dark"] .ct-topic:not([aria-pressed="true"]) { background: #0b1322; border-color: #2a3b5c; color: #e6edf7; }
 html[data-theme="dark"] .ct-sent p, html[data-theme="dark"] .ct-count { color: #c0cbe0; }
 html[data-theme="dark"] .ct-card { background: #111c33; border-color: #22314f; }
@@ -6955,3 +6955,11 @@ html[data-theme="dark"] .ct-reassure strong { color: #ffffff; }
 .ct-page .ct-field textarea { min-height: 120px; }
 .ct-page .ct-topic { text-align: center; font-size: 0.88rem; }
 @media (min-width: 1024px) { .ct-page .ct-topic-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Contact page: email and WhatsApp, shown as placeholders until their address and number are set. */
+.ct-way-whatsapp { background: #25d366; color: #ffffff; }
+.ct-way-soon { cursor: default; }
+.ct-way-soon:hover { border-color: var(--line); }
+.ct-way-soon .ct-way-icon { opacity: 0.75; }
+.ct-soon { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 0.72rem; font-style: normal; font-weight: 600; vertical-align: 0.12em; }
+html[data-theme="dark"] .ct-way-soon:hover { border-color: #22314f; }
+html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
