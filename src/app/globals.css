@@ -6963,3 +6963,17 @@ html[data-theme="dark"] .ct-reassure strong { color: #ffffff; }
 .ct-soon { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 0.72rem; font-style: normal; font-weight: 600; vertical-align: 0.12em; }
 html[data-theme="dark"] .ct-way-soon:hover { border-color: #22314f; }
 html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
+/* Get the app: Android download and the iPhone steps side by side, stacked on narrow screens. */
+.lp-app-ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem 1.75rem; width: 100%; margin-top: 0.25rem; }
+.lp-app-way { display: grid; gap: 0.65rem; align-content: start; justify-items: start; min-width: 0; }
+.lp-app-way h4 { margin: 0; color: #ffffff; font-size: 0.98rem; }
+.lp-app-ios { padding-left: 1.75rem; border-left: 1px solid #2a3b5e; }
+.lp-app-ios ol { display: grid; gap: 0.4rem; margin: 0; padding-left: 1.2rem; color: #e6edf7; font-size: 0.92rem; line-height: 1.45; }
+.lp-app-ios ol li::marker { color: #3ddbb0; font-weight: 700; }
+.lp-app-ios strong { color: #ffffff; }
+.lp-ios-share { vertical-align: -0.2em; color: #8ff0cf; }
+@media (max-width: 640px) {
+  .lp-app-ways { grid-template-columns: minmax(0, 1fr); }
+  .lp-app-ios { padding: 1.1rem 0 0; border-left: 0; border-top: 1px solid #2a3b5e; }
+  .lp-app-way .lp-btn { width: 100%; }
+}

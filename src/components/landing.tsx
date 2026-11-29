@@ -438,7 +438,7 @@ export function Landing() {
 
       <div className="lp-band lp-band-app">
         <section className="lp-section" id="app" aria-labelledby="lp-app-title">
-          <p className="lp-kicker">Android app</p>
+          <p className="lp-kicker">Android and iPhone</p>
           <h2 id="lp-app-title">Mayfly on your phone.</h2>
           <p className="lp-app-lede">
             For the reviewers, designers, testers and managers who check or approve work on the go: open a preview, see
@@ -447,15 +447,34 @@ export function Landing() {
           </p>
           <div className="lp-app">
             <aside className="lp-app-get" aria-labelledby="lp-app-get-title">
-              <h3 id="lp-app-get-title">Get the Android app</h3>
+              <h3 id="lp-app-get-title">Get the app</h3>
               <p>Opens full screen, like any other app, and keeps itself up to date: every improvement to Mayfly shows up the next time you open it.</p>
-              <a className="lp-btn lp-btn-lg" href="/downloads/mayfly.apk" download="Mayfly.apk">
-                Download for Android
-              </a>
-              <p className="lp-app-small">
-                APK, about 1 MB. Android asks once to allow installs from your browser. Not on Android? Add this page to
-                your home screen instead.
-              </p>
+              <div className="lp-app-ways">
+                <div className="lp-app-way">
+                  <h4>Android</h4>
+                  <a className="lp-btn lp-btn-lg" href="/downloads/mayfly.apk" download="Mayfly.apk">
+                    Download for Android
+                  </a>
+                  <p className="lp-app-small">APK, about 1 MB. Android asks once to allow installs from your browser.</p>
+                </div>
+                <div className="lp-app-way lp-app-ios" aria-labelledby="lp-app-ios-title">
+                  <h4 id="lp-app-ios-title">iPhone and iPad</h4>
+                  <p className="lp-app-small">No download needed. Add Mayfly to your home screen from Safari:</p>
+                  <ol>
+                    <li>Open this page in <strong>Safari</strong>.</li>
+                    <li>
+                      Tap <strong>Share</strong>{" "}
+                      <svg className="lp-ios-share" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />
+                        <path d="M6 11H5v10h14V11h-1" />
+                      </svg>
+                    </li>
+                    <li>
+                      Tap <strong>Add to Home Screen</strong>.
+                    </li>
+                  </ol>
+                </div>
+              </div>
             </aside>
           </div>
         </section>
@@ -557,7 +576,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
           <a href="/#how">How it works</a>
           <a href="/#who">Who it is for</a>
           <a href="/#use-cases">Use cases</a>
-          <a href="/#app">Android app</a>
+          <a href="/#app">Phone app</a>
           <a href="/#plans">Plans</a>
           <a href="/#faq">Questions</a>
           <a href="/contact">Contact us</a>
