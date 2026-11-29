@@ -1,6 +1,7 @@
 import { asStoredSettings } from "./preview-settings-shape";
 import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
+import { asMessages } from "./contact";
 import { asBudget } from "./budget";
 import { asSchedules } from "./schedule";
 import { asReportState } from "./weekly-report";
@@ -119,6 +120,7 @@ function asState(value: unknown): State {
   const budget = asBudget((value as State).budget);
   const schedules = asSchedules((value as State).schedules);
   const reports = asReportState((value as State).reports);
+  const messages = asMessages((value as State).messages);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -129,6 +131,7 @@ function asState(value: unknown): State {
     ...(budget ? { budget } : {}),
     ...(schedules ? { schedules } : {}),
     ...(reports ? { reports } : {}),
+    ...(messages ? { messages } : {}),
   };
 }
 

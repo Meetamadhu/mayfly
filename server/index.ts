@@ -7,6 +7,7 @@ import { wellKnownRouter } from "./routes/well-known";
 import { environmentsRouter } from "./routes/environments";
 import { eventsRouter } from "./routes/events";
 import { feedbackRouter } from "./routes/feedback";
+import { contactRouter } from "./routes/contact";
 import { backRouter } from "./routes/back";
 import { healthRouter } from "./routes/health";
 import { opsRouter } from "./routes/ops";
@@ -119,6 +120,7 @@ async function main() {
   server.use(planRouter);
   server.use(billingRouter);
   server.use(feedbackRouter);
+  server.use(contactRouter);
   server.use(backRouter);
   server.use(policyRouter);
   server.use(resourcesRouter);
