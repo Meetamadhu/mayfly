@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { LandingFooter } from "@/components/landing";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { LINKEDIN_URL } from "@/lib/social";
+import { CONTACT_EMAIL, CONTACT_WHATSAPP, LINKEDIN_URL } from "@/lib/social";
 
 type Field = "name" | "email" | "message";
 
@@ -241,6 +241,32 @@ export function ContactPage() {
 
         <aside className="ct-side" aria-labelledby="ct-other">
           <h2 id="ct-other">Other ways to reach us</h2>
+          <ContactWay
+            href={CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : null}
+            title="Email"
+            text={CONTACT_EMAIL || "Write to us directly. Our email address is coming soon."}
+            icon={
+              <span className="ct-way-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3.5 6.5 12 13l8.5-6.5" />
+                </svg>
+              </span>
+            }
+          />
+          <ContactWay
+            href={CONTACT_WHATSAPP ? `https://wa.me/${CONTACT_WHATSAPP}` : null}
+            title="WhatsApp"
+            text={CONTACT_WHATSAPP ? `+${CONTACT_WHATSAPP}` : "Chat with us on WhatsApp. Our number is coming soon."}
+            external
+            icon={
+              <span className="ct-way-icon ct-way-whatsapp" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M12 2.2A9.8 9.8 0 0 0 3.6 17l-1.3 4.8 4.9-1.3A9.8 9.8 0 1 0 12 2.2zm0 17.9a8.1 8.1 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8.1 8.1 0 1 1 12 20.1zm4.5-6c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3a2.6 2.6 0 0 0-.8 1.9c0 1.1.8 2.2.9 2.4.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.4-.3z" />
+                </svg>
+              </span>
+            }
+          />
           <a className="ct-way" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
             <span className="ct-way-icon ct-way-linkedin" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
@@ -269,5 +295,34 @@ export function ContactPage() {
 
       <LandingFooter signedIn={signedIn} />
     </main>
+  );
+}
+
+/**
+ * One way to reach the team. With an address it is a link; without one it is a placeholder card marked
+ * "Coming soon", so the page shows the channel before its address or number is ready.
+ */
+function ContactWay({ href, title, text, icon, external = false }: { href: string | null; title: string; text: string; icon: ReactNode; external?: boolean }) {
+  const body = (
+    <>
+      {icon}
+      <span>
+        <strong>
+          {title}
+          {href ? null : <em className="ct-soon">Coming soon</em>}
+        </strong>
+        <small>{text}</small>
+      </span>
+    </>
+  );
+  if (!href) return <div className="ct-way ct-way-soon">{body}</div>;
+  return external ? (
+    <a className="ct-way" href={href} target="_blank" rel="noopener noreferrer">
+      {body}
+    </a>
+  ) : (
+    <a className="ct-way" href={href}>
+      {body}
+    </a>
   );
 }
