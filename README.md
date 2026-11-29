@@ -179,7 +179,7 @@ Each preview records the GitHub username of whoever opened the pull request, and
 
 Mayfly has a web app manifest (`/manifest.webmanifest`) and an apple-touch icon, so Chrome offers **Install app** on desktop and Android, and Safari on iPhone can use Share → **Add to Home Screen** (the account menu reminds you on iOS). Installed on a phone it opens full screen (`display: standalone`) with safe-area padding for the notch. The native APK is Android only; iOS uses the installed web app.
 
-The Android APK wraps the site in a Trusted Web Activity built with Bubblewrap. Its settings are in `android/twa-manifest.json` (package `com.meetamadhu.mayfly`, opening `https://mayfly-pkgs.onrender.com/board`). To build it:
+The Android APK wraps the site in a Trusted Web Activity built with Bubblewrap. Its settings are in `android/twa-manifest.json` (package `com.meetamadhu.mayfly`, opening `https://13-202-0-130.sslip.io/board`, the AWS server). To build it:
 
 1. Add the icons to `public/icons` and deploy, so `/icons/icon-512.png` and `/icons/maskable-512.png` load on that site.
 2. Create a signing key once and keep a backup of it, because every later version must be signed with the same key or phones refuse the update. On any machine with Docker:
