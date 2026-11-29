@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
-import { ContactForm, ContactIntro } from "@/components/contact-page";
 import { GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
@@ -274,48 +273,6 @@ export function Landing() {
     };
   }, []);
 
-  // Contact us opens as a popup form on this page (the link still goes to /contact if opened in a new tab).
-  // The address shows #contact while it is open, so the popup can be linked to.
-  const contactRef = useRef<HTMLDialogElement>(null);
-  const [contactKey, setContactKey] = useState(0);
-
-  const showContact = useCallback(() => {
-    const dialog = contactRef.current;
-    if (!dialog || dialog.open) return;
-    setContactKey((key) => key + 1);
-    dialog.showModal();
-    if (window.location.hash !== "#contact") history.replaceState(null, "", "#contact");
-    requestAnimationFrame(() => dialog.querySelector<HTMLInputElement>("input[name=name]")?.focus());
-  }, []);
-
-  function openContact(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    showContact();
-  }
-
-  function closeContact() {
-    contactRef.current?.close();
-  }
-
-  useEffect(() => {
-    const dialog = contactRef.current;
-    if (!dialog) return;
-    const onClose = () => {
-      if (window.location.hash === "#contact") history.replaceState(null, "", window.location.pathname + window.location.search);
-    };
-    dialog.addEventListener("close", onClose);
-    const onHash = () => {
-      if (window.location.hash === "#contact") showContact();
-    };
-    onHash();
-    window.addEventListener("hashchange", onHash);
-    return () => {
-      dialog.removeEventListener("close", onClose);
-      window.removeEventListener("hashchange", onHash);
-    };
-  }, [showContact]);
-
   function chooseTheme(next: "light" | "dark") {
     document.documentElement.dataset.theme = next;
     try {
@@ -352,7 +309,7 @@ export function Landing() {
               <span className="board-help-label">Intro</span>
             </button>
             <ThemeToggle theme={theme} onChange={chooseTheme} />
-            <a className="lp-nav-contact" href="/contact" onClick={openContact}>
+            <a className="lp-nav-contact" href="/contact">
               Contact us
             </a>
             {signedIn ? (
@@ -573,78 +530,64 @@ export function Landing() {
         </details>
       </section>
 
-      <footer className="lp-footer">
-        <div className="lp-footer-inner">
-          <div className="lp-footer-brand">
-            <a className="lp-brand" href="/" aria-label="Mayfly home">
-              <MayflyMark className="lp-footer-mark" />
-              <span>mayfly</span>
-            </a>
-            <p>
-              A live preview for every pull request. Idle previews sleep, wake on the next visit, and are removed after
-              the merge.
-            </p>
-          </div>
-          <nav className="lp-footer-cols" aria-label="Footer">
-            <div>
-              <h2>Product</h2>
-              <a href="#how">How it works</a>
-              <a href="#who">Who it is for</a>
-              <a href="#use-cases">Use cases</a>
-              <a href="#app">Android app</a>
-              <a href="#plans">Plans</a>
-              <a href="#faq">Questions</a>
-              <a href="/contact" onClick={openContact}>
-                Contact us
-              </a>
-            </div>
-            <div>
-              <h2>Dashboard</h2>
-              <a href="/board">Previews</a>
-              <a href="/activity">Activity</a>
-              <a href="/cost">Cost</a>
-              <a href="/pricing">Pricing</a>
-            </div>
-            <div>
-              <h2>Admins</h2>
-              <a href={signedIn ? "/admin" : "/admin/login"}>{signedIn ? "Admin" : "Sign in"}</a>
-              <a href="/policies">Lifetime rules</a>
-              <a href="/pr-comments">PR comments</a>
-            </div>
-          </nav>
-        </div>
-        <div className="lp-footer-bottom">
-          <span>© {new Date().getFullYear()} Mayfly</span>
-          <nav className="lp-footer-social" aria-label="Social">
-            {SOCIAL.map((item) => (
-              <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
-                <SocialIcon id={item.id} />
-              </a>
-            ))}
-          </nav>
-          <span>Preview environments for pull requests</span>
-        </div>
-      </footer>
-      <dialog
-        ref={contactRef}
-        className="ct-modal"
-        aria-labelledby="ct-modal-title"
-        onClick={(event) => {
-          // A click on the dark area around the box closes it.
-          if (event.target === event.currentTarget) closeContact();
-        }}
-      >
-        <div className="ct-modal-box">
-          <button type="button" className="ct-modal-close" aria-label="Close" onClick={closeContact}>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-          <ContactIntro titleId="ct-modal-title" />
-          <ContactForm key={contactKey} onDone={closeContact} />
-        </div>
-      </dialog>
+      <LandingFooter signedIn={signedIn} />
       <AppOnboarding showOnLoad={false} />
     </main>
+  );
+}
+
+/** The home page footer, also used on the Contact us page. */
+export function LandingFooter({ signedIn }: { signedIn: boolean }) {
+  return (
+  <footer className="lp-footer">
+    <div className="lp-footer-inner">
+      <div className="lp-footer-brand">
+        <a className="lp-brand" href="/" aria-label="Mayfly home">
+          <MayflyMark className="lp-footer-mark" />
+          <span>mayfly</span>
+        </a>
+        <p>
+          A live preview for every pull request. Idle previews sleep, wake on the next visit, and are removed after
+          the merge.
+        </p>
+      </div>
+      <nav className="lp-footer-cols" aria-label="Footer">
+        <div>
+          <h2>Product</h2>
+          <a href="/#how">How it works</a>
+          <a href="/#who">Who it is for</a>
+          <a href="/#use-cases">Use cases</a>
+          <a href="/#app">Android app</a>
+          <a href="/#plans">Plans</a>
+          <a href="/#faq">Questions</a>
+          <a href="/contact">Contact us</a>
+        </div>
+        <div>
+          <h2>Dashboard</h2>
+          <a href="/board">Previews</a>
+          <a href="/activity">Activity</a>
+          <a href="/cost">Cost</a>
+          <a href="/pricing">Pricing</a>
+        </div>
+        <div>
+          <h2>Admins</h2>
+          <a href={signedIn ? "/admin" : "/admin/login"}>{signedIn ? "Admin" : "Sign in"}</a>
+          <a href="/policies">Lifetime rules</a>
+          <a href="/pr-comments">PR comments</a>
+        </div>
+      </nav>
+    </div>
+    <div className="lp-footer-bottom">
+      <span>© {new Date().getFullYear()} Mayfly</span>
+      <nav className="lp-footer-social" aria-label="Social">
+        {SOCIAL.map((item) => (
+          <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
+            <SocialIcon id={item.id} />
+          </a>
+        ))}
+      </nav>
+      <span>Preview environments for pull requests</span>
+    </div>
+  </footer>
   );
 }
