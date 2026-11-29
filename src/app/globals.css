@@ -6005,6 +6005,7 @@ html[data-theme="dark"] .ra-label[data-kind="update"] { color: #7dd3fc; }
 .lp-footer-social { display: inline-flex; gap: 0.35rem; }
 .lp-footer-social a { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border-radius: 999px; color: #a9b6cb; text-decoration: none; }
 .lp-footer-social a:hover { color: #3ddbb0; background: #152033; }
+.lp-footer-social .lp-social-soon { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; color: #a9b6cb; opacity: 0.55; }
 @media (max-width: 760px) {
   .lp-footer-inner { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2.5rem; }
 }
@@ -6852,9 +6853,9 @@ html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inse
 .board-account-tip { margin: 0.35rem 0.75rem 0.55rem; padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
 /* ══ Contact us (/contact) and Messages (/messages) ═════════════════════════════════════════════════════════════ */
 .ct-hero { border-bottom: 1px solid var(--line); background: radial-gradient(ellipse 60% 120% at 85% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%), var(--surface); }
-.ct-hero-inner { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 4.5rem 0 3.5rem; }
+.ct-hero-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem 3.5rem; align-items: center; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 4.5rem 0 3.5rem; }
 .ct-hero h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1.02; letter-spacing: -0.03em; color: var(--ink); }
-.ct-hero p { margin: 1.1rem 0 0; max-width: 56ch; color: var(--muted); font-size: 1.15rem; line-height: 1.6; }
+.ct-hero p { margin: 0; max-width: 56ch; padding-left: 2rem; border-left: 3px solid var(--brand); color: var(--muted); font-size: 1.15rem; line-height: 1.6; }
 .ct-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0 5rem; }
 .ct-card-title { margin: 0; font-size: 1.35rem; color: var(--ink); }
 .ct-topics { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -6893,7 +6894,8 @@ html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inse
 .ct-actions .ct-btn { padding: 0 1.2rem; }
 @media (max-width: 860px) {
   .ct-wrap { grid-template-columns: 1fr; gap: 2rem; padding: 2rem 0 3.5rem; }
-  .ct-hero-inner { padding: 3rem 0 2.25rem; }
+  .ct-hero-inner { grid-template-columns: 1fr; padding: 3rem 0 2.25rem; }
+  .ct-hero p { padding-left: 1rem; }
 }
 /* Phones: the Contact page's top bar keeps the logo and Open dashboard; theme and Sign in are a tap away on Home. */
 @media (max-width: 560px) {
