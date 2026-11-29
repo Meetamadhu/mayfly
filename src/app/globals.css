@@ -6915,7 +6915,13 @@ html[data-theme="dark"] .ct-field input, html[data-theme="dark"] .ct-field texta
 .lp-nav .lp-nav-contact { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 1rem; border: 1px solid #f5892a; border-radius: 8px; background: #f5892a; color: #2b1300; font-weight: 600; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
 .lp-nav .lp-nav-contact:hover { background: #ffa04a; border-color: #ffa04a; color: #2b1300; }
 .lp-nav .lp-nav-contact:focus-visible { outline: 2px solid #ffa04a; outline-offset: 2px; }
-@media (max-width: 760px) { .lp:not(.ct-page) .lp-nav .lp-nav-contact { display: none; } }
+.lp-nav .lp-nav-contact-icon { display: none; flex: none; }
+/* Phones and small tablets: Contact us stays in the top bar as an orange envelope button. */
+@media (max-width: 760px) {
+  .lp:not(.ct-page) .lp-nav .lp-nav-contact { width: 40px; padding: 0; }
+  .lp:not(.ct-page) .lp-nav .lp-nav-contact-label { display: none; }
+  .lp:not(.ct-page) .lp-nav .lp-nav-contact-icon { display: block; }
+}
 /* Small phones: tighter top-bar buttons so Intro, Sign in and Open dashboard fit beside the logo. */
 @media (max-width: 420px) {
   .lp-nav .lp-nav-actions { gap: 0.4rem; }
@@ -6977,3 +6983,11 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
   .lp-app-ios { padding: 1.1rem 0 0; border-left: 0; border-top: 1px solid #2a3b5e; }
   .lp-app-way .lp-btn { width: 100%; }
 }
+/* Top bar on phones: room for the Contact us envelope. The theme switch moves out below 700px (it stays in the
+   app), the word "mayfly" goes below 540px (the logo stays), and "Open dashboard" becomes "Dashboard" below 400px. */
+.lp-label-short { display: none; }
+@media (max-width: 700px) { .lp .lp-nav-actions .theme-toggle { display: none; } }
+@media (max-width: 540px) { .lp .lp-brand > span { display: none; } }
+/* On the Contact page itself, its own top-bar link goes on smaller screens (you are already there). */
+@media (max-width: 760px) { .ct-page .lp-nav .lp-nav-contact { display: none; } }
+@media (max-width: 400px) { .lp-nav .lp-label-long { display: none; } .lp-nav .lp-label-short { display: inline; } }

@@ -309,8 +309,13 @@ export function Landing() {
               <span className="board-help-label">Intro</span>
             </button>
             <ThemeToggle theme={theme} onChange={chooseTheme} />
-            <a className="lp-nav-contact" href="/contact">
-              Contact us
+            <a className="lp-nav-contact" href="/contact" aria-label="Contact us">
+              {/* An envelope, shown alone on phones where the words don't fit. */}
+              <svg className="lp-nav-contact-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3.5 6.5 12 13l8.5-6.5" />
+              </svg>
+              <span className="lp-nav-contact-label">Contact us</span>
             </a>
             {signedIn ? (
               <a className="lp-signin" href="/admin">
@@ -322,7 +327,8 @@ export function Landing() {
               </a>
             )}
             <a className="lp-btn" href="/board">
-              Open dashboard
+              <span className="lp-label-long">Open dashboard</span>
+              <span className="lp-label-short">Dashboard</span>
             </a>
           </div>
         </div>
