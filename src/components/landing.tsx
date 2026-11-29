@@ -581,9 +581,16 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
       <span>© {new Date().getFullYear()} Mayfly</span>
       <nav className="lp-footer-social" aria-label="Social">
         {SOCIAL.map((item) => (
-          <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
-            <SocialIcon id={item.id} />
-          </a>
+          item.href ? (
+            <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
+              <SocialIcon id={item.id} />
+            </a>
+          ) : (
+            // A placeholder: the icon without a link, until the profile's address is set.
+            <span key={item.id} className="lp-social-soon" aria-hidden="true">
+              <SocialIcon id={item.id} />
+            </span>
+          )
         ))}
       </nav>
       <span>Preview environments for pull requests</span>
