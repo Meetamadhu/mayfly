@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops";
+export type AppPage = "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "admin" }[] = [
   { id: "dashboard", href: "/board", label: "Previews", group: "workspace" },
@@ -21,6 +21,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "adm
   { id: "policies", href: "/policies", label: "Lifetime rules", group: "admin" },
   { id: "settings", href: "/preview-settings", label: "Preview settings", group: "admin" },
   { id: "comments", href: "/pr-comments", label: "PR comments", group: "admin" },
+  { id: "messages", href: "/messages", label: "Messages", group: "admin" },
 ];
 
 /** The app's bottom tabs. Everything else sits in the More sheet. */
@@ -29,7 +30,7 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "activity", href: "/activity", label: "Activity" },
   { id: "cost", href: "/cost", label: "Cost" },
 ];
-const MORE: AppPage[] = ["pricing", "admin", "ops", "policies", "settings", "comments"];
+const MORE: AppPage[] = ["pricing", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   dashboard: "Previews",
@@ -41,6 +42,7 @@ const TITLES: Record<AppPage, string> = {
   comments: "PR comments",
   admin: "Admin",
   ops: "Health & ops",
+  messages: "Messages",
 };
 
 function NavIcon({ page }: { page: AppPage }) {
@@ -100,6 +102,13 @@ function NavIcon({ page }: { page: AppPage }) {
           <circle cx="15" cy="6" r="2" />
           <circle cx="9" cy="12" r="2" />
           <circle cx="17" cy="18" r="2" />
+        </svg>
+      );
+    case "messages":
+      return (
+        <svg {...common}>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M3.5 6.5 12 13l8.5-6.5" />
         </svg>
       );
     case "comments":

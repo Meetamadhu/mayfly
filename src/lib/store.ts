@@ -1,6 +1,7 @@
 import { asStoredSettings } from "./preview-settings-shape";
 import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
+import { asMessages } from "./contact";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -51,6 +52,8 @@ export interface State {
   schedules?: import("./schedule").ScheduleSettings;
   /** Which weekly summary was sent last. */
   reports?: import("./weekly-report").ReportState;
+  /** Messages from the Contact us page, newest first. */
+  messages?: import("./contact").ContactMessage[];
 }
 
 export function dataDir() {
@@ -130,6 +133,7 @@ export function asState(value: unknown): State {
   const budget = asBudget((value as State).budget);
   const schedules = asSchedules((value as State).schedules);
   const reports = asReportState((value as State).reports);
+  const messages = asMessages((value as State).messages);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -140,6 +144,7 @@ export function asState(value: unknown): State {
     ...(budget ? { budget } : {}),
     ...(schedules ? { schedules } : {}),
     ...(reports ? { reports } : {}),
+    ...(messages ? { messages } : {}),
   };
 }
 
