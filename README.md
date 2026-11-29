@@ -162,6 +162,15 @@ Payments are off until you add keys, and then Pay as you go needs credit. To set
 
 In test mode, pay with the UPI ID `success@razorpay` (or `failure@razorpay` to see a failure) or Razorpay's test cards. Mayfly checks Razorpay's signature on the server before adding any credit, uses its own record of each order's amount, and adds each payment once even if the browser and the webhook both report it. The key secret and webhook secret never leave the server. **Live keys** (`rzp_live_…`, real money) are refused unless `RAZORPAY_ALLOW_LIVE=true`; taking real payments also needs Razorpay's business KYC and your own refund and terms pages.
 
+## Contact us
+
+The **Contact us** page (`/contact`, linked from the home page's top bar and footer) has a short form: name, email and
+message. Messages are kept on the Mayfly server with the rest of its data (and in backups) and nothing is emailed.
+Admins read them on **Messages** (`/messages`, in the admin menu), reply by email, mark them read or delete them; the
+newest 200 are kept. The form takes JSON only, so other websites can't post into it, and it allows 3 messages per
+address in 10 minutes and 30 an hour overall. Behind Render's proxy every visitor shares one address, so there the
+per-address limit applies to everyone together.
+
 ## Previews by person
 
 Each preview records the GitHub username of whoever opened the pull request, and its card says **Opened by @username**. On the board, the **Opened by** menu shows one person's previews; clicking a name on a card does the same. The address becomes `/board?by=<username>`, so the link can be shared. The search box matches people too, and `@name` searches people only. Previews opened before this was recorded (or from the admin simulator) have no name until their next commit.

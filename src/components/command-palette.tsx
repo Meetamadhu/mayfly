@@ -151,6 +151,7 @@ export function defaultPaletteCommands(options: {
     { id: "policies", label: "Lifetime rules", group: "Go to", run: go("/policies"), admin: true },
     { id: "settings", label: "Preview settings", group: "Go to", run: go("/preview-settings"), admin: true, keywords: ["secrets", "env"] },
     { id: "comments", label: "PR comments", group: "Go to", run: go("/pr-comments"), admin: true },
+    { id: "messages", label: "Messages", group: "Go to", run: go("/messages"), admin: true },
   ];
   const actions: PaletteCommand[] = [
     {

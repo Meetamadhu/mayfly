@@ -312,6 +312,9 @@ export function Landing() {
               <span className="board-help-label">Intro</span>
             </button>
             <ThemeToggle theme={theme} onChange={chooseTheme} />
+            <a className="lp-nav-contact" href="/contact">
+              Contact us
+            </a>
             {signedIn ? (
               <a className="lp-signin" href="/admin">
                 Admin
@@ -551,6 +554,7 @@ export function Landing() {
               <a href="#app">Android app</a>
               <a href="#plans">Plans</a>
               <a href="#faq">Questions</a>
+              <a href="/contact">Contact us</a>
             </div>
             <div>
               <h2>Dashboard</h2>

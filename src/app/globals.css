@@ -6850,3 +6850,55 @@ html[data-app="1"] .board-app { padding-left: env(safe-area-inset-left); padding
 html[data-app="1"] .board-topbar { padding-top: max(0.35rem, env(safe-area-inset-top)); }
 html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inset-bottom)); }
 .board-account-tip { margin: 0.35rem 0.75rem 0.55rem; padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+/* ══ Contact us (/contact) and Messages (/messages) ═════════════════════════════════════════════════════════════ */
+.ct-wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 3rem; align-items: start; width: min(1040px, calc(100% - 2rem)); margin: 0 auto; padding: 4rem 0 5rem; }
+.ct-intro h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.02em; color: var(--ink); }
+.ct-intro p { margin: 1rem 0 0; color: var(--muted); font-size: 1.05rem; line-height: 1.6; max-width: 38ch; }
+.ct-intro .ct-note { font-size: 0.92rem; }
+.ct-card { display: grid; gap: 1.1rem; padding: 1.6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.ct-field { display: grid; gap: 0.4rem; }
+.ct-field > span { font-weight: 600; font-size: 0.95rem; color: var(--ink); }
+.ct-field input, .ct-field textarea { width: 100%; min-height: 44px; padding: 0.65rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; }
+.ct-field textarea { resize: vertical; min-height: 150px; line-height: 1.5; }
+.ct-field input:focus-visible, .ct-field textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand-line); }
+.ct-field [aria-invalid="true"] { border-color: var(--danger); }
+.ct-count { justify-self: end; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.ct-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.ct-error { margin: 0; padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--danger-bg); color: var(--danger); font-size: 0.92rem; }
+.ct-btn { min-height: 46px; justify-content: center; }
+.ct-card > .ct-btn { justify-self: start; padding: 0 1.4rem; }
+.ct-sent h2 { margin: 0; font-size: 1.4rem; color: var(--ink); }
+.ct-sent p { margin: 0; color: var(--muted); line-height: 1.6; }
+.ct-sent strong { color: var(--ink); overflow-wrap: anywhere; }
+.ct-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.ct-actions .ct-btn { padding: 0 1.2rem; }
+@media (max-width: 800px) {
+  .ct-wrap { grid-template-columns: 1fr; gap: 1.75rem; padding: 2.25rem 0 3.5rem; }
+}
+html[data-theme="dark"] .ct-intro h1, html[data-theme="dark"] .ct-sent h2, html[data-theme="dark"] .ct-field > span, html[data-theme="dark"] .ct-sent strong { color: #ffffff; }
+html[data-theme="dark"] .ct-intro p, html[data-theme="dark"] .ct-sent p, html[data-theme="dark"] .ct-count { color: #c0cbe0; }
+html[data-theme="dark"] .ct-card { background: #111c33; border-color: #22314f; }
+html[data-theme="dark"] .ct-field input, html[data-theme="dark"] .ct-field textarea { background: #0b1322; border-color: #2a3b5c; color: #e6edf7; }
+/* Top bar: Contact us is a quiet text link on the navy header (Sign in and Open dashboard stay the buttons). It drops
+   out on narrow screens, where it stays in the footer. */
+.lp-nav .lp-nav-contact { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.25rem; color: #c0cbe0; font-weight: 600; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
+.lp-nav .lp-nav-contact:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 4px; }
+.lp-nav .lp-nav-contact:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 700px) { .lp-nav .lp-nav-contact { display: none; } }
+
+.ms-count { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.92rem; }
+.ms-list { display: grid; gap: 0.85rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+.ms-item { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.ms-item[data-unread="true"] { border-left: 4px solid var(--brand); }
+.ms-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; align-items: baseline; }
+.ms-from { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; min-width: 0; }
+.ms-email { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.ms-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--brand); align-self: center; }
+.ms-head time { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.ms-body { margin: 0.7rem 0 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.ms-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ms-delete { color: var(--danger); }
+.ms-empty { padding: 2rem 1.25rem; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
+.ms-empty h2 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--ink); }
+.ms-empty p { margin: 0; }
+.ms-error { margin: 0 0 1rem; padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--danger-bg); color: var(--danger); }
