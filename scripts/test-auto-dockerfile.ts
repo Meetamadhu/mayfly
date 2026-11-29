@@ -201,6 +201,99 @@ async function main() {
       assert.equal(await readFile(path.join(kept, ".dockerignore"), "utf8"), "their-own\n");
     });
 
+    // ---- An app one folder down (frontend/, web/ and similar) ----
+    const write = async (root: string, files: Record<string, string>) => {
+      for (const [file, body] of Object.entries(files)) {
+        await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+        await writeFile(path.join(root, file), body);
+      }
+    };
+    const nextPkg = JSON.stringify({ scripts: { build: "next build", start: "next start" }, dependencies: { next: "14.2.0", react: "18" } });
+    const nestPkg = JSON.stringify({ scripts: { build: "nest build", start: "nest start" }, dependencies: { "@nestjs/core": "10" } });
+
+    await check("frontend/ beside backend/: the website in frontend/ is built, from that folder only", async () => {
+      const dir = path.join(temp, "split-repo");
+      await write(dir, {
+        "README.md": "# books",
+        "docker-compose.yml": "services: {}",
+        "frontend/package.json": nextPkg,
+        "frontend/package-lock.json": "{}",
+        "backend/package.json": nestPkg,
+        "backend/Dockerfile": "",
+      });
+      const plan = await writeAutoDockerfile(dir);
+      assert.equal(plan?.label, "Next.js in frontend/");
+      const docker = await readFile(path.join(dir, "Dockerfile"), "utf8");
+      assert.ok(lines(docker).includes("COPY frontend/ ."), "copies only the folder");
+      assert.ok(!lines(docker).includes("COPY . ."));
+      assert.ok(lines(docker).includes("RUN npm ci"), "uses the folder's own lock file");
+      assert.match(docker, /found the app in frontend\//);
+      assert.deepEqual(cmdOf(docker), ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]);
+      const ignore = await readFile(path.join(dir, ".dockerignore"), "utf8");
+      assert.ok(lines(ignore).includes("**/node_modules") && lines(ignore).includes("**/.env"));
+    });
+
+    await check("the only app in any folder is used, a backend too", async () => {
+      const dir = path.join(temp, "api-only");
+      await write(dir, { "README.md": "x", "api/requirements.txt": "flask\n", "api/app.py": "app = None" });
+      const plan = await writeAutoDockerfile(dir);
+      assert.equal(plan?.label, "Flask app in api/");
+      assert.ok(lines(plan?.dockerfile ?? "").includes("COPY api/ ."));
+    });
+
+    await check("several apps: the one website wins over servers, whatever the folder names", async () => {
+      const dir = path.join(temp, "site-and-servers");
+      await write(dir, {
+        "dashboard/package.json": JSON.stringify({ scripts: { build: "vite build" }, devDependencies: { vite: "5" } }),
+        "server/package.json": nestPkg,
+        "worker/package.json": JSON.stringify({ scripts: { start: "node worker.js" } }),
+      });
+      assert.equal((await writeAutoDockerfile(dir))?.label, "single-page app (served as static files) in dashboard/");
+    });
+
+    await check("several websites: the usual folder name decides, and no usual name means no guess", async () => {
+      const named = path.join(temp, "two-sites");
+      await write(named, { "docs/index.html": "<p>docs</p>", "web/package.json": nextPkg });
+      // docs/ is a static site and web/ is Next.js: both websites, so the folder name picks web/.
+      assert.equal((await writeAutoDockerfile(named))?.label, "Next.js in web/");
+      const unnamed = path.join(temp, "two-unknown");
+      await write(unnamed, { "alpha/index.html": "<p>a</p>", "beta/index.html": "<p>b</p>" });
+      assert.equal(await writeAutoDockerfile(unnamed), null);
+      await assert.rejects(readFile(path.join(unnamed, "Dockerfile")));
+    });
+
+    await check("workspace monorepos and odd folder names are left alone", async () => {
+      const workspaces = path.join(temp, "workspaces");
+      await write(workspaces, { "package.json": JSON.stringify({ private: true, workspaces: ["apps/*"] }), "web/package.json": nextPkg });
+      assert.equal(await writeAutoDockerfile(workspaces), null, "a workspace app needs the install at the top");
+      const turbo = path.join(temp, "turbo");
+      await write(turbo, { "turbo.json": "{}", "web/package.json": nextPkg });
+      assert.equal(await writeAutoDockerfile(turbo), null);
+      const spaced = path.join(temp, "spaced");
+      await write(spaced, { "my app/package.json": nextPkg });
+      assert.equal(await writeAutoDockerfile(spaced), null, "a name with a space is never written into the Dockerfile");
+    });
+
+    await check("a linked folder is not followed", async () => {
+      const dir = path.join(temp, "linked-folder");
+      await mkdir(dir, { recursive: true });
+      const outside = path.join(temp, "outside-app");
+      await write(outside, { "package.json": nextPkg });
+      let linkMade = true;
+      try {
+        await symlink(outside, path.join(dir, "frontend"), "dir");
+      } catch {
+        linkMade = false;
+      }
+      if (linkMade) assert.equal(await writeAutoDockerfile(dir), null);
+    });
+
+    await check("an app at the top still wins over folders", async () => {
+      const dir = path.join(temp, "top-wins");
+      await write(dir, { "index.html": "<p>top</p>", "frontend/package.json": nextPkg });
+      assert.equal((await writeAutoDockerfile(dir))?.label, "static website");
+    });
+
     await check("an unrecognised folder gets nothing written", async () => {
       const dir = path.join(temp, "go-app");
       await mkdir(dir);
