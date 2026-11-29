@@ -9,9 +9,13 @@ import { LINKEDIN_URL } from "@/lib/social";
 type Field = "name" | "email" | "message";
 
 const MAX_MESSAGE = 2000;
+/** The counter shows once a message gets near the limit. */
+const COUNT_FROM = 1600;
+/** How soon visitors are told to expect a reply. Change it here if the team's usual time is different. */
+const REPLY_TIME = "2 working days";
 
 /** Optional: the chosen topic is added as the message's first line, so the team sees it on the Messages page. */
-const TOPICS = ["A pilot for my team", "Pricing or Enterprise", "Something isn't working", "Something else"];
+const TOPICS = ["Team pilot", "Pricing", "Something broke", "Other"];
 
 /**
  * The Contact us form: name, email and message, sent to this Mayfly server for its admins to read on the Messages
@@ -82,8 +86,7 @@ export function ContactForm() {
         </div>
       </div>
     ) : (
-      <form className="ct-card" onSubmit={(event) => void send(event)} noValidate>
-        <h2 className="ct-card-title">Send us a message</h2>
+      <form className="ct-card" aria-label="Send us a message" onSubmit={(event) => void send(event)} noValidate>
         <fieldset className="ct-topics">
           <legend>What is it about?</legend>
           <div className="ct-topic-row">
@@ -130,17 +133,19 @@ export function ContactForm() {
           <span>Message</span>
           <textarea
             name="message"
-            rows={6}
+            rows={4}
             value={message}
             maxLength={MAX_MESSAGE}
             required
             aria-invalid={invalid("message")}
-            aria-describedby="ct-count"
+            aria-describedby={message.length >= COUNT_FROM ? "ct-count" : undefined}
             onChange={(event) => setMessage(event.target.value)}
           />
-          <small id="ct-count" className="ct-count">
-            {message.length.toLocaleString("en-IN")} / {MAX_MESSAGE.toLocaleString("en-IN")}
-          </small>
+          {message.length >= COUNT_FROM ? (
+            <small id="ct-count" className="ct-count">
+              {message.length.toLocaleString("en-IN")} / {MAX_MESSAGE.toLocaleString("en-IN")}
+            </small>
+          ) : null}
         </label>
         <label className="ct-trap" aria-hidden="true">
           Website
@@ -151,9 +156,15 @@ export function ContactForm() {
             {error.text}
           </p>
         ) : null}
-        <button type="submit" className="lp-btn ct-btn" disabled={busy}>
-          {busy ? "Sending…" : "Send message"}
-        </button>
+        <div className="ct-submit">
+          <button type="submit" className="lp-btn ct-btn" disabled={busy}>
+            {busy ? "Sending…" : "Send message"}
+          </button>
+          <p className="ct-reassure">
+            <strong>We usually reply within {REPLY_TIME}.</strong> Your message goes to the Mayfly team only, and we use
+            your email address just to reply.
+          </p>
+        </div>
       </form>
     )}
     </>
@@ -253,7 +264,6 @@ export function ContactPage() {
               <small>Open the dashboard to look at the previews that are up right now.</small>
             </span>
           </a>
-          <p className="ct-note">Your message goes to the Mayfly team only. We use your email address just to reply.</p>
         </aside>
       </section>
 
