@@ -6851,10 +6851,29 @@ html[data-app="1"] .board-topbar { padding-top: max(0.35rem, env(safe-area-inset
 html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inset-bottom)); }
 .board-account-tip { margin: 0.35rem 0.75rem 0.55rem; padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
 /* ══ Contact us (/contact) and Messages (/messages) ═════════════════════════════════════════════════════════════ */
-.ct-wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 3rem; align-items: start; width: min(1040px, calc(100% - 2rem)); margin: 0 auto; padding: 4rem 0 5rem; }
-.ct-intro h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.02em; color: var(--ink); }
-.ct-intro p { margin: 1rem 0 0; color: var(--muted); font-size: 1.05rem; line-height: 1.6; max-width: 38ch; }
-.ct-intro .ct-note { font-size: 0.92rem; }
+.ct-hero { border-bottom: 1px solid var(--line); background: radial-gradient(ellipse 60% 120% at 85% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%), var(--surface); }
+.ct-hero-inner { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 4.5rem 0 3.5rem; }
+.ct-hero h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1.02; letter-spacing: -0.03em; color: var(--ink); }
+.ct-hero p { margin: 1.1rem 0 0; max-width: 56ch; color: var(--muted); font-size: 1.15rem; line-height: 1.6; }
+.ct-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0 5rem; }
+.ct-card-title { margin: 0; font-size: 1.35rem; color: var(--ink); }
+.ct-topics { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ct-topics legend { margin-bottom: 0.5rem; padding: 0; font-weight: 600; font-size: 0.95rem; color: var(--ink); }
+.ct-topic-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ct-topic { min-height: 38px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.ct-topic:hover { border-color: var(--brand-line); }
+.ct-topic[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: var(--on-brand); font-weight: 600; }
+.ct-topic:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.ct-side { display: grid; gap: 0.75rem; }
+.ct-side h2 { margin: 0 0 0.25rem; font-size: 1.1rem; color: var(--ink); }
+.ct-way { display: flex; gap: 0.85rem; align-items: flex-start; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); text-decoration: none; transition: border-color 0.15s; }
+.ct-way:hover { border-color: var(--brand-line); }
+.ct-way:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.ct-way strong { display: block; font-size: 1rem; }
+.ct-way small { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.ct-way-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--mint-bg); color: var(--brand-text); }
+.ct-way-linkedin { background: #0a66c2; color: #ffffff; }
+.ct-side .ct-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
 .ct-card { display: grid; gap: 1.1rem; padding: 1.6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
 .ct-field { display: grid; gap: 0.4rem; }
 .ct-field > span { font-weight: 600; font-size: 0.95rem; color: var(--ink); }
@@ -6872,19 +6891,34 @@ html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inse
 .ct-sent strong { color: var(--ink); overflow-wrap: anywhere; }
 .ct-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .ct-actions .ct-btn { padding: 0 1.2rem; }
-@media (max-width: 800px) {
-  .ct-wrap { grid-template-columns: 1fr; gap: 1.75rem; padding: 2.25rem 0 3.5rem; }
+@media (max-width: 860px) {
+  .ct-wrap { grid-template-columns: 1fr; gap: 2rem; padding: 2rem 0 3.5rem; }
+  .ct-hero-inner { padding: 3rem 0 2.25rem; }
 }
-html[data-theme="dark"] .ct-intro h1, html[data-theme="dark"] .ct-sent h2, html[data-theme="dark"] .ct-field > span, html[data-theme="dark"] .ct-sent strong { color: #ffffff; }
-html[data-theme="dark"] .ct-intro p, html[data-theme="dark"] .ct-sent p, html[data-theme="dark"] .ct-count { color: #c0cbe0; }
+/* Phones: the Contact page's top bar keeps the logo and Open dashboard; theme and Sign in are a tap away on Home. */
+@media (max-width: 560px) {
+  .ct-page .lp-nav .lp-nav-contact, .ct-page .lp-nav .lp-signin { display: none; }
+}
+html[data-theme="dark"] .ct-hero h1, html[data-theme="dark"] .ct-sent h2, html[data-theme="dark"] .ct-field > span, html[data-theme="dark"] .ct-sent strong, html[data-theme="dark"] .ct-card-title, html[data-theme="dark"] .ct-topics legend, html[data-theme="dark"] .ct-side h2, html[data-theme="dark"] .ct-way strong { color: #ffffff; }
+html[data-theme="dark"] .ct-hero { background: radial-gradient(ellipse 60% 120% at 85% 0%, rgba(61, 219, 176, 0.16), transparent 70%), #0b1322; border-bottom-color: #1c2a44; }
+html[data-theme="dark"] .ct-hero p, html[data-theme="dark"] .ct-way small, html[data-theme="dark"] .ct-side .ct-note { color: #c0cbe0; }
+html[data-theme="dark"] .ct-way { background: #111c33; border-color: #22314f; }
+html[data-theme="dark"] .ct-way-icon:not(.ct-way-linkedin) { background: rgba(61, 219, 176, 0.14); color: #8ff0cf; }
+html[data-theme="dark"] .ct-topic:not([aria-pressed="true"]) { background: #0b1322; border-color: #2a3b5c; color: #e6edf7; }
+html[data-theme="dark"] .ct-sent p, html[data-theme="dark"] .ct-count { color: #c0cbe0; }
 html[data-theme="dark"] .ct-card { background: #111c33; border-color: #22314f; }
 html[data-theme="dark"] .ct-field input, html[data-theme="dark"] .ct-field textarea { background: #0b1322; border-color: #2a3b5c; color: #e6edf7; }
-/* Top bar: Contact us is a quiet text link on the navy header (Sign in and Open dashboard stay the buttons). It drops
-   out on narrow screens, where it stays in the footer. */
-.lp-nav .lp-nav-contact { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.25rem; color: #c0cbe0; font-weight: 600; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
-.lp-nav .lp-nav-contact:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 4px; }
-.lp-nav .lp-nav-contact:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 2px; border-radius: 4px; }
-@media (max-width: 700px) { .lp-nav .lp-nav-contact { display: none; } }
+/* Top bar: Contact us is an orange button (the site's orange, as on the Download button), set apart from the pale
+   Sign in and the mint Open dashboard. On narrow screens it drops out of the bar and stays in the footer. */
+.lp-nav .lp-nav-contact { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 1rem; border: 1px solid #f5892a; border-radius: 8px; background: #f5892a; color: #2b1300; font-weight: 600; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
+.lp-nav .lp-nav-contact:hover { background: #ffa04a; border-color: #ffa04a; color: #2b1300; }
+.lp-nav .lp-nav-contact:focus-visible { outline: 2px solid #ffa04a; outline-offset: 2px; }
+@media (max-width: 760px) { .lp:not(.ct-page) .lp-nav .lp-nav-contact { display: none; } }
+/* Small phones: tighter top-bar buttons so Intro, Sign in and Open dashboard fit beside the logo. */
+@media (max-width: 420px) {
+  .lp-nav .lp-nav-actions { gap: 0.4rem; }
+  .lp-nav .lp-signin, .lp-nav .lp-nav-actions .lp-btn { padding: 0 0.55rem; font-size: 0.86rem; }
+}
 
 .ms-count { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.92rem; }
 .ms-list { display: grid; gap: 0.85rem; margin: 0 0 2rem; padding: 0; list-style: none; }
@@ -6902,22 +6936,4 @@ html[data-theme="dark"] .ct-field input, html[data-theme="dark"] .ct-field texta
 .ms-empty h2 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--ink); }
 .ms-empty p { margin: 0; }
 .ms-error { margin: 0 0 1rem; padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--danger-bg); color: var(--danger); }
-/* Contact us popup on the home page */
-.ct-modal { width: min(560px, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(4, 10, 20, 0.35); overflow: auto; }
-.ct-modal::backdrop { background: rgba(4, 10, 20, 0.6); backdrop-filter: blur(2px); }
-.ct-modal-box { position: relative; display: grid; gap: 1.25rem; padding: 1.75rem; }
-.ct-modal .ct-intro h1 { font-size: 1.75rem; padding-right: 2.5rem; }
-.ct-modal .ct-intro p { font-size: 0.98rem; max-width: none; margin-top: 0.6rem; }
-.ct-modal .ct-card { padding: 0; border: 0; background: transparent; }
-.ct-modal-close { position: absolute; top: 1rem; right: 1rem; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; }
-.ct-modal-close:hover { border-color: var(--brand-line); }
-.ct-modal-close:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.ct-form-wrap { display: grid; gap: 1rem; }
-.ct-linkedin { margin: 0; color: var(--muted); font-size: 0.92rem; }
-.ct-linkedin a { color: var(--brand-text); font-weight: 600; }
-html[data-theme="dark"] .ct-modal { background: #0b1322; border-color: #22314f; color: #e6edf7; }
-html[data-theme="dark"] .ct-modal-close { background: #111c33; border-color: #2a3b5c; color: #e6edf7; }
-html[data-theme="dark"] .ct-modal .ct-card { background: transparent; }
-html[data-theme="dark"] .ct-linkedin { color: #c0cbe0; }
-html[data-theme="dark"] .ct-linkedin a { color: #8ff0cf; }
-@media (max-width: 480px) { .ct-modal-box { padding: 1.25rem; } .ct-modal .ct-intro h1 { font-size: 1.5rem; } }
+.ct-sent:focus { outline: none; }
