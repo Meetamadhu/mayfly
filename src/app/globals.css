@@ -6902,3 +6902,22 @@ html[data-theme="dark"] .ct-field input, html[data-theme="dark"] .ct-field texta
 .ms-empty h2 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--ink); }
 .ms-empty p { margin: 0; }
 .ms-error { margin: 0 0 1rem; padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--danger-bg); color: var(--danger); }
+/* Contact us popup on the home page */
+.ct-modal { width: min(560px, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(4, 10, 20, 0.35); overflow: auto; }
+.ct-modal::backdrop { background: rgba(4, 10, 20, 0.6); backdrop-filter: blur(2px); }
+.ct-modal-box { position: relative; display: grid; gap: 1.25rem; padding: 1.75rem; }
+.ct-modal .ct-intro h1 { font-size: 1.75rem; padding-right: 2.5rem; }
+.ct-modal .ct-intro p { font-size: 0.98rem; max-width: none; margin-top: 0.6rem; }
+.ct-modal .ct-card { padding: 0; border: 0; background: transparent; }
+.ct-modal-close { position: absolute; top: 1rem; right: 1rem; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.ct-modal-close:hover { border-color: var(--brand-line); }
+.ct-modal-close:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.ct-form-wrap { display: grid; gap: 1rem; }
+.ct-linkedin { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.ct-linkedin a { color: var(--brand-text); font-weight: 600; }
+html[data-theme="dark"] .ct-modal { background: #0b1322; border-color: #22314f; color: #e6edf7; }
+html[data-theme="dark"] .ct-modal-close { background: #111c33; border-color: #2a3b5c; color: #e6edf7; }
+html[data-theme="dark"] .ct-modal .ct-card { background: transparent; }
+html[data-theme="dark"] .ct-linkedin { color: #c0cbe0; }
+html[data-theme="dark"] .ct-linkedin a { color: #8ff0cf; }
+@media (max-width: 480px) { .ct-modal-box { padding: 1.25rem; } .ct-modal .ct-intro h1 { font-size: 1.5rem; } }

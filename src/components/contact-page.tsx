@@ -2,16 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 import { MayflyMark } from "@/components/admin-header";
+import { LINKEDIN_URL } from "@/lib/social";
 
 type Field = "name" | "email" | "message";
 
 const MAX_MESSAGE = 2000;
 
 /**
- * Contact us: a short form whose messages are kept on this Mayfly server and read by its admins on the Messages
- * page. Nothing is emailed; the team replies to the address given.
+ * The Contact us form: name, email and message, sent to this Mayfly server for its admins to read on the Messages
+ * page. Used on /contact and in the Contact us popup on the home page. `onDone` adds a Close button after sending.
  */
-export function ContactPage() {
+export function ContactForm({ onDone }: { onDone?: () => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -49,6 +50,99 @@ export function ContactPage() {
   const invalid = (field: Field) => (error?.field === field ? true : undefined);
 
   return (
+    <div className="ct-form-wrap">
+    {sentTo ? (
+      <div className="ct-card ct-sent" role="status">
+        <h2>Message sent</h2>
+        <p>
+          Thanks. We&apos;ll reply to <strong>{sentTo}</strong>.
+        </p>
+        <div className="ct-actions">
+          <button type="button" className="lp-btn-ghost ct-btn" onClick={() => setSentTo(null)}>
+            Write another message
+          </button>
+          {onDone ? (
+            <button type="button" className="lp-btn ct-btn" onClick={onDone}>
+              Close
+            </button>
+          ) : (
+            <a className="lp-btn ct-btn" href="/">
+              Back to home
+            </a>
+          )}
+        </div>
+      </div>
+    ) : (
+      <form className="ct-card" onSubmit={(event) => void send(event)} noValidate>
+        <label className="ct-field">
+          <span>Name</span>
+          <input
+            name="name"
+            autoComplete="name"
+            value={name}
+            maxLength={80}
+            required
+            aria-invalid={invalid("name")}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label className="ct-field">
+          <span>Email</span>
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            maxLength={200}
+            required
+            aria-invalid={invalid("email")}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </label>
+        <label className="ct-field">
+          <span>Message</span>
+          <textarea
+            name="message"
+            rows={6}
+            value={message}
+            maxLength={MAX_MESSAGE}
+            required
+            aria-invalid={invalid("message")}
+            aria-describedby="ct-count"
+            onChange={(event) => setMessage(event.target.value)}
+          />
+          <small id="ct-count" className="ct-count">
+            {message.length.toLocaleString("en-IN")} / {MAX_MESSAGE.toLocaleString("en-IN")}
+          </small>
+        </label>
+        <label className="ct-trap" aria-hidden="true">
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
+        </label>
+        {error ? (
+          <p className="ct-error" role="alert">
+            {error.text}
+          </p>
+        ) : null}
+        <button type="submit" className="lp-btn ct-btn" disabled={busy}>
+          {busy ? "Sending…" : "Send message"}
+        </button>
+      </form>
+    )}
+      <p className="ct-linkedin">
+        Or follow and message us on{" "}
+        <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+          LinkedIn
+        </a>
+        .
+      </p>
+    </div>
+  );
+}
+
+export function ContactPage() {
+  return (
     <main className="lp ct-page">
       <header className="lp-nav">
         <div className="lp-nav-inner">
@@ -68,89 +162,23 @@ export function ContactPage() {
       </header>
 
       <section className="ct-wrap" aria-labelledby="ct-title">
-        <div className="ct-intro">
-          <h1 id="ct-title">Contact us</h1>
-          <p>
-            Questions about Mayfly, a pilot for your team, Enterprise pricing or something that isn&apos;t working: write
-            to us here and we&apos;ll reply by email.
-          </p>
-          <p className="ct-note">Your message goes to the Mayfly team only. We use your email address just to reply.</p>
-        </div>
-
-        {sentTo ? (
-          <div className="ct-card ct-sent" role="status">
-            <h2>Message sent</h2>
-            <p>
-              Thanks. We&apos;ll reply to <strong>{sentTo}</strong>.
-            </p>
-            <div className="ct-actions">
-              <button type="button" className="lp-btn-ghost ct-btn" onClick={() => setSentTo(null)}>
-                Write another message
-              </button>
-              <a className="lp-btn ct-btn" href="/">
-                Back to home
-              </a>
-            </div>
-          </div>
-        ) : (
-          <form className="ct-card" onSubmit={(event) => void send(event)} noValidate>
-            <label className="ct-field">
-              <span>Name</span>
-              <input
-                name="name"
-                autoComplete="name"
-                value={name}
-                maxLength={80}
-                required
-                aria-invalid={invalid("name")}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <label className="ct-field">
-              <span>Email</span>
-              <input
-                name="email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                value={email}
-                maxLength={200}
-                required
-                aria-invalid={invalid("email")}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            <label className="ct-field">
-              <span>Message</span>
-              <textarea
-                name="message"
-                rows={6}
-                value={message}
-                maxLength={MAX_MESSAGE}
-                required
-                aria-invalid={invalid("message")}
-                aria-describedby="ct-count"
-                onChange={(event) => setMessage(event.target.value)}
-              />
-              <small id="ct-count" className="ct-count">
-                {message.length.toLocaleString("en-IN")} / {MAX_MESSAGE.toLocaleString("en-IN")}
-              </small>
-            </label>
-            <label className="ct-trap" aria-hidden="true">
-              Website
-              <input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
-            </label>
-            {error ? (
-              <p className="ct-error" role="alert">
-                {error.text}
-              </p>
-            ) : null}
-            <button type="submit" className="lp-btn ct-btn" disabled={busy}>
-              {busy ? "Sending…" : "Send message"}
-            </button>
-          </form>
-        )}
+        <ContactIntro />
+        <ContactForm />
       </section>
     </main>
+  );
+}
+
+/** The heading and the few lines above the form. */
+export function ContactIntro({ titleId = "ct-title" }: { titleId?: string }) {
+  return (
+    <div className="ct-intro">
+      <h1 id={titleId}>Contact us</h1>
+      <p>
+        Questions about Mayfly, a pilot for your team, Enterprise pricing or something that isn&apos;t working: write to
+        us here and we&apos;ll reply by email.
+      </p>
+      <p className="ct-note">Your message goes to the Mayfly team only. We use your email address just to reply.</p>
+    </div>
   );
 }

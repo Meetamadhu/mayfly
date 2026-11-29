@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
+import { ContactForm, ContactIntro } from "@/components/contact-page";
+import { GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { PLAN_IDS, PLANS, planLines } from "@/lib/plans";
@@ -38,13 +40,9 @@ const MOMENTS: { at: number; when: string; what: string }[] = [
 
 /** Footer social links: icons only. GitHub is the project; LinkedIn and X show when their public URLs are set. */
 const SOCIAL: { id: "github" | "linkedin" | "x"; label: string; href: string }[] = [
-  { id: "github", label: "GitHub", href: process.env.NEXT_PUBLIC_SOCIAL_GITHUB?.trim() || "https://github.com/Meetamadhu/mayfly" },
-  ...(process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN?.trim()
-    ? [{ id: "linkedin" as const, label: "LinkedIn", href: process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN.trim() }]
-    : []),
-  ...(process.env.NEXT_PUBLIC_SOCIAL_X?.trim()
-    ? [{ id: "x" as const, label: "X", href: process.env.NEXT_PUBLIC_SOCIAL_X.trim() }]
-    : []),
+  { id: "linkedin", label: "LinkedIn", href: LINKEDIN_URL },
+  { id: "github", label: "GitHub", href: GITHUB_URL },
+  ...(X_URL ? [{ id: "x" as const, label: "X", href: X_URL }] : []),
 ];
 
 function SocialIcon({ id }: { id: "github" | "linkedin" | "x" }) {
@@ -276,6 +274,48 @@ export function Landing() {
     };
   }, []);
 
+  // Contact us opens as a popup form on this page (the link still goes to /contact if opened in a new tab).
+  // The address shows #contact while it is open, so the popup can be linked to.
+  const contactRef = useRef<HTMLDialogElement>(null);
+  const [contactKey, setContactKey] = useState(0);
+
+  const showContact = useCallback(() => {
+    const dialog = contactRef.current;
+    if (!dialog || dialog.open) return;
+    setContactKey((key) => key + 1);
+    dialog.showModal();
+    if (window.location.hash !== "#contact") history.replaceState(null, "", "#contact");
+    requestAnimationFrame(() => dialog.querySelector<HTMLInputElement>("input[name=name]")?.focus());
+  }, []);
+
+  function openContact(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    showContact();
+  }
+
+  function closeContact() {
+    contactRef.current?.close();
+  }
+
+  useEffect(() => {
+    const dialog = contactRef.current;
+    if (!dialog) return;
+    const onClose = () => {
+      if (window.location.hash === "#contact") history.replaceState(null, "", window.location.pathname + window.location.search);
+    };
+    dialog.addEventListener("close", onClose);
+    const onHash = () => {
+      if (window.location.hash === "#contact") showContact();
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      dialog.removeEventListener("close", onClose);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, [showContact]);
+
   function chooseTheme(next: "light" | "dark") {
     document.documentElement.dataset.theme = next;
     try {
@@ -312,7 +352,7 @@ export function Landing() {
               <span className="board-help-label">Intro</span>
             </button>
             <ThemeToggle theme={theme} onChange={chooseTheme} />
-            <a className="lp-nav-contact" href="/contact">
+            <a className="lp-nav-contact" href="/contact" onClick={openContact}>
               Contact us
             </a>
             {signedIn ? (
@@ -554,7 +594,9 @@ export function Landing() {
               <a href="#app">Android app</a>
               <a href="#plans">Plans</a>
               <a href="#faq">Questions</a>
-              <a href="/contact">Contact us</a>
+              <a href="/contact" onClick={openContact}>
+                Contact us
+              </a>
             </div>
             <div>
               <h2>Dashboard</h2>
@@ -583,6 +625,25 @@ export function Landing() {
           <span>Preview environments for pull requests</span>
         </div>
       </footer>
+      <dialog
+        ref={contactRef}
+        className="ct-modal"
+        aria-labelledby="ct-modal-title"
+        onClick={(event) => {
+          // A click on the dark area around the box closes it.
+          if (event.target === event.currentTarget) closeContact();
+        }}
+      >
+        <div className="ct-modal-box">
+          <button type="button" className="ct-modal-close" aria-label="Close" onClick={closeContact}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+          <ContactIntro titleId="ct-modal-title" />
+          <ContactForm key={contactKey} onDone={closeContact} />
+        </div>
+      </dialog>
       <AppOnboarding showOnLoad={false} />
     </main>
   );
