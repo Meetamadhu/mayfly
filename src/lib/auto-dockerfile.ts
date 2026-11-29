@@ -8,6 +8,12 @@ import path from "node:path";
  * (Vite, Create React App, Vue CLI, Angular), Node.js servers, plain static sites, and Flask or FastAPI apps. A
  * repository's own Dockerfile always wins, and anything unrecognised fails with a message that says what to add.
  *
+ * When the top of the repository is none of those, Mayfly looks one folder down, because many repositories keep
+ * the app in a folder such as frontend/ or web/ (often beside a backend/). It builds the app it finds there, and
+ * when there are several it prefers the website (Next.js, a single-page app or a static site) and then the usual
+ * folder names, in the order of FRONTEND_FOLDERS. Workspace monorepos are left alone: their apps need the install
+ * at the top, so copying one folder on its own would not build.
+ *
  * What the generated image has to satisfy is the same as for any preview: listen on $PORT (3000) on 0.0.0.0, and
  * run as user 1000 on a read-only filesystem where only /tmp is writable. It is built with Docker's classic
  * builder, so there are no BuildKit-only features here.
@@ -252,6 +258,71 @@ export function planDockerfile(repo: RepoShape): AutoDockerfile | null {
   return null;
 }
 
+/** Folder names that usually hold the website, best first. Used only to choose when several folders hold an app. */
+export const FRONTEND_FOLDERS = ["frontend", "web", "client", "app", "site", "www", "ui"];
+/** Files at the top that mean the repository is a workspace monorepo, whose apps can't be built from one folder. */
+const WORKSPACE_FILES = ["pnpm-workspace.yaml", "lerna.json", "turbo.json", "nx.json", "rush.json"];
+/** At most this many folders are looked into. */
+const MAX_APP_FOLDERS = 10;
+const WEBSITE_LABELS = new Set(["Next.js", "single-page app (served as static files)", "static website"]);
+/** Folder names that are safe to write into a Dockerfile COPY line as they are. */
+const SAFE_FOLDER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/** Top-level folders that hold a file Mayfly can start from, in the order they were listed. */
+export function appFolderCandidates(root: RepoShape): string[] {
+  const names = new Set(root.paths);
+  if (WORKSPACE_FILES.some((file) => names.has(file))) return [];
+  if (root.packageJson && "workspaces" in root.packageJson) return [];
+  const found: string[] = [];
+  for (const entry of root.paths) {
+    const slash = entry.indexOf("/");
+    if (slash < 0) continue;
+    const folder = entry.slice(0, slash);
+    const file = entry.slice(slash + 1);
+    if (!["package.json", "requirements.txt", "index.html"].includes(file)) continue;
+    if (!SAFE_FOLDER.test(folder) || found.includes(folder)) continue;
+    found.push(folder);
+    if (found.length >= MAX_APP_FOLDERS) break;
+  }
+  return found;
+}
+
+/**
+ * Choose among the apps found in folders: the only one; else the only website; else the website (or, with no
+ * website, the app) in the best-known folder name. Null when the choice would be a guess.
+ */
+export function chooseAppFolder(apps: { folder: string; plan: AutoDockerfile }[]): { folder: string; plan: AutoDockerfile } | null {
+  if (apps.length <= 1) return apps[0] ?? null;
+  const websites = apps.filter((app) => WEBSITE_LABELS.has(app.plan.label));
+  if (websites.length === 1) return websites[0];
+  const pool = websites.length ? websites : apps;
+  for (const name of FRONTEND_FOLDERS) {
+    const match = pool.find((app) => app.folder.toLowerCase() === name);
+    if (match) return match;
+  }
+  return null;
+}
+
+/** The same Dockerfile, built from one folder of the repository instead of the whole of it. */
+export function inFolder(plan: AutoDockerfile, folder: string): AutoDockerfile {
+  if (!SAFE_FOLDER.test(folder)) throw new Error("Unsafe folder name");
+  const lines = plan.dockerfile.split("\n");
+  const copy = lines.indexOf("COPY . .");
+  if (copy < 0) throw new Error("The Dockerfile has no COPY line to change");
+  lines[copy] = `COPY ${folder}/ .`;
+  const note = [
+    `# Written by Mayfly because this repository has no Dockerfile. It found the app in ${folder}/ and builds only that folder.`,
+    "# To change how it is built, add your own Dockerfile at the top of the repository: that one is used instead.",
+  ];
+  const body = lines.filter((line) => !NOTE.includes(line));
+  return {
+    label: `${plan.label} in ${folder}/`,
+    dockerfile: [...note, ...body].join("\n"),
+    // .dockerignore patterns only match at the top, so also leave out the installed and built files inside folders.
+    dockerignore: [plan.dockerignore.trimEnd(), "**/node_modules", "**/.next", "**/.env", "**/.env.*", ""].join("\n"),
+  };
+}
+
 /** Whether Mayfly may write a Dockerfile itself. PREVIEW_AUTO_DOCKERFILE=false turns it off. */
 export function autoDockerfileEnabled(env: Record<string, string | undefined> = process.env) {
   return !/^(0|false|no|off)$/i.test((env.PREVIEW_AUTO_DOCKERFILE ?? "").trim());
@@ -312,8 +383,25 @@ export async function readRepoShape(dir: string): Promise<RepoShape> {
  * Write a Dockerfile (and a .dockerignore, if the repository has none) into a checked-out repository. Returns what
  * was written, or null when there is nothing Mayfly recognises. The caller has already seen that there is no Dockerfile.
  */
+/** What to build: the app at the top, or else the one Mayfly picks from the folders one level down. */
+export async function planRepository(dir: string): Promise<AutoDockerfile | null> {
+  const root = await readRepoShape(dir);
+  const top = planDockerfile(root);
+  if (top) return top;
+  const apps: { folder: string; plan: AutoDockerfile }[] = [];
+  for (const folder of appFolderCandidates(root)) {
+    // Only real folders: a link could point outside the checkout.
+    const info = await lstat(path.join(dir, folder)).catch(() => null);
+    if (!info?.isDirectory()) continue;
+    const plan = planDockerfile(await readRepoShape(path.join(dir, folder)));
+    if (plan) apps.push({ folder, plan });
+  }
+  const chosen = chooseAppFolder(apps);
+  return chosen ? inFolder(chosen.plan, chosen.folder) : null;
+}
+
 export async function writeAutoDockerfile(dir: string): Promise<AutoDockerfile | null> {
-  const plan = planDockerfile(await readRepoShape(dir));
+  const plan = await planRepository(dir);
   if (!plan) return null;
   await writeFile(path.join(dir, "Dockerfile"), plan.dockerfile);
   const hasIgnore = await lstat(path.join(dir, ".dockerignore")).then(
@@ -326,4 +414,4 @@ export async function writeAutoDockerfile(dir: string): Promise<AutoDockerfile |
 
 /** The sentence shown when nothing could be written: what Mayfly knows, and the way out. */
 export const NO_DOCKERFILE_MESSAGE =
-  "There's no Dockerfile at the top of the repository, and Mayfly couldn't tell what kind of app it is. It can write one itself for Next.js, Vite, React, Vue or Angular apps, Node.js servers with a start script, plain HTML sites, and Flask or FastAPI apps. Otherwise add a Dockerfile that listens on port 3000, and push again.";
+  "There's no Dockerfile at the top of the repository, and Mayfly couldn't tell what kind of app it is. It can write one itself for Next.js, Vite, React, Vue or Angular apps, Node.js servers with a start script, plain HTML sites, and Flask or FastAPI apps, at the top or in one folder such as frontend/. Otherwise add a Dockerfile that listens on port 3000, and push again.";
