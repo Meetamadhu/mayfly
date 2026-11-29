@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { LandingFooter } from "@/components/landing";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { GITHUB_URL, LINKEDIN_URL } from "@/lib/social";
+import { LINKEDIN_URL } from "@/lib/social";
 
 type Field = "name" | "email" | "message";
 
@@ -192,8 +192,6 @@ export function ContactPage() {
     setTheme(next);
   }
 
-  const issues = `${GITHUB_URL.replace(/\/+$/, "")}/issues`;
-
   return (
     <main className="lp ct-page">
       <header className="lp-nav">
@@ -241,18 +239,6 @@ export function ContactPage() {
             <span>
               <strong>LinkedIn</strong>
               <small>Follow Mayfly for updates, or send us a message there.</small>
-            </span>
-          </a>
-          <a className="ct-way" href={issues} target="_blank" rel="noopener noreferrer">
-            <span className="ct-way-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7.5v5.5M12 16.5v.01" />
-              </svg>
-            </span>
-            <span>
-              <strong>Report a bug on GitHub</strong>
-              <small>Open an issue on the Mayfly repository, with what you did and what you saw.</small>
             </span>
           </a>
           <a className="ct-way" href="/board">
