@@ -6991,3 +6991,49 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 /* On the Contact page itself, its own top-bar link goes on smaller screens (you are already there). */
 @media (max-width: 760px) { .ct-page .lp-nav .lp-nav-contact { display: none; } }
 @media (max-width: 400px) { .lp-nav .lp-label-long { display: none; } .lp-nav .lp-label-short { display: inline; } }
+
+/* ═════════════════════════ Preview viewer: a preview inside Mayfly, Mayfly's bar on top and the app in a frame ═════════════════════════ */
+.vw { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--ink); }
+.vw-top { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); }
+.vw-home { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; }
+.vw-home:focus-visible, .vw-btn:focus-visible, .vw-sizes button:focus-visible { outline: 2px solid var(--asleep); outline-offset: 2px; }
+.vw-mark { width: 32px; height: 32px; }
+.vw-heading { display: grid; min-width: 0; line-height: 1.25; }
+.vw-heading strong { font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vw-heading > span { color: var(--muted); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vw-state { flex: none; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--ready-bg); color: var(--ready); font-size: 0.8rem; font-weight: 650; }
+.vw-state[data-status="provisioning"], .vw-state[data-status="updating"] { background: var(--building-bg); color: var(--building); }
+.vw-state[data-status="destroying"] { background: var(--dead-bg); color: var(--dead); }
+.vw-tools { display: flex; flex: none; align-items: center; gap: 0.5rem; margin-left: auto; }
+.vw-sizes { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.vw-sizes button { min-height: 34px; padding: 0 0.75rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.vw-sizes button:hover { color: var(--ink); }
+.vw-sizes button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(11, 19, 34, 0.12); }
+.vw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; flex: none; min-height: 40px; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.92rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.vw-btn:hover { background: var(--surface); color: var(--ink); }
+.vw-icon { width: 40px; padding: 0; }
+.vw-icon svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vw-back { border-color: var(--brand-line); background: var(--brand); color: var(--on-brand); }
+.vw-back:hover { background: var(--brand-hover); color: var(--on-brand); }
+.vw-heading + .vw-back, .vw-state + .vw-back { margin-left: auto; }
+
+.vw-stage { position: relative; display: flex; justify-content: center; min-height: 0; overflow: auto; background: var(--soft); }
+.vw-device { position: relative; flex: none; width: 100%; height: 100%; }
+.vw-stage:not([data-size="desktop"]) { padding: 1rem; }
+.vw-stage:not([data-size="desktop"]) .vw-device { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(11, 19, 34, 0.16); }
+.vw-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.vw-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: var(--soft); color: var(--muted); pointer-events: none; }
+.vw-gone { align-self: center; display: grid; justify-items: start; gap: 0.6rem; max-width: 34rem; margin: 1rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--paper); }
+.vw-gone h1 { margin: 0; font-size: 1.25rem; }
+.vw-gone p { margin: 0 0 0.4rem; color: var(--muted); line-height: 1.5; }
+
+@media (max-width: 820px) {
+  .vw-sizes, .vw-owner { display: none; }
+}
+@media (max-width: 560px) {
+  .vw-top { gap: 0.5rem; padding: 0.45rem 0.6rem; }
+  .vw-heading > span, .vw-state { display: none; }
+  .vw-tools a[href^="/review/"] { display: none; }
+  .vw-btn { padding: 0 0.6rem; font-size: 0.86rem; }
+  .vw-back { display: none; }
+}
