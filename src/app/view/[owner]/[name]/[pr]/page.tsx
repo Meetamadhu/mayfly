@@ -47,6 +47,8 @@ export default async function ViewPreview({ params, searchParams }: RouteContext
       framePath={`/p/${encodeURIComponent(decodeURIComponent(owner))}/${encodeURIComponent(decodeURIComponent(name))}/${prNumber ?? 0}/`}
       fromAdmin={(Array.isArray(from) ? from[0] : from) === "admin"}
       gone={live ? null : gone}
+      envId={environment?.id ?? null}
+      failed={environment?.status === "failed"}
     />
   );
 }

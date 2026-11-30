@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PREVIEW_PARAM, previewIdFromSearch } from "./preview-details";
 import type { Environment } from "./types";
 
-export type PreviewAction = "sleep" | "extend" | "destroy" | "keep_awake" | "keep_awake_off";
+export type PreviewAction = "sleep" | "extend" | "destroy" | "keep_awake" | "keep_awake_off" | "rebuild";
 
 /**
  * The admin actions on one preview (put to sleep, extend, keep awake, remove), shared by the Previews, Activity

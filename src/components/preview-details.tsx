@@ -244,6 +244,11 @@ function PanelBody(props: Props & { env: Environment }) {
                 </button>
               )
             ) : null}
+            {signedIn && env.status !== "provisioning" && env.status !== "updating" ? (
+              <button type="button" className="pd-btn pd-btn-line" disabled={busy} onClick={() => void act("rebuild")}>
+                {state === "failed" ? "Try the build again" : "Rebuild"}
+              </button>
+            ) : null}
           </div>
         ) : null}
         {!signedIn && live && state !== "failed" ? (

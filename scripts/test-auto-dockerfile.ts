@@ -39,14 +39,43 @@ async function main() {
     assert.equal(plan.label, "Next.js");
     assert.ok(plan.dockerfile.includes("FROM node:22-slim"));
     assert.ok(plan.dockerfile.includes("RUN npm ci --cache /tmp/npm-cache && rm -rf /tmp/npm-cache"));
-    assert.ok(plan.dockerfile.includes(" && npm run build"));
+    assert.ok(plan.dockerfile.includes("npm run build"));
     assert.ok(plan.dockerfile.includes("ln -s /tmp/next-cache .next/cache"));
     assert.deepEqual(cmdOf(plan.dockerfile), ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]);
   });
 
-  await check("Next.js: build leftovers are removed in the same step that makes them, so the image stays small", () => {
+  await check("Next.js with a lock file: packages install from package.json first, so a code-only commit reuses them", () => {
     const plan = planDockerfile(
-      repo({ paths: ["package.json", "package-lock.json"], packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build" } } }),
+      repo({ paths: ["package.json", "package-lock.json", ".npmrc"], packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build" } } }),
+    );
+    assert.ok(plan);
+    const all = lines(plan.dockerfile.replace(/ \\\n/g, " "));
+    const manifests = all.indexOf("COPY package.json package-lock.json .npmrc ./");
+    const install = all.findIndex((line) => line.startsWith("RUN npm ci"));
+    const code = all.indexOf("COPY . .");
+    assert.ok(manifests >= 0 && manifests < install && install < code, "package files, install, then the code");
+    assert.ok(all[install].includes("rm -rf /tmp/npm-cache") && all[install].includes("swc-*-musl"), "cache and unused compiler gone in the install step");
+    assert.ok(all.includes("RUN npm run build && rm -rf .next/cache"), "build after the code is copied");
+    assert.ok(!plan.dockerfile.includes("prune"), "a later step can't shrink the install, so no prune");
+  });
+
+  await check("install-time scripts or workspaces keep the single step (they may need the whole repository)", () => {
+    for (const extra of [{ scripts: { build: "next build", postinstall: "prisma generate" } }, { scripts: { build: "next build" }, workspaces: ["apps/*"] }]) {
+      const plan = planDockerfile(
+        repo({ paths: ["package.json", "package-lock.json"], packageJson: { dependencies: { next: "15.0.0" }, ...extra } }),
+      );
+      assert.ok(plan);
+      assert.ok(!plan.dockerfile.includes("COPY package.json"), JSON.stringify(extra));
+      assert.equal(lines(plan.dockerfile)[lines(plan.dockerfile).indexOf("WORKDIR /app") + 1], "COPY . .");
+    }
+  });
+
+  await check("Next.js in one step: build leftovers are removed in the step that makes them, so the image stays small", () => {
+    const plan = planDockerfile(
+      repo({
+        paths: ["package.json", "package-lock.json"],
+        packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build", postinstall: "node setup.js" } },
+      }),
     );
     assert.ok(plan);
     const runs = lines(plan.dockerfile.replace(/ \\\n/g, " ")).filter((line) => line.startsWith("RUN "));
@@ -75,12 +104,22 @@ async function main() {
     assert.ok(plan.dockerfile.includes("yarn install && yarn cache clean"));
   });
 
-  await check("Next.js with pnpm: the store is dropped and production packages are pruned", () => {
+  await check("Next.js with pnpm: installs from its lock file first and drops the store", () => {
     const plan = planDockerfile(
       repo({ paths: ["package.json", "pnpm-lock.yaml"], packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build" } } }),
     );
     assert.ok(plan && plan.dockerfile.includes("--store-dir /tmp/pnpm-store && rm -rf /tmp/pnpm-store"));
-    assert.ok(plan.dockerfile.includes("pnpm prune --prod"));
+    assert.ok(plan.dockerfile.includes("COPY package.json pnpm-lock.yaml ./"));
+  });
+
+  await check("Next.js with pnpm in one step: production packages are pruned", () => {
+    const plan = planDockerfile(
+      repo({
+        paths: ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"],
+        packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build" } },
+      }),
+    );
+    assert.ok(plan && plan.dockerfile.includes("pnpm prune --prod"));
   });
 
   await check("Next.js without a build script builds with next directly", () => {
@@ -266,6 +305,10 @@ async function main() {
       assert.ok(lines(docker).includes("COPY frontend/ ."), "copies only the folder");
       assert.ok(!lines(docker).includes("COPY . ."));
       assert.ok(lines(docker).some((line) => line.startsWith("RUN npm ci")), "uses the folder's own lock file");
+      assert.ok(
+        lines(docker).some((line) => /^COPY frontend\/package\.json frontend\/package-lock\.json \.\/$/.test(line)),
+        "the package files come from the folder too",
+      );
       assert.match(docker, /found the app in frontend\//);
       assert.deepEqual(cmdOf(docker), ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]);
       const ignore = await readFile(path.join(dir, ".dockerignore"), "utf8");
