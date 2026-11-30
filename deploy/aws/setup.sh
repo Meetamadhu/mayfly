@@ -135,7 +135,7 @@ GITHUB_WEBHOOK_SECRET=$(openssl rand -hex 32)
 GITHUB_TOKEN=
 
 # Repositories whose pull requests are built. Others are refused, and pull requests from forks are never built.
-PREVIEW_REPOS=meetamadhu/mayfly-sample-app,meetamadhu/mayfly-sample-api
+PREVIEW_REPOS=meetamadhu/mayfly-sample-app,meetamadhu/mayfly-sample-api,meetamadhu/worldofbooksproductexplorer
 
 # Previews and builds. Admins can change lifetime and sleep later on the Lifetime rules page.
 PREVIEW_TTL_HOURS=168
