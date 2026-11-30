@@ -221,6 +221,8 @@ if [ -n "$app_key_file" ]; then
   [ -t 0 ] || fail "--github-app needs a terminal to type the App ID into."
   read -rp "Type the App ID (a number near the top of the app's page on GitHub), then press Enter: " app_id
   app_id="${app_id//[[:space:]]/}"
+  # A terminal that pastes twice gives 59904855990485: keep one copy.
+  app_id=$(collapse_repeats "$app_id")
   [[ $app_id =~ ^[0-9]{1,12}$ ]] || fail "the App ID is a number, like 1234567. Nothing was saved."
   key_b64=$(base64 -w0 "$app_key_file")
   (
@@ -318,17 +320,24 @@ Next:
   1. Open https://$host/board in your browser.
   2. Show the admin token and webhook secret (only on this server, don't paste them anywhere else):
        grep -E '^(MAYFLY_ADMIN_TOKEN|GITHUB_WEBHOOK_SECRET)=' $REPO_DIR/.env.local
+EOF
+if [ -n "$app_ready" ]; then
+  cat <<EOF
+  3. GitHub App: set up. Repositories get previews by installing the app on them (no webhook per repository;
+     remove old repository webhooks so events don't arrive twice). To see which repositories it's installed on,
+     open https://$host/api/health and look for "github":"app" and the "repositories" list.
+EOF
+else
+  cat <<EOF
   3. In each sample repository on GitHub, set the webhook to:
        URL:          https://$host/api/webhooks/github
        Content type: application/json
        Secret:       the GITHUB_WEBHOOK_SECRET value
        Events:       Pull requests
 EOF
+fi
 if [ -n "$app_ready" ]; then
-  cat <<EOF
-  4. GitHub App: set up. To see which repositories it's installed on, open /api/health on your Mayfly address
-     and look for "github":"app" and the "repositories" list.
-EOF
+  :
 elif [ "$token_report" = "missing" ]; then
   cat <<EOF
   4. GitHub token: missing, so Mayfly can't post PR comments yet. Add it with
