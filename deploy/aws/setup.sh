@@ -7,6 +7,9 @@
 # To add or replace the GitHub token, run it with --github-token. It asks for the token without showing it,
 # checks it, and saves it to .env.local.
 #
+# To use Mayfly's GitHub App instead of a token, run it with --github-app and the path of the app's private key
+# file (the .pem GitHub gave you). It asks for the App ID, checks the key and saves both to .env.local.
+#
 # To get alerts in Slack, Discord or another chat, run it with --alert-webhook and paste the chat's incoming
 # webhook URL. Mayfly then posts when a build fails, a preview gets stuck, the disk runs low, Docker stops
 # answering, or Mayfly restarts.
@@ -23,11 +26,16 @@ fail() { printf '\nSetup stopped: %s\n' "$*" >&2; exit 1; }
 
 set_token=""
 set_alert=""
+app_key_file=""
 case "${1:-}" in
   "") ;;
   --github-token) set_token=1 ;;
   --alert-webhook) set_alert=1 ;;
-  *) fail "unknown option $1. The options are --github-token and --alert-webhook." ;;
+  --github-app)
+    app_key_file="${2:-}"
+    [ -n "$app_key_file" ] || fail "give the path of the app's private key file, like: --github-app ~/mayfly-app.pem"
+    ;;
+  *) fail "unknown option $1. The options are --github-token, --github-app and --alert-webhook." ;;
 esac
 
 # Overridable so the token checks can be tested without GitHub.
@@ -205,12 +213,38 @@ if [ -n "$set_alert" ]; then
   echo "Saved. When Mayfly restarts in a moment, a \"started up\" message should appear in that chat."
 fi
 
+if [ -n "$app_key_file" ]; then
+  say "Saving the GitHub App"
+  [ -f "$app_key_file" ] || fail "there's no file at $app_key_file. Copy the .pem file GitHub gave you to the server first."
+  # Checked without printing anything from the key.
+  openssl pkey -in "$app_key_file" -noout 2>/dev/null || fail "$app_key_file isn't a private key. Use the .pem file from the app's page on GitHub (Private keys, Generate a private key)."
+  [ -t 0 ] || fail "--github-app needs a terminal to type the App ID into."
+  read -rp "Type the App ID (a number near the top of the app's page on GitHub), then press Enter: " app_id
+  app_id="${app_id//[[:space:]]/}"
+  [[ $app_id =~ ^[0-9]{1,12}$ ]] || fail "the App ID is a number, like 1234567. Nothing was saved."
+  key_b64=$(base64 -w0 "$app_key_file")
+  (
+    umask 077
+    { grep -v -e '^GITHUB_APP_ID=' -e '^GITHUB_APP_PRIVATE_KEY_BASE64=' -e '^GITHUB_APP_PRIVATE_KEY=' .env.local || true
+      printf 'GITHUB_APP_ID=%s\nGITHUB_APP_PRIVATE_KEY_BASE64=%s\n' "$app_id" "$key_b64"; } >.env.local.new
+  )
+  mv .env.local.new .env.local
+  unset key_b64
+  echo "Saved. Mayfly now uses the app for every repository it's installed on."
+  echo "The key is now in .env.local, so you can delete $app_key_file: rm $app_key_file"
+fi
+
+app_ready=""
+grep -Eq '^GITHUB_APP_ID=[0-9]+' .env.local && grep -Eq '^GITHUB_APP_PRIVATE_KEY(_BASE64)?=.+' .env.local && app_ready=1
+
 # Mayfly reads GITHUB_TOKEN, or MAYFLY_GITHUB_TOKEN when GITHUB_TOKEN isn't in the file.
 token=$(grep -m1 '^GITHUB_TOKEN=' .env.local | cut -d= -f2- || true)
 grep -q '^GITHUB_TOKEN=' .env.local || token=$(grep -m1 '^MAYFLY_GITHUB_TOKEN=' .env.local | cut -d= -f2- || true)
 token=$(tr -d "\"'" <<<"$token")
 token_report=""
-if [ -z "$token" ]; then
+if [ -z "$token" ] && [ -n "$app_ready" ]; then
+  token_report=""
+elif [ -z "$token" ]; then
   token_report="missing"
 else
   say "Checking the GitHub token"
@@ -290,10 +324,16 @@ Next:
        Secret:       the GITHUB_WEBHOOK_SECRET value
        Events:       Pull requests
 EOF
-if [ "$token_report" = "missing" ]; then
+if [ -n "$app_ready" ]; then
+  cat <<EOF
+  4. GitHub App: set up. To see which repositories it's installed on, open /api/health on your Mayfly address
+     and look for "github":"app" and the "repositories" list.
+EOF
+elif [ "$token_report" = "missing" ]; then
   cat <<EOF
   4. GitHub token: missing, so Mayfly can't post PR comments yet. Add it with
        bash $REPO_DIR/deploy/aws/setup.sh --github-token
+     or set up the GitHub App (see "Use the GitHub App" in deploy/aws/README.md).
 EOF
 elif [ -n "$token_report" ]; then
   cat <<EOF
