@@ -12,7 +12,7 @@ import { backRouter } from "./routes/back";
 import { healthRouter } from "./routes/health";
 import { opsRouter } from "./routes/ops";
 import { policyRouter } from "./routes/policy";
-import { previewRouter } from "./routes/preview";
+import { previewPortFirst, previewRouter } from "./routes/preview";
 import { previewsRouter } from "./routes/previews";
 import { previewSettingsRouter } from "./routes/preview-settings";
 import { costControlRouter } from "./routes/cost-control";
@@ -105,6 +105,8 @@ async function main() {
   // so preview apps are told the real protocol. Unset everywhere else, which keeps the old behaviour.
   if (process.env.TRUST_PROXY === "loopback") server.set("trust proxy", "loopback");
 
+  // A preview's own port (PREVIEW_OWN_PORTS=1) belongs entirely to the preview: checked before anything else.
+  server.use(previewPortFirst);
   // API + preview proxy live on Express. Mount before the Next.js catch-all.
   server.use(wellKnownRouter);
   server.use(healthRouter);

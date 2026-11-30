@@ -452,6 +452,21 @@ export async function findProxyTarget(
   return { envId: env.id, port, demo: isDemo(env) };
 }
 
+/** The live preview whose gate listens on this port, for a request that came in on the preview's own port. */
+export async function findProxyTargetByGatePort(
+  gatePort: number,
+): Promise<{ envId: string; port: number; demo: boolean; repository: string; prNumber: number } | null> {
+  const [state, deployments] = await Promise.all([exclusive(async () => loadState()), getDeployer().list()]);
+  const deployment = deployments.find((item) => item.port === gatePort);
+  if (!deployment) return null;
+  const env = state.environments.find(
+    (item) =>
+      item.deploymentId === deployment.deploymentId && (item.status === "ready" || item.status === "updating"),
+  );
+  if (!env) return null;
+  return { envId: env.id, port: gatePort, demo: isDemo(env), repository: env.repository, prNumber: env.prNumber };
+}
+
 export async function getOverview(): Promise<Overview> {
   const config = getConfig();
   const costPerHour = previewCostPerHour();

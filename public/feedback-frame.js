@@ -9,12 +9,18 @@
   if (window.parent === window || window.__mayflyFeedback) return;
   window.__mayflyFeedback = true;
 
-  // The review page is Mayfly itself, the same address this page was served from.
+  // The review page is Mayfly itself: the address this helper was loaded from. That is this page's own address
+  // under /p/..., or Mayfly's address when the preview has its own (PREVIEW_OWN_PORTS=1).
   var MAYFLY = location.origin;
+  try {
+    if (document.currentScript && document.currentScript.src) MAYFLY = new URL(document.currentScript.src).origin;
+  } catch (e) {}
+  var ownAddress = MAYFLY !== location.origin;
   var parts = location.pathname.split("/"); // ["", "p", owner, name, pr, ...rest]
-  if (parts[1] !== "p" || parts.length < 5) return;
+  if (!ownAddress && (parts[1] !== "p" || parts.length < 5)) return;
 
   function pagePath() {
+    if (ownAddress) return location.pathname + location.search;
     var rest = "/" + location.pathname.split("/").slice(5).join("/");
     return rest + location.search;
   }
