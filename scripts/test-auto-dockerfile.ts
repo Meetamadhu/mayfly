@@ -38,15 +38,54 @@ async function main() {
     assert.ok(plan);
     assert.equal(plan.label, "Next.js");
     assert.ok(plan.dockerfile.includes("FROM node:22-slim"));
-    assert.ok(plan.dockerfile.includes("RUN npm ci"));
-    assert.ok(plan.dockerfile.includes("RUN npm run build"));
+    assert.ok(plan.dockerfile.includes("RUN npm ci --cache /tmp/npm-cache && rm -rf /tmp/npm-cache"));
+    assert.ok(plan.dockerfile.includes(" && npm run build"));
     assert.ok(plan.dockerfile.includes("ln -s /tmp/next-cache .next/cache"));
     assert.deepEqual(cmdOf(plan.dockerfile), ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]);
   });
 
+  await check("Next.js: build leftovers are removed in the same step that makes them, so the image stays small", () => {
+    const plan = planDockerfile(
+      repo({ paths: ["package.json", "package-lock.json"], packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build" } } }),
+    );
+    assert.ok(plan);
+    const runs = lines(plan.dockerfile.replace(/ \\\n/g, " ")).filter((line) => line.startsWith("RUN "));
+    assert.equal(runs.length, 2, "one step to install, build and clean up, one to link the cache");
+    const [main] = runs;
+    for (const part of ["npm ci", "rm -rf /tmp/npm-cache", "npm run build", "npm prune --omit=dev", "rm -rf .next/cache", "swc-*-musl"]) {
+      assert.ok(main.includes(part), part);
+    }
+    assert.ok(main.indexOf("npm run build") < main.indexOf("npm prune"), "development packages are there for the build");
+    assert.ok(/npm prune --omit=dev && node -e .*\|\| \{ npm ci/.test(main), "packages go back if next.config can't load without them");
+  });
+
+  await check("Next.js listed only under devDependencies: development packages are kept", () => {
+    const plan = planDockerfile(
+      repo({ paths: ["package.json", "package-lock.json"], packageJson: { devDependencies: { next: "15.0.0" }, scripts: { build: "next build" } } }),
+    );
+    assert.ok(plan && !plan.dockerfile.includes("prune"));
+    assert.ok(plan.dockerfile.includes("rm -rf .next/cache"));
+  });
+
+  await check("Next.js with yarn: no prune, and yarn's cache is cleaned", () => {
+    const plan = planDockerfile(
+      repo({ paths: ["package.json", "yarn.lock"], packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build" } } }),
+    );
+    assert.ok(plan && !plan.dockerfile.includes("prune"));
+    assert.ok(plan.dockerfile.includes("yarn install && yarn cache clean"));
+  });
+
+  await check("Next.js with pnpm: the store is dropped and production packages are pruned", () => {
+    const plan = planDockerfile(
+      repo({ paths: ["package.json", "pnpm-lock.yaml"], packageJson: { dependencies: { next: "15.0.0" }, scripts: { build: "next build" } } }),
+    );
+    assert.ok(plan && plan.dockerfile.includes("--store-dir /tmp/pnpm-store && rm -rf /tmp/pnpm-store"));
+    assert.ok(plan.dockerfile.includes("pnpm prune --prod"));
+  });
+
   await check("Next.js without a build script builds with next directly", () => {
     const plan = planDockerfile(repo({ paths: ["package.json"], packageJson: { dependencies: { next: "15.0.0" } } }));
-    assert.ok(plan?.dockerfile.includes("RUN node_modules/.bin/next build"));
+    assert.ok(plan?.dockerfile.includes(" && node_modules/.bin/next build"));
     assert.ok(plan?.dockerfile.includes("RUN npm install"), "no lock file: npm install");
   });
 
@@ -226,7 +265,7 @@ async function main() {
       const docker = await readFile(path.join(dir, "Dockerfile"), "utf8");
       assert.ok(lines(docker).includes("COPY frontend/ ."), "copies only the folder");
       assert.ok(!lines(docker).includes("COPY . ."));
-      assert.ok(lines(docker).includes("RUN npm ci"), "uses the folder's own lock file");
+      assert.ok(lines(docker).some((line) => line.startsWith("RUN npm ci")), "uses the folder's own lock file");
       assert.match(docker, /found the app in frontend\//);
       assert.deepEqual(cmdOf(docker), ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]);
       const ignore = await readFile(path.join(dir, ".dockerignore"), "utf8");

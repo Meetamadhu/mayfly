@@ -84,11 +84,35 @@ function manager(has: (name: string) => boolean): Manager {
   return "npm";
 }
 
+/**
+ * Installs the packages and drops the package manager's download cache in the same step, so the cache (often
+ * 150 MB or more) never ends up in the image: a file deleted in a later step still counts toward its size.
+ */
 function installCommand(pm: Manager, has: (name: string) => boolean) {
-  if (pm === "pnpm") return "corepack enable && pnpm install --frozen-lockfile";
-  if (pm === "yarn") return "corepack enable && yarn install";
-  return has("package-lock.json") || has("npm-shrinkwrap.json") ? "npm ci" : "npm install";
+  if (pm === "pnpm") return "corepack enable && pnpm install --frozen-lockfile --store-dir /tmp/pnpm-store && rm -rf /tmp/pnpm-store";
+  if (pm === "yarn") return "corepack enable && yarn install && yarn cache clean";
+  const install = has("package-lock.json") || has("npm-shrinkwrap.json") ? "npm ci" : "npm install";
+  return `${install} --cache /tmp/npm-cache && rm -rf /tmp/npm-cache`;
 }
+
+/**
+ * Removes development packages after a Next.js build, or null when that isn't safe to do. Kept only when next is a
+ * regular dependency (some projects list it under devDependencies, and then it would be removed too) and the package
+ * manager can do it from the lock file. If next.config needs a development package to load, it is checked right
+ * after and everything is installed again, so such projects still start.
+ */
+function pruneForNext(pm: Manager, pkg: Record<string, unknown>, has: (name: string) => boolean) {
+  if (!("next" in record(pkg.dependencies))) return null;
+  const prune = pm === "npm" ? "npm prune --omit=dev" : pm === "pnpm" ? "pnpm prune --prod" : null;
+  if (!prune) return null;
+  const configLoads =
+    `node -e "require('next/dist/server/config').default('phase-production-server', process.cwd())` +
+    `.catch((e) => { console.error(e.message); process.exit(1); })"`;
+  return `{ { ${prune} && ${configLoads}; } || { ${installCommand(pm, has)}; }; }`;
+}
+
+/** Next ships its compiler for both glibc and musl Linux; the slim images use glibc, so the musl copy is never used. */
+const UNUSED_NEXT_COMPILERS = "node_modules/@next/swc-*-musl node_modules/.pnpm/@next+swc-*-musl*";
 
 function runScript(pm: Manager, name: string) {
   return pm === "npm" ? `npm run ${name}` : `${pm} run ${name}`;
@@ -105,16 +129,27 @@ function nodePlan(repo: RepoShape, has: (name: string) => boolean): AutoDockerfi
   const build = text(scripts.build);
 
   if ("next" in deps) {
+    const prune = pruneForNext(pm, pkg, has);
     return {
       label: "Next.js",
       dockerfile: [
         ...NOTE,
-        ...head,
-        `RUN ${build ? runScript(pm, "build") : "node_modules/.bin/next build"}`,
+        `FROM node:${nodeVersion(pkg.engines)}-slim`,
+        "WORKDIR /app",
+        "COPY . .",
+        // One step on purpose: what is only needed to build (the build cache, development packages, the unused
+        // compiler) is removed before the step ends, so it never takes up room in the image.
+        "RUN " +
+          [
+            installCommand(pm, has),
+            build ? runScript(pm, "build") : "node_modules/.bin/next build",
+            ...(prune ? [prune] : []),
+            `rm -rf .next/cache ${UNUSED_NEXT_COMPILERS}`,
+          ].join(" \\\n && "),
         ...NODE_ENVIRONMENT,
         "ENV NODE_ENV=production",
         // Next keeps its cache under .next, and the filesystem is read-only when the preview runs: point it at /tmp.
-        "RUN rm -rf .next/cache && ln -s /tmp/next-cache .next/cache",
+        "RUN ln -s /tmp/next-cache .next/cache",
         cmd(["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", String(PORT)]),
         "",
       ].join("\n"),
