@@ -1,4 +1,5 @@
 import { currentPolicy, repoRuleFor } from "./policy";
+import { githubAppConfigured, installedRepositories } from "./github-app";
 
 export interface OrchestratorConfig {
   maxConcurrent: number;
@@ -55,12 +56,20 @@ export function previewRuntime(): "docker" | "process" {
   return (process.env.PREVIEW_RUNTIME ?? "").trim() === "docker" ? "docker" : "process";
 }
 
-/** Repositories whose pull requests may be built, from PREVIEW_REPOS (comma-separated owner/name). */
-export function previewRepos(): string[] {
+/** Repositories listed in PREVIEW_REPOS (comma-separated owner/name). */
+export function listedPreviewRepos(): string[] {
   return (process.env.PREVIEW_REPOS ?? "")
     .split(",")
     .map((item) => item.trim().replace(/^["']|["']$/g, "").toLowerCase())
     .filter((item) => /^[\w.-]+\/[\w.-]+$/.test(item));
+}
+
+/**
+ * Repositories whose pull requests may be built: the ones in PREVIEW_REPOS, plus every repository the Mayfly GitHub
+ * App is installed on (installing the app there is the team saying yes).
+ */
+export function previewRepos(): string[] {
+  return [...new Set([...listedPreviewRepos(), ...installedRepositories()])].sort();
 }
 
 export function repositoryAllowed(repository: string) {
@@ -127,9 +136,9 @@ export function previewCurrency() {
   return raw;
 }
 
-/** True when a GitHub token is configured (never expose the token itself). */
+/** True when Mayfly can post on GitHub: a token, or the GitHub App (never expose either). */
 export function githubConfigured() {
-  return Boolean((process.env.GITHUB_TOKEN ?? process.env.MAYFLY_GITHUB_TOKEN ?? "").trim());
+  return Boolean((process.env.GITHUB_TOKEN ?? process.env.MAYFLY_GITHUB_TOKEN ?? "").trim()) || githubAppConfigured();
 }
 
 let sleepRulesCacheKey: string | null = null;

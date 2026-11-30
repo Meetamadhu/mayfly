@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { NO_DOCKERFILE_MESSAGE, autoDockerfileEnabled, writeAutoDockerfile } from "./auto-dockerfile";
 import { BUILD_LIMIT_MS, buildLimits } from "./config";
+import { githubTokenFor } from "./github-app";
 
 export interface BuildRequest {
   envId: string;
@@ -36,7 +37,16 @@ export function imageTag(repository: string, prNumber: number, sha: string) {
  */
 export function childEnv(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0", DOCKER_BUILDKIT: "0" };
-  for (const name of ["MAYFLY_ADMIN_TOKEN", "MAYFLY_SECRETS_KEY", "GITHUB_WEBHOOK_SECRET", "GITHUB_TOKEN", "MAYFLY_GITHUB_TOKEN"]) {
+  for (const name of [
+    "MAYFLY_ADMIN_TOKEN",
+    "MAYFLY_SECRETS_KEY",
+    "GITHUB_WEBHOOK_SECRET",
+    "GITHUB_TOKEN",
+    "MAYFLY_GITHUB_TOKEN",
+    "GITHUB_APP_ID",
+    "GITHUB_APP_PRIVATE_KEY",
+    "GITHUB_APP_PRIVATE_KEY_BASE64",
+  ]) {
     delete env[name];
   }
   return env;
@@ -89,10 +99,26 @@ async function directorySize(dir: string): Promise<number> {
 
 class RepoTooLarge extends Error {}
 
+/**
+ * Lets git download a private repository with an access key, for github.com only. The key goes in git's
+ * environment (GIT_CONFIG_*), so it isn't in the command line, isn't written to the clone's .git/config, and never
+ * reaches the Docker build.
+ */
+export function gitAuthEnv(token: string): Record<string, string> {
+  if (!token) return {};
+  const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+  return {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
+  };
+}
+
 /** Run git. While it runs the directory is measured, and git is stopped if it grows past the cap. */
-function git(args: string[], options: { cwd?: string; watch?: string; maxBytes: number }) {
+function git(args: string[], options: { cwd?: string; watch?: string; maxBytes: number; token?: string }) {
   return new Promise<string>((resolve, reject) => {
-    const child = spawn("git", args, { cwd: options.cwd, env: childEnv(), windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    const env = { ...childEnv(), ...gitAuthEnv(options.token ?? "") };
+    const child = spawn("git", args, { cwd: options.cwd, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let err = "";
     let tooLarge = false;
@@ -133,10 +159,13 @@ function git(args: string[], options: { cwd?: string; watch?: string; maxBytes: 
 
 /** Clone the base repository and check out the pull request's exact commit. Returns the full sha. */
 async function checkout(repository: string, prNumber: number, sha: string, dir: string, maxBytes: number) {
-  const guarded = { watch: dir, maxBytes };
+  // With the GitHub App (or a personal token), private repositories can be downloaded too.
+  const token = await githubTokenFor(repository);
+  const guarded = { watch: dir, maxBytes, token };
   await git(["clone", "--depth", "1", "--no-checkout", `https://github.com/${repository}.git`, dir], {
     watch: dir,
     maxBytes,
+    token,
   });
   await git(["fetch", "--depth", "1", "origin", `pull/${prNumber}/head`], { cwd: dir, ...guarded });
   let head = (await git(["rev-parse", "FETCH_HEAD"], { cwd: dir, maxBytes })).trim();

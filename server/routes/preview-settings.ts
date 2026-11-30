@@ -1,5 +1,5 @@
 import express, { Router, type Request, type Response } from "express";
-import { getConfig, previewRepos, previewRuntime } from "@/lib/config";
+import { githubConfigured, previewRepos, previewRuntime } from "@/lib/config";
 import { applySettingsUpdate, secretsKeyConfigured, settingsView } from "@/lib/preview-settings";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { isLiveStatus } from "@/lib/types";
@@ -45,7 +45,7 @@ async function overview() {
   return {
     ok: true,
     keyConfigured: secretsKeyConfigured(),
-    githubConnected: Boolean(getConfig().githubToken),
+    githubConnected: githubConfigured(),
     runtime: previewRuntime(),
     allowed: previewRepos(),
     repositories,

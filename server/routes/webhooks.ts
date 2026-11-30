@@ -1,6 +1,7 @@
 import express, { Router } from "express";
 import { getConfig } from "@/lib/config";
 import { parseGithubWebhook, readPayload, verifyGithubSignature } from "@/lib/github";
+import { installationChanged } from "@/lib/github-app";
 import { applyPullRequestEvent } from "@/lib/lifecycle";
 import { asyncHandler, sendJson, sendLifecycle } from "../lib/respond";
 
@@ -39,6 +40,11 @@ webhooksRouter.post(
     }
 
     const eventName = typeof req.headers["x-github-event"] === "string" ? req.headers["x-github-event"] : null;
+    // The GitHub App was installed, removed, or given other repositories: read the allowed list again.
+    if (installationChanged(eventName)) {
+      sendJson(res, { ok: true, message: "Mayfly is reading the app's repositories again." });
+      return;
+    }
     const parsed = parseGithubWebhook(eventName, payload);
     if (!parsed.ok) {
       sendJson(res, parsed, 400);
