@@ -7002,7 +7002,9 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 @media (max-width: 400px) { .lp-nav .lp-label-long { display: none; } .lp-nav .lp-label-short { display: inline; } }
 
 /* ═════════════════════════ Preview viewer: a preview inside Mayfly, Mayfly's bar on top and the app in a frame ═════════════════════════ */
-.vw { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--ink); }
+.vw { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.vw-notice { margin: 0; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); background: var(--building-bg); color: var(--ink); font-size: 0.92rem; }
+.vw-gone-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .vw-top { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); }
 .vw-home { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; }
 .vw-home:focus-visible, .vw-btn:focus-visible, .vw-sizes button:focus-visible { outline: 2px solid var(--asleep); outline-offset: 2px; }
@@ -7022,11 +7024,11 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 .vw-btn:hover { background: var(--surface); color: var(--ink); }
 .vw-icon { width: 40px; padding: 0; }
 .vw-icon svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.vw-back { border-color: var(--brand-line); background: var(--brand); color: var(--on-brand); }
-.vw-back:hover { background: var(--brand-hover); color: var(--on-brand); }
+.vw-back, .vw-primary { border-color: var(--brand-line); background: var(--brand); color: var(--on-brand); }
+.vw-back:hover, .vw-primary:hover { background: var(--brand-hover); color: var(--on-brand); }
 .vw-heading + .vw-back, .vw-state + .vw-back { margin-left: auto; }
 
-.vw-stage { position: relative; display: flex; justify-content: center; min-height: 0; overflow: auto; background: var(--soft); }
+.vw-stage { position: relative; flex: 1; display: flex; justify-content: center; min-height: 0; overflow: auto; background: var(--soft); }
 .vw-device { position: relative; flex: none; width: 100%; height: 100%; }
 .vw-stage:not([data-size="desktop"]) { padding: 1rem; }
 .vw-stage:not([data-size="desktop"]) .vw-device { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(11, 19, 34, 0.16); }

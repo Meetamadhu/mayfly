@@ -1,6 +1,8 @@
 /**
  * Feedback on previews end to end: the feedback link, who may read and post comments, the note on the pull request,
  * what the public API hides, the helper Mayfly adds to framed preview pages (and only to those), and deleting.
+ * Also: the PR comment's main link opens Mayfly's viewer, chat messages when a preview is ready or gets feedback
+ * (which can't ping a channel or leak the feedback key), and an admin's Rebuild.
  * Run: npm run build && node scripts/test-feedback.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and ports 13021/18777. Run it on a dev machine, not where
  * Mayfly is live. MONGODB_URI is ignored, so it never touches the real database.
@@ -30,6 +32,7 @@ function check(cond, message, detail) {
 
 // ---- mock GitHub: open pull requests by branch, one pull request by number, and comments ----
 const posted = [];
+const alerts = [];
 const mock = createServer((req, res) => {
   const chunks = [];
   req.on("data", (c) => chunks.push(c));
@@ -39,6 +42,11 @@ const mock = createServer((req, res) => {
       res.writeHead(status, { "content-type": "application/json" });
       res.end(JSON.stringify(body));
     };
+    // The chat webhook (ALERT_WEBHOOK_URL): Slack-style {"text": ...}.
+    if (req.method === "POST" && url.pathname === "/alert") {
+      alerts.push(String(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}").text ?? ""));
+      return send(200, {});
+    }
     if (!(req.headers.authorization || "").includes(GH_TOKEN)) return send(401, { message: "Bad credentials" });
     if (req.method === "GET" && url.pathname === "/user") return send(200, { login: "mayfly-bot" });
     if (req.method === "GET" && url.pathname === "/repos/acme/web/pulls") {
@@ -84,6 +92,8 @@ async function startMayfly() {
       GITHUB_TOKEN: GH_TOKEN,
       GITHUB_API_URL: `http://127.0.0.1:${MOCK_PORT}`,
       GITHUB_WEBHOOK_SECRET: randomBytes(8).toString("hex"),
+      ALERT_WEBHOOK_URL: `http://127.0.0.1:${MOCK_PORT}/alert`,
+      ALERT_PREVIEW_EVENTS: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -148,6 +158,15 @@ try {
   const ready = await waitFor(() => posted.find((c) => c.pr === 42 && c.body.includes("### Mayfly preview ready")), "the ready comment");
   check(/\| \*\*Feedback\*\* \| \[Mark a spot on the preview and comment\]\(http[^)]*\/review\/acme\/web\/42\?key=[0-9a-f]{32}\) \|/.test(ready.body), "the PR comment has the feedback link", ready.body);
 
+  check(
+    ready.body.includes(`**[Open preview](${BASE}/view/acme/web/42)**`) &&
+      ready.body.includes(`| **Preview** | [Open in Mayfly](${BASE}/view/acme/web/42) · [Full screen](${BASE}/p/acme/web/42) |`),
+    "the PR comment opens the preview in Mayfly's viewer, with full screen beside it",
+    ready.body,
+  );
+  const readyChat = await waitFor(() => alerts.find((text) => text.startsWith("Mayfly: a preview is ready")), "the ready message in chat");
+  check(readyChat.includes("acme/web #42") && readyChat.includes(`${BASE}/view/acme/web/42`), "chat hears that the preview is ready, with the viewer link", readyChat);
+
   const FB = "/api/feedback/acme/web/42";
   const anon = await api("GET", FB, undefined, { origin: BASE });
   check(anon.status === 401, "comments need the link or an admin", anon.status);
@@ -181,6 +200,24 @@ try {
   check(note.body.includes("> Button too close to the edge") && note.body.includes("`/checkout?step=2`"), "the comment is posted on the pull request", note.body);
   check(!note.body.includes("@octocat") && !note.body.includes("<b>"), "the note can't @mention anyone or add HTML", note.body);
   check(note.body.includes(`#c-${item.id})`), "the note links to the comment on the preview", note.body);
+  const feedbackChat = await waitFor(() => alerts.find((text) => text.startsWith("Mayfly: new feedback on acme/web #42")), "the feedback message in chat");
+  check(feedbackChat.includes("Priya: Button too close to the edge"), "chat hears about the new comment", feedbackChat);
+  check(feedbackChat.includes(`${BASE}/review/acme/web/42#c-${item.id}`) && !feedbackChat.includes("key="), "its link opens the comment, without the feedback key", feedbackChat);
+  const shout = await api("POST", FB, { ...spot, author: "Bot", body: "@everyone look <!channel>" }, withKey);
+  check(shout.status === 200, "a comment trying to ping everyone is saved", shout.json);
+  const shoutChat = await waitFor(() => alerts.find((text) => text.includes("Bot: ")), "the second feedback message");
+  check(!/@everyone/.test(shoutChat) && !shoutChat.includes("<!channel>") && shoutChat.includes("&lt;!channel&gt;"), "but it can't ping the chat channel", shoutChat);
+  await api("DELETE", `${FB}/${shout.json.item.id}`);
+
+  // Rebuild: admins only; builds the same commit again and the preview comes back ready.
+  const rebuildAnon = await api("POST", `/api/environments/${env.id}?action=rebuild`, undefined, { origin: BASE });
+  check(rebuildAnon.status === 401 || rebuildAnon.status === 403, "only admins can rebuild", rebuildAnon.status);
+  const rebuilt = await api("POST", `/api/environments/${env.id}?action=rebuild&wait=1`);
+  check(rebuilt.status === 200 && rebuilt.json.environment?.sha === env.sha, "an admin rebuilds the same commit", rebuilt.json);
+  const afterRebuild = (await allEnvs()).find((e) => e.id === env.id);
+  check(afterRebuild?.status === "ready", "and the preview is ready again", afterRebuild?.status);
+  const updatedChat = await waitFor(() => alerts.find((text) => text.startsWith("Mayfly: a preview was updated")), "the updated message");
+  check(updatedChat.includes("acme/web #42"), "chat hears the preview was rebuilt", updatedChat);
 
   const pub = await api("GET", "/api/environments", undefined, {});
   const pubEnv = pub.json.environments.find((e) => e.id === env.id);
@@ -229,7 +266,8 @@ try {
     const r = await api("POST", FB, { ...spot, author: "Bot", body: `Spam ${i}` }, withKey);
     if (r.status === 429) limited = i;
   }
-  check(limited === 19, "a flood of comments is slowed down (20 per 10 minutes)", limited);
+  // 20 per 10 minutes: Priya's comment and the "@everyone" one above already used two of them.
+  check(limited === 18, "a flood of comments is slowed down (20 per 10 minutes)", limited);
 
   await api("POST", `/api/environments/${env.id}?action=destroy&wait=1`);
   const gone = await api("GET", FB, undefined, withKey);

@@ -7,6 +7,7 @@ import {
   getEnvironment,
   getOverview,
   keepAwakeEnvironment,
+  rebuildEnvironment,
   keepAwakeOffEnvironment,
   reap,
   recordActivity,
@@ -97,7 +98,8 @@ environmentsRouter.post(
       action === "activity" ||
       action === "extend" ||
       action === "keep_awake" ||
-      action === "keep_awake_off"
+      action === "keep_awake_off" ||
+      action === "rebuild"
     ) {
       const denied = checkAdmin({ method: req.method, header: headerOf(req) });
       if (denied) {
@@ -108,6 +110,11 @@ environmentsRouter.post(
 
     if (action === "destroy") {
       sendLifecycle(res, await destroyEnvironment(id, "manual", { wait }));
+      return;
+    }
+    // Admins only (checked above): build the preview's current commit again.
+    if (action === "rebuild") {
+      sendLifecycle(res, await rebuildEnvironment(id, { wait }));
       return;
     }
     if (action === "sleep") {

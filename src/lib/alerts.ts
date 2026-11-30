@@ -54,11 +54,30 @@ export function shortLine(text: string) {
   return first.length > MAX_LINE ? `${first.slice(0, MAX_LINE - 1)}…` : first;
 }
 
+/**
+ * Text that can't ping a whole channel. Feedback comments and pull request titles are written by other people, so
+ * "@everyone", "@here", "@channel" and "@all" get an invisible break after the @ (Discord, Mattermost), and Slack
+ * and Google Chat's <!channel> / <users/all> forms are escaped as text.
+ */
+export function noMentions(text: string, kind: AlertTarget["kind"]) {
+  const quiet = text.replace(/@(everyone|here|channel|all)\b/gi, "@\u200b$1");
+  return kind === "discord" ? quiet : quiet.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export function alertBody(target: AlertTarget, title: string, lines: string[]) {
   const board = `${getConfig().previewBaseUrl}/board`;
   // Plain text: Slack and Discord mark up bold differently, and stray asterisks look worse than none.
-  const text = [`Mayfly: ${title}`, ...lines.map(shortLine).filter(Boolean), board].join("\n");
-  return target.kind === "discord" ? { content: text } : { text };
+  const text = noMentions([`Mayfly: ${title}`, ...lines.map(shortLine).filter(Boolean), board].join("\n"), target.kind);
+  // Discord: and never ping anyone, whatever the text says.
+  return target.kind === "discord" ? { content: text, allowed_mentions: { parse: [] } } : { text };
+}
+
+/**
+ * Messages about previews (one is ready, someone left feedback), next to the alerts about problems.
+ * On whenever ALERT_WEBHOOK_URL is set; ALERT_PREVIEW_EVENTS=off keeps the chat to problems only.
+ */
+export function previewEventsEnabled(raw = process.env.ALERT_PREVIEW_EVENTS) {
+  return !/^(0|false|no|off)$/i.test((raw ?? "").trim());
 }
 
 type AlertMemory = { sent: Map<string, number> };
