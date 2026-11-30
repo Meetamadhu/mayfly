@@ -250,6 +250,10 @@ sudo chmod 755 /etc/cron.daily/mayfly-docker-prune
 
 say "Building and starting Mayfly (the first build takes a few minutes)"
 sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml up -d --build --remove-orphans
+# Caddy reads deploy/aws/Caddyfile only when it starts, and a git pull replaces that file, which the running
+# container doesn't see. Start it again so an updated Caddyfile (such as new preview ports) takes effect.
+# Its certificates are kept in the caddy_data volume, so nothing is requested again.
+sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml up -d --no-deps --force-recreate caddy
 
 say "Waiting for Mayfly to answer"
 ok=""
