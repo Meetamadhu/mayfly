@@ -328,9 +328,6 @@ export function PrCommentsPage() {
                       {copied ? "Copied" : "Copy Markdown"}
                     </button>
                   ) : null}
-                  <a className="prc-btn" href={`https://github.com/${env.repository}/pull/${env.prNumber}`} target="_blank" rel="noreferrer">
-                    Open on GitHub
-                  </a>
                 </div>
               </header>
 
