@@ -221,6 +221,8 @@ if [ -n "$app_key_file" ]; then
   [ -t 0 ] || fail "--github-app needs a terminal to type the App ID into."
   read -rp "Type the App ID (a number near the top of the app's page on GitHub), then press Enter: " app_id
   app_id="${app_id//[[:space:]]/}"
+  # A terminal that pastes twice gives 59904855990485: keep one copy.
+  app_id=$(collapse_repeats "$app_id")
   [[ $app_id =~ ^[0-9]{1,12}$ ]] || fail "the App ID is a number, like 1234567. Nothing was saved."
   key_b64=$(base64 -w0 "$app_key_file")
   (
