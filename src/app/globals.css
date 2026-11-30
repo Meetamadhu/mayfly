@@ -6171,6 +6171,15 @@ html[data-theme="dark"] .ra-label[data-kind="update"] { color: #7dd3fc; }
 .rv-top { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); }
 .rv-home { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; }
 .rv-mark { width: 32px; height: 32px; }
+.rv-back { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; min-height: 40px; padding: 0 0.8rem 0 0.55rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font-weight: 600; text-decoration: none; }
+.rv-back:hover { background: var(--surface); color: var(--ink); }
+.rv-back:focus-visible { outline: 2px solid var(--asleep); outline-offset: 2px; }
+.rv-back svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 560px) {
+  .rv .rv-top { gap: 0.4rem; padding-left: 0.55rem; padding-right: 0.55rem; }
+  .rv-back { width: 40px; padding: 0; justify-content: center; }
+  .rv-back span { display: none; }
+}
 .rv-heading { display: grid; min-width: 0; line-height: 1.25; }
 .rv-heading strong { font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-heading > span { color: var(--muted); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

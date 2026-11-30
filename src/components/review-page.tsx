@@ -341,12 +341,20 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
   const list = numbered(items).filter(({ item }) => tab === "all" || (framePath !== null && samePage(item.path, framePath)));
   const onPage = framePath === null ? 0 : items.filter((item) => samePage(item.path, framePath)).length;
   const title = data ? data.preview.title || data.preview.branch : "";
+  // Back goes to the preview inside Mayfly (the viewer page), where Comment came from.
+  const backHref = `/view/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/${encodeURIComponent(pr)}${data?.admin ? "?from=admin" : ""}`;
 
   return (
     <div className="rv" data-mode={mode ? "1" : undefined} data-panel={sheetOpen ? "open" : "closed"}>
       <header className="rv-top">
         <Link className="rv-home" href={data?.admin ? "/board" : "/"} aria-label="Mayfly">
           <MayflyMark className="rv-mark" />
+        </Link>
+        <Link className="rv-back" href={backHref} aria-label="Back to the preview" title="Back to the preview">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          <span>Back</span>
         </Link>
         <div className="rv-heading">
           <strong>

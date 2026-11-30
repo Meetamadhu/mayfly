@@ -106,9 +106,9 @@ export function PreviewViewer({ repository, prNumber, title, branch, status, fra
               </svg>
             </button>
             {fromAdmin ? (
-              <a className="vw-btn" href={review} target="_blank" rel="noopener noreferrer">
+              <Link className="vw-btn" href={review}>
                 Comment
-              </a>
+              </Link>
             ) : null}
             <a className="vw-btn" href={framePath} target="_blank" rel="noopener noreferrer">
               Full screen <span aria-hidden="true">↗</span>
