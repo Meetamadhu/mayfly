@@ -128,11 +128,17 @@ const page = `<!doctype html>
 
 // "Back" goes to Admin for a signed-in admin and to the board for everyone else. Mayfly's proxy says which
 // (x-mayfly-viewer: admin), since this sandboxed page can't read Mayfly's sign-in.
+// On a preview's own address (PREVIEW_OWN_PORTS=1) Mayfly's proxy also sends its own address as x-mayfly-home, so
+// links and fonts point back to Mayfly instead of into this app.
 const server = createServer((req, res) => {
   const admin = req.headers["x-mayfly-viewer"] === "admin";
+  const sent = req.headers["x-mayfly-home"];
+  const home = typeof sent === "string" && /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(sent) ? sent : "";
   const html = page
-    .replaceAll("__BACK_HREF__", admin ? "/admin?from=preview" : "/board?from=preview")
-    .replaceAll("__BACK_LABEL__", admin ? "Back to admin" : "Back to board");
+    .replaceAll("__BACK_HREF__", home + (admin ? "/admin?from=preview" : "/board?from=preview"))
+    .replaceAll("__BACK_LABEL__", admin ? "Back to admin" : "Back to board")
+    .replaceAll('href="/"', `href="${home}/"`)
+    .replaceAll('url("/fonts/', `url("${home}/fonts/`);
   res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
   res.end(html);
 });

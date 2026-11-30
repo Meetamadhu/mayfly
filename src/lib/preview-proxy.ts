@@ -2,7 +2,17 @@ import { request as forward, type IncomingHttpHeaders, type IncomingMessage } fr
 import type { Request, Response } from "express";
 import { ADMIN_COOKIE, checkAdmin } from "./admin";
 import { hasPreviewAccess, passwordPage, PREVIEW_ACCESS_COOKIE, safeNext } from "./preview-access";
-import { findProxyTarget, recordActivity } from "./lifecycle";
+import { findProxyTarget, findProxyTargetByGatePort, recordActivity } from "./lifecycle";
+import {
+  fromThisMachine,
+  gatePortForPublic,
+  HOME_HEADER,
+  isSafeHome,
+  mayflyHome,
+  ownPortUrl,
+  PORT_HEADER,
+  previewsHaveOwnPorts,
+} from "./preview-ports";
 import { PAUSED_MESSAGE, previewsPaused } from "./budget";
 
 // Never forwarded in either direction. host is rewritten, x-mayfly-admin is a Mayfly secret.
@@ -67,10 +77,12 @@ const MAX_INJECT_BYTES = 5 * 1024 * 1024;
  * The page with the feedback helper added: before </head>, else before </body>, else at the end. Works on the raw
  * bytes (searched as latin1, which maps byte for byte), so a page in any ASCII-compatible charset stays intact.
  */
-export function injectFeedbackScript(page: Buffer): Buffer {
+export function injectFeedbackScript(page: Buffer, home = ""): Buffer {
   const text = page.toString("latin1");
-  if (text.includes(FEEDBACK_SCRIPT_TAG)) return page;
-  const tag = Buffer.from(FEEDBACK_SCRIPT_TAG, "latin1");
+  // On a preview's own address, "/feedback-frame.js" would be the app's file: load the helper from Mayfly.
+  const scriptTag = isSafeHome(home) ? FEEDBACK_SCRIPT_TAG.replace('src="/', `src="${home}/`) : FEEDBACK_SCRIPT_TAG;
+  if (text.includes(scriptTag)) return page;
+  const tag = Buffer.from(scriptTag, "latin1");
   for (const pattern of [/<\/head\s*>/i, /<\/body\s*>/i]) {
     const match = pattern.exec(text);
     if (match) return Buffer.concat([page.subarray(0, match.index), tag, page.subarray(match.index)]);
@@ -118,7 +130,7 @@ function headerValue(headers: IncomingHttpHeaders, name: string): string | undef
  * then sandbox real preview app responses (Mayfly's own waking page is exempt).
  * Mutates a plain Node header object in place — one copy for Express and (formerly) Next.
  */
-function finalizePreviewHeaders(headers: IncomingHttpHeaders) {
+function finalizePreviewHeaders(headers: IncomingHttpHeaders, ownPort: boolean) {
   const mayflyPage = headerValue(headers, MAYFLY_PAGE_HEADER);
   delete headers[MAYFLY_PAGE_HEADER];
 
@@ -131,7 +143,9 @@ function finalizePreviewHeaders(headers: IncomingHttpHeaders) {
   }
 
   // Only the gate may set x-mayfly-page (it strips the header from the app). Skip sandbox for those pages.
-  if (!mayflyPage) {
+  // A preview on its own address is already a different origin from Mayfly, so it keeps a normal origin: its own
+  // fetch("/api/...") calls and localStorage work, which a sandboxed (opaque) origin would block.
+  if (!mayflyPage && !ownPort) {
     const existing = headers["content-security-policy"];
     if (existing === undefined) {
       headers["content-security-policy"] = PREVIEW_SANDBOX_CSP;
@@ -241,7 +255,10 @@ function noPreview(
   line: string,
   admin = false,
   page: { status: number; title: string; word: string } = { status: 404, title: "No live preview", word: "No preview" },
+  home = "",
 ) {
+  // Shown on a preview's own address, the page's links and fonts point back to Mayfly's address.
+  const at = isSafeHome(home) ? home : "";
   const back = backLink(admin);
   const shown = (value: string) => escapeHtml(value.length > 100 ? `${value.slice(0, 100)}…` : value);
   const body = `<!doctype html>
@@ -250,13 +267,13 @@ function noPreview(
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(page.title)}</title>
-    <style>${NOT_FOUND_STYLE}
+    <style>${at ? NOT_FOUND_STYLE.replaceAll('url("/fonts/', `url("${at}/fonts/`) : NOT_FOUND_STYLE}
     </style>
     <script>${THEME_SCRIPT}
     </script>
   </head>
   <body>
-    <a class="mayfly-strip" href="/">
+    <a class="mayfly-strip" href="${at}/">
       <svg class="mayfly-mark" viewBox="0 0 40 36" aria-hidden="true">
         <path d="M19 30V13M20 18C-1 13 1-5 16 9l4 9C41-3 43 12 21 20M20 20C1 15 6 31 18 25M22 20c19-8 13 12 0 5M17 7l-3-5m8 5 4-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
       </svg>
@@ -277,7 +294,7 @@ function noPreview(
           <span class="chip">PR #${shown(pr)}</span>
         </p>
         <p class="line">${escapeHtml(line)}</p>
-        <a class="back" id="back" href="${back.href}">${back.label}</a>
+        <a class="back" id="back" href="${at}${back.href}">${back.label}</a>
       </div>
     </main>
   </body>
@@ -323,13 +340,13 @@ function paramString(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
-function copyResponseHeaders(incoming: IncomingMessage): IncomingHttpHeaders {
+function copyResponseHeaders(incoming: IncomingMessage, ownPort: boolean): IncomingHttpHeaders {
   const headers: IncomingHttpHeaders = {};
   for (const [key, value] of Object.entries(incoming.headers)) {
     if (HOP_BY_HOP.has(key) || value === undefined) continue;
     headers[key] = value;
   }
-  finalizePreviewHeaders(headers);
+  finalizePreviewHeaders(headers, ownPort);
   return headers;
 }
 
@@ -383,6 +400,68 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
   }
 
   const { path, search } = upstreamTarget(req.originalUrl);
+  // Previews with their own address: a visit to /p/... goes there, so the app is served at the root of its address.
+  // Other methods (a form posted from an old page) are still forwarded here.
+  if (previewsHaveOwnPorts() && (req.method === "GET" || req.method === "HEAD")) {
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, ownPortUrl(target.port, `${path}${search}`));
+    return;
+  }
+  await forwardToPreview(req, res, target, path, search, false);
+}
+
+/**
+ * A request that came in on a preview's own port (PREVIEW_OWN_PORTS=1). The web server in front of Mayfly says which
+ * port; everything on that port belongs to the preview, path and all, so Mayfly's own pages are never served there.
+ */
+export async function proxyPreviewPort(req: Request, res: Response): Promise<void> {
+  const home = mayflyHome();
+  const gatePort = gatePortForPublic(req.headers[PORT_HEADER]);
+  if (!previewsHaveOwnPorts() || !fromThisMachine(req.socket.remoteAddress) || gatePort === null || !isSafeHome(home)) {
+    sendText(res, 404, "Not found.");
+    return;
+  }
+  const target = await findProxyTargetByGatePort(gatePort);
+  const q = req.originalUrl.indexOf("?");
+  const path = q === -1 ? req.originalUrl : req.originalUrl.slice(0, q);
+  const search = q === -1 ? "" : req.originalUrl.slice(q);
+  const method = req.method.toUpperCase();
+  if (!target) {
+    noPreview(res, "This address", String(gatePort + 10000), "This preview was closed, expired or removed.", viewerIsAdmin(req), undefined, home);
+    return;
+  }
+  const [owner, name] = target.repository.split("/");
+  const link = `/p/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/${target.prNumber}`;
+  // The team password is asked on Mayfly's own address; its cookie is sent to every port of the same host name.
+  if (!hasPreviewAccess({ method: req.method, headers: req.headers })) {
+    if (method !== "GET" && method !== "HEAD") {
+      sendText(res, 401, "This preview is private. Open it in a browser and enter the team password.");
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, `${home}${link}${path === "/" ? "/" : path}${search}`);
+    return;
+  }
+  if (previewsPaused() && !target.demo) {
+    noPreview(res, target.repository, String(target.prNumber), PAUSED_MESSAGE, viewerIsAdmin(req), {
+      status: 503,
+      title: "Previews are paused",
+      word: "Paused",
+    }, home);
+    return;
+  }
+  await forwardToPreview(req, res, target, path || "/", search, true, home);
+}
+
+async function forwardToPreview(
+  req: Request,
+  res: Response,
+  target: { envId: string; port: number },
+  path: string,
+  search: string,
+  ownPort: boolean,
+  home = "",
+): Promise<void> {
   const method = req.method.toUpperCase();
   // The gate's sleep control is not part of the public preview. Callers who can reach the
   // proxy must not be able to stop the app; Mayfly talks to 127.0.0.1 itself.
@@ -412,7 +491,11 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
   // Same protocol value Express/Mayfly sees for this request (http behind a plain listen).
   headers["x-forwarded-proto"] = req.protocol;
   delete headers[VIEWER_HEADER];
+  delete headers[PORT_HEADER];
+  delete headers[HOME_HEADER];
   if (viewerIsAdmin(req)) headers[VIEWER_HEADER] = "admin";
+  // On its own address, the gate's "Waking up" page needs Mayfly's address for its links and fonts.
+  if (ownPort && isSafeHome(home)) headers[HOME_HEADER] = home;
 
   const hasBody = method !== "GET" && method !== "HEAD";
 
@@ -439,7 +522,7 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
         { hostname: "127.0.0.1", port: target.port, path: `${path}${search}`, method, headers },
         (incoming) => {
           const fromMayfly = Boolean(headerValue(incoming.headers, MAYFLY_PAGE_HEADER));
-          const responseHeaders = copyResponseHeaders(incoming);
+          const responseHeaders = copyResponseHeaders(incoming, ownPort);
           const status = incoming.statusCode || 502;
           const noBody = method === "HEAD" || status === 204 || status === 205 || status === 304;
           const html = /^text\/html\b/i.test(headerValue(incoming.headers, "content-type") ?? "");
@@ -497,7 +580,7 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
           });
           incoming.on("end", () => {
             if (passedThrough) return;
-            const page = injectFeedbackScript(Buffer.concat(chunks));
+            const page = injectFeedbackScript(Buffer.concat(chunks), ownPort ? home : "");
             res.removeHeader("etag");
             res.setHeader("content-length", String(page.length));
             res.end(page);

@@ -351,7 +351,10 @@ function appResponseHeaders(incoming) {
 
 function appHeaders(req) {
   const headers = { ...req.headers, host: `127.0.0.1:${appPort}` };
-  if (!appIsMayflyDemo) delete headers["x-mayfly-viewer"];
+  if (!appIsMayflyDemo) {
+    delete headers["x-mayfly-viewer"];
+    delete headers["x-mayfly-home"];
+  }
   return headers;
 }
 
@@ -391,7 +394,8 @@ function escapeHtml(value) {
 const wakeLabel = `${escapeHtml(process.env.PREVIEW_REPOSITORY)}#${escapeHtml(process.env.PREVIEW_PR)}`;
 const wakeSha = escapeHtml((process.env.PREVIEW_SHA || "").slice(0, 7));
 
-// Self-contained HTML/CSS/JS. Fonts load from Mayfly at /fonts (same origin when opened via /p/...).
+// Self-contained HTML/CSS/JS. Fonts load from Mayfly at /fonts (same origin when opened via /p/...; on a preview's
+// own address wakePageFor points them at Mayfly's address).
 const wakePage = `<!doctype html>
 <html lang="en">
   <head>
@@ -551,9 +555,23 @@ function backFor(req) {
     : { href: "/board?from=preview", label: "Back to board" };
 }
 
+/**
+ * Mayfly's address when this preview is served on its own address (PREVIEW_OWN_PORTS=1), else "". Mayfly's proxy
+ * sends it as x-mayfly-home; links and fonts on this gate's own pages then point there instead of into the app.
+ */
+function homeFor(req) {
+  const value = req.headers["x-mayfly-home"];
+  return typeof value === "string" && /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(value) ? value : "";
+}
+
 function wakePageFor(req) {
   const back = backFor(req);
-  return wakePage.replaceAll("__BACK_HREF__", back.href).replaceAll("__BACK_LABEL__", back.label);
+  const home = homeFor(req);
+  return wakePage
+    .replaceAll("__BACK_HREF__", home + back.href)
+    .replaceAll("__BACK_LABEL__", back.label)
+    .replaceAll('href="/"', `href="${home}/"`)
+    .replaceAll('url("/fonts/', `url("${home}/fonts/`);
 }
 
 // Only Mayfly's own demo app reads x-mayfly-viewer. A pull request's own app never gets it.
