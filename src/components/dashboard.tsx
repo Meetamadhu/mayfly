@@ -10,6 +10,7 @@ import {
   matchesBoardAuthor,
   matchesBoardFilter,
   matchesBoardSearch,
+  previewHref,
   previewPath,
   type BoardFilter,
 } from "@/components/board-parts";
@@ -364,7 +365,7 @@ export function Dashboard() {
                     </p>
                   </div>
                   {config?.deployer === "fake" ? null : (
-                    <a className="open-preview secondary" href={previewPath(deployment.url)}>
+                    <a className="open-preview secondary" href={previewHref(deployment.url) ?? previewPath(deployment.url)}>
                       Open
                     </a>
                   )}
