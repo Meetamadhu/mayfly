@@ -2,7 +2,8 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { statfs } from "node:fs/promises";
 import { Watch, diskAlertPercent, sendAlert } from "./alerts";
-import { getConfig, previewRuntime } from "./config";
+import { getConfig, githubConfigured, previewRepos, previewRuntime } from "./config";
+import { githubAppConfigured } from "./github-app";
 import { instanceName, instanceRepos } from "./instance";
 import { memoryAlertPercent, serverResources } from "./resources";
 import { dataDir, loadState } from "./store";
@@ -29,6 +30,8 @@ export interface HealthReport {
     docker: CheckResult;
     reaper: CheckResult;
   };
+  /** How Mayfly signs in to GitHub: "app" (the GitHub App), "token" (a personal token) or "none". */
+  github: "app" | "token" | "none";
 }
 
 /** Counts for the admin ops page. Taken with the health check so one request is enough. */
@@ -147,7 +150,9 @@ export async function checkHealth(options: { fresh?: boolean; now?: number } = {
     checkedAt: new Date(now).toISOString(),
     startedAt: new Date(mem.startedAt).toISOString(),
     instance: instanceName(),
-    repositories: instanceRepos(),
+    // With the GitHub App, the repositories it's installed on are allowed as well as PREVIEW_REPOS.
+    repositories: instanceRepos() === null ? null : previewRepos(),
+    github: githubAppConfigured() ? "app" : githubConfigured() ? "token" : "none",
     checks: { storage, disk, docker, reaper },
   };
   mem.cached = { at: now, report };

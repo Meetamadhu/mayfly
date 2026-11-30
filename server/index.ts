@@ -81,6 +81,10 @@ async function startBackgroundWork() {
   await removeOrphanPreviewContainers();
   await restorePreviews();
   startReaperLoop();
+  // With the GitHub App set up, every repository it's installed on may get previews: read that list now and
+  // every few minutes.
+  const { startInstalledRepositoriesRefresh } = await import("@/lib/github-app");
+  startInstalledRepositoriesRefresh();
   // A restart nobody asked for usually means a crash, so say when Mayfly comes up.
   const { sendAlert } = await import("@/lib/alerts");
   void sendAlert("started", "started up", [

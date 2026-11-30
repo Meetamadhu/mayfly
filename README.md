@@ -8,7 +8,7 @@ Mayfly gives every pull request a preview that sleeps when nobody is using it, w
 
 Each preview is two Node processes. A gate listens on a private port on this machine (`127.0.0.1`), and the app process runs behind it. Nobody reaches the gate directly: Mayfly serves every preview at `/p/<owner>/<name>/<pr>` and forwards to it. After `PREVIEW_SLEEP_SECONDS` with no request, the gate stops the app. The next visit gets a "Waking up" page immediately, the gate starts the app, and the page loads itself. The reaper deletes a preview when its lifetime is over, when it is stuck, or when the pull request closes or merges. An idle preview is slept, and is left in place while the pull request is open. When `GITHUB_TOKEN` is set, Mayfly also comments on the pull request.
 
-Open a preview at `/p/<owner>/<name>/<pr>` on this app. With `PREVIEW_OWN_PORTS=1`, that link takes you to the preview's own address (`https://<host>:14300` to `:14399`), which apps that load files from the root of the address, like Next.js, need. See "Give each preview its own address" in `deploy/aws/README.md`.
+Open a preview at `/p/<owner>/<name>/<pr>` on this app. With `PREVIEW_OWN_PORTS=1`, that link takes you to the preview's own address (`https://<host>:14300` to `:14399`), which apps that load files from the root of the address, like Next.js, need. See "Give each preview its own address" in `deploy/aws/README.md`. To add repositories without editing settings, set Mayfly up as a GitHub App: see "Use the GitHub App" there.
 
 ## Run locally
 
