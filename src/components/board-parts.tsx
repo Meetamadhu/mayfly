@@ -706,13 +706,24 @@ export function previewPath(url: string) {
   }
 }
 
+/** Mayfly's viewer page for a preview link (/p/<owner>/<name>/<pr> → /view/<owner>/<name>/<pr>), or null. */
+export function viewerPath(url: string | null | undefined) {
+  if (!url) return null;
+  const path = previewPath(url);
+  const match = /^\/p\/([^/]+)\/([^/]+)\/(\d{1,9})\/?$/.exec(path);
+  return match ? `/view/${match[1]}/${match[2]}/${match[3]}` : null;
+}
+
 /**
- * The link that opens a preview. Sandboxed previews can't read localStorage, so the theme goes in the URL; and they
- * get no referrer, so a preview opened from the Admin page is told so (mayfly_from=admin) and its "Back" link
- * returns there instead of to the board.
+ * The link that opens a preview: Mayfly's viewer page, with Mayfly's bar on top and the app in a frame below. A
+ * preview opened from the Admin page says so (from=admin), so its "Back" link returns there instead of to the board.
+ * Links Mayfly doesn't serve under /p/ (the fake deployer in tests) open directly: sandboxed previews can't read
+ * localStorage, so the theme goes in the URL, and mayfly_from=admin does the same job as from=admin.
  */
 export function previewHref(url: string | null | undefined, options: { from?: "admin" } = {}) {
   if (!url) return undefined;
+  const viewer = viewerPath(url);
+  if (viewer) return options.from ? `${viewer}?from=${options.from}` : viewer;
   const path = previewPath(url);
   try {
     const theme =

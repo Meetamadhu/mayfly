@@ -177,6 +177,17 @@ try {
   const header = await onPort(port, "/", { accept: "text/html", cookie: `mayfly_admin=${ADMIN}; theme=dark` });
   check(header.status === 200, "a request carrying Mayfly's sign-in cookie still loads (the proxy drops that cookie before the app)", header.status);
 
+  // Mayfly's viewer page: Mayfly's bar on top, the preview in a frame below.
+  const viewer = await fetch(`${BASE}/view/acme/web/42?from=admin`);
+  const viewerHtml = await viewer.text();
+  check(viewer.status === 200 && viewerHtml.includes("vw-top") && viewerHtml.includes("acme/"), "the viewer page opens", viewer.status);
+  check(viewerHtml.includes("Back to admin") && viewerHtml.includes("Full screen") && viewerHtml.includes('href="/p/acme/web/42/"'), "it has Back, and Full screen opens the preview's own link", viewerHtml.slice(0, 400));
+  check(!viewerHtml.includes("No live preview"), "a live preview isn't reported as gone");
+  const viewerGone = await (await fetch(`${BASE}/view/acme/web/999`)).text();
+  check(viewerGone.includes("No live preview") && viewerGone.includes("Back to board"), "a pull request without a preview says so");
+  const viewerOnPort = await (await onPort(port, "/view/acme/web/42", { accept: "text/html" })).text();
+  check(!viewerOnPort.includes("vw-top"), "the viewer is Mayfly's page, never served on a preview's address");
+
   const proxied = await fetch(`${BASE}/p/acme/web/42/`, { method: "POST", headers: { "content-type": "text/plain" }, body: "x" });
   check(proxied.status !== 302, "a form posted to an old /p/ page is still forwarded, not redirected", proxied.status);
   await stopMayfly();
