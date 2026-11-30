@@ -133,6 +133,10 @@ Set `ALERT_WEBHOOK_URL` to a chat channel's incoming webhook (Slack, Discord, Go
 - Docker stops answering for two checks in a row, and again when it answers
 - the clean-up loop fails, and again when it recovers
 - Mayfly starts, so an unexpected restart doesn't go unnoticed
+- a preview is ready or updated, with the link to open it in Mayfly's viewer
+- someone leaves feedback on a preview: their name, the first line of the comment, and a link to it (the review page without its key, so the chat never holds a link that lets anyone comment)
+
+`ALERT_PREVIEW_EVENTS=off` keeps the chat to problems only (no ready or feedback messages). Text written by other people (feedback, titles) can't ping the channel: `@everyone`, `@here`, `<!channel>` and the like are shown as plain text.
 
 The same problem isn't posted again for six hours. Messages contain the repository, pull request, commit, the first line of the error and a link to the board, never tokens or full logs. A chat webhook that's down or wrong never affects builds. Without `ALERT_WEBHOOK_URL`, alerts go to the log only (lines starting `[alert]`).
 

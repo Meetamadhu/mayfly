@@ -114,6 +114,38 @@ function pruneForNext(pm: Manager, pkg: Record<string, unknown>, has: (name: str
 /** Next ships its compiler for both glibc and musl Linux; the slim images use glibc, so the musl copy is never used. */
 const UNUSED_NEXT_COMPILERS = "node_modules/@next/swc-*-musl node_modules/.pnpm/@next+swc-*-musl*";
 
+/** npm scripts that run while packages install; they may need files beyond package.json and the lock file. */
+const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall", "prepare"];
+
+/**
+ * The files the package install depends on, when it can run before the rest of the code is copied, or null.
+ *
+ * Docker reuses a step whose inputs haven't changed, so installing from only these files means a new commit that
+ * changes code but not packages skips the install (usually the slowest part). It's only done where that's safe:
+ * npm or pnpm with a lock file, no install-time scripts (they often need the whole repository) and no workspaces.
+ */
+function installManifests(pm: Manager, pkg: Record<string, unknown>, has: (name: string) => boolean): string[] | null {
+  const lock = pm === "pnpm" ? "pnpm-lock.yaml" : has("package-lock.json") ? "package-lock.json" : has("npm-shrinkwrap.json") ? "npm-shrinkwrap.json" : null;
+  if (pm === "yarn" || !lock) return null;
+  if (pkg.workspaces !== undefined || has("pnpm-workspace.yaml")) return null;
+  const scripts = record(pkg.scripts);
+  if (INSTALL_SCRIPTS.some((name) => name in scripts)) return null;
+  return ["package.json", lock, ...(has(".npmrc") ? [".npmrc"] : [])];
+}
+
+/**
+ * Copying the code and installing packages: from the manifests first when that's safe (see installManifests), so a
+ * code-only change reuses the install; otherwise everything at once. `extra` runs in the install step, before its
+ * layer is saved (removing files there keeps them out of the image).
+ */
+function installSteps(pm: Manager, pkg: Record<string, unknown>, has: (name: string) => boolean, extra: string[] = []) {
+  const install = [installCommand(pm, has), ...extra].join(" \\\n && ");
+  const manifests = installManifests(pm, pkg, has);
+  return manifests
+    ? [`COPY ${manifests.join(" ")} ./`, `RUN ${install}`, "COPY . ."]
+    : ["COPY . .", `RUN ${install}`];
+}
+
 function runScript(pm: Manager, name: string) {
   return pm === "npm" ? `npm run ${name}` : `${pm} run ${name}`;
 }
@@ -125,27 +157,33 @@ function nodePlan(repo: RepoShape, has: (name: string) => boolean): AutoDockerfi
   const deps = { ...record(pkg.devDependencies), ...record(pkg.dependencies) };
   const scripts = record(pkg.scripts);
   const pm = manager(has);
-  const head = [`FROM node:${nodeVersion(pkg.engines)}-slim`, "WORKDIR /app", "COPY . .", `RUN ${installCommand(pm, has)}`];
+  const head = [`FROM node:${nodeVersion(pkg.engines)}-slim`, "WORKDIR /app", ...installSteps(pm, pkg, has)];
   const build = text(scripts.build);
 
   if ("next" in deps) {
-    const prune = pruneForNext(pm, pkg, has);
+    const nextBuild = build ? runScript(pm, "build") : "node_modules/.bin/next build";
+    // Packages installed in their own step, so a code-only commit reuses them. The unused compiler is removed in
+    // that step; development packages stay, since removing them in a later step wouldn't make the image smaller.
+    const cacheable = installManifests(pm, pkg, has) !== null;
+    const prune = cacheable ? null : pruneForNext(pm, pkg, has);
+    const steps = cacheable
+      ? [...installSteps(pm, pkg, has, [`rm -rf ${UNUSED_NEXT_COMPILERS}`]), `RUN ${nextBuild} && rm -rf .next/cache`]
+      : [
+          "COPY . .",
+          // One step on purpose: what is only needed to build (the build cache, development packages, the unused
+          // compiler) is removed before the step ends, so it never takes up room in the image.
+          "RUN " +
+            [installCommand(pm, has), nextBuild, ...(prune ? [prune] : []), `rm -rf .next/cache ${UNUSED_NEXT_COMPILERS}`].join(
+              " \\\n && ",
+            ),
+        ];
     return {
       label: "Next.js",
       dockerfile: [
         ...NOTE,
         `FROM node:${nodeVersion(pkg.engines)}-slim`,
         "WORKDIR /app",
-        "COPY . .",
-        // One step on purpose: what is only needed to build (the build cache, development packages, the unused
-        // compiler) is removed before the step ends, so it never takes up room in the image.
-        "RUN " +
-          [
-            installCommand(pm, has),
-            build ? runScript(pm, "build") : "node_modules/.bin/next build",
-            ...(prune ? [prune] : []),
-            `rm -rf .next/cache ${UNUSED_NEXT_COMPILERS}`,
-          ].join(" \\\n && "),
+        ...steps,
         ...NODE_ENVIRONMENT,
         "ENV NODE_ENV=production",
         // Next keeps its cache under .next, and the filesystem is read-only when the preview runs: point it at /tmp.
@@ -345,6 +383,14 @@ export function inFolder(plan: AutoDockerfile, folder: string): AutoDockerfile {
   const copy = lines.indexOf("COPY . .");
   if (copy < 0) throw new Error("The Dockerfile has no COPY line to change");
   lines[copy] = `COPY ${folder}/ .`;
+  // The package files copied before the rest (see installSteps) come from the folder too.
+  for (let i = 0; i < copy; i += 1) {
+    const manifests = /^COPY ((?:[\w.@-]+ )+)\.\/$/.exec(lines[i]);
+    if (manifests) {
+      const files = manifests[1].trim().split(" ").map((file) => `${folder}/${file}`);
+      lines[i] = `COPY ${files.join(" ")} ./`;
+    }
+  }
   const note = [
     `# Written by Mayfly because this repository has no Dockerfile. It found the app in ${folder}/ and builds only that folder.`,
     "# To change how it is built, add your own Dockerfile at the top of the repository: that one is used instead.",
