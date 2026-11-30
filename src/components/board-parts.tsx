@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { viewerPathFor } from "@/lib/viewer-link";
 import type { PreviewResources } from "@/lib/resources";
 import type { Environment, EnvironmentStatus, UsageDay, UsageMonth } from "@/lib/types";
 import { formatBytes, loadTone } from "@/lib/use-resources";
@@ -708,10 +709,7 @@ export function previewPath(url: string) {
 
 /** Mayfly's viewer page for a preview link (/p/<owner>/<name>/<pr> → /view/<owner>/<name>/<pr>), or null. */
 export function viewerPath(url: string | null | undefined) {
-  if (!url) return null;
-  const path = previewPath(url);
-  const match = /^\/p\/([^/]+)\/([^/]+)\/(\d{1,9})\/?$/.exec(path);
-  return match ? `/view/${match[1]}/${match[2]}/${match[3]}` : null;
+  return viewerPathFor(url);
 }
 
 /**

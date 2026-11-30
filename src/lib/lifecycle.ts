@@ -35,7 +35,7 @@ import { removedBecause, withoutVisitNearWake } from "./timeline";
 import { getDeployer, previewUrl, publicPreviewUrl, type Deployment } from "./deployer";
 import { readGateLog } from "./gate-logs";
 import { pruneEnvironments } from "./prune";
-import { sendAlert } from "./alerts";
+import { previewEventsEnabled, sendAlert } from "./alerts";
 import { postPullRequestNote, publishCommitStatus, publishPullRequestComment } from "./http";
 import {
   currentPolicy,
@@ -45,6 +45,7 @@ import {
   type PreviewPolicy,
 } from "./policy";
 import { dataDir, exclusive, loadState, saveState } from "./store";
+import { viewerUrlFor } from "./viewer-link";
 import { checkNewPreview, currentPlan, monthHours } from "./plans";
 import { chargeAwake, creditLeft, razorpaySettings } from "./billing";
 import {
@@ -171,17 +172,23 @@ function cell(text: string) {
 
 function readyComment(env: Environment, refreshed: boolean) {
   const verb = refreshed ? "updated" : "ready";
+  // The main link opens the preview inside Mayfly's viewer; the table keeps the direct link for full screen.
+  const viewer = viewerUrlFor(env.url);
   const build =
     typeof env.buildMs === "number" && env.buildMs >= 0 ? ` · built in ${formatDurationMs(env.buildMs)}` : "";
   const at = iso();
   return [
     `### Mayfly preview ${verb}`,
     "",
-    env.url ? `**[Open preview](${env.url})**` : "Preview URL is not available yet.",
+    env.url ? `**[Open preview](${viewer ?? env.url})**` : "Preview URL is not available yet.",
     "",
     "| | |",
     "| --- | --- |",
-    env.url ? `| **Preview** | ${env.url} |` : "| **Preview** | The link is not available yet. |",
+    env.url
+      ? viewer
+        ? `| **Preview** | [Open in Mayfly](${viewer}) · [Full screen](${env.url}) |`
+        : `| **Preview** | ${env.url} |`
+      : "| **Preview** | The link is not available yet. |",
     `| **Commit** | \`${env.sha.slice(0, 8)}\` on \`${cell(env.branch)}\`${build} |`,
     `| **Lifetime** | ${cell(lifetimeLine(env))} |`,
     `| **Sleep** | Sleeps after ${sleepWords(sleepSecondsForRepo(env.repository))} without visits and wakes on the next one. |`,
@@ -680,6 +687,13 @@ async function runDeploy(
       targetUrl: applied.environment.url,
     });
     if (applied.commentBody) await commentQuietly(applied.environment, applied.commentBody);
+    if (!isDemo(applied.environment) && previewEventsEnabled()) {
+      const ready = applied.environment;
+      void sendAlert(`ready:${ready.id}:${ready.sha}:${ready.updateGeneration}`, action === "created" ? "a preview is ready" : "a preview was updated", [
+        `${ready.repository} #${ready.prNumber}: ${ready.title?.trim() || ready.branch}`,
+        viewerUrlFor(ready.url) ?? ready.url ?? "",
+      ]);
+    }
     // A new gate doesn't know about awake hours or a keep-awake that were set before this build.
     const hold = effectiveHold(applied.environment);
     if (hold) void tellGateKeepAwake(applied.environment, hold);
@@ -860,7 +874,11 @@ async function reserve(event: PullRequestEvent): Promise<LifecycleResult> {
   });
 }
 
-function startDeploy(environment: Environment, action: "created" | "updated"): Promise<LifecycleResult> {
+function startDeploy(
+  environment: Environment,
+  action: "created" | "updated",
+  rebuild = false,
+): Promise<LifecycleResult> {
   const deployer = getDeployer();
   const request = {
     envId: environment.id,
@@ -870,6 +888,7 @@ function startDeploy(environment: Environment, action: "created" | "updated"): P
     branch: environment.branch,
     deploymentId: environment.deploymentId,
     size: environment.size,
+    rebuild,
   };
   const work = action === "created" ? () => deployer.provision(request) : () => deployer.update(request);
   return runDeploy(environment, work, action);
@@ -956,7 +975,7 @@ async function saveLabels(event: PullRequestEvent): Promise<LifecycleResult> {
 
 export async function applyPullRequestEvent(
   event: PullRequestEvent,
-  options?: { wait?: boolean },
+  options?: { wait?: boolean; rebuild?: boolean },
 ): Promise<LifecycleResult> {
   if (event.action === "labeled" || event.action === "unlabeled") {
     return applyLabels(event);
@@ -990,7 +1009,7 @@ export async function applyPullRequestEvent(
   }
   if (reserved.action !== "created" && reserved.action !== "updated") return reserved;
 
-  const pending = startDeploy(reserved.environment, reserved.action);
+  const pending = startDeploy(reserved.environment, reserved.action, options?.rebuild === true);
   if (options?.wait) return pending;
   void pending.catch((error) => console.error("Deploy failed", error));
   return reserved;
@@ -1186,6 +1205,54 @@ let usageSampleReady = false;
 const EXTEND_HOURS = new Set([2, 4, 12, 24]);
 
 /** Push expiresAt forward by a fixed number of hours, capped at createdAt + max lifetime. */
+/**
+ * Build a preview's current commit again, for an admin: after a build failed for a reason that has since gone away
+ * (a network hiccup, a full disk, a setting just added), without waiting for a new commit. A live preview is rebuilt
+ * in place, like a new push; a failed one gets a fresh preview, which counts against the usual limits.
+ */
+export async function rebuildEnvironment(id: string, options?: { wait?: boolean }): Promise<LifecycleResult> {
+  const env = await exclusive(async () => {
+    const state = await loadState();
+    const found = state.environments.find((item) => item.id === id);
+    return found ? clone(found) : null;
+  });
+  if (!env) return { ok: false, code: "not_found", error: "No environment with that id." };
+  if (env.status === "provisioning" || env.status === "updating") {
+    return { ok: false, code: "conflict", error: "This preview is already building.", environment: env };
+  }
+  if (env.status === "destroying" || env.status === "destroyed") {
+    return {
+      ok: false,
+      code: "invalid",
+      error: "This preview was removed. Push a new commit or reopen the pull request to start a new one.",
+      environment: env,
+    };
+  }
+  // A failed build may have been replaced by a newer preview of the same pull request: rebuild that one instead.
+  if (env.status === "failed") {
+    const newer = await exclusive(async () => {
+      const state = await loadState();
+      const live = findLive(state.environments, env.repository, env.prNumber);
+      return live ? clone(live) : null;
+    });
+    if (newer) return rebuildEnvironment(newer.id, options);
+  }
+  return applyPullRequestEvent(
+    {
+      action: "synchronize",
+      repository: env.repository,
+      prNumber: env.prNumber,
+      sha: env.sha,
+      branch: env.branch,
+      title: env.title,
+      author: env.author,
+      labels: env.labels,
+      size: env.size ?? undefined,
+    },
+    { ...options, rebuild: true },
+  );
+}
+
 export async function extendEnvironment(id: string, hours: number): Promise<LifecycleResult> {
   const result = await extendExpiry(id, hours);
   if (result.ok) await refreshReadyComment(id);
@@ -1746,6 +1813,17 @@ export async function addFeedback(envId: string, input: FeedbackInput): Promise<
       );
     } catch (error) {
       console.error("Feedback was not posted on the pull request", error);
+    }
+    if (!isDemo(environment) && previewEventsEnabled()) {
+      // The review page without its key: admins open it signed in, so the chat never carries a link that lets
+      // anyone comment.
+      const [owner, name] = environment.repository.split("/");
+      const review = `${getConfig().previewBaseUrl}/review/${encodeURIComponent(owner)}/${encodeURIComponent(name ?? "")}/${environment.prNumber}`;
+      void sendAlert(`feedback:${item.id}`, `new feedback on ${environment.repository} #${environment.prNumber}`, [
+        `${item.author}: ${item.body}`,
+        `On the page ${item.path}`,
+        `${review}#c-${item.id}`,
+      ]);
     }
   }
   return result;

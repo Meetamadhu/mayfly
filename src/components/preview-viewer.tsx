@@ -24,6 +24,10 @@ type Props = {
   framePath: string;
   fromAdmin: boolean;
   gone: string | null;
+  /** The preview's id, for an admin's Rebuild. */
+  envId: string | null;
+  /** True when the last build failed (the page shows "gone" with a way to try again). */
+  failed: boolean;
 };
 
 const SIZES = [
@@ -43,11 +47,96 @@ const STATUS_LABEL: Record<string, string> = {
 const SANDBOX =
   "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
 
-export function PreviewViewer({ repository, prNumber, title, branch, status, framePath, fromAdmin, gone }: Props) {
+const REBUILD_POLL_MS = 4000;
+const REBUILD_GIVE_UP_MS = 15 * 60 * 1000;
+
+export function PreviewViewer({
+  repository,
+  prNumber,
+  title,
+  branch,
+  status,
+  framePath,
+  fromAdmin,
+  gone,
+  envId,
+  failed,
+}: Props) {
   const [size, setSize] = useState<SizeId>("desktop");
   const [reloads, setReloads] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [src, setSrc] = useState<string | null>(null);
+  const [liveStatus, setLiveStatus] = useState(status);
+  const [rebuilding, setRebuilding] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // After Rebuild: check the preview every few seconds, and show the new build once it's ready.
+  useEffect(() => {
+    if (!rebuilding) return;
+    let stopped = false;
+    const started = Date.now();
+    const timer = window.setInterval(async () => {
+      if (stopped) return;
+      if (Date.now() - started > REBUILD_GIVE_UP_MS) {
+        window.clearInterval(timer);
+        setRebuilding(null);
+        setNotice("The rebuild is taking longer than usual. Check its build log on the Admin page.");
+        return;
+      }
+      try {
+        const response = await fetch(`/api/environments/${encodeURIComponent(rebuilding)}`, { cache: "no-store" });
+        const body = (await response.json()) as { environment?: { status?: string } };
+        const next = body.environment?.status;
+        if (!next || stopped) return;
+        setLiveStatus(next);
+        if (next === "ready") {
+          window.clearInterval(timer);
+          setRebuilding(null);
+          setNotice(null);
+          if (gone) window.location.reload();
+          else {
+            setLoaded(false);
+            setReloads((n) => n + 1);
+          }
+        } else if (next === "failed" || next === "destroyed") {
+          window.clearInterval(timer);
+          setRebuilding(null);
+          setNotice("The rebuild failed. Its build log is on the Admin page.");
+        }
+      } catch {
+        // A missed check is retried on the next tick.
+      }
+    }, REBUILD_POLL_MS);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [rebuilding, gone]);
+
+  async function rebuild() {
+    if (!envId || rebuilding) return;
+    setNotice("Starting the rebuild…");
+    try {
+      const response = await fetch(`/api/environments/${encodeURIComponent(envId)}?action=rebuild`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        environment?: { id?: string; status?: string };
+      };
+      if (response.status === 401) throw new Error("Only admins can rebuild a preview. Sign in on the Admin page first.");
+      if (!response.ok || body.ok === false) throw new Error(body.error || "The rebuild didn't start. Please try again.");
+      setLiveStatus(body.environment?.status ?? "updating");
+      setRebuilding(body.environment?.id ?? envId);
+      setNotice("Rebuilding this commit. The preview reloads here when it's ready, usually in a few minutes.");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "The rebuild didn't start. Please try again.");
+    }
+  }
+
+  const canRebuild = fromAdmin && Boolean(envId) && liveStatus !== "provisioning" && liveStatus !== "updating" && !rebuilding;
 
   // The theme goes along in the link so Mayfly's own pages inside the frame ("Waking up") match this one.
   useEffect(() => {
@@ -76,9 +165,9 @@ export function PreviewViewer({ repository, prNumber, title, branch, status, fra
           </strong>
           {title || branch ? <span>{title ?? branch}</span> : null}
         </div>
-        {status ? (
-          <span className="vw-state" data-status={status}>
-            {STATUS_LABEL[status] ?? status}
+        {liveStatus && !gone ? (
+          <span className="vw-state" data-status={liveStatus}>
+            {STATUS_LABEL[liveStatus] ?? liveStatus}
           </span>
         ) : null}
 
@@ -105,6 +194,11 @@ export function PreviewViewer({ repository, prNumber, title, branch, status, fra
                 <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
               </svg>
             </button>
+            {canRebuild ? (
+              <button type="button" className="vw-btn" onClick={() => void rebuild()} title="Build this commit again">
+                Rebuild
+              </button>
+            ) : null}
             {fromAdmin ? (
               <Link className="vw-btn" href={review}>
                 Comment
@@ -121,14 +215,27 @@ export function PreviewViewer({ repository, prNumber, title, branch, status, fra
         </Link>
       </header>
 
+      {notice ? (
+        <p className="vw-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+
       <main className="vw-stage" data-size={size}>
         {gone ? (
           <div className="vw-gone">
-            <h1>No live preview</h1>
+            <h1>{failed ? "The build failed" : "No live preview"}</h1>
             <p>{gone}</p>
-            <Link className="vw-btn" href={back.href}>
-              {back.label}
-            </Link>
+            <div className="vw-gone-actions">
+              {failed && canRebuild ? (
+                <button type="button" className="vw-btn vw-primary" onClick={() => void rebuild()}>
+                  Try the build again
+                </button>
+              ) : null}
+              <Link className="vw-btn" href={back.href}>
+                {back.label}
+              </Link>
+            </div>
           </div>
         ) : src ? (
           <div className="vw-device" style={width ? { width: `min(${width}px, 100%)` } : undefined}>

@@ -25,6 +25,8 @@ export interface DeployRequest {
   deploymentId?: string | null;
   /** The preview's size; sets its container's CPU and memory. Absent means Standard. */
   size?: PreviewSize;
+  /** Build the image again even though one exists for this commit (an admin's Rebuild). */
+  rebuild?: boolean;
 }
 
 export interface Deployment {
@@ -310,8 +312,9 @@ async function prepareImage(input: DeployRequest, env: RepoEnv): Promise<string>
     throw new Error("This repository isn't on Mayfly's list of allowed repositories (PREVIEW_REPOS). Ask an admin to add it.");
   }
   const tag = imageTag(input.repository, input.prNumber, input.sha);
-  // The tag names the commit, so an image that already exists is this commit's code. Waking never rebuilds it.
-  if (await imageExists(tag)) return tag;
+  // The tag names the commit, so an image that already exists is this commit's code. Waking never rebuilds it;
+  // an admin's Rebuild does, so settings used while building (build-time variables) are picked up.
+  if (!input.rebuild && (await imageExists(tag))) return tag;
   return buildImage({
     envId: input.envId,
     repository: input.repository,

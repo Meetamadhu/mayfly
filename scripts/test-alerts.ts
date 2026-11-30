@@ -19,6 +19,8 @@ async function main() {
   const {
     Watch,
     alertBody,
+    noMentions,
+    previewEventsEnabled,
     alertTarget,
     diskAlertPercent,
     resetAlertsForTests,
@@ -90,6 +92,28 @@ async function main() {
       [],
     ) as { content: string };
     assert.equal(discord.content, "Mayfly: t\nhttps://mayfly.test/board");
+  });
+
+  await check("nobody can ping a whole channel through an alert", () => {
+    const discord = alertBody({ url: "https://discord.com/x", kind: "discord" }, "new feedback", ["Bot: @everyone and @here look"]) as {
+      content: string;
+      allowed_mentions: { parse: string[] };
+    };
+    assert.deepEqual(discord.allowed_mentions, { parse: [] }, "Discord is told to ping no one");
+    assert.ok(!/@everyone|@here/.test(discord.content), discord.content);
+    const slack = alertBody({ url: "https://hooks.slack.com/x", kind: "text" }, "new feedback", ["Bot: <!channel> <users/all> @channel & co"]) as {
+      text: string;
+    };
+    assert.ok(!slack.text.includes("<!channel>") && !slack.text.includes("<users/all>") && !/@channel/.test(slack.text), slack.text);
+    assert.ok(slack.text.includes("&lt;!channel&gt;") && slack.text.includes("&amp; co"), "shown as text instead");
+    assert.equal(noMentions("email me@example.com", "text"), "email me@example.com", "ordinary @ is left alone");
+  });
+
+  await check("messages about previews are on unless ALERT_PREVIEW_EVENTS turns them off", () => {
+    assert.equal(previewEventsEnabled(undefined), true);
+    assert.equal(previewEventsEnabled(""), true);
+    assert.equal(previewEventsEnabled("off"), false);
+    assert.equal(previewEventsEnabled("false"), false);
   });
 
   // Posting, repeats and failures
