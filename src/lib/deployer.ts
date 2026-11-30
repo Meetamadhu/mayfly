@@ -10,6 +10,7 @@ import { appStartError, readGateLog } from "./gate-logs";
 import { buildsPullRequests, getConfig, previewRuntime, repositoryAllowed, sleepSecondsForRepo } from "./config";
 import { createExclusive, dataDir, readJson, writeJson } from "./store";
 import type { DeploymentRecord } from "./types";
+import { GATE_FIRST_PORT, GATE_PORT_SPAN } from "./preview-ports";
 
 /**
  * The only cloud boundary. Replace getDeployer() when a real target is chosen.
@@ -152,8 +153,9 @@ const fakeDeployer: Deployer = {
   },
 };
 
-const FIRST_PORT = 4300;
-const PORT_SPAN = 100;
+// The gate ports. preview-ports.ts maps each one to the preview's public port when previews have their own address.
+const FIRST_PORT = GATE_FIRST_PORT;
+const PORT_SPAN = GATE_PORT_SPAN;
 
 function deploymentIdFor(envId: string) {
   return `proc_${envId}`;

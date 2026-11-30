@@ -12,6 +12,7 @@ The server's security group must allow:
 - **HTTP (80)** and **HTTPS (443)** from anywhere
 
 Don't open 3000 or 2375. Mayfly listens only on 127.0.0.1, and the Docker proxy must never be public.
+To give each preview its own address, also open 14300-14399 (see "Give each preview its own address" below).
 
 ## Set it up
 
@@ -70,6 +71,32 @@ PREVIEW_PASSWORD=choose-a-long-password
 
 then run `bash ~/mayfly/deploy/aws/setup.sh` to restart. Share the password with your team privately, not in the
 pull request. Admins signed in to Mayfly are never asked.
+
+## Give each preview its own address
+
+By default a preview opens at `https://<address>/p/<owner>/<repo>/<pr>/`. Apps that load their files or data from
+the root of the address, like Next.js (`/_next/...`), Vite builds or any `fetch("/api/...")`, then show without
+styling or data, because those requests reach Mayfly instead of the app.
+
+To give every preview its own address on the same name, such as `https://<address>:14301/`:
+
+1. In the server's security group, add an inbound rule: **Custom TCP**, port range **14300-14399**, from anywhere.
+2. Add a line to `~/mayfly/.env.local`:
+
+   ```bash
+   PREVIEW_OWN_PORTS=1
+   ```
+
+3. Run `bash ~/mayfly/deploy/aws/setup.sh` to restart.
+
+Links in pull request comments and on the board don't change: `/p/...` still works and takes you to the preview's
+own address. To go back, remove the line and run `setup.sh` again.
+
+Some office and school networks block ports other than 80 and 443. If a preview doesn't open from one of those, try
+another network. Previews on their own address are still on your server's name, so the browser treats them as the
+same site as Mayfly: Mayfly's sign-in cookie can't be read by a preview (it's HttpOnly and removed before the app),
+and admin actions are refused unless they come from Mayfly's own address, but keep `PREVIEW_REPOS` to repositories
+you trust.
 
 ## Backups
 

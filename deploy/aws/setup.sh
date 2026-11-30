@@ -137,6 +137,10 @@ GITHUB_TOKEN=
 # Repositories whose pull requests are built. Others are refused, and pull requests from forks are never built.
 PREVIEW_REPOS=meetamadhu/mayfly-sample-app,meetamadhu/mayfly-sample-api,meetamadhu/worldofbooksproductexplorer
 
+# 1 gives each preview its own address (https://<address>:14300 to :14399), which Next.js and most real apps need.
+# Open TCP 14300-14399 in the server's security group first. See "Give each preview its own address" in the guide.
+PREVIEW_OWN_PORTS=
+
 # Previews and builds. Admins can change lifetime and sleep later on the Lifetime rules page.
 PREVIEW_TTL_HOURS=168
 PREVIEW_MAX_LIFETIME_HOURS=168
