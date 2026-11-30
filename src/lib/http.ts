@@ -1,4 +1,4 @@
-import { getConfig } from "./config";
+import { appLoginFor, githubTokenFor } from "./github-app";
 
 const GITHUB_API = {
   Accept: "application/vnd.github+json",
@@ -36,6 +36,9 @@ export function resetGithubLoginCache() {
 }
 
 async function ownLogin(token: string): Promise<string | null> {
+  // A key from the GitHub App writes as <app>[bot]; /user isn't available to it.
+  const appLogin = await appLoginFor(token).catch(() => null);
+  if (appLogin) return appLogin;
   if (cachedLogin !== undefined) return cachedLogin;
   try {
     const response = await fetch(`${githubApiBase()}/user`, {
@@ -162,7 +165,7 @@ export async function publishPullRequestComment(
   body: string,
   commentId?: number | null,
 ): Promise<number | null> {
-  const token = getConfig().githubToken;
+  const token = await githubTokenFor(repository);
   if (!token) return null;
 
   const marked = withMarker(body);
@@ -187,7 +190,7 @@ export async function publishPullRequestComment(
  * The single edit-in-place Mayfly comment is left alone. Returns false when no token is configured.
  */
 export async function postPullRequestNote(repository: string, prNumber: number, body: string): Promise<boolean> {
-  const token = getConfig().githubToken;
+  const token = await githubTokenFor(repository);
   if (!token) return false;
   await postComment(repository, prNumber, body, token);
   return true;
@@ -207,8 +210,8 @@ export async function publishCommitStatus(
     context?: string;
   },
 ) {
-  const token = getConfig().githubToken;
   const fullSha = sha.trim().toLowerCase();
+  const token = /^[0-9a-f]{40}$/.test(fullSha) ? await githubTokenFor(repository) : "";
   // Statuses API needs a real 40-char commit that exists in the repo (simulator random SHAs do not).
   if (!token || !/^[0-9a-f]{40}$/.test(fullSha)) return;
 

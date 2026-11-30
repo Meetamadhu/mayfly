@@ -1,6 +1,6 @@
 import express, { Router, type Request, type Response } from "express";
 import { checkAdmin } from "@/lib/admin";
-import { getConfig } from "@/lib/config";
+import { getConfig, githubConfigured } from "@/lib/config";
 import { feedbackKey, feedbackKeyMatches, feedbackLink, parseFeedback } from "@/lib/feedback";
 import { addFeedback, deleteFeedback, getLivePreview } from "@/lib/lifecycle";
 import type { Environment } from "@/lib/types";
@@ -127,7 +127,7 @@ feedbackRouter.get(
       admin: who === "admin",
       preview: previewView(env),
       items: env.feedback ?? [],
-      postsToGithub: Boolean(getConfig().githubToken),
+      postsToGithub: githubConfigured(),
       ...(who === "admin" ? { link: feedbackLink(getConfig().previewBaseUrl, env) } : {}),
     });
   }),

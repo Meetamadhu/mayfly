@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { childEnv } from "./builder";
+import { githubTokenFor } from "./github-app";
 
 const LOOKUP_LIMIT_MS = 15_000;
 
@@ -91,7 +92,7 @@ async function pullRequestHeadViaApi(repository: string, prNumber: number): Prom
     "User-Agent": "mayfly",
     "X-GitHub-Api-Version": "2022-11-28",
   };
-  const token = (process.env.GITHUB_TOKEN ?? process.env.MAYFLY_GITHUB_TOKEN ?? "").trim();
+  const token = await githubTokenFor(repository);
   if (token) headers.Authorization = `Bearer ${token}`;
 
   try {
@@ -133,7 +134,7 @@ async function pullRequestCommitShasViaApi(repository: string, prNumber: number)
     "User-Agent": "mayfly",
     "X-GitHub-Api-Version": "2022-11-28",
   };
-  const token = (process.env.GITHUB_TOKEN ?? process.env.MAYFLY_GITHUB_TOKEN ?? "").trim();
+  const token = await githubTokenFor(repository);
   if (token) headers.Authorization = `Bearer ${token}`;
 
   try {
@@ -202,7 +203,7 @@ export async function openPullRequestForBranch(
     "User-Agent": "mayfly",
     "X-GitHub-Api-Version": "2022-11-28",
   };
-  const token = (process.env.GITHUB_TOKEN ?? process.env.MAYFLY_GITHUB_TOKEN ?? "").trim();
+  const token = await githubTokenFor(repository);
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     const url = `${apiBase()}/repos/${repository}/pulls?state=open&per_page=5&head=${encodeURIComponent(`${owner}:${branch}`)}`;

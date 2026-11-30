@@ -72,6 +72,48 @@ PREVIEW_PASSWORD=choose-a-long-password
 then run `bash ~/mayfly/deploy/aws/setup.sh` to restart. Share the password with your team privately, not in the
 pull request. Admins signed in to Mayfly are never asked.
 
+## Use the GitHub App
+
+Instead of a personal token and a webhook added to every repository by hand, Mayfly can sign in as a GitHub App.
+You install the app on the repositories you want previews for, and that's all a new repository needs: no
+`PREVIEW_REPOS` edit, no token change, no webhook, no restart. The app gets a new access key for each repository that
+GitHub expires after an hour, and private repositories can be built too.
+
+1. On GitHub, open **Settings → Developer settings → GitHub Apps → New GitHub App** (for an organization, the
+   organization's **Settings → Developer settings → GitHub Apps**), and fill in:
+   - **GitHub App name**: something unique, like `mayfly-previews-yourname`.
+   - **Homepage URL**: your Mayfly address, like `https://13-202-0-130.sslip.io`.
+   - **Webhook**: Active. **Webhook URL**: `https://<your Mayfly address>/api/webhooks/github`.
+     **Webhook secret**: the same value as `GITHUB_WEBHOOK_SECRET` in `~/mayfly/.env.local`
+     (`grep ^GITHUB_WEBHOOK_SECRET= ~/mayfly/.env.local` shows it on the server; don't share it).
+   - **Repository permissions**: **Contents**: Read-only. **Pull requests**: Read and write.
+     **Commit statuses**: Read and write. (**Metadata**: Read-only is added by GitHub.) Leave everything else at No access.
+   - **Subscribe to events**: **Pull request**.
+   - **Where can this GitHub App be installed?**: Only on this account.
+   - Click **Create GitHub App**.
+2. On the app's page, note the **App ID** near the top. Under **Private keys**, click **Generate a private key**.
+   GitHub downloads a `.pem` file. It is a secret: don't paste it into chats or commit it.
+3. Copy the `.pem` file to the server, for example from your computer:
+   `scp -i your-key.pem mayfly-previews.private-key.pem ubuntu@<server>:~/mayfly-app.pem`
+   (or open it in a text editor, copy everything, and on the server run `nano ~/mayfly-app.pem`, paste, save).
+4. On the server:
+
+   ```bash
+   bash ~/mayfly/deploy/aws/setup.sh --github-app ~/mayfly-app.pem
+   ```
+
+   Type the App ID when asked. The script checks the key, saves it to `.env.local`, and restarts Mayfly. Then delete
+   the copy: `rm ~/mayfly-app.pem`.
+5. On the app's page, click **Install App**, choose your account, and pick the repositories.
+6. Open `https://<your Mayfly address>/api/health`: it should show `"github":"app"`, and the repositories you
+   picked under `"repositories"` (within a minute).
+7. Remove the old webhooks you added to each repository (repository **Settings → Webhooks**), or every pull request
+   event arrives twice. The personal token (`GITHUB_TOKEN`) can stay: it's only used for repositories the app isn't
+   installed on, and you can remove it once everything works.
+
+To add a repository later, open the app's page, **Install App** → the gear next to your account → add it.
+To stop previews for one, remove it there. Pull requests from forks are still never built.
+
 ## Give each preview its own address
 
 By default a preview opens at `https://<address>/p/<owner>/<repo>/<pr>/`. Apps that load their files or data from
