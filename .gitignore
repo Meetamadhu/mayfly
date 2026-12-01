@@ -15,3 +15,4 @@ android/*
 *.keystore
 *.jks
 .env.mongo
+.env.mongo-previews

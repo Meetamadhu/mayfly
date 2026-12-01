@@ -48,6 +48,10 @@ Mayfly keeps its data in MongoDB on this server. `setup.sh` starts a `mongo` con
 
 To use another MongoDB instead (such as Atlas), put its address in `MONGODB_URI` in `.env.local` before running `setup.sh`; no local MongoDB is started then. Only one Mayfly may use a database. To go back to the file, add `MAYFLY_STORE=file` to `.env.local` and run `setup.sh` again: Mayfly then uses `data/state.json` as it was before the move, without anything changed in MongoDB since (MongoDB's data is kept). Daily backups (`deploy/aws/backup.sh`) work the same with either.
 
+`setup.sh` also starts a second MongoDB, `mongo-previews`, only for previews' own databases: choose **MongoDB** under **Database** on **Admin → Preview settings** and each pull request gets an empty (or seeded) database with a login that can use only that database, in `DATABASE_URL` or the name you pick, removed with the preview. It has its own password (`~/mayfly/.env.mongo-previews`), volume and network, and listens only on the Docker bridge address (usually `172.17.0.1:27018`), which preview containers and Mayfly reach and the internet doesn't. Mayfly's own data is never in it. `setup.sh` checks, from a container like a preview's, that this MongoDB answers and Mayfly's own doesn't, and that Mayfly can sign in to make databases. Set `PREVIEW_DB_MONGO_URL` yourself to use another MongoDB instead.
+
+Never run `docker compose down -v`: `-v` deletes the volumes, Mayfly's data with them.
+
 Only one Mayfly should receive a repository's webhook. When you point the webhooks here, a codespace that was using them stops getting events.
 
 ## Alerts
