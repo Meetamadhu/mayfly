@@ -9,6 +9,8 @@ import { asRepoUsage } from "./usage-shape";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import net from "node:net";
+import { readFile, stat } from "node:fs/promises";
+import path from "node:path";
 import { MongoClient, type Collection, type Db, type Filter } from "mongodb";
 import type { State } from "./store";
 import { asStoredPolicy } from "./policy";
@@ -31,6 +33,8 @@ type StateDoc = {
   _id: string;
   data: unknown;
   updatedAt: Date;
+  /** Set once, when the state was copied in from data/state.json. */
+  importedFrom?: string;
 };
 
 type LockDoc = {
@@ -157,8 +161,68 @@ async function db(): Promise<Db> {
   return (await getClient()).db("mayfly");
 }
 
+/** MongoDB keeps a document under 16 MB; the state is one document, so a bigger file can't be moved in. */
+const MAX_IMPORT_BYTES = 15 * 1024 * 1024;
+const DUPLICATE_KEY = 11000;
+
+/** The file Mayfly used before MongoDB (same place as store.ts's dataDir, without importing it). */
+export function fileStatePath() {
+  return path.join(process.cwd(), "data", "state.json");
+}
+
+/**
+ * Mayfly's first start on MongoDB: if the database has no saved state yet and data/state.json exists, the file is
+ * copied in once. State already in MongoDB is never overwritten, and the file is left as it was, so taking
+ * MONGODB_URI out goes back to it. A file that can't be read stops the move with a clear error instead of starting
+ * with an empty board that would then never be filled.
+ */
+export async function importFileState(col: Collection<StateDoc>, file = fileStatePath()): Promise<"imported" | "exists" | "no-file"> {
+  if (await col.findOne({ _id: STATE_ID }, { projection: { _id: 1 } })) return "exists";
+  let size: number;
+  try {
+    size = (await stat(file)).size;
+  } catch {
+    return "no-file";
+  }
+  if (size > MAX_IMPORT_BYTES) {
+    throw new Error(
+      `data/state.json is ${(size / 1024 / 1024).toFixed(1)} MB, too big to move into MongoDB as one document (15 MB at most). Remove old previews first, or keep using the file.`,
+    );
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(file, "utf8"));
+  } catch {
+    throw new Error("data/state.json couldn't be read, so it wasn't moved into MongoDB. Restore a backup into it, or move it aside to start empty.");
+  }
+  if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as { environments?: unknown }).environments)) {
+    throw new Error("data/state.json doesn't look like Mayfly's saved state, so it wasn't moved into MongoDB.");
+  }
+  const data = asState(parsed);
+  try {
+    await col.insertOne({ _id: STATE_ID, data, updatedAt: new Date(), importedFrom: "data/state.json" });
+  } catch (error) {
+    // Another Mayfly process moved it in at the same moment: theirs stands.
+    if ((error as { code?: number }).code === DUPLICATE_KEY) return "exists";
+    throw error;
+  }
+  console.log(
+    `Moved Mayfly's saved state from data/state.json into MongoDB (${data.environments.length} preview record(s)). The file is kept as it was.`,
+  );
+  return "imported";
+}
+
+let fileImport: Promise<unknown> | undefined;
+
 async function stateCollection(): Promise<Collection<StateDoc>> {
-  return (await db()).collection<StateDoc>("state");
+  const col = (await db()).collection<StateDoc>("state");
+  // Once per process; tried again on the next read if it failed.
+  fileImport ??= importFileState(col).catch((error) => {
+    fileImport = undefined;
+    throw error;
+  });
+  await fileImport;
+  return col;
 }
 
 async function locksCollection(): Promise<Collection<LockDoc>> {
