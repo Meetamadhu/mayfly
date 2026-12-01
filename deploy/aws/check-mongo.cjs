@@ -5,6 +5,7 @@
  *
  *   node deploy/aws/check-mongo.cjs            is the data in MongoDB?
  *   node deploy/aws/check-mongo.cjs --compare  ...and does it hold everything data/state.json had?
+ *   node deploy/aws/check-mongo.cjs --previews can Mayfly sign in to the previews' MongoDB to make databases?
  */
 const { readFileSync, existsSync } = require("node:fs");
 const path = require("node:path");
@@ -17,7 +18,31 @@ function liveIds(state) {
   return list.filter((env) => env && env.status !== "destroyed").map((env) => String(env.id));
 }
 
+/** The previews' MongoDB (PREVIEW_DB_MONGO_URL): Mayfly signs in as its admin to make and remove databases. */
+async function checkPreviews() {
+  const uri = (process.env.PREVIEW_DB_MONGO_URL || "").trim();
+  if (!uri) {
+    console.log("PREVIEW_DB_MONGO_URL isn't set: previews can't get their own MongoDB databases.");
+    return 1;
+  }
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
+  await client.connect();
+  try {
+    const { databases } = await client.db("admin").admin().listDatabases({ nameOnly: true });
+    const previews = databases.filter((db) => db.name.startsWith("pv_")).length;
+    console.log(`  Mayfly can sign in to the previews' MongoDB (${previews} preview database(s) in it now).`);
+    if (databases.some((db) => db.name === "mayfly")) {
+      console.log("  It holds a database called mayfly: Mayfly's own data must not be in the previews' MongoDB.");
+      return 1;
+    }
+    return 0;
+  } finally {
+    await client.close();
+  }
+}
+
 async function main() {
+  if (process.argv.includes("--previews")) return checkPreviews();
   const uri = (process.env.MONGODB_URI || "").trim();
   if (!uri) {
     console.log("MONGODB_URI isn't set: Mayfly is using data/state.json.");

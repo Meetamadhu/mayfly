@@ -121,11 +121,16 @@ else
 fi
 echo "Mayfly will be at https://$host"
 
+# The Docker bridge address: preview containers reach the previews' MongoDB there (the internet can't).
+bridge_ip=$(ip -4 -o addr show docker0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1 || true)
+[[ "${bridge_ip:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || bridge_ip=""
+
 # Docker Compose reads .env for ${...} values in the compose files. Rewritten every run in case the IP changed.
 cat > .env <<EOF
 # Written by deploy/aws/setup.sh. Docker Compose reads it; edit .env.local for Mayfly's own settings.
 MAYFLY_HOST=$host
 PREVIEW_BASE_URL=https://$host
+PREVIEW_DB_BIND=${bridge_ip:-127.0.0.1}
 EOF
 
 if [ -f .env.local ]; then
@@ -219,6 +224,35 @@ fi
 unset current_uri
 compose=(sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml)
 [ -z "$local_mongo" ] || compose+=(--profile mongo)
+
+# A database for each preview (MongoDB, the team's standard), in a second MongoDB kept apart from Mayfly's data.
+# Skipped when PREVIEW_DB_MONGO_URL already points somewhere else, or when MAYFLY_STORE=file.
+preview_db=""
+current_pdb=$(grep -E '^PREVIEW_DB_MONGO_URL=' .env.local | tail -1 | cut -d= -f2- || true)
+if [ -n "$bridge_ip" ] && ! grep -q '^MAYFLY_STORE=file' .env.local \
+  && { [ -z "$current_pdb" ] || [[ "$current_pdb" == *":27018/"* ]]; }; then
+  preview_db=1
+  if [ ! -s .env.mongo-previews ]; then
+    say "Creating .env.mongo-previews with a new password for the previews' MongoDB"
+    (
+      umask 077
+      printf 'MONGO_INITDB_ROOT_USERNAME=mayfly_previews\nMONGO_INITDB_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 24)" >.env.mongo-previews
+    )
+  fi
+  chmod 600 .env.mongo-previews
+  pdb_password=$(grep '^MONGO_INITDB_ROOT_PASSWORD=' .env.mongo-previews | cut -d= -f2-)
+  [ -n "$pdb_password" ] || fail ".env.mongo-previews has no MONGO_INITDB_ROOT_PASSWORD. Fix the file, or delete it if that MongoDB was never started."
+  wanted_pdb="mongodb://mayfly_previews:${pdb_password}@${bridge_ip}:27018/?authSource=admin"
+  if [ "$current_pdb" != "$wanted_pdb" ]; then
+    say "Giving previews their own MongoDB databases (PREVIEW_DB_MONGO_URL in .env.local)"
+    { grep -v '^PREVIEW_DB_MONGO_URL=' .env.local || true; printf 'PREVIEW_DB_MONGO_URL=%s\n' "$wanted_pdb"; } >.env.local.new
+    chmod 600 .env.local.new
+    mv .env.local.new .env.local
+  fi
+  unset pdb_password wanted_pdb
+  compose+=(--profile previewdb)
+fi
+unset current_pdb
 
 if [ -n "$set_token" ]; then
   say "Saving your GitHub token"
@@ -339,6 +373,17 @@ if [ -n "$local_mongo" ]; then
   [ -n "$ok" ] || fail "MongoDB didn't start. See: ${compose[*]} logs --tail=50 mongo"
 fi
 
+if [ -n "$preview_db" ]; then
+  say "Starting the previews' MongoDB"
+  "${compose[@]}" up -d mongo-previews
+  ok=""
+  for _ in $(seq 1 60); do
+    if [ "$("${compose[@]}" exec -T mongo-previews mongosh --quiet --eval "db.adminCommand('ping').ok" 2>/dev/null | tr -d '[:space:]')" = "1" ]; then ok=1; break; fi
+    sleep 2
+  done
+  [ -n "$ok" ] || fail "The previews' MongoDB didn't start. See: ${compose[*]} logs --tail=50 mongo-previews"
+fi
+
 say "Building and starting Mayfly (the first build takes a few minutes)"
 "${compose[@]}" up -d --build --remove-orphans
 # Caddy reads deploy/aws/Caddyfile only when it starts, and a git pull replaces that file, which the running
@@ -360,6 +405,23 @@ if [ -n "$local_mongo" ]; then
   if ! "${compose[@]}" exec -T mayfly node deploy/aws/check-mongo.cjs ${mongo_switched:+--compare}; then
     fail "Mayfly's data in MongoDB doesn't match data/state.json. Mayfly's log says why: sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml logs --tail=50 mayfly"
   fi
+fi
+
+if [ -n "$preview_db" ]; then
+  say "Checking the previews' MongoDB"
+  # From a throwaway container on the same network as previews: the previews' MongoDB must answer, and Mayfly's
+  # own MongoDB must not. Then Mayfly itself must be able to sign in to make databases.
+  probe() {
+    sudo docker run --rm --network bridge --entrypoint mongosh mongo:7.0 --quiet \
+      "mongodb://$1/?serverSelectionTimeoutMS=4000&connectTimeoutMS=4000" --eval "db.adminCommand('ping').ok" 2>/dev/null | tr -d '[:space:]'
+  }
+  [ "$(probe "${bridge_ip}:27018")" = "1" ] || fail "preview containers can't reach the previews' MongoDB at ${bridge_ip}:27018."
+  echo "  Preview containers can reach it."
+  if [ "$(probe "${bridge_ip}:27017")" = "1" ]; then
+    fail "preview containers can reach Mayfly's own MongoDB on ${bridge_ip}:27017. It should only be on 127.0.0.1: check deploy/aws/docker-compose.aws.yml."
+  fi
+  echo "  Preview containers can't reach Mayfly's own data."
+  "${compose[@]}" exec -T mayfly node deploy/aws/check-mongo.cjs --previews || fail "Mayfly can't sign in to the previews' MongoDB. See: ${compose[*]} logs --tail=50 mongo-previews"
 fi
 
 say "Waiting for the HTTPS certificate"
