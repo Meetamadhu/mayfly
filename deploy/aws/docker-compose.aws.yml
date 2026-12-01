@@ -24,6 +24,30 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
+  # Mayfly's own data, when MONGODB_URI in .env.local points here (setup.sh does that unless you set another
+  # MongoDB). Published on 127.0.0.1 only: Mayfly (host network) reaches it, the internet and preview containers
+  # don't. The password is made once in .env.mongo and only used when the volume is first created.
+  mongo:
+    image: mongo:7.0
+    profiles: ["mongo"]
+    restart: unless-stopped
+    # A small cache and a memory cap, so previews keep most of the server's memory.
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    mem_limit: 768m
+    ports:
+      - "127.0.0.1:27017:27017"
+    env_file:
+      - path: .env.mongo
+        required: true
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
 volumes:
   caddy_data:
   caddy_config:
+  mongo_data:
