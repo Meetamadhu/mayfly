@@ -145,7 +145,7 @@ The same problem isn't posted again for six hours. Messages contain the reposito
 Mayfly is priced on awake time, in rupees, like usage-based hosting: asleep previews cost nothing. The **Pricing** page (`/pricing`) shows three plans:
 
 - **Sandbox** (free): 30 awake hours a month, 2 previews at a time, 1 repository, Small or Standard sizes.
-- **Pay as you go**: ₹2.50, ₹5 or ₹10 per awake hour for Small, Standard or Large, billed by the second. No limits, no seat fees.
+- **Pay as you go**: ₹1.50, ₹3 or ₹6 per awake hour for Small, Standard or Large, billed by the second. No limits, no seat fees.
 - **Enterprise**: custom rates and terms.
 
 The page also shows this month's bill so far (from the awake time Mayfly already records, counted at Standard size) and where it's heading, a rates table, and a calculator that compares Pay as you go with previews that never sleep. Admins change plan through a **demo checkout** that switches straight away: no payment is taken, no card is asked for, and nothing is charged.

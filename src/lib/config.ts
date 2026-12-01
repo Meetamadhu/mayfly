@@ -1,5 +1,6 @@
 import { currentPolicy, repoRuleFor } from "./policy";
 import { githubAppConfigured, installedRepositories } from "./github-app";
+import { STANDARD_RATE } from "./plans";
 
 export interface OrchestratorConfig {
   maxConcurrent: number;
@@ -124,15 +125,18 @@ export function buildLimits() {
   };
 }
 
-/** Assumed cost of one preview container running for an hour. */
+/**
+ * Cost of one Standard preview awake for an hour, for the Cost page and budgets. Defaults to the Pay as you go
+ * Standard rate, in rupees, so the Cost page and the Pricing page agree. PREVIEW_COST_PER_HOUR overrides it.
+ */
 export function previewCostPerHour() {
-  return positiveNumber("PREVIEW_COST_PER_HOUR", 0.05) || 0.05;
+  return positiveNumber("PREVIEW_COST_PER_HOUR", STANDARD_RATE) || STANDARD_RATE;
 }
 
-/** Currency symbol for estimated savings on the board. Default "$". */
+/** Currency symbol for costs and savings. Default "₹", matching the plans. */
 export function previewCurrency() {
   const raw = (process.env.PREVIEW_CURRENCY ?? "").trim();
-  if (!raw || raw.length > 4) return "$";
+  if (!raw || raw.length > 4) return "₹";
   return raw;
 }
 

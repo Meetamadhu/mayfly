@@ -18,7 +18,11 @@ export type PlanId = "sandbox" | "payg" | "enterprise";
 export const PLAN_IDS: PlanId[] = ["sandbox", "payg", "enterprise"];
 
 /** Rupees per awake hour, by size. Billed by the second. Asleep time is free. */
-export const HOURLY_RATES: Record<PreviewSize, number> = { small: 2.5, standard: 5, large: 10 };
+//
+// Set from the AWS server's cost (Dec 2026): an m7i-flex.large in Mumbai with its fixed IP and disk is about
+// ₹7,600 a month, and it keeps up to 6 previews awake at once (MAX_CONCURRENT_ENVIRONMENTS), about 4,400
+// Standard awake hours a month. At ₹3 an hour the server pays for itself once it is roughly 58% busy.
+export const HOURLY_RATES: Record<PreviewSize, number> = { small: 1.5, standard: 3, large: 6 };
 
 /** The Standard rate; other sizes cost in proportion (Small half, Large double). */
 export const STANDARD_RATE = HOURLY_RATES.standard;
@@ -26,7 +30,7 @@ export const STANDARD_RATE = HOURLY_RATES.standard;
 export type Plan = {
   id: PlanId;
   name: string;
-  /** The big price on the card: "₹0", "₹5", "Custom". */
+  /** The big price on the card: "₹0", "₹3", "Custom". */
   price: string;
   /** What the price is per: "a month", "per awake hour", ... */
   per: string;
@@ -118,7 +122,7 @@ export function formatRupees(amount: number) {
   return `₹${Math.round(amount).toLocaleString("en-IN")}`;
 }
 
-/** "₹2.50/hr" for a size's rate. */
+/** "₹1.50/hr" for a size's rate. */
 export function rateLabel(size: PreviewSize) {
   return `${formatRupees(HOURLY_RATES[size])}/hr`;
 }

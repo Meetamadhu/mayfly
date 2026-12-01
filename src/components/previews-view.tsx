@@ -71,7 +71,7 @@ export function usualBuild(envs: Environment[]) {
 }
 
 export function PreviewStats({ overview, current, now }: { overview: Overview | null; current: Environment[]; now: number }) {
-  const currency = overview?.currency ?? overview?.config.currency ?? "$";
+  const currency = overview?.currency ?? overview?.config.currency ?? "₹";
   const awake = current.filter((env) => cardState(env) === "running").length;
   const asleep = current.filter((env) => cardState(env) === "sleeping").length;
   const building = current.filter((env) => cardState(env) === "building").length;
