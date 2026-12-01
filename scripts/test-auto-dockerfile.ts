@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 async function main() {
-  const { autoDockerfileEnabled, nodeVersion, planDockerfile, procfileWeb, readRepoShape, writeAutoDockerfile } = await import(
+  const { autoDockerfileEnabled, djangoProject, goMainPackage, javaVersion, nodeVersion, planDockerfile, procfileWeb, readRepoShape, writeAutoDockerfile } = await import(
     "../src/lib/auto-dockerfile"
   );
   type Shape = Parameters<typeof planDockerfile>[0];
@@ -259,6 +259,116 @@ async function main() {
     for (const off of ["false", "FALSE", "0", "no", "off", " false "]) assert.equal(autoDockerfileEnabled({ PREVIEW_AUTO_DOCKERFILE: off }), false, off);
   });
 
+  // ---- backends: Node servers that don't fit the old rules, Django, Go and Spring Boot ----
+
+  await check("a TypeScript server with start:prod (NestJS) runs that after its build, not the development start", () => {
+    const plan = planDockerfile(
+      repo({ paths: ["package.json", "package-lock.json"], packageJson: { scripts: { build: "nest build", start: "nest start", "start:prod": "node dist/main" }, dependencies: { "@nestjs/core": "10" } } }),
+    );
+    assert.equal(plan?.label, "Node.js app");
+    assert.ok(plan?.dockerfile.includes("RUN npm run build"));
+    assert.deepEqual(cmdOf(plan?.dockerfile ?? ""), ["sh", "-c", "node dist/main"]);
+    const noBuild = planDockerfile(repo({ paths: ["package.json"], packageJson: { scripts: { start: "node a.js", "start:prod": "node b.js" } } }));
+    assert.deepEqual(cmdOf(noBuild?.dockerfile ?? ""), ["sh", "-c", "node a.js"], "without a build, start:prod isn't preferred");
+  });
+
+  await check("a Node server kept in src/ runs from there", () => {
+    const plan = planDockerfile(repo({ paths: ["package.json", "src/index.js"], packageJson: { dependencies: { express: "4" } } }));
+    assert.deepEqual(cmdOf(plan?.dockerfile ?? ""), ["node", "src/index.js"]);
+  });
+
+  await check("a TypeScript server with a build but nothing to start runs the built file it finds, or says what's missing", () => {
+    const plan = planDockerfile(repo({ paths: ["package.json", "tsconfig.json"], packageJson: { scripts: { build: "tsc" }, dependencies: { express: "4" } } }));
+    const [shell, flag, script] = cmdOf(plan?.dockerfile ?? "");
+    assert.equal(shell, "sh");
+    assert.equal(flag, "-c");
+    assert.match(script, /^for f in dist\/main\.js dist\/index\.js /);
+    assert.match(script, /Add a start script to package\.json\."; exit 1$/);
+    assert.equal(planDockerfile(repo({ paths: ["package.json"], packageJson: { dependencies: { express: "4" } } })), null, "no build and nothing to start: not guessed");
+  });
+
+  await check("Django runs under gunicorn from the project that holds wsgi.py", () => {
+    const plan = planDockerfile(
+      repo({ paths: ["requirements.txt", "manage.py", "mysite/wsgi.py", "mysite/settings.py", "blog/views.py"], requirements: "Django>=5.0\npsycopg[binary]\n" }),
+    );
+    assert.equal(plan?.label, "Django app");
+    assert.ok(plan?.dockerfile.includes("RUN pip install --no-cache-dir gunicorn"));
+    assert.deepEqual(cmdOf(plan?.dockerfile ?? ""), ["gunicorn", "-b", "0.0.0.0:3000", "--worker-tmp-dir", "/tmp", "mysite.wsgi:application"]);
+  });
+
+  await check("Django: several wsgi.py files are settled by settings.py, else not guessed; no manage.py is not Django", () => {
+    assert.equal(djangoProject(["a/wsgi.py", "b/wsgi.py", "b/settings.py"]), "b");
+    assert.equal(djangoProject(["a/wsgi.py", "b/wsgi.py"]), null);
+    assert.equal(djangoProject(["my-site/wsgi.py"]), null, "not a Python package name");
+    assert.equal(planDockerfile(repo({ paths: ["requirements.txt", "manage.py", "a/wsgi.py", "b/wsgi.py"], requirements: "django\n" })), null);
+    const flask = planDockerfile(repo({ paths: ["requirements.txt", "app.py", "proj/wsgi.py"], requirements: "django\nflask\n" }));
+    assert.equal(flask?.label, "Flask app", "without manage.py the Django rule doesn't apply");
+  });
+
+  await check("Go: built in the Go image, run from an empty one with certificates and time zones", () => {
+    const plan = planDockerfile(repo({ paths: ["go.mod", "go.sum", "main.go"], goMod: "module x\n\ngo 1.22\n" }));
+    assert.equal(plan?.label, "Go app");
+    const all = lines(plan?.dockerfile ?? "");
+    assert.ok(all.includes("FROM golang:1 AS build") && all.includes("FROM scratch"));
+    assert.ok(all.indexOf("COPY go.mod go.sum* ./") < all.indexOf("RUN go mod download"), "modules download before the code is copied");
+    assert.ok(all.includes('RUN go build -trimpath -ldflags="-s -w" -o /out/app .'));
+    assert.ok(all.includes("COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/"));
+    assert.ok(all.includes("ENV HOME=/tmp ZONEINFO=/zoneinfo.zip"));
+    assert.deepEqual(cmdOf(plan?.dockerfile ?? ""), ["/app"]);
+  });
+
+  await check("Go: the main package under cmd/ is found; several are settled by name, else not guessed", () => {
+    assert.equal(goMainPackage(["go.mod", "cmd/api/main.go"]), "./cmd/api");
+    assert.equal(goMainPackage(["cmd/worker/main.go", "cmd/server/main.go"]), "./cmd/server");
+    assert.equal(goMainPackage(["cmd/a/main.go", "cmd/b/main.go"]), null);
+    assert.equal(goMainPackage(["cmd/../main.go"]), null);
+    assert.equal(planDockerfile(repo({ paths: ["go.mod", "lib.go"], goMod: "module x\n" })), null, "a library has nothing to run");
+  });
+
+  await check("Spring Boot with Maven: tests skipped, the runnable jar picked, the JVM kept inside the preview's limits", () => {
+    const pom = "<project><parent><artifactId>spring-boot-starter-parent</artifactId></parent><properties><java.version>17</java.version></properties></project>";
+    const plan = planDockerfile(repo({ paths: ["pom.xml", "src"], pom }));
+    assert.equal(plan?.label, "Spring Boot app (Maven)");
+    const all = lines(plan?.dockerfile ?? "");
+    assert.ok(all.includes("FROM maven:3-eclipse-temurin-17 AS build") && all.includes("FROM eclipse-temurin:17-jre"));
+    assert.ok(all.indexOf("COPY pom.xml ./") < all.indexOf("COPY . ."), "dependencies before the code");
+    assert.ok(all.some((line) => line.startsWith("RUN mvn -B -q -DskipTests package") && line.includes("! -name '*-plain.jar'")));
+    const run = cmdOf(plan?.dockerfile ?? "");
+    for (const flag of ["-XX:MaxRAMPercentage=75", "-XX:-UsePerfData", "-Djava.io.tmpdir=/tmp", "--server.port=3000", "--server.address=0.0.0.0", "--server.tomcat.threads.max=40"]) {
+      assert.ok(run.includes(flag), flag);
+    }
+    assert.ok(lines(plan?.dockerignore ?? "").includes("target"));
+  });
+
+  await check("Spring Boot with Gradle uses its wrapper when there is one, and Java follows the toolchain", () => {
+    const gradle = 'plugins { id("org.springframework.boot") version "3.3.5" }\njava { toolchain { languageVersion = JavaLanguageVersion.of(21) } }';
+    const wrapped = planDockerfile(repo({ paths: ["build.gradle.kts", "gradlew", "settings.gradle.kts"], gradle }));
+    assert.equal(wrapped?.label, "Spring Boot app (Gradle)");
+    assert.ok(wrapped?.dockerfile.includes("FROM gradle:jdk21 AS build"));
+    assert.ok(wrapped?.dockerfile.includes("RUN sh ./gradlew bootJar --no-daemon -q -x test"));
+    const plain = planDockerfile(repo({ paths: ["build.gradle"], gradle: "apply plugin: 'org.springframework.boot'" }));
+    assert.ok(plain?.dockerfile.includes("RUN gradle bootJar --no-daemon"));
+    assert.equal(planDockerfile(repo({ paths: ["pom.xml"], pom: "<project><artifactId>plain-library</artifactId></project>" })), null, "plain Maven is not guessed at");
+  });
+
+  await check("the Java release follows the build file, kept to 17, 21 or 25", () => {
+    assert.equal(javaVersion("<java.version>11</java.version>"), 17, "older code runs on 17");
+    assert.equal(javaVersion("<maven.compiler.release>21</maven.compiler.release>"), 21);
+    assert.equal(javaVersion("<maven.compiler.source>1.8</maven.compiler.source>"), 17);
+    assert.equal(javaVersion("sourceCompatibility = JavaVersion.VERSION_17"), 17);
+    assert.equal(javaVersion("sourceCompatibility = '22'"), 25);
+    assert.equal(javaVersion("<java.version>30</java.version>"), 25);
+    assert.equal(javaVersion("nothing here"), 21);
+  });
+
+  await check("Java and Go win over a package.json kept only for front-end tooling", () => {
+    const plan = planDockerfile(
+      repo({ paths: ["pom.xml", "package.json"], pom: "<artifactId>spring-boot-starter-web</artifactId>", packageJson: { scripts: { build: "tailwindcss -o x.css" } } }),
+    );
+    assert.equal(plan?.label, "Spring Boot app (Maven)");
+    assert.equal(planDockerfile(repo({ paths: ["go.mod", "main.go", "package.json"], goMod: "module x", packageJson: {} }))?.label, "Go app");
+  });
+
   const temp = await mkdtemp(path.join(os.tmpdir(), "mayfly-autodocker-"));
   try {
     await check("writing into a real folder: reads the files, writes both, keeps an existing .dockerignore", async () => {
@@ -368,6 +478,29 @@ async function main() {
         linkMade = false;
       }
       if (linkMade) assert.equal(await writeAutoDockerfile(dir), null);
+    });
+
+    await check("a Go or Spring Boot backend in a folder is built from that folder, package files included", async () => {
+      const goDir = path.join(temp, "go-in-folder");
+      await write(goDir, { "README.md": "x", "backend/go.mod": "module x\n\ngo 1.22\n", "backend/cmd/server/main.go": "package main" });
+      const go = await writeAutoDockerfile(goDir);
+      assert.equal(go?.label, "Go app in backend/");
+      const goLines = lines(go?.dockerfile ?? "");
+      assert.ok(goLines.includes("COPY backend/go.mod backend/go.sum* ./") && goLines.includes("COPY backend/ ."));
+      assert.ok(goLines.includes('RUN go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/server'));
+      assert.ok(goLines.includes("COPY --from=build /out/app /app"), "the copy between stages is left alone");
+
+      const javaDir = path.join(temp, "java-in-folder");
+      await write(javaDir, { "server/pom.xml": "<artifactId>spring-boot-starter-web</artifactId>", "server/src/x.java": "" });
+      const java = await writeAutoDockerfile(javaDir);
+      assert.equal(java?.label, "Spring Boot app (Maven) in server/");
+      assert.ok(lines(java?.dockerfile ?? "").includes("COPY server/pom.xml ./"));
+    });
+
+    await check("a website in frontend/ still wins over a Go backend beside it", async () => {
+      const dir = path.join(temp, "site-and-go");
+      await write(dir, { "frontend/package.json": nextPkg, "backend/go.mod": "module x", "backend/main.go": "package main" });
+      assert.equal((await writeAutoDockerfile(dir))?.label, "Next.js in frontend/");
     });
 
     await check("an app at the top still wins over folders", async () => {
