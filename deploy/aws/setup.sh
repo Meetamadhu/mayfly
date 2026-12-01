@@ -176,6 +176,49 @@ if ! grep -q '^MAYFLY_SECRETS_KEY=.\{32,\}' .env.local; then
   mv .env.local.new .env.local
 fi
 
+# Mayfly's own data lives in MongoDB (the team's standard database), on this server unless MONGODB_URI is set to
+# another MongoDB (such as Atlas). The first start copies data/state.json in once and leaves the file as it was.
+local_mongo=""
+mongo_switched=""
+current_uri=$(grep -E '^MONGODB_URI=' .env.local | tail -1 | cut -d= -f2- || true)
+if grep -q '^MAYFLY_STORE=file' .env.local; then
+  # The way back: MAYFLY_STORE=file keeps Mayfly on data/state.json.
+  if [ -n "$current_uri" ]; then
+    say "MAYFLY_STORE=file: Mayfly goes back to data/state.json (MongoDB is left as it is)"
+    { grep -v '^MONGODB_URI=' .env.local || true; } >.env.local.new
+    chmod 600 .env.local.new
+    mv .env.local.new .env.local
+  fi
+elif [ -z "$current_uri" ] || [[ "$current_uri" == *"@127.0.0.1:27017/"* ]]; then
+  local_mongo=1
+  if [ ! -s .env.mongo ]; then
+    say "Creating .env.mongo with a new MongoDB password"
+    (
+      umask 077
+      printf 'MONGO_INITDB_ROOT_USERNAME=mayfly\nMONGO_INITDB_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 24)" >.env.mongo
+    )
+  fi
+  chmod 600 .env.mongo
+  mongo_password=$(grep '^MONGO_INITDB_ROOT_PASSWORD=' .env.mongo | cut -d= -f2-)
+  [ -n "$mongo_password" ] || fail ".env.mongo has no MONGO_INITDB_ROOT_PASSWORD. Fix the file, or delete it if MongoDB was never started."
+  wanted_uri="mongodb://mayfly:${mongo_password}@127.0.0.1:27017/?authSource=admin"
+  if [ "$current_uri" != "$wanted_uri" ]; then
+    say "Pointing Mayfly at MongoDB on this server (MONGODB_URI in .env.local)"
+    mongo_switched=1
+    if [ -f data/state.json ] && [ ! -f data/state.json.before-mongodb ]; then
+      cp -p data/state.json data/state.json.before-mongodb
+      echo "  Kept a copy of today's data as data/state.json.before-mongodb."
+    fi
+    { grep -v '^MONGODB_URI=' .env.local || true; printf 'MONGODB_URI=%s\n' "$wanted_uri"; } >.env.local.new
+    chmod 600 .env.local.new
+    mv .env.local.new .env.local
+  fi
+  unset mongo_password wanted_uri
+fi
+unset current_uri
+compose=(sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml)
+[ -z "$local_mongo" ] || compose+=(--profile mongo)
+
 if [ -n "$set_token" ]; then
   say "Saving your GitHub token"
   [ -t 0 ] || fail "--github-token needs a terminal to paste the token into."
@@ -284,12 +327,23 @@ exit 0
 EOF
 sudo chmod 755 /etc/cron.daily/mayfly-docker-prune
 
+if [ -n "$local_mongo" ]; then
+  say "Starting MongoDB"
+  "${compose[@]}" up -d mongo
+  ok=""
+  for _ in $(seq 1 60); do
+    if [ "$("${compose[@]}" exec -T mongo mongosh --quiet --eval "db.adminCommand('ping').ok" 2>/dev/null | tr -d '[:space:]')" = "1" ]; then ok=1; break; fi
+    sleep 2
+  done
+  [ -n "$ok" ] || fail "MongoDB didn't start. See: ${compose[*]} logs --tail=50 mongo"
+fi
+
 say "Building and starting Mayfly (the first build takes a few minutes)"
-sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml up -d --build --remove-orphans
+"${compose[@]}" up -d --build --remove-orphans
 # Caddy reads deploy/aws/Caddyfile only when it starts, and a git pull replaces that file, which the running
 # container doesn't see. Start it again so an updated Caddyfile (such as new preview ports) takes effect.
 # Its certificates are kept in the caddy_data volume, so nothing is requested again.
-sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml up -d --no-deps --force-recreate caddy
+"${compose[@]}" up -d --no-deps --force-recreate caddy
 
 say "Waiting for Mayfly to answer"
 ok=""
@@ -298,6 +352,14 @@ for _ in $(seq 1 90); do
   sleep 2
 done
 [ -n "$ok" ] || fail "Mayfly didn't start. See: sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml logs --tail=50 mayfly"
+
+if [ -n "$local_mongo" ]; then
+  say "Checking Mayfly's data in MongoDB"
+  # A separate count, straight from MongoDB and from the old file, not Mayfly's word for it.
+  if ! "${compose[@]}" exec -T mayfly node deploy/aws/check-mongo.cjs ${mongo_switched:+--compare}; then
+    fail "Mayfly's data in MongoDB doesn't match data/state.json. Mayfly's log says why: sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml logs --tail=50 mayfly"
+  fi
+fi
 
 say "Waiting for the HTTPS certificate"
 ok=""

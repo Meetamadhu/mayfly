@@ -5,7 +5,8 @@ import path from "node:path";
 /**
  * A repository with no Dockerfile still gets a preview when Mayfly can tell what kind of app it is. This looks at
  * a few files at the top of the repository and writes a Dockerfile for the common cases: Next.js, single-page apps
- * (Vite, Create React App, Vue CLI, Angular), Node.js servers, plain static sites, and Flask or FastAPI apps. A
+ * (Vite, Create React App, Vue CLI, Angular), Node.js servers (Express, NestJS, compiled TypeScript), plain static
+ * sites, Flask, FastAPI and Django apps, Go services, and Spring Boot apps built with Maven or Gradle. A
  * repository's own Dockerfile always wins, and anything unrecognised fails with a message that says what to add.
  *
  * When the top of the repository is none of those, Mayfly looks one folder down, because many repositories keep
@@ -39,6 +40,12 @@ export interface RepoShape {
   requirements: string | null;
   /** Procfile as text, or null. */
   procfile: string | null;
+  /** go.mod as text, or null. Left out (undefined) in tests that don't need it. */
+  goMod?: string | null;
+  /** pom.xml as text, or null. */
+  pom?: string | null;
+  /** build.gradle or build.gradle.kts as text, or null. */
+  gradle?: string | null;
 }
 
 /** The port every preview app listens on inside its container. */
@@ -221,16 +228,20 @@ function nodePlan(repo: RepoShape, has: (name: string) => boolean): AutoDockerfi
     };
   }
 
-  const start = text(scripts.start);
+  // NestJS and many TypeScript servers keep "start" for development (it compiles on every start) and run the
+  // built code with "start:prod", so that one is preferred when there is a build to run first.
+  const start = (build ? text(scripts["start:prod"]) : null) ?? text(scripts.start);
   const main = text(pkg.main);
-  const entry = ["server.js", "index.js", "app.js", "main.js"].find((file) => has(file));
+  const entry = NODE_ENTRIES.find((file) => has(file));
   const run = start
     ? cmd(["sh", "-c", start])
     : main && has(main.replace(/^\.\//, ""))
       ? cmd(["node", main])
       : entry
         ? cmd(["node", entry])
-        : null;
+        : build
+          ? cmd(["sh", "-c", builtEntryScript()])
+          : null;
   if (!run) return null;
   return {
     label: "Node.js app",
@@ -245,6 +256,19 @@ function nodePlan(repo: RepoShape, has: (name: string) => boolean): AutoDockerfi
     ].join("\n"),
     dockerignore: DOCKERIGNORE,
   };
+}
+
+/** Files a Node server is usually started from, best first. */
+const NODE_ENTRIES = ["server.js", "index.js", "app.js", "main.js", "src/server.js", "src/index.js", "src/app.js", "src/main.js"];
+/** Where a TypeScript build usually puts the server, for a repository with a build script but nothing to start. */
+const BUILT_ENTRIES = ["dist/main.js", "dist/index.js", "dist/server.js", "dist/app.js", "dist/src/main.js", "build/index.js", "build/server.js"];
+
+/** Starts the first built entry file that exists, or says plainly that there was none. Fixed text only. */
+function builtEntryScript() {
+  return (
+    `for f in ${BUILT_ENTRIES.join(" ")}; do [ -f "$f" ] && exec node "$f"; done; ` +
+    `echo "The build made none of ${BUILT_ENTRIES.join(", ")}. Add a start script to package.json."; exit 1`
+  );
 }
 
 /** The command on a Procfile's "web:" line, if there is one. */
@@ -276,6 +300,16 @@ function pythonPlan(repo: RepoShape, has: (name: string) => boolean): AutoDocker
   const web = procfileWeb(repo.procfile);
   if (web) return finish("Python app (from its Procfile)", [], cmd(["sh", "-c", web]));
 
+  if (lists("django") && has("manage.py")) {
+    const project = djangoProject(repo.paths);
+    if (!project) return null;
+    return finish(
+      "Django app",
+      ["RUN pip install --no-cache-dir gunicorn"],
+      cmd(["gunicorn", "-b", `0.0.0.0:${PORT}`, "--worker-tmp-dir", "/tmp", `${project}.wsgi:application`]),
+    );
+  }
+
   if (lists("fastapi")) {
     const target = (
       [
@@ -303,6 +337,149 @@ function pythonPlan(repo: RepoShape, has: (name: string) => boolean): AutoDocker
   return null;
 }
 
+/**
+ * The Django project package: the folder holding wsgi.py, preferring one that also has settings.py. Null when
+ * there is none, or more than one to choose from. Only names that are valid Python packages are used.
+ */
+export function djangoProject(paths: string[]): string | null {
+  const packages = paths
+    .map((entry) => /^([A-Za-z_][A-Za-z0-9_]{0,63})\/wsgi\.py$/.exec(entry)?.[1])
+    .filter((name): name is string => Boolean(name));
+  if (packages.length === 1) return packages[0];
+  const withSettings = packages.filter((name) => paths.includes(`${name}/settings.py`));
+  return withSettings.length === 1 ? withSettings[0] : null;
+}
+
+/** Folder names a Go repository's main package usually sits in under cmd/, best first, when there are several. */
+const GO_COMMANDS = ["server", "api", "app", "web", "http", "service"];
+
+/** The Go package to build: "." for a main.go at the top, else the one cmd/<name>/main.go (or the best-named one). */
+export function goMainPackage(paths: string[]): string | null {
+  if (paths.includes("main.go")) return ".";
+  const commands = paths
+    .map((entry) => /^cmd\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})\/main\.go$/.exec(entry)?.[1])
+    .filter((name): name is string => Boolean(name));
+  if (commands.length === 1) return `./cmd/${commands[0]}`;
+  const named = GO_COMMANDS.find((name) => commands.includes(name));
+  return named ? `./cmd/${named}` : null;
+}
+
+/**
+ * A Go service: built in the official Go image (the newest Go, which builds any older go.mod), then copied into an
+ * empty image with only the binary, the CA certificates (for HTTPS calls) and the time zone data. The app reads
+ * $PORT, as Go services on most hosts do.
+ */
+function goPlan(repo: RepoShape): AutoDockerfile | null {
+  if (repo.goMod === null || repo.goMod === undefined) return null;
+  const pkg = goMainPackage(repo.paths);
+  if (!pkg) return null;
+  return {
+    label: "Go app",
+    dockerfile: [
+      ...NOTE,
+      "FROM golang:1 AS build",
+      "WORKDIR /src",
+      "ENV CGO_ENABLED=0",
+      // go.sum may be missing in a module with no dependencies; the * keeps the COPY from failing then.
+      "COPY go.mod go.sum* ./",
+      "RUN go mod download",
+      "COPY . .",
+      `RUN go build -trimpath -ldflags="-s -w" -o /out/app ${pkg}`,
+      "FROM scratch",
+      "COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/",
+      "COPY --from=build /usr/local/go/lib/time/zoneinfo.zip /zoneinfo.zip",
+      "COPY --from=build /out/app /app",
+      "ENV HOME=/tmp ZONEINFO=/zoneinfo.zip",
+      cmd(["/app"]),
+      "",
+    ].join("\n"),
+    dockerignore: [".git", ".env", ".env.*", "vendor/**/.git", ""].join("\n"),
+  };
+}
+
+const JAVA_VERSIONS = [17, 21, 25];
+const DEFAULT_JAVA = 21;
+
+/** The Java release to build and run with: the one the build file asks for, kept to a supported release (17, 21, 25). */
+export function javaVersion(buildFile: string): number {
+  const match =
+    /<java\.version>\s*(\d+)/.exec(buildFile) ??
+    /<maven\.compiler\.(?:release|source)>\s*(?:1\.)?(\d+)/.exec(buildFile) ??
+    /JavaLanguageVersion\.of\(\s*(\d+)\s*\)/.exec(buildFile) ??
+    /sourceCompatibility\s*=\s*(?:JavaVersion\.VERSION_|['"])?(?:1[._])?(\d+)/.exec(buildFile);
+  if (!match) return DEFAULT_JAVA;
+  const asked = Number(match[1]);
+  // The oldest supported release that can run code built for the one asked for.
+  return JAVA_VERSIONS.find((version) => version >= asked) ?? JAVA_VERSIONS[JAVA_VERSIONS.length - 1];
+}
+
+/**
+ * Picks the runnable jar a Spring Boot build made, leaving out the plain, sources and javadoc jars beside it, and
+ * copies it to /out/app.jar. Fixed text only.
+ */
+function copyJar(folder: string) {
+  return (
+    `mkdir -p /out && jar=$(find ${folder} -maxdepth 1 -name '*.jar' ! -name '*-plain.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1) ` +
+    `&& [ -n "$jar" ] && cp "$jar" /out/app.jar`
+  );
+}
+
+/**
+ * A Spring Boot app, built with Maven or Gradle (its own wrapper when it has one) without running the tests, then
+ * run on a JRE. The JVM is kept inside the preview's limits: heap as a share of its memory, no perf data file, temp
+ * files in /tmp, and a smaller Tomcat thread pool (each thread counts toward the preview's 100-process limit).
+ */
+function springPlan(repo: RepoShape, has: (name: string) => boolean): AutoDockerfile | null {
+  const pom = repo.pom ?? null;
+  const gradle = repo.gradle ?? null;
+  const maven = pom !== null && pom.includes("spring-boot");
+  const gradleBoot = !maven && gradle !== null && gradle.includes("org.springframework.boot");
+  if (!maven && !gradleBoot) return null;
+  const version = javaVersion((maven ? pom : gradle) ?? "");
+  const build = maven
+    ? [
+        `FROM maven:3-eclipse-temurin-${version} AS build`,
+        "WORKDIR /src",
+        'ENV MAVEN_OPTS="-XX:MaxRAMPercentage=50"',
+        // Dependencies first, so a commit that changes code but not pom.xml reuses them. A plugin that can't be
+        // resolved this way is fetched by the real build below instead.
+        "COPY pom.xml ./",
+        "RUN mvn -B -q dependency:go-offline || true",
+        "COPY . .",
+        `RUN mvn -B -q -DskipTests package && ${copyJar("target")}`,
+      ]
+    : [
+        `FROM gradle:jdk${version} AS build`,
+        "WORKDIR /src",
+        'ENV GRADLE_OPTS="-Xmx256m" GRADLE_USER_HOME=/tmp/gradle-home',
+        "COPY . .",
+        `RUN ${has("gradlew") ? "sh ./gradlew" : "gradle"} bootJar --no-daemon -q -x test -Dorg.gradle.jvmargs=-Xmx512m && ${copyJar("build/libs")} && rm -rf /tmp/gradle-home`,
+      ];
+  return {
+    label: maven ? "Spring Boot app (Maven)" : "Spring Boot app (Gradle)",
+    dockerfile: [
+      ...NOTE,
+      ...build,
+      `FROM eclipse-temurin:${version}-jre`,
+      "COPY --from=build /out/app.jar /app/app.jar",
+      "ENV HOME=/tmp",
+      cmd([
+        "java",
+        "-XX:MaxRAMPercentage=75",
+        "-XX:-UsePerfData",
+        "-Djava.io.tmpdir=/tmp",
+        "-jar",
+        "/app/app.jar",
+        `--server.port=${PORT}`,
+        "--server.address=0.0.0.0",
+        "--server.tomcat.threads.max=40",
+      ]),
+      "",
+    ].join("\n"),
+    dockerignore: [".git", ".env", ".env.*", "target", "build", ".gradle", ".idea", ""].join("\n"),
+  };
+}
+
 function staticPlan(): AutoDockerfile {
   return {
     label: "static website",
@@ -324,6 +501,11 @@ function staticPlan(): AutoDockerfile {
 export function planDockerfile(repo: RepoShape): AutoDockerfile | null {
   const names = new Set(repo.paths);
   const has = (name: string) => names.has(name);
+  // Java and Go first: such a repository may also have a package.json, only for its front-end tooling.
+  const spring = springPlan(repo, has);
+  if (spring) return spring;
+  const go = goPlan(repo);
+  if (go) return go;
   if (repo.packageJson) return nodePlan(repo, has);
   const python = pythonPlan(repo, has);
   if (python) return python;
@@ -335,6 +517,8 @@ export function planDockerfile(repo: RepoShape): AutoDockerfile | null {
 export const FRONTEND_FOLDERS = ["frontend", "web", "client", "app", "site", "www", "ui"];
 /** Files at the top that mean the repository is a workspace monorepo, whose apps can't be built from one folder. */
 const WORKSPACE_FILES = ["pnpm-workspace.yaml", "lerna.json", "turbo.json", "nx.json", "rush.json"];
+/** A folder holding one of these is looked into for an app. */
+const APP_FILES = ["package.json", "requirements.txt", "index.html", "go.mod", "pom.xml", "build.gradle", "build.gradle.kts"];
 /** At most this many folders are looked into. */
 const MAX_APP_FOLDERS = 10;
 const WEBSITE_LABELS = new Set(["Next.js", "single-page app (served as static files)", "static website"]);
@@ -352,7 +536,7 @@ export function appFolderCandidates(root: RepoShape): string[] {
     if (slash < 0) continue;
     const folder = entry.slice(0, slash);
     const file = entry.slice(slash + 1);
-    if (!["package.json", "requirements.txt", "index.html"].includes(file)) continue;
+    if (!APP_FILES.includes(file)) continue;
     if (!SAFE_FOLDER.test(folder) || found.includes(folder)) continue;
     found.push(folder);
     if (found.length >= MAX_APP_FOLDERS) break;
@@ -385,7 +569,7 @@ export function inFolder(plan: AutoDockerfile, folder: string): AutoDockerfile {
   lines[copy] = `COPY ${folder}/ .`;
   // The package files copied before the rest (see installSteps) come from the folder too.
   for (let i = 0; i < copy; i += 1) {
-    const manifests = /^COPY ((?:[\w.@-]+ )+)\.\/$/.exec(lines[i]);
+    const manifests = /^COPY ((?:[\w.@*-]+ )+)\.\/$/.exec(lines[i]);
     if (manifests) {
       const files = manifests[1].trim().split(" ").map((file) => `${folder}/${file}`);
       lines[i] = `COPY ${files.join(" ")} ./`;
@@ -442,6 +626,17 @@ export async function readRepoShape(dir: string): Promise<RepoShape> {
       }
     }
   }
+  // A Go repository often keeps its main package in cmd/<name>/, one level deeper than the rest of this looks.
+  const cmdDir = path.join(dir, "cmd");
+  if ((await lstat(cmdDir).catch(() => null))?.isDirectory()) {
+    let commands = 0;
+    for (const inner of await readdir(cmdDir, { withFileTypes: true }).catch(() => [])) {
+      if (!inner.isDirectory() || commands >= MAX_FOLDERS) continue;
+      commands += 1;
+      const main = await lstat(path.join(cmdDir, inner.name, "main.go")).catch(() => null);
+      if (main?.isFile()) paths.push(`cmd/${inner.name}/main.go`);
+    }
+  }
   const rawPackage = await readSmall(path.join(dir, "package.json"));
   let packageJson: Record<string, unknown> | null = null;
   if (rawPackage !== null) {
@@ -457,6 +652,9 @@ export async function readRepoShape(dir: string): Promise<RepoShape> {
     packageJson,
     requirements: await readSmall(path.join(dir, "requirements.txt")),
     procfile: await readSmall(path.join(dir, "Procfile")),
+    goMod: await readSmall(path.join(dir, "go.mod")),
+    pom: await readSmall(path.join(dir, "pom.xml")),
+    gradle: (await readSmall(path.join(dir, "build.gradle"))) ?? (await readSmall(path.join(dir, "build.gradle.kts"))),
   };
 }
 
@@ -495,4 +693,4 @@ export async function writeAutoDockerfile(dir: string): Promise<AutoDockerfile |
 
 /** The sentence shown when nothing could be written: what Mayfly knows, and the way out. */
 export const NO_DOCKERFILE_MESSAGE =
-  "There's no Dockerfile at the top of the repository, and Mayfly couldn't tell what kind of app it is. It can write one itself for Next.js, Vite, React, Vue or Angular apps, Node.js servers with a start script, plain HTML sites, and Flask or FastAPI apps, at the top or in one folder such as frontend/. Otherwise add a Dockerfile that listens on port 3000, and push again.";
+  "There's no Dockerfile at the top of the repository, and Mayfly couldn't tell what kind of app it is. It can write one itself for Next.js, Vite, React, Vue or Angular apps, Node.js servers (Express, NestJS), plain HTML sites, Flask, FastAPI and Django apps, Go services, and Spring Boot apps (Maven or Gradle), at the top or in one folder such as frontend/ or backend/. Otherwise add a Dockerfile that listens on port 3000, and push again.";
