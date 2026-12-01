@@ -47,7 +47,36 @@ services:
       timeout: 5s
       retries: 30
 
+  # A second MongoDB, only for previews' own databases (Preview settings → Database → MongoDB). Kept apart from
+  # Mayfly's data: its own container, password, volume and network. Published only on the Docker bridge address
+  # (PREVIEW_DB_BIND, usually 172.17.0.1), which preview containers and Mayfly reach and the internet doesn't.
+  # Each preview gets a database and a login that can use only that database; both are removed with the preview.
+  mongo-previews:
+    image: mongo:7.0
+    profiles: ["previewdb"]
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    mem_limit: 768m
+    networks:
+      - previewdb
+    ports:
+      - "${PREVIEW_DB_BIND:-127.0.0.1}:27018:27017"
+    env_file:
+      - path: .env.mongo-previews
+        required: true
+    volumes:
+      - mongo_previews_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+networks:
+  previewdb: {}
+
 volumes:
   caddy_data:
   caddy_config:
   mongo_data:
+  mongo_previews_data:
