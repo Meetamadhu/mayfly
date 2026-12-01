@@ -1,5 +1,6 @@
 "use client";
 
+import { STANDARD_RATE } from "@/lib/plans";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import {
@@ -136,8 +137,8 @@ export function Dashboard() {
   }
 
   const config = overview?.config;
-  const currency = overview?.currency ?? config?.currency ?? "$";
-  const costPerHour = overview?.costPerHour ?? 0.05;
+  const currency = overview?.currency ?? config?.currency ?? "₹";
+  const costPerHour = overview?.costPerHour ?? STANDARD_RATE;
   const current = overview?.environments.filter((env) => env.status !== "destroyed") ?? [];
   const demoKey = config?.demo ?? null;
   const matching = current.filter((env) => matchesBoardSearch(env, boardQuery) && matchesBoardAuthor(env, boardAuthor));

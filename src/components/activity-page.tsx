@@ -1,5 +1,6 @@
 "use client";
 
+import { STANDARD_RATE } from "@/lib/plans";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { BarChart, ChartLegend, type ChartSeries } from "@/components/charts";
@@ -249,8 +250,8 @@ export function ActivityPage() {
         signedIn={signedIn}
         busy={busy}
         error={error}
-        currency={overview?.currency ?? overview?.config.currency ?? "$"}
-        costPerHour={overview?.costPerHour ?? 0.05}
+        currency={overview?.currency ?? overview?.config.currency ?? "₹"}
+        costPerHour={overview?.costPerHour ?? STANDARD_RATE}
         fallbackSleepSeconds={overview?.config.sleepSeconds ?? 1800}
         usualBuildMs={usualBuildMs(overview?.environments ?? [])}
         backLabel="Activity"

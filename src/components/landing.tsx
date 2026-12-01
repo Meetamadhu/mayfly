@@ -538,7 +538,7 @@ export function Landing() {
         <details>
           <summary>What does it cost?</summary>
           <p>
-            Only the time a preview is awake, from ₹5 an hour for a Standard preview, billed by the second. Asleep
+            Only the time a preview is awake, from ₹3 an hour for a Standard preview, billed by the second. Asleep
             previews are free, and the Sandbox includes 30 awake hours a month (see <a href="#plans">Plans</a>).
           </p>
         </details>

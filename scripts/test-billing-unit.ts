@@ -57,12 +57,12 @@ async function main() {
     assert.match(b.topUpProblem("500") ?? "", /whole rupees/);
   });
 
-  check("awake time comes off the credit at ₹5 a Standard hour", () => {
+  check("awake time comes off the credit at ₹3 a Standard hour", () => {
     let billing = b.chargeAwake(undefined, 3600);
-    assert.equal(billing.spent, 5);
+    assert.equal(billing.spent, 3);
     billing = b.chargeAwake({ ...billing, credited: 100 }, 7200);
-    assert.equal(b.creditLeft(billing), 85);
-    assert.equal(b.creditLeft(b.chargeAwake(billing, 0)), 85);
+    assert.equal(b.creditLeft(billing), 91);
+    assert.equal(b.creditLeft(b.chargeAwake(billing, 0)), 91);
   });
 
   check("an order is paid once: a second report adds nothing; unknown orders are ignored", () => {
