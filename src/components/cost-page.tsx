@@ -1,5 +1,6 @@
 "use client";
 
+import { STANDARD_RATE } from "@/lib/plans";
 import { hourlyRate } from "@/lib/sizes";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -75,8 +76,8 @@ export function CostPage() {
   }
 
   const config = overview?.config;
-  const currency = overview?.currency ?? config?.currency ?? "$";
-  const costPerHour = overview?.costPerHour ?? 0.05;
+  const currency = overview?.currency ?? config?.currency ?? "₹";
+  const costPerHour = overview?.costPerHour ?? STANDARD_RATE;
   const demoKey = config?.demo ?? null;
   const isDemo = (env: Environment) => `${env.repository}#${env.prNumber}` === demoKey;
   const envs = (overview?.environments ?? []).filter((env) => !isDemo(env));
@@ -361,8 +362,8 @@ export function CostPage() {
         signedIn={signedIn}
         busy={busy}
         error={error}
-        currency={overview?.currency ?? overview?.config.currency ?? "$"}
-        costPerHour={overview?.costPerHour ?? 0.05}
+        currency={overview?.currency ?? overview?.config.currency ?? "₹"}
+        costPerHour={overview?.costPerHour ?? STANDARD_RATE}
         fallbackSleepSeconds={overview?.config.sleepSeconds ?? 1800}
         usualBuildMs={usualBuildMs(overview?.environments ?? [])}
         backLabel="Cost"

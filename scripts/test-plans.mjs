@@ -157,8 +157,8 @@ try {
   // ---- reading the plans ----
   const first = await api("GET", "/api/plan", undefined, {});
   check(first.status === 200 && first.json.current.id === "payg" && first.json.current.chosen === false, "anyone can read the plans; a new install is on Pay as you go", first.json?.current);
-  check(first.json.plans.map((p) => `${p.id}:${p.price}`).join() === "sandbox:₹0,payg:₹5,enterprise:Custom", "Sandbox, Pay as you go and Enterprise, priced in rupees", first.json.plans);
-  check(first.json.rates.standard === 5 && first.json.rates.small === 2.5 && first.json.rates.large === 10, "rates per awake hour by size", first.json.rates);
+  check(first.json.plans.map((p) => `${p.id}:${p.price}`).join() === "sandbox:₹0,payg:₹3,enterprise:Custom", "Sandbox, Pay as you go and Enterprise, priced in rupees", first.json.plans);
+  check(first.json.rates.standard === 3 && first.json.rates.small === 1.5 && first.json.rates.large === 6, "rates per awake hour by size", first.json.rates);
   check(first.json.demo === true && first.json.usage.previews === 0 && first.json.bill.amount === 0, "it says it's a demo, nothing is running and nothing is owed", first.json.bill);
   const page = await fetch(`${BASE}/pricing`);
   check(page.status === 200 && (await page.text()).includes("Estimate your bill"), "the Pricing page loads, with the calculator");
@@ -215,7 +215,7 @@ try {
 
   // ---- Pay as you go: no limits, a bill for awake time ----
   const payg = await setPlan("payg");
-  check(payg.json.current.id === "payg" && Math.abs(payg.json.bill.amount - 155) < 1 && payg.json.bill.projected >= 154, "on Pay as you go, 31 awake hours cost ₹155 so far", payg.json.bill);
+  check(payg.json.current.id === "payg" && Math.abs(payg.json.bill.amount - 93) < 1 && payg.json.bill.projected >= 92, "on Pay as you go, 31 awake hours cost ₹93 so far", payg.json.bill);
   const largeNow = await api("POST", "/api/previews", { repository: "acme/web", branch: "feat/7", prNumber: 7, size: "large" });
   check(largeNow.status === 200 && largeNow.json.environment.size === "large", "a Large preview starts on Pay as you go", largeNow.json);
   await webhook("opened", "acme/api", 10);
