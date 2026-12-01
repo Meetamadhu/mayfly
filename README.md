@@ -50,6 +50,16 @@ They're used in Docker mode only. The gate hands them to the container with `-e 
 
 On the same page you can also: give every preview its own empty or seeded Postgres or MongoDB database (needs `PREVIEW_DB_POSTGRES_URL` or `PREVIEW_DB_MONGO_URL`, plus `MAYFLY_SECRETS_KEY`); list smoke-check pages that must answer a given status (posted on the pull request as **Mayfly — Smoke test**); and set a production address so Mayfly screenshots the preview next to production (needs Chrome or Edge on the server, or `PREVIEW_CHROME_PATH`).
 
+### Backend and API previews
+
+A backend gets a preview like any other app. For a repository whose backend isn't at the top (a `backend/` folder next to `frontend/`), or one that needs a step before it starts, set these under **App and start** on the same page:
+
+- **Build from folder**: build only that folder (such as `backend` or `apps/api`), with its own Dockerfile or one Mayfly writes. An empty Dockerfile counts as none. The app should listen on `PORT` (3000).
+- **Run before start**: a one-line command, such as `npx prisma migrate deploy`, run once per new commit (and on Rebuild, not on every wake) in a throwaway container from the preview's image, with its variables and sandbox database and the same limits as the app (read-only files, no extra rights, `/tmp` the only writable place, 5 minutes at most). If it fails the preview isn't started, and its last lines are shown with variable values hidden.
+- **Open at**: the page previews open on, such as `/api-docs`, in Mayfly's viewer and the pull request's Full screen link.
+
+With a sandbox database, each pull request's backend runs its migrations against its own database. Changing the folder takes effect on the next commit or an admin's Rebuild.
+
 ### Cost and control
 
 On the **Cost** page (admins):
