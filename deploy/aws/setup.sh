@@ -205,8 +205,9 @@ elif [ -z "$current_uri" ] || [[ "$current_uri" == *"@127.0.0.1:27017/"* ]]; the
   if [ "$current_uri" != "$wanted_uri" ]; then
     say "Pointing Mayfly at MongoDB on this server (MONGODB_URI in .env.local)"
     mongo_switched=1
-    if [ -f data/state.json ] && [ ! -f data/state.json.before-mongodb ]; then
-      cp -p data/state.json data/state.json.before-mongodb
+    # data/ belongs to root (the Mayfly container writes it), so the copy needs sudo.
+    if sudo test -f data/state.json && ! sudo test -f data/state.json.before-mongodb; then
+      sudo cp -p data/state.json data/state.json.before-mongodb
       echo "  Kept a copy of today's data as data/state.json.before-mongodb."
     fi
     { grep -v '^MONGODB_URI=' .env.local || true; printf 'MONGODB_URI=%s\n' "$wanted_uri"; } >.env.local.new
