@@ -44,7 +44,9 @@ Every run of `setup.sh` checks the saved token: that it looks like one token, an
 
 `setup.sh` also adds `MAYFLY_SECRETS_KEY` to `.env.local` once (and keeps it), for the variables saved on **Preview settings**. Don't change it: saved values would have to be entered again.
 
-State is kept in `~/mayfly/data/state.json`. Leave `MONGODB_URI` empty here, because only one Mayfly may use a database.
+Mayfly keeps its data in MongoDB on this server. `setup.sh` starts a `mongo` container (published on 127.0.0.1 only, so neither the internet nor preview containers can reach it), makes its password once in `~/mayfly/.env.mongo`, and sets `MONGODB_URI` in `.env.local`. On the first start, Mayfly copies `data/state.json` into MongoDB once; the file is left as it was, with a copy at `data/state.json.before-mongodb`. `setup.sh` then checks, straight from MongoDB, that every live preview from the file is there.
+
+To use another MongoDB instead (such as Atlas), put its address in `MONGODB_URI` in `.env.local` before running `setup.sh`; no local MongoDB is started then. Only one Mayfly may use a database. To go back to the file, add `MAYFLY_STORE=file` to `.env.local` and run `setup.sh` again: Mayfly then uses `data/state.json` as it was before the move, without anything changed in MongoDB since (MongoDB's data is kept). Daily backups (`deploy/aws/backup.sh`) work the same with either.
 
 Only one Mayfly should receive a repository's webhook. When you point the webhooks here, a codespace that was using them stops getting events.
 
