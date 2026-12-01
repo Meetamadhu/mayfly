@@ -36,7 +36,7 @@ const RULES: Rule[] = [
       title: "Mayfly doesn't know how to run this app",
       steps: [
         "Add a Dockerfile at the top of the repository that starts the app on port 3000, then push again.",
-        "Mayfly writes one itself for Next.js, Vite, React, Vue and Angular apps, Node.js servers with a start script, plain HTML sites, and Flask or FastAPI apps. If yours is one of those, check that package.json or requirements.txt is at the top of the repository.",
+        "Mayfly writes one itself for Next.js, Vite, React, Vue and Angular apps, Node.js servers (Express, NestJS), plain HTML sites, Flask, FastAPI and Django apps, Go services, and Spring Boot apps. If yours is one of those, check that package.json, requirements.txt, go.mod, pom.xml or build.gradle is at the top of the repository or in one folder such as backend/.",
       ],
     },
   },
