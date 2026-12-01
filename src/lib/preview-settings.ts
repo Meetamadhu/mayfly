@@ -1,3 +1,4 @@
+import { parseAppSource, type AppSource } from "./app-source";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { NAME_PATTERN, type PreviewSettings, type RepoSettings, type StoredVar } from "./preview-settings-shape";
 import { isPreviewSize, type PreviewSize } from "./sizes";
@@ -145,6 +146,13 @@ export function applySettingsUpdate(
       if (!secretFromEnv()) return { ok: false, error: "A sandbox database needs MAYFLY_SECRETS_KEY set on the server (it derives each preview's password)." };
     }
   }
+  // Folder, command before start and page to open: kept unless the page sent them; empty clears one.
+  const source = parseAppSource({
+    folder: body.folder !== undefined ? body.folder : existing?.folder,
+    beforeStart: body.beforeStart !== undefined ? body.beforeStart : existing?.beforeStart,
+    openPath: body.openPath !== undefined ? body.openPath : existing?.openPath,
+  });
+  if (!source.ok) return source;
   return {
     ok: true,
     settings: {
@@ -153,6 +161,7 @@ export function applySettingsUpdate(
       ...(productionUrl ? { productionUrl } : {}),
       ...(smoke ? { smoke } : {}),
       ...(database ? { database } : {}),
+      ...source.value,
       updatedAt: now,
     },
   };
@@ -168,6 +177,9 @@ export type RepoSettingsView = {
   database: DbSettings | null;
   /** Why the database can't be made on this server yet, or null when it can. */
   databaseProblem: string | null;
+  folder: string | null;
+  beforeStart: string | null;
+  openPath: string | null;
   updatedAt: string | null;
 };
 
@@ -186,6 +198,9 @@ export function settingsView(repository: string, settings: RepoSettings | undefi
     smoke: settings?.smoke ?? [],
     database: settings?.database ?? null,
     databaseProblem: settings?.database ? sandboxProblem(settings.database.kind) : null,
+    folder: settings?.folder ?? null,
+    beforeStart: settings?.beforeStart ?? null,
+    openPath: settings?.openPath ?? null,
     updatedAt: settings?.updatedAt ?? null,
   };
 }
@@ -196,6 +211,8 @@ export type RepoEnv = {
   unreadable: string[];
   /** The kind of sandbox database made for this deploy. */
   sandbox?: DbKind;
+  /** Which folder to build, what to run before start, which page to open. */
+  source?: AppSource;
 };
 
 /** The plain values for one repository's previews. Values that can't be read are left out and named. */
@@ -210,6 +227,12 @@ export function envFromSettings(settings: RepoSettings | undefined, key = rawKey
     out.runtime[item.name] = value;
     if (item.build) out.build[item.name] = value;
   }
+  const source: AppSource = {
+    ...(settings?.folder ? { folder: settings.folder } : {}),
+    ...(settings?.beforeStart ? { beforeStart: settings.beforeStart } : {}),
+    ...(settings?.openPath ? { openPath: settings.openPath } : {}),
+  };
+  if (Object.keys(source).length) out.source = source;
   return out;
 }
 
@@ -233,4 +256,10 @@ export async function repoEnv(repository: string): Promise<RepoEnv> {
     );
   }
   return env;
+}
+
+/** The page a repository's previews open on (such as /api-docs), or undefined for the home page. */
+export async function repoOpenPath(repository: string): Promise<string | undefined> {
+  const state = await loadState();
+  return settingsFor(state.previewSettings, repository)?.openPath;
 }
