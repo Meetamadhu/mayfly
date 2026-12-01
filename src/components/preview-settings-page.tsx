@@ -22,6 +22,9 @@ type RepoView = {
   smoke: CheckView[];
   database: DbView | null;
   databaseProblem: string | null;
+  folder: string | null;
+  beforeStart: string | null;
+  openPath: string | null;
   updatedAt: string | null;
   livePreviews: number;
 };
@@ -72,6 +75,9 @@ export function PreviewSettingsPage() {
   const [size, setSize] = useState<PreviewSize>("standard");
   const [rows, setRows] = useState<Row[]>([]);
   const [productionUrl, setProductionUrl] = useState("");
+  const [folder, setFolder] = useState("");
+  const [beforeStart, setBeforeStart] = useState("");
+  const [openPath, setOpenPath] = useState("");
   const [checks, setChecks] = useState<CheckRow[]>([]);
   const [db, setDb] = useState<DbForm>(dbFormFor(undefined));
   const [paste, setPaste] = useState<string | null>(null);
@@ -90,6 +96,9 @@ export function PreviewSettingsPage() {
     setSize(view?.size ?? "standard");
     setRows(rowsFor(view));
     setProductionUrl(view?.productionUrl ?? "");
+    setFolder(view?.folder ?? "");
+    setBeforeStart(view?.beforeStart ?? "");
+    setOpenPath(view?.openPath ?? "");
     setChecks(checksFor(view));
     setDb(dbFormFor(view));
     setPaste(null);
@@ -203,7 +212,16 @@ export function PreviewSettingsPage() {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ size, vars, productionUrl: productionUrl.trim() || null, smoke, database }),
+        body: JSON.stringify({
+          size,
+          vars,
+          productionUrl: productionUrl.trim() || null,
+          smoke,
+          database,
+          folder: folder.trim(),
+          beforeStart: beforeStart.trim(),
+          openPath: openPath.trim(),
+        }),
       });
       const body = (await response.json().catch(() => ({}))) as Overview & { ok?: boolean; error?: string };
       if (!response.ok || !body.ok) throw new Error(body.error || "The settings weren't saved. Try again.");
@@ -362,6 +380,65 @@ export function PreviewSettingsPage() {
                       </span>
                     </label>
                   ))}
+                </fieldset>
+
+                <fieldset className="ps-vars ps-section">
+                  <legend>App and start</legend>
+                  <p className="help">
+                    For a backend or API, or an app that isn&apos;t at the top of the repository. Changes are used from the next commit, or
+                    when an admin rebuilds a preview.
+                  </p>
+                  <label className="ps-cell">
+                    <span>Build from folder</span>
+                    <input
+                      className="mono"
+                      value={folder}
+                      placeholder="Top of the repository, or e.g. backend"
+                      spellCheck={false}
+                      autoComplete="off"
+                      maxLength={260}
+                      onChange={(event) => {
+                        setFolder(event.target.value);
+                        touch();
+                      }}
+                    />
+                  </label>
+                  <p className="help">Mayfly builds only this folder, with its own Dockerfile or one Mayfly writes. The app should listen on PORT (3000).</p>
+                  <label className="ps-cell">
+                    <span>Run before start</span>
+                    <input
+                      className="mono"
+                      value={beforeStart}
+                      placeholder="e.g. npx prisma migrate deploy"
+                      spellCheck={false}
+                      autoComplete="off"
+                      maxLength={500}
+                      onChange={(event) => {
+                        setBeforeStart(event.target.value);
+                        touch();
+                      }}
+                    />
+                  </label>
+                  <p className="help">
+                    Runs once per new commit, inside the preview with its variables and database, before the app starts. Use it for database
+                    migrations or seed data. If it fails, the preview isn&apos;t started and the error is shown.
+                  </p>
+                  <label className="ps-cell">
+                    <span>Open at</span>
+                    <input
+                      className="mono"
+                      value={openPath}
+                      placeholder="/ (the home page), or e.g. /api-docs"
+                      spellCheck={false}
+                      autoComplete="off"
+                      maxLength={200}
+                      onChange={(event) => {
+                        setOpenPath(event.target.value);
+                        touch();
+                      }}
+                    />
+                  </label>
+                  <p className="help">The page previews open on, in Mayfly and from the pull request. Useful when an API has no home page.</p>
                 </fieldset>
 
                 <fieldset className="ps-vars">

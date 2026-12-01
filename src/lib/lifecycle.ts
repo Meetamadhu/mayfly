@@ -46,6 +46,8 @@ import {
 } from "./policy";
 import { dataDir, exclusive, loadState, saveState } from "./store";
 import { viewerUrlFor } from "./viewer-link";
+import { withOpenPath } from "./app-source";
+import { repoOpenPath } from "./preview-settings";
 import { checkNewPreview, currentPlan, monthHours } from "./plans";
 import { chargeAwake, creditLeft, razorpaySettings } from "./billing";
 import {
@@ -170,8 +172,10 @@ function cell(text: string) {
   return text.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
 }
 
-function readyComment(env: Environment, refreshed: boolean) {
+/** openPath: the page the repository's previews open on (preview settings), such as /api-docs. */
+function readyComment(env: Environment, refreshed: boolean, openPath?: string) {
   const verb = refreshed ? "updated" : "ready";
+  const direct = env.url ? withOpenPath(env.url, openPath) : env.url;
   // The main link opens the preview inside Mayfly's viewer; the table keeps the direct link for full screen.
   const viewer = viewerUrlFor(env.url);
   const build =
@@ -186,8 +190,8 @@ function readyComment(env: Environment, refreshed: boolean) {
     "| --- | --- |",
     env.url
       ? viewer
-        ? `| **Preview** | [Open in Mayfly](${viewer}) · [Full screen](${env.url}) |`
-        : `| **Preview** | ${env.url} |`
+        ? `| **Preview** | [Open in Mayfly](${viewer}) · [Full screen](${direct}) |`
+        : `| **Preview** | ${direct} |`
       : "| **Preview** | The link is not available yet. |",
     `| **Commit** | \`${env.sha.slice(0, 8)}\` on \`${cell(env.branch)}\`${build} |`,
     `| **Lifetime** | ${cell(lifetimeLine(env))} |`,
@@ -215,7 +219,7 @@ async function refreshReadyComment(id: string) {
     const state = await loadState();
     const current = state.environments.find((item) => item.id === id);
     if (!current || current.status !== "ready") return null;
-    const body = readyComment(current, false);
+    const body = readyComment(current, false, settingsFor(state.previewSettings, current.repository)?.openPath);
     current.comments.push({ at: iso(), body });
     await saveState(state);
     return clone(current);
@@ -591,7 +595,7 @@ async function applyDeployment(
     if (refreshed) {
       env.comments.push({ at: now, body });
     } else {
-      env.comments.push({ at: now, body: readyComment(env, false) });
+      env.comments.push({ at: now, body: readyComment(env, false, settingsFor(state.previewSettings, env.repository)?.openPath) });
     }
     await saveState(state);
     return { stale: false, environment: clone(env), commentBody: env.comments.at(-1)?.body };
@@ -663,11 +667,12 @@ async function runDeploy(
   }
 
   const buildMs = Math.max(0, Date.now() - started);
+  const openPath = await repoOpenPath(env.repository).catch(() => undefined);
   const applied = await applyDeployment(
     env.id,
     generation,
     deployment,
-    (current) => readyComment(current, true),
+    (current) => readyComment(current, true, openPath),
     buildMs,
   );
   if (applied.stale) {

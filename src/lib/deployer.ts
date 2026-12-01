@@ -321,6 +321,7 @@ async function prepareImage(input: DeployRequest, env: RepoEnv): Promise<string>
     prNumber: input.prNumber,
     sha: input.sha,
     buildEnv: env.build,
+    folder: env.source?.folder,
   });
 }
 
@@ -386,6 +387,112 @@ function startPreview(port: number, input: DeployRequest, image: string, env: Re
   return child.pid;
 }
 
+const BEFORE_START_MS = 5 * 60 * 1000;
+const BEFORE_START_LINES = 30;
+
+/** Hide the repository's variable values (4 characters or more) in text shown to people. */
+function hideRuntimeValues(text: string, runtime: Record<string, string>) {
+  let out = text;
+  const values = Object.values(runtime)
+    .map((value) => value.trim())
+    .filter((value) => value.length >= 4)
+    .sort((a, b) => b.length - a.length);
+  for (const value of values) out = out.split(value).join("••••");
+  return out;
+}
+
+/**
+ * The repository's command before start (such as `npx prisma migrate deploy`), run once per deploy in a throwaway
+ * container: the preview's own image, variables and sandbox database, with the same limits as the app (no extra
+ * rights, read-only files, capped memory). Its home and npm cache are in /tmp, the only place it can write.
+ */
+export function runBeforeStart(input: DeployRequest, image: string, env: RepoEnv) {
+  const command = env.source?.beforeStart;
+  if (!command || previewRuntime() !== "docker") return Promise.resolve();
+  const name = `mayfly-before-${input.envId.replace(/[^A-Za-z0-9_.-]/g, "-").slice(0, 60)}`;
+  const limits = sizeLimits(input.size);
+  const memory = limits.PREVIEW_MEMORY ?? process.env.PREVIEW_MEMORY ?? "512m";
+  const cpus = limits.PREVIEW_CPUS ?? process.env.PREVIEW_CPUS ?? "0.5";
+  const args = [
+    "run",
+    "--rm",
+    "--name",
+    name,
+    "--label",
+    "mayfly.preview=1",
+    "--label",
+    `mayfly.env=${input.envId}`,
+    "--memory",
+    memory,
+    "--memory-swap",
+    memory,
+    "--cpus",
+    cpus,
+    "--pids-limit",
+    "100",
+    "--user",
+    "1000:1000",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,size=64m",
+    "-e",
+    "HOME=/tmp",
+    "-e",
+    "npm_config_cache=/tmp/.npm",
+    "-e",
+    `PREVIEW_REPOSITORY=${input.repository}`,
+    "-e",
+    `PREVIEW_PR=${input.prNumber}`,
+    "-e",
+    `PREVIEW_SHA=${input.sha}`,
+    // Values are read by Docker from its own environment (-e NAME), so they never appear on a command line.
+    ...Object.keys(env.runtime).flatMap((variable) => ["-e", variable]),
+    "--entrypoint",
+    "sh",
+    image,
+    "-c",
+    command,
+  ];
+  return new Promise<void>((resolve, reject) => {
+    execFile(
+      "docker",
+      args,
+      {
+        windowsHide: true,
+        timeout: BEFORE_START_MS,
+        maxBuffer: 4 * 1024 * 1024,
+        env: { ...process.env, ...env.runtime },
+      },
+      (error, stdout, stderr) => {
+        if (!error) {
+          resolve();
+          return;
+        }
+        // A command stopped by the time limit leaves its container running; remove it.
+        execFile("docker", ["rm", "-f", name], { windowsHide: true }, () => {});
+        const printed = `${stdout ?? ""}\n${stderr ?? ""}`
+          .split(/\r?\n/)
+          .filter((line) => line.trim())
+          .slice(-BEFORE_START_LINES)
+          .join("\n");
+        const why = error.killed ? "It ran for more than 5 minutes and was stopped." : `It stopped with exit code ${error.code ?? "?"}.`;
+        reject(
+          new Error(
+            hideRuntimeValues(
+              [`The command before start (${command}) failed, so the preview wasn't started. ${why}`, printed].filter(Boolean).join("\n"),
+              env.runtime,
+            ),
+          ),
+        );
+      },
+    );
+  });
+}
+
 async function waitUntilListening(url: string) {
   const deadline = Date.now() + (previewRuntime() === "docker" ? 25_000 : 8_000);
   let last = "Preview process did not accept connections.";
@@ -414,9 +521,20 @@ async function launch(
   previous: DeploymentRecord | undefined,
   image: string,
   env: RepoEnv,
+  options: { beforeStart?: boolean } = {},
 ): Promise<Deployment> {
   const deploymentId = previous?.deploymentId || input.deploymentId || deploymentIdFor(input.envId);
   const docker = previewRuntime() === "docker";
+  // Once per deploy (a new pull request, a new commit or a rebuild), not on every wake. If it fails, nothing of an
+  // earlier version is left running, as with a failed build.
+  if (options.beforeStart && docker && env.source?.beforeStart) {
+    try {
+      await runBeforeStart(input, image, env);
+    } catch (error) {
+      await removeDeployment(deploymentId).catch(() => {});
+      throw error;
+    }
+  }
   if (previous?.pid && gateAlive(previous.pid)) await killProcess(previous.pid);
   if (docker && previous?.port) await removeContainer(previous.port + 1000);
   // A new commit swaps the container; drop the old image only if no other deployment still uses it.
@@ -523,7 +641,9 @@ const processDeployer: Deployer = {
       if (existing?.pid && existing.sha === input.sha && gateAlive(existing.pid)) {
         return { deploymentId: existing.deploymentId, url: existing.url };
       }
-      return launch(input, existing ? { ...existing, deploymentId } : ({ deploymentId } as DeploymentRecord), image, env);
+      return launch(input, existing ? { ...existing, deploymentId } : ({ deploymentId } as DeploymentRecord), image, env, {
+        beforeStart: true,
+      });
     });
   },
 
@@ -534,7 +654,7 @@ const processDeployer: Deployer = {
     return exclusive(async () => {
       const file = await loadDeployments();
       const existing = file.deployments.find((item) => item.deploymentId === deploymentId);
-      return launch(input, existing ?? ({ deploymentId } as DeploymentRecord), image, env);
+      return launch(input, existing ?? ({ deploymentId } as DeploymentRecord), image, env, { beforeStart: true });
     });
   },
 

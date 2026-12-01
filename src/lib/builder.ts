@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { lstat, mkdtemp, readdir, rm } from "node:fs/promises";
+import { lstat, mkdtemp, readdir, realpath, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { NO_DOCKERFILE_MESSAGE, autoDockerfileEnabled, writeAutoDockerfile } from "./auto-dockerfile";
@@ -13,6 +13,8 @@ export interface BuildRequest {
   sha: string;
   /** Preview variables the app needs while building (passed as --build-arg NAME, the value from the environment). */
   buildEnv?: Record<string, string>;
+  /** Build only this folder of the repository (the repository's preview settings), such as backend. */
+  folder?: string;
 }
 
 // Kept on the preview record for the card's build log: enough to see the real error, small enough to store.
@@ -182,12 +184,44 @@ async function checkout(repository: string, prNumber: number, sha: string, dir: 
   return head;
 }
 
-async function hasDockerfile(dir: string) {
+/**
+ * Whether the folder has a Dockerfile to build. An empty one counts as none (Mayfly writes one instead). A
+ * Dockerfile that is a link is refused: writing over it would follow the link out of the checkout.
+ */
+export async function hasDockerfile(dir: string) {
+  let info;
   try {
-    return (await lstat(path.join(dir, "Dockerfile"))).isFile();
+    info = await lstat(path.join(dir, "Dockerfile"));
   } catch {
     return false;
   }
+  if (info.isSymbolicLink()) throw new Error("The Dockerfile is a link to another file. Mayfly needs a real Dockerfile there.");
+  return info.isFile() && info.size > 0;
+}
+
+/**
+ * The folder to build, inside the checkout: every part must be a real folder (not a link), so the build can't
+ * reach outside the repository.
+ */
+export async function appFolder(source: string, folder: string | undefined) {
+  if (!folder) return source;
+  let current = source;
+  for (const part of folder.split("/")) {
+    if (!part || part === "." || part === "..") throw new Error(`“${folder}” isn't a folder Mayfly can build.`);
+    current = path.join(current, part);
+    let info;
+    try {
+      info = await lstat(current);
+    } catch {
+      throw new Error(`There's no ${folder}/ folder in this commit. Check the folder in the repository's preview settings.`);
+    }
+    if (info.isSymbolicLink() || !info.isDirectory()) {
+      throw new Error(`${folder}/ isn't a plain folder in this commit, so Mayfly won't build it.`);
+    }
+  }
+  const [root, resolved] = await Promise.all([realpath(source), realpath(current)]);
+  if (!resolved.startsWith(root + path.sep)) throw new Error(`${folder}/ is outside the repository.`);
+  return current;
 }
 
 /**
@@ -330,15 +364,23 @@ export function buildImage(request: BuildRequest): Promise<string> {
       if ((await directorySize(source)) > maxBytes) {
         throw new Error(`The repository is bigger than Mayfly's ${limits.maxRepoMb} MB limit.`);
       }
-      let note: string | undefined;
-      if (!(await hasDockerfile(source))) {
+      // A folder from the preview settings (such as backend) is built on its own, as if it were the repository.
+      const context = await appFolder(source, request.folder);
+      const where = request.folder ? `${request.folder}/` : "the repository";
+      let note: string | undefined = request.folder ? `Building only ${request.folder}/ (the repository's preview settings).` : undefined;
+      if (!(await hasDockerfile(context))) {
         // No Dockerfile: write one if the app is a kind Mayfly recognises, otherwise say what to add.
-        const written = autoDockerfileEnabled() ? await writeAutoDockerfile(source) : null;
-        if (!written) throw new Error(autoDockerfileEnabled() ? NO_DOCKERFILE_MESSAGE : "There's no Dockerfile at the top of the repository. Add one that listens on port 3000, and push again.");
-        note = `The repository has no Dockerfile, so Mayfly wrote one for a ${written.label}.`;
+        const written = autoDockerfileEnabled() ? await writeAutoDockerfile(context) : null;
+        if (!written) {
+          if (request.folder) {
+            throw new Error(`There's no Dockerfile in ${where}, and Mayfly couldn't tell what kind of app is there. Add a Dockerfile to ${where} that listens on port 3000, and push again.`);
+          }
+          throw new Error(autoDockerfileEnabled() ? NO_DOCKERFILE_MESSAGE : "There's no Dockerfile at the top of the repository. Add one that listens on port 3000, and push again.");
+        }
+        note = `${note ? `${note} ` : ""}${request.folder ? `${where} has` : "The repository has"} no Dockerfile, so Mayfly wrote one for a ${written.label}.`;
         console.log(`${tag}: ${note}`);
       }
-      await dockerBuild(tag, request.envId, source, request.buildEnv, note);
+      await dockerBuild(tag, request.envId, context, request.buildEnv, note);
 
       const size = Number((await run("docker", ["image", "inspect", "--format", "{{.Size}}", tag]).catch(() => "0")).trim());
       if (size > limits.maxImageMb * MB) {
