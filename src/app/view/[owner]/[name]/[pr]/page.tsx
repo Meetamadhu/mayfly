@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { PreviewViewer } from "@/components/preview-viewer";
 import { getPreview } from "@/lib/lifecycle";
 import { removedBecause } from "@/lib/timeline";
+import { withOpenPath } from "@/lib/app-source";
+import { repoOpenPath } from "@/lib/preview-settings";
 
 export const metadata: Metadata = {
   title: "Preview · Mayfly",
@@ -28,6 +30,8 @@ export default async function ViewPreview({ params, searchParams }: RouteContext
   const repository = `${decodeURIComponent(owner)}/${decodeURIComponent(name)}`.toLowerCase();
   const prNumber = /^\d{1,9}$/.test(pr) ? Number(pr) : null;
   const { environment } = prNumber === null ? { environment: null } : await getPreview(repository, prNumber);
+  // An API's home page is often a 404: the repository's settings can open its docs page instead.
+  const openPath = await repoOpenPath(repository).catch(() => undefined);
   const live = Boolean(environment) && environment?.status !== "destroyed" && environment?.status !== "failed";
   const gone = !environment
     ? "There's no preview for this pull request right now. One appears when the pull request is opened or gets a new commit."
@@ -44,7 +48,10 @@ export default async function ViewPreview({ params, searchParams }: RouteContext
       title={environment?.title?.trim() || null}
       branch={environment?.branch ?? null}
       status={live ? (environment?.status ?? null) : null}
-      framePath={`/p/${encodeURIComponent(decodeURIComponent(owner))}/${encodeURIComponent(decodeURIComponent(name))}/${prNumber ?? 0}/`}
+      framePath={withOpenPath(
+        `/p/${encodeURIComponent(decodeURIComponent(owner))}/${encodeURIComponent(decodeURIComponent(name))}/${prNumber ?? 0}/`,
+        openPath,
+      )}
       fromAdmin={(Array.isArray(from) ? from[0] : from) === "admin"}
       gone={live ? null : gone}
       envId={environment?.id ?? null}

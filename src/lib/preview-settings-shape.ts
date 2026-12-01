@@ -1,6 +1,7 @@
 import { isPreviewSize, type PreviewSize } from "./sizes";
 import { asStoredChecks, type SmokeCheck } from "./smoke";
 import { asStoredDb, type DbSettings } from "./sandbox-db";
+import { asStoredAppSource, type AppSource } from "./app-source";
 import { cleanProductionUrl } from "./visual-diff";
 
 /**
@@ -27,6 +28,12 @@ export interface RepoSettings {
   smoke?: SmokeCheck[];
   /** A sandbox database for each preview. */
   database?: DbSettings;
+  /** Build only this folder (a backend in backend/, an API next to a frontend). */
+  folder?: AppSource["folder"];
+  /** Run once per deploy before the app starts, such as database migrations. */
+  beforeStart?: AppSource["beforeStart"];
+  /** The page a preview opens on, such as /api-docs. */
+  openPath?: AppSource["openPath"];
   updatedAt: string;
 }
 
@@ -59,12 +66,14 @@ export function asStoredSettings(value: unknown): PreviewSettings | undefined {
     const productionUrl = cleanProductionUrl(raw.productionUrl);
     const smoke = asStoredChecks(raw.smoke);
     const database = asStoredDb(raw.database);
+    const source = asStoredAppSource(raw);
     out[repository.toLowerCase()] = {
       ...(isPreviewSize(raw.size) && raw.size !== "standard" ? { size: raw.size } : {}),
       vars,
       ...(productionUrl ? { productionUrl } : {}),
       ...(smoke ? { smoke } : {}),
       ...(database ? { database } : {}),
+      ...source,
       updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : new Date(0).toISOString(),
     };
   }
