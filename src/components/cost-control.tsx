@@ -160,7 +160,7 @@ function BudgetPanel() {
             <span style={{ width: `${Math.min(100, status.percent)}%` }} />
           </div>
           <p>
-            {formatMoneyShort(status.spend, view?.currency ?? "$")} of {formatMoneyShort(status.limit, view?.currency ?? "$")} this month
+            {formatMoneyShort(status.spend, view?.currency ?? "₹")} of {formatMoneyShort(status.limit, view?.currency ?? "₹")} this month
             {status.paused ? " · sleeping previews stay asleep and new ones aren't started" : ""}
           </p>
         </div>

@@ -25,7 +25,7 @@ async function main() {
     assert.equal(plans.formatRupees(12.4), "₹12.40");
     assert.equal(plans.formatRupees(3650), "₹3,650");
     assert.equal(plans.formatRupees(100000), "₹1,00,000");
-    assert.equal(plans.rateLabel("large"), "₹10/hr");
+    assert.equal(plans.rateLabel("large"), "₹6/hr");
   });
 
   check("an install with no plan is on Pay as you go, so older installs get no new limits", () => {
@@ -50,10 +50,10 @@ async function main() {
     assert.deepEqual(plans.monthHours({ month: "2026-11", awakeSeconds: 3600, asleepSeconds: 0, lastSampleAt: "" }, MID_NOV), { standardHours: 1, awakeHours: 1 });
   });
 
-  check("the bill: Pay as you go charges ₹5 a Standard hour and projects the month; Sandbox counts free hours", () => {
+  check("the bill: Pay as you go charges ₹3 a Standard hour and projects the month; Sandbox counts free hours", () => {
     const bill = plans.monthBill(PLANS.payg, { standardHours: 20 }, MID_NOV);
-    assert.equal(bill.amount, 100);
-    assert.ok(bill.projected! > 180 && bill.projected! < 210, String(bill.projected));
+    assert.equal(bill.amount, 60);
+    assert.ok(bill.projected! > 108 && bill.projected! < 126, String(bill.projected));
     assert.deepEqual(plans.monthBill(PLANS.sandbox, { standardHours: 12 }, MID_NOV), { amount: 0, projected: 0, freeHoursLeft: 18 });
     assert.deepEqual(plans.monthBill(PLANS.sandbox, { standardHours: 45 }, MID_NOV).freeHoursLeft, 0);
     assert.deepEqual(plans.monthBill(PLANS.enterprise, { standardHours: 45 }, MID_NOV), { amount: null, projected: null, freeHoursLeft: null });
@@ -92,7 +92,7 @@ async function main() {
 
   check("card lines say what each plan includes", () => {
     assert.deepEqual(plans.planLines(PLANS.sandbox).slice(0, 4), ["30 awake hours a month included", "2 previews at a time", "1 repository", "Small or Standard sizes"]);
-    assert.deepEqual(plans.planLines(PLANS.payg).slice(0, 2), ["Unlimited previews and repositories", "Small ₹2.50/hr, Standard ₹5/hr, Large ₹10/hr"]);
+    assert.deepEqual(plans.planLines(PLANS.payg).slice(0, 2), ["Unlimited previews and repositories", "Small ₹1.50/hr, Standard ₹3/hr, Large ₹6/hr"]);
     assert.equal(plans.planLines(PLANS.enterprise)[1], "Everything in Pay as you go");
   });
 
@@ -107,12 +107,12 @@ async function main() {
   check("calculator: billed for awake hours only, compared with never sleeping", () => {
     const est = plans.estimateBill({ pullRequests: 40, size: "standard", hoursAwake: 3, daysOpen: 4 });
     assert.equal(est.awakeHours, 120);
-    assert.equal(est.mayfly, 600);
-    assert.equal(est.alwaysOn, 40 * 96 * 5);
-    assert.equal(est.saving, est.alwaysOn - 600);
+    assert.equal(est.mayfly, 360);
+    assert.equal(est.alwaysOn, 40 * 96 * 3);
+    assert.equal(est.saving, est.alwaysOn - 360);
     assert.equal(est.fitsSandbox, false);
     const small = plans.estimateBill({ pullRequests: 10, size: "small", hoursAwake: 4, daysOpen: 2 });
-    assert.equal(small.mayfly, 100);
+    assert.equal(small.mayfly, 60);
     assert.equal(small.standardHours, 20);
     assert.equal(small.fitsSandbox, true);
     assert.equal(plans.estimateBill({ pullRequests: 1, size: "large", hoursAwake: 1, daysOpen: 1 }).fitsSandbox, false);
