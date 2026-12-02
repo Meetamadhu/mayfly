@@ -71,6 +71,18 @@ A backend gets a preview like any other app. For a repository whose backend isn'
 
 With a sandbox database, each pull request's backend runs its migrations against its own database. Changing the folder takes effect on the next commit or an admin's Rebuild.
 
+### Website and backend together
+
+For a repository that keeps a website and its backend side by side (`frontend/` and `backend/`, say a Next.js app and an Express API), set **Build from folder** to the website's folder and **Backend folder** to the backend's. Each pull request then gets both, built from the same commit, behind one preview address:
+
+- Requests under the **Backend path** (default `/api`) go to the backend, with the path unchanged: `/api/items` reaches the backend as `/api/items`. Everything else goes to the website. So browser code that calls `fetch("/api/items")` talks to that pull request's backend, with no CORS setup and no URL to configure.
+- The website's server code (Next.js server components, route handlers, `getServerSideProps`) reaches the backend at `PREVIEW_API_URL`, such as `http://172.17.0.2:3000`. That address is on Docker's network, so only containers on this server can reach it. Use it where the app reads its API address, for example `process.env.PREVIEW_API_URL ?? process.env.API_URL`.
+- Both apps listen on `PORT` (3000), each in its own container with the preview's size limits, so a full-stack preview uses twice the memory of a single app. They start, sleep and wake together; if one of them stops, the next request restarts both. The app log marks lines `[website]` and `[backend]`.
+- Both get the repository's variables and sandbox database. **Run before start** runs in the backend's image, where migrations live.
+- If either build fails, the preview fails and says which one; nothing is started. Closing the pull request removes both containers and both images.
+
+The backend path can't be `/`, and it takes over that path from the website: if the website has its own `/api` routes (Next.js route handlers), pick a different path such as `/backend` and make the backend's routes start with it. Needs Docker previews.
+
 ### Cost and control
 
 On the **Cost** page (admins):

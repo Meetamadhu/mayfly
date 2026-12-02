@@ -18,7 +18,7 @@ import { checkRows, isChecking, runPostDeploy, type PostDeployDeps, type Which }
 import { settingsFor } from "./preview-settings";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { imageTag, isBuilding } from "./builder";
+import { backendImageTag, imageTag, isBuilding } from "./builder";
 import {
   buildsPullRequests,
   getConfig,
@@ -1660,7 +1660,10 @@ export async function removeOrphanPreviewContainers() {
   const liveEnvs = state.environments.filter((env) => isLiveStatus(env.status));
   const live = new Set(liveEnvs.map((env) => env.id));
   // Image tags are shared by PR+commit; keep any tag still needed by a live environment.
-  const liveImageTags = new Set(liveEnvs.map((env) => imageTag(env.repository, env.prNumber, env.sha)));
+  // A preview with a backend beside its website has a second image for the same commit.
+  const liveImageTags = new Set(
+    liveEnvs.flatMap((env) => [imageTag(env.repository, env.prNumber, env.sha), backendImageTag(env.repository, env.prNumber, env.sha)]),
+  );
 
   const listed = await docker(["ps", "-aq", "--filter", "label=mayfly.preview=1"]);
   const ids = listed.split(/\s+/).filter(Boolean);

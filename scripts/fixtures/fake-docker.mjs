@@ -16,10 +16,13 @@ if (log) {
   for (const name of Object.keys(process.env)) {
     if (name.startsWith("MAYFLY_APP_ENV_") || watched.includes(name)) env[name] = process.env[name];
   }
-  appendFileSync(log, `${JSON.stringify({ args, env })}\n`);
+  appendFileSync(log, `${JSON.stringify({ args, env, cwd: process.cwd() })}\n`);
 }
 
-if (args[0] === "run") {
+if (args[0] === "run" && !args.includes("-p")) {
+  // A one-off command (the command before start): nothing to serve, it just succeeds.
+  process.exit(0);
+} else if (args[0] === "run") {
   const publish = args[args.indexOf("-p") + 1] ?? "";
   const port = Number(publish.split(":")[1]);
   const names = [];
@@ -27,14 +30,20 @@ if (args[0] === "run") {
     if (args[i] === "-e" && !args[i + 1].includes("=")) names.push(args[i + 1]);
   }
   const seen = Object.fromEntries(names.map((name) => [name, process.env[name] ?? null]));
-  const server = createServer((_req, res) => {
-    res.writeHead(200, { "content-type": "application/json" });
+  // Which image answered and the path it was asked for, so tests can see where a request went.
+  const image = args.at(-1);
+  const server = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "application/json", "x-fake-image": image, "x-fake-path": req.url });
     res.end(JSON.stringify(seen));
   });
   server.listen(port, "127.0.0.1");
   const stop = () => server.close(() => process.exit(0));
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
+} else if (args[0] === "build" && (process.env.PREVIEW_FAKE_DOCKER_FAIL ?? "") && args[args.indexOf("-t") + 1].includes(process.env.PREVIEW_FAKE_DOCKER_FAIL)) {
+  // PREVIEW_FAKE_DOCKER_FAIL=<part of a tag>: that build fails, as a broken Dockerfile would.
+  process.stderr.write("Step 3/5 : RUN npm run build\nnpm error missing script: build\n");
+  process.exit(1);
 } else if (args[0] === "build" && log) {
   // Remember the image, so "image inspect" finds it from now on.
   appendFileSync(`${log}.images`, `${args[args.indexOf("-t") + 1]}\n`);
@@ -49,6 +58,9 @@ if (args[0] === "run") {
     process.exit(1);
   }
   process.stdout.write(args.includes("{{.Size}}") ? "1000\n" : "sha256:fake\n");
+} else if (args[0] === "inspect" && args.some((arg) => arg.includes("IPAddress"))) {
+  // A container's address on Docker's network.
+  process.stdout.write("10.88.0.5 \n");
 } else if (args[0] === "info" || args[0] === "version") {
   process.stdout.write("{}\n");
 }

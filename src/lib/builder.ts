@@ -15,6 +15,8 @@ export interface BuildRequest {
   buildEnv?: Record<string, string>;
   /** Build only this folder of the repository (the repository's preview settings), such as backend. */
   folder?: string;
+  /** The backend that runs beside the website (preview settings → Backend folder). Gets its own image tag. */
+  backend?: boolean;
 }
 
 // Kept on the preview record for the card's build log: enough to see the real error, small enough to store.
@@ -30,6 +32,11 @@ function slug(value: string) {
 export function imageTag(repository: string, prNumber: number, sha: string) {
   const [owner = "", name = ""] = repository.split("/");
   return `mayfly-pr-${slug(owner)}-${slug(name)}-${prNumber}:${sha.toLowerCase().slice(0, 8)}`;
+}
+
+/** The backend's image for the same commit: mayfly-pr-<owner>-<name>-<pr>-backend:<sha8> */
+export function backendImageTag(repository: string, prNumber: number, sha: string) {
+  return imageTag(repository, prNumber, sha).replace(/:/, "-backend:");
 }
 
 /**
@@ -346,7 +353,7 @@ const inflight = ((globalThis as unknown as { __mayflyBuilds?: Map<string, Promi
 
 /** Build the pull request's own Dockerfile. Callers that ask for the same image at once share one build. */
 export function buildImage(request: BuildRequest): Promise<string> {
-  const tag = imageTag(request.repository, request.prNumber, request.sha);
+  const tag = (request.backend ? backendImageTag : imageTag)(request.repository, request.prNumber, request.sha);
   const running = inflight.get(tag);
   if (running) return running;
   const work = (async () => {
@@ -367,7 +374,11 @@ export function buildImage(request: BuildRequest): Promise<string> {
       // A folder from the preview settings (such as backend) is built on its own, as if it were the repository.
       const context = await appFolder(source, request.folder);
       const where = request.folder ? `${request.folder}/` : "the repository";
-      let note: string | undefined = request.folder ? `Building only ${request.folder}/ (the repository's preview settings).` : undefined;
+      let note: string | undefined = request.backend
+        ? `Building the backend from ${request.folder}/ (the repository's preview settings).`
+        : request.folder
+          ? `Building only ${request.folder}/ (the repository's preview settings).`
+          : undefined;
       if (!(await hasDockerfile(context))) {
         // No Dockerfile: write one if the app is a kind Mayfly recognises, otherwise say what to add.
         const written = autoDockerfileEnabled() ? await writeAutoDockerfile(context) : null;
