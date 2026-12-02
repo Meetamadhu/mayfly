@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages";
+export type AppPage = "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "admin" }[] = [
   { id: "dashboard", href: "/board", label: "Previews", group: "workspace" },
@@ -17,6 +17,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "adm
   { id: "cost", href: "/cost", label: "Cost", group: "workspace" },
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
   { id: "admin", href: "/admin", label: "Admin", group: "admin" },
+  { id: "billing", href: "/billing", label: "Billing", group: "admin" },
   { id: "ops", href: "/ops", label: "Health & ops", group: "admin" },
   { id: "policies", href: "/policies", label: "Lifetime rules", group: "admin" },
   { id: "settings", href: "/preview-settings", label: "Preview settings", group: "admin" },
@@ -30,7 +31,7 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "activity", href: "/activity", label: "Activity" },
   { id: "cost", href: "/cost", label: "Cost" },
 ];
-const MORE: AppPage[] = ["pricing", "admin", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["pricing", "admin", "billing", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   dashboard: "Previews",
@@ -43,6 +44,7 @@ const TITLES: Record<AppPage, string> = {
   admin: "Admin",
   ops: "Health & ops",
   messages: "Messages",
+  billing: "Billing",
 };
 
 function NavIcon({ page }: { page: AppPage }) {
@@ -102,6 +104,13 @@ function NavIcon({ page }: { page: AppPage }) {
           <circle cx="15" cy="6" r="2" />
           <circle cx="9" cy="12" r="2" />
           <circle cx="17" cy="18" r="2" />
+        </svg>
+      );
+    case "billing":
+      return (
+        <svg {...common}>
+          <rect x="3" y="5.5" width="18" height="13" rx="2" />
+          <path d="M3 10h18M7 15h4" />
         </svg>
       );
     case "messages":
