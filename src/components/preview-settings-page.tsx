@@ -25,6 +25,8 @@ type RepoView = {
   folder: string | null;
   beforeStart: string | null;
   openPath: string | null;
+  apiFolder: string | null;
+  apiPath: string | null;
   updatedAt: string | null;
   livePreviews: number;
 };
@@ -78,6 +80,8 @@ export function PreviewSettingsPage() {
   const [folder, setFolder] = useState("");
   const [beforeStart, setBeforeStart] = useState("");
   const [openPath, setOpenPath] = useState("");
+  const [apiFolder, setApiFolder] = useState("");
+  const [apiPath, setApiPath] = useState("");
   const [checks, setChecks] = useState<CheckRow[]>([]);
   const [db, setDb] = useState<DbForm>(dbFormFor(undefined));
   const [paste, setPaste] = useState<string | null>(null);
@@ -99,6 +103,8 @@ export function PreviewSettingsPage() {
     setFolder(view?.folder ?? "");
     setBeforeStart(view?.beforeStart ?? "");
     setOpenPath(view?.openPath ?? "");
+    setApiFolder(view?.apiFolder ?? "");
+    setApiPath(view?.apiPath ?? "");
     setChecks(checksFor(view));
     setDb(dbFormFor(view));
     setPaste(null);
@@ -221,6 +227,8 @@ export function PreviewSettingsPage() {
           folder: folder.trim(),
           beforeStart: beforeStart.trim(),
           openPath: openPath.trim(),
+          apiFolder: apiFolder.trim(),
+          apiPath: apiPath.trim(),
         }),
       });
       const body = (await response.json().catch(() => ({}))) as Overview & { ok?: boolean; error?: string };
@@ -439,6 +447,43 @@ export function PreviewSettingsPage() {
                     />
                   </label>
                   <p className="help">The page previews open on, in Mayfly and from the pull request. Useful when an API has no home page.</p>
+                  <label className="ps-cell">
+                    <span>Backend folder</span>
+                    <input
+                      className="mono"
+                      value={apiFolder}
+                      placeholder="None, or e.g. backend"
+                      spellCheck={false}
+                      autoComplete="off"
+                      maxLength={260}
+                      onChange={(event) => {
+                        setApiFolder(event.target.value);
+                        touch();
+                      }}
+                    />
+                  </label>
+                  <label className="ps-cell">
+                    <span>Backend path</span>
+                    <input
+                      className="mono"
+                      value={apiPath}
+                      placeholder="/api"
+                      spellCheck={false}
+                      autoComplete="off"
+                      maxLength={200}
+                      disabled={!apiFolder.trim()}
+                      onChange={(event) => {
+                        setApiPath(event.target.value);
+                        touch();
+                      }}
+                    />
+                  </label>
+                  <p className="help">
+                    For a repository with a website and its backend, such as frontend/ and backend/. Each pull request gets both, built from the
+                    same commit, on one address: requests under the backend path go to the backend, everything else to the website. The
+                    website&apos;s server code reaches the backend at <code>PREVIEW_API_URL</code>. The command before start runs in the
+                    backend.
+                  </p>
                 </fieldset>
 
                 <fieldset className="ps-vars">

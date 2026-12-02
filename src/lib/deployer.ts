@@ -5,12 +5,13 @@ import { execFile, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { buildImage, imageExists, imageTag, removeImage } from "./builder";
+import { backendImageTag, buildImage, imageExists, imageTag, removeImage } from "./builder";
 import { appStartError, readGateLog } from "./gate-logs";
 import { buildsPullRequests, getConfig, previewRuntime, repositoryAllowed, sleepSecondsForRepo } from "./config";
 import { createExclusive, dataDir, readJson, writeJson } from "./store";
 import type { DeploymentRecord } from "./types";
 import { GATE_FIRST_PORT, GATE_PORT_SPAN } from "./preview-ports";
+import { DEFAULT_API_PATH } from "./app-source";
 
 /**
  * The only cloud boundary. Replace getDeployer() when a real target is chosen.
@@ -232,8 +233,9 @@ function portFree(port: number) {
   });
 }
 
+/** The gate's port, the app's (+1000) and the backend's (+2000, used only when the preview has a backend). */
 async function pairFree(port: number) {
-  return (await portFree(port)) && (await portFree(port + 1000));
+  return (await portFree(port)) && (await portFree(port + 1000)) && (await portFree(port + 2000));
 }
 
 async function claimPort(preferred?: number) {
@@ -297,37 +299,73 @@ function isDemoRequest(input: DeployRequest) {
   return Boolean(demo && demo.repository === input.repository.toLowerCase() && demo.prNumber === input.prNumber);
 }
 
+/** What a preview runs: the website's image, and the backend's when the repository has one beside it. */
+interface PreviewImages {
+  image: string;
+  apiImage?: string;
+}
+
+/** The repository's backend folder, when its previews run a backend beside the website (Docker previews only). */
+function backendFolder(env: RepoEnv) {
+  return previewRuntime() === "docker" ? env.source?.apiFolder : undefined;
+}
+
 /**
  * The image a preview runs. Process mode needs none. In Docker mode the demo keeps the placeholder app, and
- * every other pull request builds its own Dockerfile from an allow-listed repository. This runs before the
- * deployer lock is taken, so a long build does not block the board.
+ * every other pull request builds its own Dockerfile from an allow-listed repository. With a backend folder in the
+ * preview settings, the backend is built from the same commit too. This runs before the deployer lock is taken, so
+ * a long build does not block the board.
  */
-async function prepareImage(input: DeployRequest, env: RepoEnv): Promise<string> {
-  if (previewRuntime() !== "docker") return PREVIEW_IMAGE;
+async function prepareImage(input: DeployRequest, env: RepoEnv): Promise<PreviewImages> {
+  if (previewRuntime() !== "docker") return { image: PREVIEW_IMAGE };
   if (!buildsPullRequests() || isDemoRequest(input)) {
     await ensurePreviewImage();
-    return PREVIEW_IMAGE;
+    return { image: PREVIEW_IMAGE };
   }
   if (!repositoryAllowed(input.repository)) {
     throw new Error("This repository isn't on Mayfly's list of allowed repositories (PREVIEW_REPOS). Ask an admin to add it.");
   }
-  const tag = imageTag(input.repository, input.prNumber, input.sha);
-  // The tag names the commit, so an image that already exists is this commit's code. Waking never rebuilds it;
+  // A tag names the commit, so an image that already exists is this commit's code. Waking never rebuilds it;
   // an admin's Rebuild does, so settings used while building (build-time variables) are picked up.
-  if (!input.rebuild && (await imageExists(tag))) return tag;
-  return buildImage({
-    envId: input.envId,
-    repository: input.repository,
-    prNumber: input.prNumber,
-    sha: input.sha,
-    buildEnv: env.build,
-    folder: env.source?.folder,
-  });
+  const fresh = new Set<string>();
+  const one = async (backend: boolean) => {
+    const tag = (backend ? backendImageTag : imageTag)(input.repository, input.prNumber, input.sha);
+    if (!input.rebuild && (await imageExists(tag))) return tag;
+    fresh.add(tag);
+    return buildImage({
+      envId: input.envId,
+      repository: input.repository,
+      prNumber: input.prNumber,
+      sha: input.sha,
+      buildEnv: env.build,
+      folder: backend ? backendFolder(env) : env.source?.folder,
+      backend,
+    });
+  };
+  const apiFolder = backendFolder(env);
+  // Both builds are waited for, so a failed one never leaves the other still running unseen.
+  const [site, api] = await Promise.allSettled([one(false), apiFolder ? one(true) : Promise.resolve(undefined)]);
+  if (site.status === "rejected" || api.status === "rejected") {
+    // The half that did build is of no use on its own: drop it now unless a running preview uses it.
+    const built = [site, api].flatMap((result) => (result.status === "fulfilled" && result.value && fresh.has(result.value) ? [result.value] : []));
+    await exclusive(() => removeUnusedImages(built, "")).catch(() => {});
+  }
+  if (site.status === "rejected") throw site.reason;
+  if (api.status === "rejected") {
+    const reason = api.reason instanceof Error ? api.reason.message : String(api.reason);
+    throw new Error(`The backend (${apiFolder}/) didn't build. ${reason}`);
+  }
+  return { image: site.value, ...(api.value ? { apiImage: api.value } : {}) };
 }
 
 /** Built images are removed with their preview. The placeholder image is shared and stays. */
 function builtImage(image: string | undefined) {
   return image && image !== PREVIEW_IMAGE ? image : undefined;
+}
+
+/** The built images a deployment runs: the website's and the backend's, when there is one. */
+function builtImagesOf(item: { image?: string; apiImage?: string } | undefined) {
+  return [builtImage(item?.image), builtImage(item?.apiImage)].filter((image): image is string => Boolean(image));
 }
 
 /** True when another deployment record still points at this built image tag (same PR+commit). */
@@ -337,13 +375,28 @@ function imageUsedElsewhere(
   exceptDeploymentId: string,
 ) {
   return deployments.some(
-    (item) => item.deploymentId !== exceptDeploymentId && builtImage(item.image) === image,
+    (item) => item.deploymentId !== exceptDeploymentId && builtImagesOf(item).includes(image),
   );
 }
 
+/** Remove these images, except any another deployment still uses. */
+async function removeUnusedImages(images: string[], exceptDeploymentId: string) {
+  if (!images.length) return;
+  const file = await loadDeployments();
+  for (const image of images) {
+    if (!imageUsedElsewhere(file.deployments, image, exceptDeploymentId)) await removeImage(image);
+  }
+}
+
+/** The backend's container sits beside the website's, named after the same port. */
+export function backendContainerName(appPort: number) {
+  return `mayfly-api-${appPort}`;
+}
+
+/** Remove the preview's containers: the website's and, if there is one, the backend's. */
 function removeContainer(appPort: number) {
   return new Promise<void>((resolve) => {
-    execFile("docker", ["rm", "-f", `mayfly-app-${appPort}`], { windowsHide: true }, () => resolve());
+    execFile("docker", ["rm", "-f", `mayfly-app-${appPort}`, backendContainerName(appPort)], { windowsHide: true }, () => resolve());
   });
 }
 
@@ -356,9 +409,10 @@ function appEnvForGate(runtime: Record<string, string>) {
   return out;
 }
 
-function startPreview(port: number, input: DeployRequest, image: string, env: RepoEnv) {
+function startPreview(port: number, input: DeployRequest, images: PreviewImages, env: RepoEnv) {
   const appPort = port + 1000;
   const docker = previewRuntime() === "docker";
+  const image = images.image;
   const child = spawn(process.execPath, [path.join(process.cwd(), "scripts", "preview-gate.mjs")], {
     detached: true,
     windowsHide: true,
@@ -377,6 +431,15 @@ function startPreview(port: number, input: DeployRequest, image: string, env: Re
       PREVIEW_RUNTIME: docker ? "docker" : "process",
       PREVIEW_IMAGE: image,
       PREVIEW_CONTAINER: `mayfly-app-${appPort}`,
+      // The backend beside the website: its image, its port on this machine and the path that goes to it.
+      ...(docker && images.apiImage
+        ? {
+            PREVIEW_API_IMAGE: images.apiImage,
+            PREVIEW_API_CONTAINER: backendContainerName(appPort),
+            API_PORT: String(port + 2000),
+            PREVIEW_API_PATH: env.source?.apiPath ?? DEFAULT_API_PATH,
+          }
+        : {}),
       ...sizeLimits(input.size),
       ...(docker ? appEnvForGate(env.runtime) : {}),
     },
@@ -404,7 +467,8 @@ function hideRuntimeValues(text: string, runtime: Record<string, string>) {
 /**
  * The repository's command before start (such as `npx prisma migrate deploy`), run once per deploy in a throwaway
  * container: the preview's own image, variables and sandbox database, with the same limits as the app (no extra
- * rights, read-only files, capped memory). Its home and npm cache are in /tmp, the only place it can write.
+ * rights, read-only files, capped memory). Its home and npm cache are in /tmp, the only place it can write. With a
+ * backend beside the website, it runs in the backend's image, where migrations and seed scripts live.
  */
 export function runBeforeStart(input: DeployRequest, image: string, env: RepoEnv) {
   const command = env.source?.beforeStart;
@@ -519,7 +583,7 @@ async function remember(record: DeploymentRecord) {
 async function launch(
   input: DeployRequest,
   previous: DeploymentRecord | undefined,
-  image: string,
+  images: PreviewImages,
   env: RepoEnv,
   options: { beforeStart?: boolean } = {},
 ): Promise<Deployment> {
@@ -529,7 +593,7 @@ async function launch(
   // earlier version is left running, as with a failed build.
   if (options.beforeStart && docker && env.source?.beforeStart) {
     try {
-      await runBeforeStart(input, image, env);
+      await runBeforeStart(input, images.apiImage ?? images.image, env);
     } catch (error) {
       await removeDeployment(deploymentId).catch(() => {});
       throw error;
@@ -537,14 +601,12 @@ async function launch(
   }
   if (previous?.pid && gateAlive(previous.pid)) await killProcess(previous.pid);
   if (docker && previous?.port) await removeContainer(previous.port + 1000);
-  // A new commit swaps the container; drop the old image only if no other deployment still uses it.
-  const old = builtImage(previous?.image);
-  if (docker && old && old !== image) {
-    const file = await loadDeployments();
-    if (!imageUsedElsewhere(file.deployments, old, deploymentId)) await removeImage(old);
-  }
+  // A new commit swaps the containers; drop the old images only if no other deployment still uses them.
+  const wanted = builtImagesOf(images);
+  const old = builtImagesOf(previous);
+  if (docker) await removeUnusedImages(old.filter((image) => !wanted.includes(image)), deploymentId);
   const port = await claimPort(previous?.port);
-  const pid = startPreview(port, input, image, env);
+  const pid = startPreview(port, input, images, env);
   const listenUrl = previewListenUrl(port);
   const url = publicPreviewUrl(input.repository, input.prNumber);
   try {
@@ -555,11 +617,7 @@ async function launch(
     await killProcess(pid);
     if (docker) {
       await removeContainer(port + 1000);
-      const built = builtImage(image);
-      if (built && image !== old) {
-        const file = await loadDeployments();
-        if (!imageUsedElsewhere(file.deployments, built, deploymentId)) await removeImage(built);
-      }
+      await removeUnusedImages(wanted.filter((image) => !old.includes(image)), deploymentId);
     }
     if (docker) {
       const reason = error instanceof Error ? error.message : "no answer";
@@ -579,21 +637,21 @@ async function launch(
     updatedAt: now,
     pid,
     port,
-    image: docker ? builtImage(image) : undefined,
+    image: docker ? builtImage(images.image) : undefined,
+    ...(docker && builtImage(images.apiImage) ? { apiImage: builtImage(images.apiImage) } : {}),
     ...((env.sandbox ?? previous?.sandbox) ? { sandbox: env.sandbox ?? previous?.sandbox } : {}),
   });
   return { deploymentId, url };
 }
 
-/** Stop the gate, remove its container and image, and forget the record. The caller holds the lock. */
+/** Stop the gate, remove its containers and images, and forget the record. The caller holds the lock. */
 async function removeDeployment(deploymentId: string) {
   const file = await loadDeployments();
   const existing = file.deployments.find((item) => item.deploymentId === deploymentId);
   if (existing?.pid && gateAlive(existing.pid)) await killProcess(existing.pid);
   if (previewRuntime() === "docker" && existing?.port) await removeContainer(existing.port + 1000);
-  const image = builtImage(existing?.image);
   // Shared by tag across previews for the same PR+commit — only remove when nothing else still uses it.
-  if (image && !imageUsedElsewhere(file.deployments, image, deploymentId)) await removeImage(image);
+  await removeUnusedImages(builtImagesOf(existing), deploymentId);
   file.deployments = file.deployments.filter((item) => item.deploymentId !== deploymentId);
   await writeJson(deployFile(), file);
   if (existing?.sandbox) {
@@ -634,14 +692,14 @@ const processDeployer: Deployer = {
   async provision(input) {
     const deploymentId = deploymentIdFor(input.envId);
     const env = await settingsEnv(input);
-    const image = await prepareOrTearDown(input, deploymentId, env);
+    const images = await prepareOrTearDown(input, deploymentId, env);
     return exclusive(async () => {
       const file = await loadDeployments();
       const existing = file.deployments.find((item) => item.deploymentId === deploymentId);
       if (existing?.pid && existing.sha === input.sha && gateAlive(existing.pid)) {
         return { deploymentId: existing.deploymentId, url: existing.url };
       }
-      return launch(input, existing ? { ...existing, deploymentId } : ({ deploymentId } as DeploymentRecord), image, env, {
+      return launch(input, existing ? { ...existing, deploymentId } : ({ deploymentId } as DeploymentRecord), images, env, {
         beforeStart: true,
       });
     });
@@ -650,11 +708,11 @@ const processDeployer: Deployer = {
   async update(input) {
     const deploymentId = input.deploymentId || deploymentIdFor(input.envId);
     const env = await settingsEnv(input);
-    const image = await prepareOrTearDown(input, deploymentId, env);
+    const images = await prepareOrTearDown(input, deploymentId, env);
     return exclusive(async () => {
       const file = await loadDeployments();
       const existing = file.deployments.find((item) => item.deploymentId === deploymentId);
-      return launch(input, existing ?? ({ deploymentId } as DeploymentRecord), image, env, { beforeStart: true });
+      return launch(input, existing ?? ({ deploymentId } as DeploymentRecord), images, env, { beforeStart: true });
     });
   },
 
@@ -669,13 +727,13 @@ const processDeployer: Deployer = {
     if (alive) return { deploymentId: alive.deploymentId, url: alive.url };
     // Restarting uses the image that is already built. It is built again only if it was removed.
     const env = await settingsEnv(input);
-    const image = await prepareImage(input, env);
+    const images = await prepareImage(input, env);
     return exclusive(async () => {
       const again = await running();
       if (again) return { deploymentId: again.deploymentId, url: again.url };
       const file = await loadDeployments();
       const existing = file.deployments.find((item) => item.deploymentId === deploymentId);
-      return launch(input, existing ?? ({ deploymentId } as DeploymentRecord), image, env);
+      return launch(input, existing ?? ({ deploymentId } as DeploymentRecord), images, env);
     });
   },
 

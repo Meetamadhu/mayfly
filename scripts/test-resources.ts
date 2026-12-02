@@ -12,6 +12,7 @@ async function main() {
     memoryAlertPercent,
     parseSize,
     parseStatsLine,
+    combineUsage,
     previewContainerName,
     previewCpuLimit,
     descendantsOf,
@@ -112,6 +113,12 @@ async function main() {
     ]);
     assert.deepEqual(descendantsOf(10, parents), [11, 12]);
     assert.deepEqual(descendantsOf(20, parents), []);
+  });
+
+  check("a preview's backend counts with its website", () => {
+    const site = { cpuPercent: 40, memUsedBytes: 100, memLimitBytes: 400, memPercent: 25 };
+    const api = { cpuPercent: 20, memUsedBytes: 300, memLimitBytes: 400, memPercent: 75 };
+    assert.deepEqual(combineUsage(site, api), { cpuPercent: 30, memUsedBytes: 400, memLimitBytes: 800, memPercent: 50 });
   });
 
   console.log(`\n${passed} checks passed.`);

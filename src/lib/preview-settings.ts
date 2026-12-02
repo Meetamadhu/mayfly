@@ -146,11 +146,13 @@ export function applySettingsUpdate(
       if (!secretFromEnv()) return { ok: false, error: "A sandbox database needs MAYFLY_SECRETS_KEY set on the server (it derives each preview's password)." };
     }
   }
-  // Folder, command before start and page to open: kept unless the page sent them; empty clears one.
+  // Folder, command before start, page to open and the backend: kept unless the page sent them; empty clears one.
   const source = parseAppSource({
     folder: body.folder !== undefined ? body.folder : existing?.folder,
     beforeStart: body.beforeStart !== undefined ? body.beforeStart : existing?.beforeStart,
     openPath: body.openPath !== undefined ? body.openPath : existing?.openPath,
+    apiFolder: body.apiFolder !== undefined ? body.apiFolder : existing?.apiFolder,
+    apiPath: body.apiPath !== undefined ? body.apiPath : existing?.apiPath,
   });
   if (!source.ok) return source;
   return {
@@ -180,6 +182,8 @@ export type RepoSettingsView = {
   folder: string | null;
   beforeStart: string | null;
   openPath: string | null;
+  apiFolder: string | null;
+  apiPath: string | null;
   updatedAt: string | null;
 };
 
@@ -201,6 +205,8 @@ export function settingsView(repository: string, settings: RepoSettings | undefi
     folder: settings?.folder ?? null,
     beforeStart: settings?.beforeStart ?? null,
     openPath: settings?.openPath ?? null,
+    apiFolder: settings?.apiFolder ?? null,
+    apiPath: settings?.apiPath ?? null,
     updatedAt: settings?.updatedAt ?? null,
   };
 }
@@ -231,6 +237,8 @@ export function envFromSettings(settings: RepoSettings | undefined, key = rawKey
     ...(settings?.folder ? { folder: settings.folder } : {}),
     ...(settings?.beforeStart ? { beforeStart: settings.beforeStart } : {}),
     ...(settings?.openPath ? { openPath: settings.openPath } : {}),
+    ...(settings?.apiFolder ? { apiFolder: settings.apiFolder } : {}),
+    ...(settings?.apiPath ? { apiPath: settings.apiPath } : {}),
   };
   if (Object.keys(source).length) out.source = source;
   return out;
