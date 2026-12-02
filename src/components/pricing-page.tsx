@@ -223,7 +223,7 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
   const valid = Number.isInteger(amount) && amount >= billing.min && amount <= billing.max;
 
   return (
-    <section className="board-rail-card pay" aria-labelledby="pay-title">
+    <section className="board-rail-card pay" id="credit" aria-labelledby="pay-title">
       <div className="pay-head">
         <div>
           <h2 id="pay-title">Prepaid credit</h2>

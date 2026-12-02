@@ -7048,3 +7048,15 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
   .vw-btn { padding: 0 0.6rem; font-size: 0.86rem; }
   .vw-back { display: none; }
 }
+/* Billing: the credit link, then what's coming, each marked as not built yet. */
+.bl-credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin: 0 0 1.25rem; }
+.bl-credit h2 { margin: 0 0 0.3rem; font-size: 1.05rem; }
+.bl-credit p { margin: 0; color: var(--muted); }
+.bl-credit .btn { flex: none; }
+.bl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.85rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+.bl-card { display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.bl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.bl-head h2 { margin: 0; font-size: 1rem; }
+.bl-soon { flex: none; padding: 0.15rem 0.55rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.bl-card p { margin: 0; line-height: 1.5; }
+.bl-empty { margin-top: auto !important; padding: 0.9rem; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 0.88rem; text-align: center; }
