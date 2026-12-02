@@ -114,6 +114,8 @@ export interface DeploymentRecord {
   port?: number;
   /** The image this preview runs. Set only for built pull requests. */
   image?: string;
+  /** The backend's image, when the repository's preview settings run a backend beside the website. */
+  apiImage?: string;
   /** Set when a sandbox database was made for this preview (its kind), so it's removed with the preview. */
   sandbox?: "postgres" | "mongo";
 }

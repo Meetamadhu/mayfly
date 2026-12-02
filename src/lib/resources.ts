@@ -230,6 +230,21 @@ export function parseStatsLine(line: string, cpuLimit: number) {
   };
 }
 
+/**
+ * One preview's two containers (website and backend) as one: memory used and allowed add up, and CPU is the share
+ * of both allowances together (each container has the same limit).
+ */
+export function combineUsage(a: PreviewResources, b: PreviewResources): PreviewResources {
+  const memUsedBytes = a.memUsedBytes + b.memUsedBytes;
+  const memLimitBytes = a.memLimitBytes !== null && b.memLimitBytes !== null ? a.memLimitBytes + b.memLimitBytes : null;
+  return {
+    cpuPercent: Math.round(((a.cpuPercent + b.cpuPercent) / 2) * 10) / 10,
+    memUsedBytes,
+    memLimitBytes,
+    memPercent: memLimitBytes ? Math.round((memUsedBytes / memLimitBytes) * 1000) / 10 : null,
+  };
+}
+
 /** The CPU limit each preview container gets (PREVIEW_CPUS, default 0.5), as the gate applies it. */
 export function previewCpuLimit(raw = process.env.PREVIEW_CPUS) {
   const value = Number(raw);
@@ -255,7 +270,12 @@ function dockerStats(): Promise<Map<string, PreviewResources> | null> {
         const limit = previewCpuLimit();
         for (const line of stdout.split("\n")) {
           const parsed = parseStatsLine(line, limit);
-          if (parsed && parsed.name.startsWith("mayfly-app-")) byContainer.set(parsed.name, parsed.usage);
+          if (!parsed) continue;
+          // A backend beside the website (mayfly-api-<port>) counts toward the same preview as mayfly-app-<port>.
+          const name = parsed.name.startsWith("mayfly-api-") ? `mayfly-app-${parsed.name.slice("mayfly-api-".length)}` : parsed.name;
+          if (!name.startsWith("mayfly-app-")) continue;
+          const earlier = byContainer.get(name);
+          byContainer.set(name, earlier ? combineUsage(earlier, parsed.usage) : parsed.usage);
         }
         resolve(byContainer);
       },
