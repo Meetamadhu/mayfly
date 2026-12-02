@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 
 async function main() {
-  const { parseAppSource, withOpenPath, cleanFolder } = await import("../src/lib/app-source");
+  const { parseAppSource, withOpenPath, cleanFolder, isApiRequest, asStoredAppSource } = await import("../src/lib/app-source");
   const { applySettingsUpdate, envFromSettings, settingsView } = await import("../src/lib/preview-settings");
   const { asStoredSettings } = await import("../src/lib/preview-settings-shape");
   const { appFolder, hasDockerfile } = await import("../src/lib/builder");
@@ -52,6 +52,58 @@ async function main() {
     assert.equal(withOpenPath("https://h/p/o/n/4/", "/api-docs"), "https://h/p/o/n/4/api-docs");
     assert.equal(withOpenPath("https://h:14301", "/api-docs"), "https://h:14301/api-docs");
     assert.equal(withOpenPath("https://h:14301", undefined), "https://h:14301");
+  });
+
+  await check("backend folder: a second folder, never the website's", () => {
+    assert.deepEqual(parseAppSource({ folder: "frontend", apiFolder: "./backend/" }), {
+      ok: true,
+      value: { folder: "frontend", apiFolder: "backend" },
+    });
+    assert.deepEqual(parseAppSource({ apiFolder: "server" }), { ok: true, value: { apiFolder: "server" } });
+    assert.equal(parseAppSource({ folder: "app", apiFolder: "App" }).ok, false);
+    for (const bad of ["..", ".git", "a/../b", "my api"]) assert.equal(parseAppSource({ apiFolder: bad }).ok, false, bad);
+  });
+
+  await check("backend path: /api by default, plain paths only, never /", () => {
+    assert.deepEqual(parseAppSource({ apiPath: "/api" }), { ok: true, value: {} });
+    assert.deepEqual(parseAppSource({ apiPath: "/api/" }), { ok: true, value: {} });
+    assert.deepEqual(parseAppSource({ apiPath: "/backend/v1/" }), { ok: true, value: { apiPath: "/backend/v1" } });
+    for (const bad of ["/", "//", "api", "/_next", "/__preview_logs", "/a b", "/x?y", "/a/../b", "/a/b/c/d/e"]) {
+      assert.equal(parseAppSource({ apiPath: bad }).ok, false, bad);
+    }
+  });
+
+  await check("backend path: the path and everything under it, nothing that only starts the same", () => {
+    assert.equal(isApiRequest("/api", "/api"), true);
+    assert.equal(isApiRequest("/api/items?x=1", "/api"), true);
+    assert.equal(isApiRequest("/api?x=1", "/api"), true);
+    assert.equal(isApiRequest("/apiary", "/api"), false);
+    assert.equal(isApiRequest("/", "/api"), false);
+    assert.equal(isApiRequest("/v1/api", "/api"), false);
+  });
+
+  await check("backend: a saved entry that names the website's folder is dropped, the rest kept", () => {
+    assert.deepEqual(asStoredAppSource({ folder: "web", apiFolder: "web", apiPath: "/srv" }), { folder: "web", apiPath: "/srv" });
+    assert.deepEqual(asStoredAppSource({ apiFolder: "backend" }), { apiFolder: "backend" });
+  });
+
+  await check("backend: saved, shown and handed to the deployer", () => {
+    const first = applySettingsUpdate({ vars: [], folder: "frontend", apiFolder: "backend", apiPath: "/srv" }, undefined, { now: "2026-12-01T00:00:00Z" });
+    assert.equal(first.ok, true);
+    if (!first.ok) return;
+    assert.equal(first.settings.apiFolder, "backend");
+    assert.equal(first.settings.apiPath, "/srv");
+    const view = settingsView("acme/shop", first.settings);
+    assert.equal(view.apiFolder, "backend");
+    assert.equal(view.apiPath, "/srv");
+    assert.deepEqual(envFromSettings(first.settings).source, { folder: "frontend", apiFolder: "backend", apiPath: "/srv" });
+    const kept = applySettingsUpdate({ vars: [] }, first.settings);
+    assert.equal(kept.ok && kept.settings.apiFolder, "backend");
+    const cleared = applySettingsUpdate({ vars: [], apiFolder: "", apiPath: "" }, first.settings);
+    assert.equal(cleared.ok && cleared.settings.apiFolder, undefined);
+    assert.equal(cleared.ok && cleared.settings.apiPath, undefined);
+    const stored = asStoredSettings({ "acme/shop": { vars: [], apiFolder: "backend", apiPath: "/srv", updatedAt: "x" } });
+    assert.equal(stored?.["acme/shop"].apiFolder, "backend");
   });
 
   await check("settings: saved, shown, kept when not sent, cleared when empty", () => {

@@ -34,6 +34,10 @@ export interface RepoSettings {
   beforeStart?: AppSource["beforeStart"];
   /** The page a preview opens on, such as /api-docs. */
   openPath?: AppSource["openPath"];
+  /** A backend built from this folder and run beside the website, for the same pull request. */
+  apiFolder?: AppSource["apiFolder"];
+  /** Requests under this path go to the backend. Absent means /api. */
+  apiPath?: AppSource["apiPath"];
   updatedAt: string;
 }
 

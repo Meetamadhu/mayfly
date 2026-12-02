@@ -39,17 +39,21 @@ function pushLog(line) {
   if (appLog.length > LOG_LINES) appLog.splice(0, appLog.length - LOG_LINES);
 }
 
-/** A stream's output, cut into lines as it arrives. */
-function lineSplitter() {
+/** A stream's output, cut into lines as it arrives. `label` marks whose line it is when two apps share the log. */
+function lineSplitter(label = "") {
   let partial = "";
+  const keep = (line) => {
+    if (!String(line).trim()) return;
+    pushLog(label ? `${label} ${line}` : line);
+  };
   return {
     write(chunk) {
       const lines = (partial + chunk.toString()).split(/\r?\n/);
       partial = lines.pop() ?? "";
-      for (const line of lines) pushLog(line);
+      for (const line of lines) keep(line);
     },
     flush() {
-      if (partial) pushLog(partial);
+      if (partial) keep(partial);
       partial = "";
     },
   };
@@ -64,6 +68,21 @@ const useDocker = process.env.PREVIEW_RUNTIME === "docker";
 const containerName = process.env.PREVIEW_CONTAINER || `mayfly-app-${appPort}`;
 const image = process.env.PREVIEW_IMAGE || "mayfly-preview:local";
 const envId = process.env.PREVIEW_ENV_ID || "";
+
+// A backend beside the website (preview settings → Backend folder): its own container from the same commit, started
+// and put to sleep with the website. Requests under apiPath go to it; everything else goes to the website.
+const apiImage = useDocker ? process.env.PREVIEW_API_IMAGE || "" : "";
+const hasApi = Boolean(apiImage);
+const apiPort = Number(process.env.API_PORT);
+const apiContainer = process.env.PREVIEW_API_CONTAINER || `mayfly-api-${appPort}`;
+const apiPath = /^(\/[A-Za-z0-9][A-Za-z0-9._~-]{0,63}){1,4}$/.test(process.env.PREVIEW_API_PATH || "") ? process.env.PREVIEW_API_PATH : "/api";
+
+/** Whether a request goes to the backend: its path is apiPath or under it. */
+function isApiRequest(url) {
+  if (!hasApi) return false;
+  const pathOnly = String(url || "/").split("?")[0];
+  return pathOnly === apiPath || pathOnly.startsWith(`${apiPath}/`);
+}
 
 const DEFAULT_MEMORY = "256m";
 const DEFAULT_CPUS = "0.5";
@@ -88,6 +107,8 @@ const memory = containerMemory(process.env.PREVIEW_MEMORY);
 const cpus = containerCpus(process.env.PREVIEW_CPUS);
 
 let child = null;
+/** The backend's docker process, when the preview has one. */
+let apiChild = null;
 let lastActive = 0;
 let booting = null;
 let listening = false;
@@ -101,8 +122,13 @@ let lastWakeMs = null;
 /** Epoch ms until which idle sleep is suppressed (0 = normal idle). */
 let keepAwakeUntilMs = 0;
 
+function running(proc) {
+  return Boolean(proc && proc.exitCode === null && proc.signalCode === null);
+}
+
+/** The app is up: the website, and the backend too when there is one. If either stopped, both start again. */
 function alive() {
-  return Boolean(child && child.exitCode === null && child.signalCode === null);
+  return running(child) && (!hasApi || running(apiChild));
 }
 
 function keepAwakeActive() {
@@ -146,14 +172,37 @@ function dockerExec(args) {
   });
 }
 
+/**
+ * The backend container's address on Docker's network, where the website's server code reaches it (port 3000, as
+ * inside every preview container). Only this machine's containers can reach it, never the internet. Waits for the
+ * container to exist (up to 15 seconds), and gives up early if it already stopped. "" when there's none.
+ */
+async function containerAddress(name, proc) {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline && running(proc)) {
+    const address = await new Promise((resolve) => {
+      execFile(
+        "docker",
+        ["inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", name],
+        { windowsHide: true, timeout: 5_000 },
+        (error, stdout) => resolve(error ? "" : String(stdout).trim().split(/\s+/)[0] || ""),
+      );
+    });
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(address)) return address;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return "";
+}
+
 function stopApp() {
-  const wasUp = Boolean(booting) || (alive() && listening) || Boolean(child);
+  const wasUp = Boolean(booting) || (alive() && listening) || Boolean(child) || Boolean(apiChild);
   listening = false;
   if (wasUp) sleptAt = new Date().toISOString();
   if (useDocker) {
     const pid = child?.pid;
     child = null;
-    stopping = dockerExec(["stop", "-t", "1", containerName]).then(() => {
+    apiChild = null;
+    stopping = dockerExec(["stop", "-t", "1", ...containerNames()]).then(() => {
       if (!pid || process.platform !== "win32") return;
       return new Promise((resolve) => {
         execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve());
@@ -177,12 +226,17 @@ function stopApp() {
   });
 }
 
-function waitForApp() {
+/** The containers this gate runs: the website's, then the backend's when there is one. */
+function containerNames() {
+  return hasApi ? [containerName, apiContainer] : [containerName];
+}
+
+function waitForApp(target = appPort) {
   const deadline = Date.now() + 30_000;
   return new Promise((resolve, reject) => {
     const tick = () => {
       const probe = forward(
-        { hostname: "127.0.0.1", port: appPort, path: "/", method: "GET", timeout: 500 },
+        { hostname: "127.0.0.1", port: target, path: "/", method: "GET", timeout: 500 },
         (response) => {
           response.resume();
           if (response.statusCode && response.statusCode < 500) {
@@ -227,6 +281,88 @@ function gateState() {
   return "asleep";
 }
 
+/**
+ * Start one of the preview's containers with the same limits as every preview app: capped memory and CPU, no extra
+ * rights, read-only files with a small /tmp, published only where `publish` says. Its output goes to the app log
+ * (marked with `label` when there are two apps). The repository's variables are passed by name only.
+ */
+function startContainer({ name, image: from, publish, env, label, role }) {
+  const spawned = spawn(
+    "docker",
+    [
+      "run",
+      "--rm",
+      "--name",
+      name,
+      "--label",
+      "mayfly.preview=1",
+      "--label",
+      `mayfly.env=${envId}`,
+      "--memory",
+      memory,
+      "--memory-swap",
+      memory,
+      "--cpus",
+      cpus,
+      "--pids-limit",
+      "100",
+      "--user",
+      "1000:1000",
+      "--cap-drop",
+      "ALL",
+      "--security-opt",
+      "no-new-privileges",
+      "--read-only",
+      "--tmpfs",
+      "/tmp:rw,size=16m",
+      ...publish.flatMap((value) => ["-p", value]),
+      "-e",
+      "PORT=3000",
+      "-e",
+      "HOST=0.0.0.0",
+      "-e",
+      `PREVIEW_REPOSITORY=${process.env.PREVIEW_REPOSITORY ?? ""}`,
+      "-e",
+      `PREVIEW_PR=${process.env.PREVIEW_PR ?? ""}`,
+      "-e",
+      `PREVIEW_SHA=${process.env.PREVIEW_SHA ?? ""}`,
+      "-e",
+      `PREVIEW_BRANCH=${process.env.PREVIEW_BRANCH ?? ""}`,
+      ...env.flatMap((value) => ["-e", value]),
+      ...Object.keys(appVars).flatMap((variable) => ["-e", variable]),
+      from,
+    ],
+    { windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...appVars } },
+  );
+  let dockerLog = "";
+  // One splitter per stream so a partial stdout line is not glued onto the next stderr chunk (or the reverse).
+  const splitters = [];
+  for (const stream of [spawned.stdout, spawned.stderr]) {
+    if (!stream) continue;
+    const lines = lineSplitter(label);
+    splitters.push(lines);
+    stream.on("data", (chunk) => {
+      dockerLog = (dockerLog + chunk.toString()).slice(-20_000);
+      lines.write(chunk);
+    });
+  }
+  const current = () => (role === "backend" ? apiChild : child) === spawned;
+  spawned.on("exit", (code) => {
+    for (const lines of splitters) lines.flush();
+    // stopApp forgets the child before it stops it, so a child that is still current ended on its own.
+    const onItsOwn = current();
+    const who = role === "app" ? "the app" : `the ${role}`;
+    pushLog(onItsOwn ? `--- ${who} stopped${code ? ` with exit code ${code}` : ""} ---` : `--- ${who} went to sleep ---`);
+    if (code && onItsOwn) console.error(hideSecrets(dockerLog.trim()));
+    if (onItsOwn) {
+      if (role === "backend") apiChild = null;
+      else child = null;
+      listening = false;
+    }
+  });
+  return spawned;
+}
+
 function boot() {
   if (booting) return booting;
   if (alive() && listening) return Promise.resolve();
@@ -239,90 +375,49 @@ function boot() {
       lastActive = Date.now();
       if (stopping) await stopping;
       if (!useDocker && !script) throw new Error("PREVIEW_APP_SCRIPT is not set");
-      if (useDocker) await dockerExec(["rm", "-f", containerName]);
-      const spawned = useDocker
-        ? spawn(
-            "docker",
-            [
-              "run",
-              "--rm",
-              "--name",
-              containerName,
-              "--label",
-              "mayfly.preview=1",
-              "--label",
-              `mayfly.env=${envId}`,
-              "--memory",
-              memory,
-              "--memory-swap",
-              memory,
-              "--cpus",
-              cpus,
-              "--pids-limit",
-              "100",
-              "--user",
-              "1000:1000",
-              "--cap-drop",
-              "ALL",
-              "--security-opt",
-              "no-new-privileges",
-              "--read-only",
-              "--tmpfs",
-              "/tmp:rw,size=16m",
-              "-p",
-              `127.0.0.1:${appPort}:3000`,
-              "-e",
-              "PORT=3000",
-              "-e",
-              "HOST=0.0.0.0",
-              "-e",
-              `PREVIEW_REPOSITORY=${process.env.PREVIEW_REPOSITORY ?? ""}`,
-              "-e",
-              `PREVIEW_PR=${process.env.PREVIEW_PR ?? ""}`,
-              "-e",
-              `PREVIEW_SHA=${process.env.PREVIEW_SHA ?? ""}`,
-              "-e",
-              `PREVIEW_BRANCH=${process.env.PREVIEW_BRANCH ?? ""}`,
-              ...Object.keys(appVars).flatMap((name) => ["-e", name]),
-              image,
-            ],
-            { windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...appVars } },
-          )
-        : spawn(process.execPath, [script], {
-            // Own process group on Linux so stopApp can kill the whole app tree without killing the gate.
-            detached: process.platform !== "win32",
-            windowsHide: true,
-            stdio: "ignore",
-            env: { ...appEnv(), PORT: String(appPort) },
-          });
-      child = spawned;
-      let dockerLog = "";
-      // One splitter per stream so a partial stdout line is not glued onto the next stderr chunk (or the reverse).
-      const splitters = [];
+      if (useDocker) await dockerExec(["rm", "-f", ...containerNames()]);
       if (useDocker) {
         pushLog(`--- starting ${new Date().toISOString()} ---`);
-        for (const stream of [spawned.stdout, spawned.stderr]) {
-          if (!stream) continue;
-          const lines = lineSplitter();
-          splitters.push(lines);
-          stream.on("data", (chunk) => {
-            dockerLog = (dockerLog + chunk.toString()).slice(-20_000);
-            lines.write(chunk);
+        // The backend first: the website is told its address, and it's already starting when the website first calls it.
+        let apiUrl = "";
+        if (hasApi) {
+          apiChild = startContainer({
+            name: apiContainer,
+            image: apiImage,
+            publish: [`127.0.0.1:${apiPort}:3000`],
+            env: [],
+            label: "[backend]",
+            role: "backend",
           });
+          const address = await containerAddress(apiContainer, apiChild);
+          if (address) apiUrl = `http://${address}:3000`;
+          else pushLog("--- Mayfly couldn't find the backend's address, so the website starts without PREVIEW_API_URL ---");
         }
+        child = startContainer({
+          name: containerName,
+          image,
+          publish: [`127.0.0.1:${appPort}:3000`],
+          env: hasApi ? [`PREVIEW_API_PATH=${apiPath}`, ...(apiUrl ? [`PREVIEW_API_URL=${apiUrl}`] : [])] : [],
+          label: hasApi ? "[website]" : "",
+          role: hasApi ? "website" : "app",
+        });
+      } else {
+        const spawned = spawn(process.execPath, [script], {
+          // Own process group on Linux so stopApp can kill the whole app tree without killing the gate.
+          detached: process.platform !== "win32",
+          windowsHide: true,
+          stdio: "ignore",
+          env: { ...appEnv(), PORT: String(appPort) },
+        });
+        child = spawned;
+        spawned.on("exit", () => {
+          if (child === spawned) {
+            child = null;
+            listening = false;
+          }
+        });
       }
-      spawned.on("exit", (code) => {
-        for (const lines of splitters) lines.flush();
-        // stopApp forgets the child before it stops it, so a child that is still current ended on its own.
-        const onItsOwn = child === spawned;
-        if (useDocker) pushLog(onItsOwn ? `--- the app stopped${code ? ` with exit code ${code}` : ""} ---` : "--- the app went to sleep ---");
-        if (useDocker && code && onItsOwn) console.error(hideSecrets(dockerLog.trim()));
-        if (child === spawned) {
-          child = null;
-          listening = false;
-        }
-      });
-      await waitForApp();
+      await Promise.all([waitForApp(), ...(hasApi ? [waitForApp(apiPort)] : [])]);
       listening = true;
       lastWakeMs = Math.max(0, Date.now() - wakeStarted);
       if (wakingFromSleep) wokeAt = new Date().toISOString();
@@ -349,8 +444,8 @@ function appResponseHeaders(incoming) {
   return headers;
 }
 
-function appHeaders(req) {
-  const headers = { ...req.headers, host: `127.0.0.1:${appPort}` };
+function appHeaders(req, target = appPort) {
+  const headers = { ...req.headers, host: `127.0.0.1:${target}` };
   if (!appIsMayflyDemo) {
     delete headers["x-mayfly-viewer"];
     delete headers["x-mayfly-home"];
@@ -359,13 +454,15 @@ function appHeaders(req) {
 }
 
 function proxy(req, res) {
+  // The backend's path goes to the backend, as it is (/api/items stays /api/items); everything else to the website.
+  const target = isApiRequest(req.url) ? apiPort : appPort;
   const upstream = forward(
     {
       hostname: "127.0.0.1",
-      port: appPort,
+      port: target,
       path: req.url,
       method: req.method,
-      headers: appHeaders(req),
+      headers: appHeaders(req, target),
     },
     (response) => {
       // Never forward x-mayfly-page from the app — only this gate may mark Mayfly pages.
@@ -701,7 +798,7 @@ server.listen(port, "127.0.0.1");
 if (process.platform !== "win32") {
   const shutdown = () => {
     if (useDocker) {
-      execFile("docker", ["stop", "-t", "1", containerName], { windowsHide: true }, () => process.exit(0));
+      execFile("docker", ["stop", "-t", "1", ...containerNames()], { windowsHide: true }, () => process.exit(0));
       return;
     }
     if (child?.pid) killAppGroup(child.pid);
