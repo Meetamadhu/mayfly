@@ -6546,23 +6546,23 @@ html[data-theme="dark"] .pay-mode[data-mode="test"] {
   color: #7eb6ff;
 }
 html[data-theme="dark"] .pay-balance {
-  color: #0c1a16;
-  background: #ffffff;
-  border: 1px solid var(--line);
+  color: #e2e8f0;
+  background: #0b1322;
+  border: 1px solid #7eb6ff;
 }
-html[data-theme="dark"] .pay-balance-label { color: #1d4f91; }
-html[data-theme="dark"] .pay-balance-amount { color: #0c1a16; }
-html[data-theme="dark"] .pay-balance-meta { border-top-color: #d7e0ea; }
-html[data-theme="dark"] .pay-balance-meta dt { color: #5b6b7c; }
-html[data-theme="dark"] .pay-balance-meta dd { color: #0c1a16; }
-html[data-theme="dark"] .pay-balance-note { color: #5b6b7c; }
+html[data-theme="dark"] .pay-balance-label { color: #7eb6ff; }
+html[data-theme="dark"] .pay-balance-amount { color: #ffffff; }
+html[data-theme="dark"] .pay-balance-meta { border-top-color: rgba(126, 182, 255, 0.35); }
+html[data-theme="dark"] .pay-balance-meta dt { color: #94a3b8; }
+html[data-theme="dark"] .pay-balance-meta dd { color: #ffffff; }
+html[data-theme="dark"] .pay-balance-note { color: #94a3b8; }
 html[data-theme="dark"] .pay-balance[data-low="1"] {
-  color: #0c1a16;
-  background: #fde8e8;
-  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  color: #e2e8f0;
+  background: #1a1020;
+  border-color: #f3a8a2;
 }
-html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-label { color: #9b1c1c; }
-html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: #9b1c1c; }
+html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-label { color: #f3a8a2; }
+html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: #f3a8a2; }
 .pay-setup {
   padding: 1rem 1.1rem;
   border: 1px dashed color-mix(in srgb, var(--mint) 45%, var(--line));
@@ -6720,7 +6720,21 @@ html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: 
   font-size: 0.88em;
   font-weight: 700;
 }
-.pay > .notice, .pay > .error { margin: 0; }
+.pay > .notice, .pay > .error, .pay > .pay-cancel { margin: 0; }
+/* Cancelled Checkout: navy fill, light yellow border. */
+.pay-cancel {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #0b1322;
+  color: #e2e8f0;
+  line-height: 1.45;
+}
+html[data-theme="dark"] .pay-cancel {
+  border-color: #fde68a;
+  background: #0b1322;
+  color: #e2e8f0;
+}
 .pay-history { display: grid; gap: 0.55rem; }
 .pay-history h3 {
   margin: 0;
@@ -7336,25 +7350,25 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
   .vw-btn { padding: 0 0.6rem; font-size: 0.86rem; }
   .vw-back { display: none; }
 }
-/* Billing: sign-in prompt — navy fill, yellow border. */
+/* Billing: sign-in prompt — same as pay-cancel: navy fill, light yellow border. */
 .bl-signin {
   margin: 0 0 1rem;
   padding: 0.75rem 0.9rem;
-  border: 1px solid #facc15;
+  border: 1px solid #fde68a;
   border-radius: 10px;
   background: #0b1322;
   color: #e2e8f0;
   line-height: 1.45;
 }
-.bl-signin a { color: #facc15; font-weight: 700; text-underline-offset: 2px; }
-.bl-signin a:hover { color: #fde047; }
+.bl-signin a { color: #fde68a; font-weight: 700; text-underline-offset: 2px; }
+.bl-signin a:hover { color: #fef08a; }
 html[data-theme="dark"] .bl-signin {
-  border-color: #facc15;
+  border-color: #fde68a;
   background: #0b1322;
   color: #e2e8f0;
 }
-html[data-theme="dark"] .bl-signin a { color: #facc15; }
-html[data-theme="dark"] .bl-signin a:hover { color: #fde047; }
+html[data-theme="dark"] .bl-signin a { color: #fde68a; }
+html[data-theme="dark"] .bl-signin a:hover { color: #fef08a; }
 
 /* Billing: the credit link, then what's coming, each marked as not built yet. */
 .bl-credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin: 0 0 1.25rem; }
