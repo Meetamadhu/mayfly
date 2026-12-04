@@ -149,7 +149,7 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
   const [billing, setBilling] = useState<BillingView | null>(null);
   const [amount, setAmount] = useState(1000);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "ok" | "error" | "cancel"; text: string } | null>(null);
 
   async function refresh() {
     const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
@@ -195,7 +195,7 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
         modal: {
           ondismiss: () => {
             setBusy(false);
-            setMessage({ tone: "error", text: "Payment cancelled. No credit was added." });
+            setMessage({ tone: "cancel", text: "Payment cancelled. No credit was added." });
           },
         },
         handler: async (response: CheckoutResponse) => {
@@ -339,7 +339,10 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
       )}
 
       {message ? (
-        <p className={message.tone === "ok" ? "notice" : "error"} role={message.tone === "ok" ? "status" : "alert"}>
+        <p
+          className={message.tone === "ok" ? "notice" : message.tone === "cancel" ? "pay-cancel" : "error"}
+          role={message.tone === "ok" || message.tone === "cancel" ? "status" : "alert"}
+        >
           {message.text}
         </p>
       ) : null}
