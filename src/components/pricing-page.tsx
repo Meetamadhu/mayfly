@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AppShell } from "@/components/app-shell";
+import { MayflyMark } from "@/components/admin-header";
+import { LandingFooter } from "@/components/landing";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   HOURLY_RATES,
   estimateBill,
@@ -441,6 +443,7 @@ function Calculator() {
 export function PricingPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [picked, setPicked] = useState<Plan | null>(null);
@@ -455,6 +458,7 @@ export function PricingPage() {
   }
 
   useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     void (async () => {
       const [plan, session] = await Promise.all([
         fetch("/api/plan", { cache: "no-store" }).then(async (res) => ({ ok: res.ok, body: (await res.json().catch(() => ({}))) as Overview & { ok?: boolean } })),
@@ -470,6 +474,16 @@ export function PricingPage() {
       setData(plan.body);
     })();
   }, []);
+
+  function chooseTheme(next: "light" | "dark") {
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("mayfly-theme", next);
+    } catch {
+      // Storage can be blocked. The choice still applies to this page.
+    }
+    setTheme(next);
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -586,30 +600,52 @@ export function PricingPage() {
     }
   }
 
-  async function signOut() {
-    await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
-    setSignedIn(false);
-  }
-
   const current = data?.plans.find((plan) => plan.id === data.current.id) ?? null;
   const order = (id: PlanId) => data?.plans.findIndex((plan) => plan.id === id) ?? 0;
   const warnings = picked && data ? overLimits(picked, data.usage) : [];
+  const lede = data?.payments?.enabled
+    ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
+    : " Without Razorpay keys, plan changes are a demo checkout and nothing is charged.";
 
   return (
-    <AppShell active="pricing" onSignOut={signOut}>
-      <div className="pr-page">
-        <section className="board-welcome page-head-inline">
-          <div>
-            <h1 className="title-in-header">Pricing</h1>
-            <p className="lede">
-              You pay for the hours a preview is awake, billed by the second. Asleep previews are free.
-              {data?.payments?.enabled
-                ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
-                : " Without Razorpay keys, plan changes are a demo checkout and nothing is charged."}
-            </p>
+    <main className="lp pr-site">
+      <header className="lp-nav">
+        <div className="lp-nav-inner">
+          <a className="lp-brand" href="/" aria-label="Mayfly home">
+            <MayflyMark className="lp-brand-mark" />
+            <span>mayfly</span>
+          </a>
+          <div className="lp-nav-actions">
+            <ThemeToggle theme={theme} onChange={chooseTheme} />
+            <a className="lp-nav-contact" href="/contact">
+              <svg className="lp-nav-contact-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3.5 6.5 12 13l8.5-6.5" />
+              </svg>
+              <span className="lp-nav-contact-label">Contact us</span>
+            </a>
+            <a className="lp-signin" href={signedIn ? "/admin" : "/admin/login?next=/pricing"}>
+              {signedIn ? "Admin" : "Sign in"}
+            </a>
+            <a className="lp-btn" href="/board">
+              <span className="lp-label-long">Open dashboard</span>
+              <span className="lp-label-short">Dashboard</span>
+            </a>
           </div>
-        </section>
+        </div>
+      </header>
 
+      <section className="pr-hero" aria-labelledby="pr-title">
+        <div className="pr-hero-inner">
+          <h1 id="pr-title">Pricing</h1>
+          <p>
+            You pay for the hours a preview is awake, billed by the second. Asleep previews are free.
+            {lede}
+          </p>
+        </div>
+      </section>
+
+      <div className="pr-site-wrap pr-page">
         {error ? (
           <p className="error" role="alert">
             {error}
@@ -743,6 +779,8 @@ export function PricingPage() {
         </p>
       </div>
 
+      <LandingFooter signedIn={signedIn} />
+
       <dialog
         ref={dialogRef}
         className="np pr-checkout"
@@ -845,6 +883,6 @@ export function PricingPage() {
           </div>
         ) : null}
       </dialog>
-    </AppShell>
+    </main>
   );
 }

@@ -6753,6 +6753,62 @@ html[data-theme="dark"] .pay-balance {
 /* Grid items may shrink below their content (the rates table scrolls inside its own box instead). */
 .pr-page > * { min-width: 0; }
 .pr-page > .notice, .pr-page > .error { margin: 0; }
+
+/* Pricing on the marketing shell (same header/footer as home and Contact). */
+.pr-site { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.pr-hero {
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 60% 120% at 85% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
+    var(--surface);
+}
+.pr-hero-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem 3rem;
+  align-items: center;
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.9rem 0 1.6rem;
+}
+.pr-hero h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 5vw, 3.3rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.pr-hero p {
+  margin: 0;
+  max-width: 56ch;
+  padding-left: 1.75rem;
+  border-left: 3px solid var(--brand);
+  color: var(--muted);
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+.pr-site-wrap {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.75rem 0 4rem;
+  flex: 1;
+}
+.pr-site .board-rail-card,
+.pr-site .pr-card,
+.pr-site .pay {
+  background: var(--paper);
+}
+html[data-theme="dark"] .pr-hero h1 { color: #ffffff; }
+html[data-theme="dark"] .pr-hero {
+  background: radial-gradient(ellipse 60% 120% at 85% 0%, rgba(61, 219, 176, 0.16), transparent 70%), #0b1322;
+  border-bottom-color: #1c2a44;
+}
+html[data-theme="dark"] .pr-hero p { color: #c0cbe0; }
+@media (max-width: 860px) {
+  .pr-hero-inner { grid-template-columns: 1fr; gap: 0.75rem; padding: 1.5rem 0 1.25rem; }
+  .pr-hero p { padding-left: 1rem; font-size: 1rem; }
+  .pr-site-wrap { padding: 1.25rem 0 3.5rem; }
+}
 .pr-now { display: grid; grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 1rem 2rem; }
 .pr-now-name { display: grid; gap: 0.15rem; }
 .pr-now-name strong { font-size: 1.6rem; letter-spacing: -0.02em; line-height: 1.1; }
