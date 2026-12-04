@@ -49,9 +49,10 @@ async function main() {
     assert.equal(b.verifyWebhookSignature(raw, null, SECRET), false);
   });
 
-  check("top-ups: whole rupees from ₹100 to ₹50,000", () => {
+  check("top-ups: whole rupees from ₹1 to ₹50,000", () => {
     assert.equal(b.topUpProblem(500), null);
-    assert.match(b.topUpProblem(99) ?? "", /smallest top-up is ₹100/);
+    assert.match(b.topUpProblem(0) ?? "", /smallest top-up is ₹1/);
+    assert.equal(b.topUpProblem(1), null);
     assert.match(b.topUpProblem(50001) ?? "", /largest top-up is ₹50,000/);
     assert.match(b.topUpProblem(100.5) ?? "", /whole rupees/);
     assert.match(b.topUpProblem("500") ?? "", /whole rupees/);
@@ -67,7 +68,7 @@ async function main() {
 
   check("an order is paid once: a second report adds nothing; unknown orders are ignored", () => {
     const now = Date.parse("2026-11-26T10:00:00Z");
-    let billing = b.addOrder(undefined, { id: "order_ABC123456", amount: 500, status: "created", mode: "test", createdAt: new Date(now).toISOString() }, now);
+    let billing = b.addOrder(undefined, { id: "order_ABC123456", amount: 500, status: "created", mode: "test", purpose: "credit", createdAt: new Date(now).toISOString() }, now);
     const first = b.markPaid(billing, "order_ABC123456", "pay_XYZ123456", now);
     assert.equal(first.credited, true);
     assert.equal(b.creditLeft(first.billing), 500);
@@ -81,9 +82,9 @@ async function main() {
 
   check("unpaid orders older than a day are dropped; paid ones are kept", () => {
     const old = "2026-11-20T00:00:00Z";
-    let billing = b.addOrder(undefined, { id: "order_OLDUNPAID1", amount: 500, status: "created", mode: "test", createdAt: old });
-    billing = b.addOrder(billing, { id: "order_OLDPAID123", amount: 500, status: "paid", mode: "test", createdAt: old });
-    billing = b.addOrder(billing, { id: "order_NEW1234567", amount: 1000, status: "created", mode: "test", createdAt: "2026-11-26T00:00:00Z" }, Date.parse("2026-11-26T01:00:00Z"));
+    let billing = b.addOrder(undefined, { id: "order_OLDUNPAID1", amount: 500, status: "created", mode: "test", purpose: "credit", createdAt: old });
+    billing = b.addOrder(billing, { id: "order_OLDPAID123", amount: 500, status: "paid", mode: "test", purpose: "credit", createdAt: old });
+    billing = b.addOrder(billing, { id: "order_NEW1234567", amount: 1000, status: "created", mode: "test", purpose: "credit", createdAt: "2026-11-26T00:00:00Z" }, Date.parse("2026-11-26T01:00:00Z"));
     assert.deepEqual(billing.orders.map((o) => o.id), ["order_NEW1234567", "order_OLDPAID123"]);
   });
 
@@ -98,8 +99,33 @@ async function main() {
       ],
     });
     assert.deepEqual(loaded?.orders.map((o) => o.id), ["order_GOOD123456"]);
+    assert.equal(loaded?.orders[0]?.purpose, "credit");
+    assert.equal(loaded?.warnBelow, b.DEFAULT_WARN_BELOW);
     assert.equal(b.asBilling({ credited: -1, spent: 0, orders: [] }), undefined);
     assert.equal(b.asBilling("x"), undefined);
+  });
+
+  check("plan start order keeps purpose; low-credit warn fires once per dip", () => {
+    const now = Date.parse("2026-11-26T10:00:00Z");
+    let billing = b.addOrder(undefined, {
+      id: "order_PLAN123456",
+      amount: b.PLAN_START_CREDIT,
+      status: "created",
+      mode: "test",
+      purpose: "plan",
+      planId: "payg",
+      createdAt: new Date(now).toISOString(),
+    }, now);
+    const paid = b.markPaid(billing, "order_PLAN123456", "pay_PLAN123456", now);
+    assert.equal(paid.order?.purpose, "plan");
+    assert.equal(paid.order?.planId, "payg");
+    billing = { ...paid.billing, spent: paid.billing.credited - 150, warnBelow: 200 };
+    assert.equal(b.isCreditLow(billing), true);
+    const first = b.lowCreditAlert(billing);
+    assert.equal(first.fire, true);
+    const again = b.lowCreditAlert(first.billing);
+    assert.equal(again.fire, false);
+    assert.match(b.receiptText(paid.order!, b.creditLeft(paid.billing)), /Pay as you go plan start/);
   });
 
   check("webhooks: order.paid and payment.captured give the order and payment; other events don't", () => {

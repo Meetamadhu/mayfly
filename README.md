@@ -181,7 +181,7 @@ Mayfly is priced on awake time, in rupees, like usage-based hosting: asleep prev
 - **Pay as you go**: ₹1.50, ₹3 or ₹6 per awake hour for Small, Standard or Large, billed by the second. No limits, no seat fees.
 - **Enterprise**: custom rates and terms.
 
-The page also shows this month's bill so far (from the awake time Mayfly already records, counted at Standard size) and where it's heading, a rates table, and a calculator that compares Pay as you go with previews that never sleep. Admins change plan through a **demo checkout** that switches straight away: no payment is taken, no card is asked for, and nothing is charged.
+The page also shows this month's bill so far (from the awake time Mayfly already records, counted at Standard size) and where it's heading, a rates table, and a calculator that compares Pay as you go with previews that never sleep. With Razorpay keys set, **Pay as you go** starts through Checkout (₹500 starting credit, plan marked paid). Sandbox and Enterprise still switch without a card. Without keys, plan changes stay a **demo checkout** (nothing charged). The **Billing** page lists payments, receipts, this month's usage statement, and a low-credit warning threshold.
 
 Limits are checked when a new preview would start. Over a limit (including the Sandbox's monthly hours), the preview doesn't start and the pull request gets a note saying why, with a link to the plans. A Large size picked by hand on the Sandbox is refused; a repository's saved Large size falls back to Standard. Running previews are never stopped by a plan change. A new install is on Pay as you go, so installs from before plans existed have no new limits; plans saved as Free, Team or Business load as Sandbox, Pay as you go and Pay as you go.
 

@@ -40,7 +40,8 @@ async function main() {
     assert.deepEqual(plans.asStoredPlan({ id: "free", since }), { id: "sandbox", since, demo: true });
     assert.deepEqual(plans.asStoredPlan({ id: "team", since }), { id: "payg", since, demo: true });
     assert.deepEqual(plans.asStoredPlan({ id: "business", since }), { id: "payg", since, demo: true });
-    assert.deepEqual(plans.asStoredPlan({ id: "enterprise", since, demo: false, extra: 1 }), { id: "enterprise", since, demo: true });
+    assert.deepEqual(plans.asStoredPlan({ id: "enterprise", since, demo: false, extra: 1 }), { id: "enterprise", since, demo: false });
+    assert.deepEqual(plans.asStoredPlan({ id: "payg", since, demo: true }), { id: "payg", since, demo: true });
   });
 
   check("this month's hours come from the size-weighted totals; last month's don't count", () => {

@@ -48,8 +48,8 @@ import { dataDir, exclusive, loadState, saveState } from "./store";
 import { viewerUrlFor } from "./viewer-link";
 import { withOpenPath } from "./app-source";
 import { repoOpenPath } from "./preview-settings";
-import { checkNewPreview, currentPlan, monthHours } from "./plans";
-import { chargeAwake, creditLeft, razorpaySettings } from "./billing";
+import { checkNewPreview, currentPlan, formatRupees, monthHours } from "./plans";
+import { chargeAwake, creditLeft, lowCreditAlert, razorpaySettings, warnBelowOf } from "./billing";
 import {
   isLiveStatus,
   type DeploymentRecord,
@@ -1958,6 +1958,7 @@ export async function reap(): Promise<ReapResult> {
 
   const warnings: Environment[] = [];
   const budgetNotices: { alert: BudgetAlert; status: BudgetStatus }[] = [];
+  const lowCreditNotices: { left: number; warnBelow: number }[] = [];
   const due = await exclusive(async () => {
     const state = await loadState();
     setCurrentPolicy(state.policy);
@@ -2013,6 +2014,11 @@ export async function reap(): Promise<ReapResult> {
         // payments nothing is charged, so adding keys later doesn't start with a bill for the past.
         if (awakeWeighted > 0 && currentPlan(state.plan).billed && razorpaySettings().enabled) {
           state.billing = chargeAwake(state.billing, awakeWeighted);
+          const low = lowCreditAlert(state.billing);
+          state.billing = low.billing;
+          if (low.fire) {
+            lowCreditNotices.push({ left: creditLeft(state.billing), warnBelow: warnBelowOf(state.billing) });
+          }
         }
       }
       usage.lastSampleAt = iso(now);
@@ -2140,6 +2146,12 @@ export async function reap(): Promise<ReapResult> {
   for (const notice of budgetNotices) {
     const text = budgetAlertText(notice.alert, notice.status, previewCurrency());
     void sendAlert(`budget:${notice.status.month}:${notice.alert}`, text.title, text.lines);
+  }
+  for (const notice of lowCreditNotices) {
+    void sendAlert(`credit-low:${notice.warnBelow}:${Math.floor(notice.left)}`, "prepaid credit is running low", [
+      `${formatRupees(notice.left)} left (warn at ${formatRupees(notice.warnBelow)}).`,
+      "Add credit on Pricing or Billing before new Pay as you go previews are blocked.",
+    ]);
   }
   if (previewsPaused()) await sleepForBudget(sampled, deployments, gateById);
   await syncGateIdle(sampled, deployments, gateById);

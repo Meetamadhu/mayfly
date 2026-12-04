@@ -1,66 +1,267 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { formatRupees, type PlanId } from "@/lib/plans";
 
-/** What the Billing page will hold. None of it is built yet, so each one says so instead of showing made-up numbers. */
-const SOON: { title: string; body: string; empty: string }[] = [
-  {
-    title: "Payments",
-    body: "Every credit top-up, whether it went through, and a receipt you can download for your records.",
-    empty: "Payments will be listed here.",
-  },
-  {
-    title: "Usage statement",
-    body: "Each month's awake hours by preview and size, and how much credit they used.",
-    empty: "Monthly statements will be listed here.",
-  },
-  {
-    title: "Low-credit warning",
-    body: "A message on the board and in your team chat before credit runs out and new previews have to wait.",
-    empty: "You'll pick the amount to be warned at here.",
-  },
-  {
-    title: "Paying for a plan",
-    body: "Pay for a plan change through Razorpay, instead of the demo checkout that switches plans without a payment.",
-    empty: "Plan payments will be set up here.",
-  },
-];
+type BillingView = {
+  ok: boolean;
+  payments: { enabled: boolean; mode: "test" | "live" | null; keyId?: string; webhook?: boolean; problem?: string | null };
+  plan: PlanId;
+  planDemo: boolean;
+  planSince: string | null;
+  credit: number;
+  credited: number;
+  spent: number;
+  low: boolean;
+  warnBelow: number;
+  topUps: number[];
+  min: number;
+  max: number;
+  planStartCredit: number;
+  orders: {
+    id: string;
+    amount: number;
+    mode: "test" | "live";
+    purpose: "credit" | "plan";
+    planId: string | null;
+    paidAt?: string;
+    paymentId?: string;
+    receipt: string;
+  }[];
+  statement: {
+    month: string;
+    plan: PlanId;
+    planName: string;
+    awakeHours: number;
+    previews: number;
+    amount: number | null;
+    projected: number | null;
+    creditSpent: number;
+    note: string;
+  };
+};
+
+function day(iso: string) {
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function downloadReceipt(orderId: string, paymentId: string | undefined, text: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mayfly-receipt-${paymentId ?? orderId}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export function BillingPage() {
+  const [data, setData] = useState<BillingView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [warnBelow, setWarnBelow] = useState(200);
+  const [busy, setBusy] = useState(false);
+
+  async function reload() {
+    const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
+    if (res.status === 401) {
+      setError("Sign in as admin to see billing.");
+      setData(null);
+      return;
+    }
+    const body = (await res.json().catch(() => ({}))) as BillingView & { error?: string };
+    if (!res.ok || !body.ok) {
+      setError(body.error ?? "Billing didn't load.");
+      return;
+    }
+    setError(null);
+    setData(body);
+    setWarnBelow(body.warnBelow);
+  }
+
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function saveWarn() {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/billing", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ warnBelow }),
+      });
+      const body = (await res.json().catch(() => ({}))) as BillingView & { error?: string };
+      if (!res.ok || !body.ok) {
+        setError(body.error ?? "Couldn't save the warning amount.");
+        return;
+      }
+      setData(body);
+      setNotice(warnBelow <= 0 ? "Low-credit warnings are off." : `You'll be warned at ${formatRupees(warnBelow)}.`);
+    } catch {
+      setError("Mayfly couldn't be reached.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AppShell active="billing">
       <section className="board-welcome">
         <div>
           <h1 className="title-in-header">Billing</h1>
           <p className="lede">
-            Payments, receipts and usage in one place. Adding credit already works on the <a href="/pricing">Pricing</a> page; the
-            rest of this page is on its way.
+            Payments, receipts and usage in one place. Top up or start Pay as you go on{" "}
+            <a href="/pricing">Pricing</a>.
           </p>
         </div>
       </section>
 
-      <section className="bl-credit board-rail-card" aria-labelledby="bl-credit-title">
-        <div>
-          <h2 id="bl-credit-title">Credit</h2>
-          <p>Top up with UPI, cards, net banking or wallets through Razorpay. Your balance is on the Pricing page.</p>
-        </div>
-        <a className="btn" href="/pricing#credit">
-          Add credit
-        </a>
-      </section>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      ) : null}
 
-      <ul className="bl-grid" aria-label="Coming soon">
-        {SOON.map((item) => (
-          <li key={item.title} className="bl-card">
-            <div className="bl-head">
-              <h2>{item.title}</h2>
-              <span className="bl-soon">Coming soon</span>
+      {!data ? (
+        error ? null : <p className="help">Loading billing…</p>
+      ) : (
+        <>
+          <section className="bl-credit board-rail-card" aria-labelledby="bl-credit-title" data-low={data.low ? "1" : undefined}>
+            <div>
+              <h2 id="bl-credit-title">Credit</h2>
+              <p>
+                {data.credit < 0 ? `-${formatRupees(-data.credit)}` : formatRupees(data.credit)} left
+                {" · "}
+                {formatRupees(data.credited)} added · {formatRupees(data.spent)} used
+                {data.payments.mode ? ` · ${data.payments.mode === "test" ? "test mode" : "live payments"}` : ""}
+              </p>
+              {!data.payments.enabled ? (
+                <p className="help">{data.payments.problem ?? "Add Razorpay keys to enable payments."}</p>
+              ) : null}
             </div>
-            <p>{item.body}</p>
-            <p className="bl-empty">{item.empty}</p>
-          </li>
-        ))}
-      </ul>
+            <a className="btn" href="/pricing#credit">
+              Add credit
+            </a>
+          </section>
+
+          <section className="board-rail-card bl-card" aria-labelledby="bl-pay-title">
+            <div className="bl-head">
+              <h2 id="bl-pay-title">Payments</h2>
+              {data.payments.enabled ? <span className="bl-soon">Razorpay</span> : <span className="bl-soon">Not set up</span>}
+            </div>
+            {data.orders.length === 0 ? (
+              <p className="bl-empty">No payments yet. Top up or start Pay as you go on Pricing.</p>
+            ) : (
+              <ul className="bl-payments">
+                {data.orders.map((order) => (
+                  <li key={order.id}>
+                    <div>
+                      <strong>{formatRupees(order.amount)}</strong>
+                      <span>
+                        {order.purpose === "plan" ? "Plan start · Pay as you go" : "Credit top-up"}
+                        {order.paidAt ? ` · ${day(order.paidAt)}` : ""}
+                        {order.mode === "test" ? " · test" : ""}
+                      </span>
+                      <span className="bl-ref">{order.paymentId ?? order.id}</span>
+                    </div>
+                    <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
+                      Receipt
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
+            <div className="bl-head">
+              <h2 id="bl-stmt-title">Usage statement</h2>
+              <span className="bl-soon">{data.statement.month}</span>
+            </div>
+            <p>{data.statement.note}</p>
+            <dl className="bl-stmt">
+              <div>
+                <dt>Plan</dt>
+                <dd>
+                  {data.statement.planName}
+                  {data.planDemo ? " (demo switch)" : " (paid)"}
+                </dd>
+              </div>
+              <div>
+                <dt>Awake this month</dt>
+                <dd>{data.statement.awakeHours} h · {data.statement.previews} running</dd>
+              </div>
+              <div>
+                <dt>Bill so far</dt>
+                <dd>{data.statement.amount == null ? "—" : formatRupees(data.statement.amount)}</dd>
+              </div>
+              <div>
+                <dt>Credit used</dt>
+                <dd>{formatRupees(data.statement.creditSpent)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="board-rail-card bl-card" aria-labelledby="bl-warn-title">
+            <div className="bl-head">
+              <h2 id="bl-warn-title">Low-credit warning</h2>
+            </div>
+            <p>Warn on the billing page and in team chat when prepaid credit falls to this amount. Use 0 to turn it off.</p>
+            <div className="bl-warn-row">
+              <label>
+                <span>Warn at</span>
+                <span className="pc-number">
+                  <span>₹</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={data.max}
+                    step={1}
+                    value={warnBelow}
+                    onChange={(e) => setWarnBelow(Math.round(Number(e.target.value) || 0))}
+                  />
+                </span>
+              </label>
+              <button type="button" className="np-primary" disabled={busy} onClick={() => void saveWarn()}>
+                {busy ? "Saving…" : "Save"}
+              </button>
+            </div>
+            {data.low ? (
+              <p className="error" role="status">
+                Credit is at or below the warning amount. <a href="/pricing#credit">Add credit</a> before new Pay as you go previews are blocked.
+              </p>
+            ) : null}
+          </section>
+
+          <section className="board-rail-card bl-card" aria-labelledby="bl-plan-title">
+            <div className="bl-head">
+              <h2 id="bl-plan-title">Paying for a plan</h2>
+            </div>
+            <p>
+              Sandbox is free. Enterprise stays custom. Pay as you go starts with a ₹{data.planStartCredit.toLocaleString("en-IN")} Razorpay
+              payment that also adds the same amount as prepaid credit.
+            </p>
+            <p className="help">
+              Current plan: <strong>{data.plan}</strong>
+              {data.planSince ? ` since ${day(data.planSince)}` : ""}
+              {data.planDemo ? " · switched without payment" : " · paid through Razorpay"}
+            </p>
+            <a className="btn" href="/pricing">
+              Change plan on Pricing
+            </a>
+          </section>
+        </>
+      )}
     </AppShell>
   );
 }

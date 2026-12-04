@@ -253,9 +253,108 @@ body {
 .cl .cl-row { transform-box: fill-box; transform-origin: 0% 50%; }
 .inview .cl .cl-row { animation: ex-pill 0.7s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--i) * 0.5s + 0.3s); }
 
-/* ---- slide 2: the problem ----------------------------------------------- */
+/* ---- slide 2: the problem (card carousel) -------------------------------- */
 
-.problem-grid { top: calc(var(--u) * 2.2); height: calc(var(--u) * 3.7); }
+.problem-carousel {
+  position: absolute;
+  left: calc(var(--u) * 0.7);
+  right: calc(var(--u) * 0.7);
+  top: calc(var(--u) * 2.15);
+  height: calc(var(--u) * 3.85);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.2);
+}
+.problem-viewport {
+  flex: 1;
+  overflow: hidden;
+  border-radius: calc(var(--u) * 0.18);
+}
+.problem-track {
+  --card-w: calc(var(--u) * 8.2);
+  --card-gap: calc(var(--u) * 0.35);
+  display: flex;
+  height: 100%;
+  width: max-content;
+  gap: var(--card-gap);
+  padding: 0 calc((100% - var(--card-w)) / 2);
+  box-sizing: content-box;
+  will-change: transform;
+  transform: translateX(0);
+  opacity: 0;
+}
+.problem-track .card {
+  flex: 0 0 var(--card-w);
+  width: var(--card-w);
+  height: calc(100% - var(--u) * 0.1);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  transform: scale(0.94);
+  opacity: 0.5;
+}
+.problem-track .card .sketch { margin-top: auto; width: 100%; height: auto; }
+.problem-dots {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 0.16);
+  height: calc(var(--u) * 0.22);
+  align-items: center;
+}
+.problem-dots i {
+  width: calc(var(--u) * 0.14);
+  height: calc(var(--u) * 0.14);
+  border-radius: 50%;
+  background: #c5d0d4;
+  display: block;
+  transform: scale(0.85);
+}
+.inview .problem-track {
+  animation: problem-carousel 4.5s cubic-bezier(.4, .05, .2, 1) both;
+  animation-delay: 0.7s;
+}
+.inview .problem-dots i:nth-child(1) { animation: problem-dot-1 4.5s both; animation-delay: 0.7s; }
+.inview .problem-dots i:nth-child(2) { animation: problem-dot-2 4.5s both; animation-delay: 0.7s; }
+.inview .problem-dots i:nth-child(3) { animation: problem-dot-3 4.5s both; animation-delay: 0.7s; }
+.inview .problem-track .card:nth-child(1) { animation: problem-focus-1 4.5s both; animation-delay: 0.7s; }
+.inview .problem-track .card:nth-child(2) { animation: problem-focus-2 4.5s both; animation-delay: 0.7s; }
+.inview .problem-track .card:nth-child(3) { animation: problem-focus-3 4.5s both; animation-delay: 0.7s; }
+
+@keyframes problem-carousel {
+  0% { opacity: 0; transform: translateX(calc(var(--u) * 0.4)); }
+  6% { opacity: 1; transform: translateX(0); }
+  0%, 26% { transform: translateX(0); }
+  32%, 58% { transform: translateX(calc(-1 * (var(--card-w) + var(--card-gap)))); }
+  64%, 100% { opacity: 1; transform: translateX(calc(-2 * (var(--card-w) + var(--card-gap)))); }
+}
+@keyframes problem-focus-1 {
+  0%, 5% { opacity: 0.4; transform: scale(0.92); }
+  6%, 26% { opacity: 1; transform: scale(1); box-shadow: 0 calc(var(--u) * 0.12) calc(var(--u) * 0.3) rgba(15, 157, 118, 0.24); }
+  32%, 100% { opacity: 0.45; transform: scale(0.92); box-shadow: none; }
+}
+@keyframes problem-focus-2 {
+  0%, 31% { opacity: 0.4; transform: scale(0.92); }
+  32%, 58% { opacity: 1; transform: scale(1); box-shadow: 0 calc(var(--u) * 0.12) calc(var(--u) * 0.3) rgba(217, 150, 43, 0.3); }
+  64%, 100% { opacity: 0.45; transform: scale(0.92); box-shadow: none; }
+}
+@keyframes problem-focus-3 {
+  0%, 63% { opacity: 0.4; transform: scale(0.92); }
+  64%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 calc(var(--u) * 0.12) calc(var(--u) * 0.3) rgba(181, 72, 59, 0.28); }
+}
+@keyframes problem-dot-1 {
+  0%, 5% { background: #c5d0d4; transform: scale(0.85); }
+  6%, 26% { background: #0f9d76; transform: scale(1.2); }
+  32%, 100% { background: #c5d0d4; transform: scale(0.85); }
+}
+@keyframes problem-dot-2 {
+  0%, 31% { background: #c5d0d4; transform: scale(0.85); }
+  32%, 58% { background: #d9962b; transform: scale(1.2); }
+  64%, 100% { background: #c5d0d4; transform: scale(0.85); }
+}
+@keyframes problem-dot-3 {
+  0%, 63% { background: #c5d0d4; transform: scale(0.85); }
+  64%, 100% { background: #b5483b; transform: scale(1.2); }
+}
 
 /* ---- slide 3: five steps ------------------------------------------------ */
 
@@ -505,6 +604,8 @@ body {
     animation-timeline: view();
     animation-range: entry calc(var(--i, 0) * 6%) entry calc(55% + var(--i, 0) * 6%);
   }
+  /* Problem carousel uses .inview keyframes instead (works in video capture). */
+  .problem-track .card { animation-timeline: auto; }
   .step { animation: none; }
   .diagram .rise {
     animation: rise-svg linear backwards;
@@ -563,9 +664,9 @@ body {
   filter: drop-shadow(0 calc(var(--u) * 0.2) calc(var(--u) * 0.5) rgba(55, 224, 168, 0.28));
 }
 .hero-logo .logo { width: 100%; height: 100%; }
-.clean .problem-grid { height: calc(var(--u) * 3.5); }
-.clean .problem-grid .card h3 { font-size: calc(var(--u) * 27 / 72); margin-bottom: calc(var(--u) * 0.15); }
-.clean .problem-grid .card p { font-size: calc(var(--u) * 20 / 72); line-height: 1.45; }
+.clean .problem-carousel { height: calc(var(--u) * 3.9); }
+.clean .problem-track .card h3 { font-size: calc(var(--u) * 26 / 72); margin-bottom: calc(var(--u) * 0.12); }
+.clean .problem-track .card p { font-size: calc(var(--u) * 18 / 72); line-height: 1.4; }
 
 /* ---- kinetic headlines: words fly in one by one when a slide comes into view ---- */
 

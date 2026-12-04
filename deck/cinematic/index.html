@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mayfly — cinematic product introduction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="stage-wrap">
+    <div id="stage" aria-label="Mayfly cinematic introduction">
+      <div class="atmos" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="glow g2"></div>
+        <div class="noise"></div>
+        <div class="grid"></div>
+        <div class="text-veil"></div>
+        <i class="sphere lg" style="top:10%;left:6%"></i>
+        <i class="sphere md teal" style="top:72%;left:10%"></i>
+        <i class="sphere sm" style="top:26%;left:80%"></i>
+        <i class="sphere md" style="top:64%;left:84%"></i>
+        <i class="sphere sm teal" style="top:16%;left:58%"></i>
+        <i class="sphere xs" style="top:48%;left:42%"></i>
+        <i class="trail" style="top:20%;left:-12%;width:42%"></i>
+        <i class="trail" style="top:66%;left:-18%;width:50%"></i>
+        <i class="trail" style="top:42%;left:-14%;width:34%"></i>
+        <i class="trail thin" style="top:84%;left:-8%;width:28%"></i>
+        <svg class="circuit" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <filter id="bloom" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="6" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path class="c-glow" pathLength="1" d="M-40 220 H420 Q460 220 460 260 V420 Q460 460 500 460 H980 Q1020 460 1020 500 V700"/>
+          <path class="c-path" pathLength="1" d="M-40 220 H420 Q460 220 460 260 V420 Q460 460 500 460 H980 Q1020 460 1020 500 V700"/>
+          <path class="c-glow" pathLength="1" d="M1960 180 H1500 Q1460 180 1460 220 V360 Q1460 400 1420 400 H900 Q860 400 860 440 V820"/>
+          <path class="c-path" pathLength="1" d="M1960 180 H1500 Q1460 180 1460 220 V360 Q1460 400 1420 400 H900 Q860 400 860 440 V820"/>
+          <path class="c-glow" pathLength="1" d="M80 900 H560 Q600 900 600 860 V640 Q600 600 640 600 H1200 Q1240 600 1240 560 V300"/>
+          <path class="c-path" pathLength="1" d="M80 900 H560 Q600 900 600 860 V640 Q600 600 640 600 H1200 Q1240 600 1240 560 V300"/>
+          <path class="c-glow" pathLength="1" d="M240 60 V280 Q240 320 280 320 H720 Q760 320 760 360 V520"/>
+          <path class="c-path" pathLength="1" d="M240 60 V280 Q240 320 280 320 H720 Q760 320 760 360 V520"/>
+        </svg>
+        <span class="packet p1"></span>
+        <span class="packet p2"></span>
+        <span class="packet p3"></span>
+        <span class="packet p4"></span>
+      </div>
+
+      <!-- Scene-bridge light trails (carry motion across transitions) -->
+      <div class="bridge" id="bridge" aria-hidden="true">
+        <i class="bridge-trail bt1"></i>
+        <i class="bridge-trail bt2"></i>
+        <i class="bridge-trail bt3"></i>
+        <svg class="bridge-circuit" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+          <path class="bridge-path" id="bridge-path-a" pathLength="1" d="M-80 320 H520 Q580 320 580 380 V540 Q580 600 640 600 H2000"/>
+          <path class="bridge-path" id="bridge-path-b" pathLength="1" d="M2000 760 H1280 Q1220 760 1220 700 V480 Q1220 420 1160 420 H-80"/>
+        </svg>
+        <span class="bridge-packet bp1"></span>
+        <span class="bridge-packet bp2"></span>
+      </div>
+
+      <!-- 1 Title 0–18 -->
+      <section class="scene" data-scene="1" id="s1">
+        <div class="scene-inner center">
+          <svg class="logo-mark" viewBox="0 0 512 512" role="img" aria-label="Mayfly logo">
+            <rect class="lg-bg" width="512" height="512" rx="115" fill="#0b1421"/>
+            <path class="lg-ring" pathLength="1" d="M310 101H195A90 90 0 0 0 105 191V322A90 90 0 0 0 195 412H324A90 90 0 0 0 414 322V205" fill="none" stroke="#e6efea" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+            <g class="lg-m" fill="none" stroke="#e6efea" stroke-width="35" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M179 296V230M179 264Q179 222 220 222Q258 222 258 264V296M258 264Q258 222 298 222Q338 222 338 264V296"/></g>
+            <g fill="#3ddfb4"><circle class="lg-d" cx="347" cy="160" r="22"/><circle class="lg-d" cx="386" cy="130" r="14"/><circle class="lg-d" cx="414" cy="104" r="10"/><circle class="lg-d" cx="437" cy="84" r="7"/></g>
+          </svg>
+          <div class="wordmark" data-stagger>Mayfly</div>
+          <h2 class="h2" data-stagger>A live preview for every pull request.</h2>
+          <p class="lede" data-stagger>It sleeps when nobody is looking.</p>
+          <p class="lede detail" data-stagger>Reviewers click one link and see the change running. Idle previews cost almost nothing, and they are removed when the pull request closes.</p>
+        </div>
+      </section>
+
+      <!-- 2 Problem 18–42 -->
+      <section class="scene" data-scene="2" id="s2">
+        <p class="corner-label" data-stagger>The problem</p>
+        <div class="scene-inner">
+          <h2 class="h2" data-stagger>Reviewing code is easier when you can see it run. Preview environments are not.</h2>
+          <div class="diff-grid triple">
+            <article class="diff-card">
+              <span class="diff-ico">01</span>
+              <h3 data-stagger>Reviewers can't see the change</h3>
+              <p data-stagger>A diff shows code, not behaviour. Designers, product managers and QA wait for a shared staging server, then ask which branch is on it.</p>
+            </article>
+            <article class="diff-card">
+              <span class="diff-ico">02</span>
+              <h3 data-stagger>Always-on previews cost money</h3>
+              <p data-stagger>One environment per pull request means servers running day and night for pages that are opened a few times, then forgotten.</p>
+            </article>
+            <article class="diff-card">
+              <span class="diff-ico">03</span>
+              <h3 data-stagger>Nobody cleans up</h3>
+              <p data-stagger>Old previews pile up after merges. They use memory and disk, and may keep serving code that was never meant to stay public.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Difference 42–62 -->
+      <section class="scene" data-scene="3" id="s3">
+        <p class="corner-label" data-stagger>The difference</p>
+        <div class="scene-inner">
+          <h2 class="h2" data-stagger>Shared staging versus a preview per pull request.</h2>
+          <div class="compare-cols">
+            <div class="col-card bad">
+              <h3 data-stagger>Shared staging</h3>
+              <p data-stagger>One environment for everyone.</p>
+              <ul>
+                <li data-stagger>Reviewers wait and collide</li>
+                <li data-stagger>Which branch is on it?</li>
+                <li data-stagger>Front end and back end, shared</li>
+              </ul>
+            </div>
+            <div class="col-card good">
+              <h3 data-stagger>Mayfly</h3>
+              <p data-stagger>A preview for every pull request.</p>
+              <ul>
+                <li data-stagger>Awake while someone looks</li>
+                <li data-stagger>Asleep when idle — costs nothing</li>
+                <li data-stagger>Removed on merge</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Idea 62–82 -->
+      <section class="scene" data-scene="4" id="s4">
+        <p class="corner-label" data-stagger>The idea in one picture</p>
+        <div class="scene-inner center">
+          <h2 class="h2" data-stagger>One pull request. Four things happen by themselves.</h2>
+          <div class="pill-stack">
+            <div class="glass-pill"><span>1</span><strong data-stagger>Build starts</strong></div>
+            <div class="glass-pill"><span>2</span><strong data-stagger>Link lands on the PR</strong></div>
+            <div class="glass-pill"><span>3</span><strong data-stagger>Sleeps when idle</strong></div>
+            <div class="glass-pill"><span>4</span><strong data-stagger>Removed on close</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 Solution 82–112 -->
+      <section class="scene" data-scene="5" id="s5">
+        <p class="corner-label" data-stagger>The solution</p>
+        <div class="scene-inner">
+          <h2 class="h2" data-stagger>One link per pull request, managed from open to delete.</h2>
+          <div class="rail-list dense">
+            <div class="rail"><span class="rail-label">1 · PR opens</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H680"/></svg><span class="rail-orb"></span><span class="rail-note">Webhook builds the PR Dockerfile at the exact commit</span></div>
+            <div class="rail"><span class="rail-label">2 · Link appears</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H640"/></svg><span class="rail-orb"></span><span class="rail-note">Comment and check on the PR carry the preview link</span></div>
+            <div class="rail"><span class="rail-label">3 · Idle: sleeps</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H600"/></svg><span class="rail-orb warm"></span><span class="rail-note">No visits — the app stops; the link stays valid</span></div>
+            <div class="rail"><span class="rail-label">4 · Visit: wakes</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H660"/></svg><span class="rail-orb"></span><span class="rail-note">A waking page shows, then the preview loads</span></div>
+            <div class="rail"><span class="rail-label">5 · PR closes</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H560"/></svg><span class="rail-orb hot"></span><span class="rail-note">Merge or close removes the container and image</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 Under the hood 112–132 -->
+      <section class="scene" data-scene="6" id="s6">
+        <p class="corner-label" data-stagger>Under the hood</p>
+        <div class="scene-inner center">
+          <h2 class="h2" data-stagger>Three pull requests. Three previews. Each in its own state.</h2>
+          <div class="state-row">
+            <div class="state-card awake"><strong data-stagger>Awake</strong><p data-stagger>Someone is looking — compute is on.</p></div>
+            <div class="state-card asleep"><strong data-stagger>Asleep</strong><p data-stagger>Idle — stopped, link still valid.</p></div>
+            <div class="state-card building"><strong data-stagger>Building</strong><p data-stagger>Fresh PR — image coming up.</p></div>
+          </div>
+          <p class="lede" data-stagger>Close or merge — and the preview is removed.</p>
+        </div>
+      </section>
+
+      <!-- 7 Cheap 132–155 -->
+      <section class="scene" data-scene="7" id="s7">
+        <p class="corner-label" data-stagger>Why it is cheap</p>
+        <div class="scene-inner">
+          <h2 class="h2" data-stagger>You pay for the minutes a preview is actually being used.</h2>
+          <div class="diff-grid quad">
+            <article class="diff-card"><h3 data-stagger>Sleep when idle</h3><p data-stagger>The app stops after a set time with no visits. The next visit wakes it.</p></article>
+            <article class="diff-card"><h3 data-stagger>Lifetime limit</h3><p data-stagger>Every preview expires on a schedule, by repository rule or admin extension.</p></article>
+            <article class="diff-card"><h3 data-stagger>Caps per developer</h3><p data-stagger>Limit live previews overall and per person so one busy branch cannot fill the server.</p></article>
+            <article class="diff-card"><h3 data-stagger>Budget view</h3><p data-stagger>Awake hours by preview, day and month — pause new previews at the limit.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 Saving 155–175 -->
+      <section class="scene" data-scene="8" id="s8">
+        <p class="corner-label" data-stagger>The saving</p>
+        <div class="scene-inner center">
+          <h2 class="h2" data-stagger>Awake only while someone is looking.</h2>
+          <div class="compare" style="margin-top:2rem">
+            <div class="card-glass">
+              <h3 data-stagger>Always-on preview</h3>
+              <div class="meter"><i id="bar-always"></i></div>
+              <div class="stat"><span id="n-always">0</span>% <small>illustrative · runs all day</small></div>
+            </div>
+            <div class="card-glass on-demand">
+              <h3 data-stagger>Mayfly on-demand</h3>
+              <div class="meter"><i id="bar-mayfly"></i></div>
+              <div class="stat"><span id="n-mayfly">0</span>% <small>illustrative · sleeps between visits</small></div>
+            </div>
+          </div>
+          <p class="note">Demonstration values only — not measured customer results.</p>
+        </div>
+      </section>
+
+      <!-- 9 Built 175–200 -->
+      <section class="scene" data-scene="9" id="s9">
+        <p class="corner-label" data-stagger>What is built</p>
+        <div class="scene-inner">
+          <h2 class="h2" data-stagger>A working product, not a mock-up.</h2>
+          <div class="diff-grid triple">
+            <article class="diff-card"><h3 data-stagger>Board and admin</h3><p data-stagger>Live board with awake or asleep state, filters, setup checklist, command palette, wake, sleep, extend, destroy.</p></article>
+            <article class="diff-card"><h3 data-stagger>Review on the preview</h3><p data-stagger>Mark a spot, comment on it. PR comment and check with the link.</p></article>
+            <article class="diff-card"><h3 data-stagger>Settings per repository</h3><p data-stagger>Size, encrypted variables, optional sandbox database, smoke-check pages, screenshot compare.</p></article>
+            <article class="diff-card"><h3 data-stagger>Cost and schedules</h3><p data-stagger>Budget with pause, cost by repo or team, awake-hours schedules, one-off wake before a review.</p></article>
+            <article class="diff-card"><h3 data-stagger>Operations</h3><p data-stagger>Health &amp; ops, audit CSV, migrate pack and restore, chat alerts, CPU and memory per preview.</p></article>
+            <article class="diff-card"><h3 data-stagger>Installable app</h3><p data-stagger>Installs from the browser on phone and desktop, with iOS guidance. Android APK included.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10 Safe 200–218 -->
+      <section class="scene" data-scene="10" id="s10">
+        <p class="corner-label" data-stagger>Safe by design</p>
+        <div class="scene-inner">
+          <h2 class="h2" data-stagger>Pull-request code is untrusted — so previews are locked down.</h2>
+          <div class="pill-stack horizontal">
+            <div class="glass-pill"><strong data-stagger>Locked-down containers</strong></div>
+            <div class="glass-pill"><strong data-stagger>Docker behind a filter</strong></div>
+            <div class="glass-pill"><strong data-stagger>Signed webhooks</strong></div>
+            <div class="glass-pill"><strong data-stagger>Admin access</strong></div>
+            <div class="glass-pill"><strong data-stagger>Encrypted variables</strong></div>
+            <div class="glass-pill"><strong data-stagger>Optional preview password</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11 Status 218–232 -->
+      <section class="scene" data-scene="11" id="s11">
+        <p class="corner-label" data-stagger>Where we are</p>
+        <div class="scene-inner layout-split">
+          <div>
+            <h2 class="h2" data-stagger>Working product today.</h2>
+            <p class="lede" data-stagger>Before it is a business, a few honest gaps remain.</p>
+          </div>
+          <div class="stack">
+            <article class="panel"><div class="ico">—</div><div><h3 data-stagger>No shared pool yet</h3><p data-stagger>Single-host deployment today.</p></div></article>
+            <article class="panel"><div class="ico">—</div><div><h3 data-stagger>Logs stay in memory</h3><p data-stagger>Not durable across restarts yet.</p></div></article>
+            <article class="panel"><div class="ico">—</div><div><h3 data-stagger>No private board</h3><p data-stagger>No team accounts yet.</p></div></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12 Model 232–248 -->
+      <section class="scene" data-scene="12" id="s12">
+        <p class="corner-label" data-stagger>Business model</p>
+        <div class="scene-inner center">
+          <h2 class="h2" data-stagger>Still a hypothesis.</h2>
+          <div class="state-row">
+            <div class="state-card"><strong data-stagger>Who it is for</strong><p data-stagger>Teams that review on the running product.</p></div>
+            <div class="state-card"><strong data-stagger>How it could be sold</strong><p data-stagger>Prepaid credit and plan seats — pilots first.</p></div>
+            <div class="state-card"><strong data-stagger>What we measure</strong><p data-stagger>Preview use, sleep ratio, review time saved.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 13 Next 248–260 -->
+      <section class="scene" data-scene="13" id="s13">
+        <p class="corner-label" data-stagger>What comes next</p>
+        <div class="scene-inner">
+          <div class="rail-list">
+            <div class="rail"><span class="rail-label">Now</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H680"/></svg><span class="rail-orb"></span><span class="rail-note">Pilot with a few teams</span></div>
+            <div class="rail"><span class="rail-label">Next</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H620"/></svg><span class="rail-orb warm"></span><span class="rail-note">Private board and durable logs</span></div>
+            <div class="rail"><span class="rail-label">Later</span><svg class="rail-path" viewBox="0 0 720 36" preserveAspectRatio="none"><path pathLength="1" d="M0 18 H560"/></svg><span class="rail-orb"></span><span class="rail-note">Multi-server, accounts, managed hosted option</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 14 Close 260–270 -->
+      <section class="scene" data-scene="14" id="s14">
+        <div class="scene-inner center">
+          <svg class="logo-mark" id="final-logo" viewBox="0 0 512 512" role="img" aria-label="Mayfly logo">
+            <rect class="lg-bg" width="512" height="512" rx="115" fill="#0b1421"/>
+            <path class="lg-ring" pathLength="1" d="M310 101H195A90 90 0 0 0 105 191V322A90 90 0 0 0 195 412H324A90 90 0 0 0 414 322V205" fill="none" stroke="#e6efea" stroke-width="28" stroke-linecap="round"/>
+            <g class="lg-m" fill="none" stroke="#e6efea" stroke-width="35" stroke-linecap="round"><path pathLength="1" d="M179 296V230M179 264Q179 222 220 222Q258 222 258 264V296M258 264Q258 222 298 222Q338 222 338 264V296"/></g>
+            <g fill="#3ddfb4"><circle cx="347" cy="160" r="22"/><circle cx="386" cy="130" r="14"/><circle cx="414" cy="104" r="10"/><circle cx="437" cy="84" r="7"/></g>
+          </svg>
+          <div class="wordmark" data-stagger>See it run.</div>
+          <p class="lede" data-stagger>Open a pull request. Get a link.</p>
+          <p class="lede" data-stagger>Let it sleep. Merge — and it is gone.</p>
+          <p class="lede detail" data-stagger>Mayfly · Every pull request. Its own environment.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="transport" role="group" aria-label="Playback">
+    <button type="button" id="btn-play">Pause</button>
+    <button type="button" id="btn-restart">Restart</button>
+    <button type="button" id="btn-fs">Fullscreen</button>
+    <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" aria-label="Timeline">
+    <span class="time" id="time">0:00 / 4:30</span>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/MotionPathPlugin.min.js"></script>
+  <script src="scenes.js"></script>
+  <script src="animations.js"></script>
+</body>
+</html>

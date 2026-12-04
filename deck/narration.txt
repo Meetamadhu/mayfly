@@ -1,0 +1,27 @@
+Mayfly. A live preview for every pull request. And it sleeps when nobody is looking.
+
+Here's the problem. Reviewers cannot see the change — a diff shows code, not behaviour. Always-on previews cost money. And nobody cleans up.
+
+So what's the difference? Shared staging versus a preview per pull request. On the left, everyone shares one environment, and asks which branch is on it. On the right, each pull request gets its own — awake while someone looks, asleep when idle, removed on merge.
+
+The idea, in one picture. One pull request — four things happen by themselves. Build starts. The link lands on the pull request. It sleeps when idle. And it is removed on close.
+
+The solution. One link per pull request, managed from open to delete. The pull request opens, and Mayfly builds it. The link appears. Idle — it sleeps. A visit wakes it. The pull request closes — and it is gone.
+
+Under the hood. Three pull requests. Three previews. Each in its own state. Awake, asleep, or building. Close or merge — and the preview is removed.
+
+Why is it cheap? You pay for the minutes a preview is actually being used. Sleep when idle. A lifetime limit. Caps per developer. And a budget view, so you can see it.
+
+Here's the saving. Awake only while someone is looking. Always-on runs all day. Mayfly sleeps between visits.
+
+What is built today? A working product. Board and admin. Review on the preview. Settings. Cost and schedules. Operations. And an installable app.
+
+Safe by design. Pull-request code is untrusted — so previews are locked down. Locked-down containers. Docker behind a filter. Signed webhooks. Admin access. Encrypted variables. And an optional preview password.
+
+Where we are. Working product today. Before it is a business: no shared pool yet, logs stay in memory, no private board, and no team accounts.
+
+Business model — still a hypothesis. Who it is for. How it could be sold. And what we would measure with pilots.
+
+What comes next? Now: pilot with a few teams. Next: a private board and durable logs. Later: multi-server, accounts, and a managed hosted option.
+
+See it run. Open a pull request. Get a link. Let it sleep. Merge — and it is gone.
