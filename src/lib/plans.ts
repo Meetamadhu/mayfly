@@ -92,8 +92,11 @@ export const PLANS: Record<PlanId, Plan> = {
 /** The plan before anyone picks one: Pay as you go, so installs from before plans existed have no new limits. */
 export const DEFAULT_PLAN: PlanId = "payg";
 
-/** The saved plan. `demo` is always true: no payment was taken to get it. */
-export type StoredPlan = { id: PlanId; since: string; demo: true };
+/**
+ * The saved plan. `demo` is true when the plan was switched without a Razorpay payment
+ * (Sandbox, Enterprise, or Pay as you go before payments were set up).
+ */
+export type StoredPlan = { id: PlanId; since: string; demo: boolean };
 
 export function isPlanId(value: unknown): value is PlanId {
   return value === "sandbox" || value === "payg" || value === "enterprise";
@@ -105,10 +108,10 @@ const RENAMED: Record<string, PlanId> = { free: "sandbox", team: "payg", busines
 /** A saved plan if it's well formed, otherwise nothing (and the default applies). */
 export function asStoredPlan(value: unknown): StoredPlan | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const raw = value as { id?: unknown; since?: unknown };
+  const raw = value as { id?: unknown; since?: unknown; demo?: unknown };
   const id = isPlanId(raw.id) ? raw.id : typeof raw.id === "string" ? RENAMED[raw.id] : undefined;
   if (!id || typeof raw.since !== "string" || Number.isNaN(Date.parse(raw.since))) return undefined;
-  return { id, since: raw.since, demo: true };
+  return { id, since: raw.since, demo: raw.demo !== false };
 }
 
 export function currentPlan(stored: StoredPlan | undefined): Plan {

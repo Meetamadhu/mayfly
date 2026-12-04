@@ -1,11 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { STANDARD_RATE } from "./plans";
+import { STANDARD_RATE, type PlanId } from "./plans";
 
 /**
  * Prepaid credit for Pay as you go, paid through Razorpay.
  *
- * Admins add credit (₹500, ₹1,000, ₹2,000 or their own amount). Each awake second on Pay as you go is taken from it
+ * Admins add credit (₹1 for test, then ₹500, ₹1,000, ₹2,000 or their own amount). Each awake second on Pay as you go is taken from it
  * at the size's hourly rate. When it runs out, new previews wait until credit is added; running ones carry on.
+ *
+ * Switching to Pay as you go while Razorpay is set up also goes through Checkout: the payment adds starting credit
+ * and records the plan as paid (not a demo switch). Sandbox stays free; Enterprise stays a demo / custom switch.
  *
  * Razorpay is optional. Without keys, Pay as you go stays demo pricing and credit isn't enforced. With test keys
  * (rzp_test_…) payments are simulated: test UPI and cards, no real money. Live keys (rzp_live_…) are refused unless
@@ -18,12 +21,18 @@ import { STANDARD_RATE } from "./plans";
  *   RAZORPAY_ALLOW_LIVE      "true" to allow rzp_live_ keys
  */
 
-export const TOP_UPS = [500, 1000, 2000];
-export const MIN_TOP_UP = 100;
+/** Temporary: ₹1 first so Razorpay test payments are cheap; raise MIN / drop 1 before real launch. */
+export const TOP_UPS = [1, 500, 1000, 2000];
+export const MIN_TOP_UP = 1;
 export const MAX_TOP_UP = 50000;
+/** Credit included when paying to start Pay as you go. */
+export const PLAN_START_CREDIT = 1;
+/** Warn when credit left is at or below this (0 = off). */
+export const DEFAULT_WARN_BELOW = 200;
 const KEPT_ORDERS = 100;
 
 export type PaymentMode = "test" | "live";
+export type OrderPurpose = "credit" | "plan";
 
 export type BillingOrder = {
   /** Razorpay's order id. */
@@ -32,6 +41,9 @@ export type BillingOrder = {
   amount: number;
   status: "created" | "paid";
   mode: PaymentMode;
+  purpose: OrderPurpose;
+  /** Set when purpose is plan. */
+  planId?: Extract<PlanId, "payg">;
   createdAt: string;
   paidAt?: string;
   paymentId?: string;
@@ -44,14 +56,28 @@ export type Billing = {
   spent: number;
   /** Newest first. */
   orders: BillingOrder[];
+  /** Warn (and alert once) when credit left is at or below this. 0 = off. */
+  warnBelow: number;
+  /** Last month key we fired a low-credit alert for, if any. */
+  lowNotified?: string | null;
 };
 
 export function emptyBilling(): Billing {
-  return { credited: 0, spent: 0, orders: [] };
+  return { credited: 0, spent: 0, orders: [], warnBelow: DEFAULT_WARN_BELOW };
 }
 
 export function creditLeft(billing: Billing | undefined) {
   return round2((billing?.credited ?? 0) - (billing?.spent ?? 0));
+}
+
+export function warnBelowOf(billing: Billing | undefined) {
+  return billing?.warnBelow ?? DEFAULT_WARN_BELOW;
+}
+
+export function isCreditLow(billing: Billing | undefined) {
+  const floor = warnBelowOf(billing);
+  if (floor <= 0) return false;
+  return creditLeft(billing) <= floor;
 }
 
 function round2(n: number) {
@@ -60,11 +86,19 @@ function round2(n: number) {
 
 const money = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0;
 
+function asPurpose(value: unknown): OrderPurpose {
+  return value === "plan" ? "plan" : "credit";
+}
+
 /** Saved billing if it's well formed; damaged orders are dropped, not loaded. */
 export function asBilling(value: unknown): Billing | undefined {
   if (!value || typeof value !== "object") return undefined;
   const raw = value as Partial<Billing>;
   if (!money(raw.credited) || !money(raw.spent)) return undefined;
+  const warnBelow =
+    typeof raw.warnBelow === "number" && Number.isInteger(raw.warnBelow) && raw.warnBelow >= 0 && raw.warnBelow <= MAX_TOP_UP
+      ? raw.warnBelow
+      : DEFAULT_WARN_BELOW;
   const orders: BillingOrder[] = [];
   for (const order of Array.isArray(raw.orders) ? raw.orders : []) {
     if (!order || typeof order !== "object") continue;
@@ -72,23 +106,33 @@ export function asBilling(value: unknown): Billing | undefined {
     if (typeof o.id !== "string" || !/^order_[A-Za-z0-9]{6,40}$/.test(o.id)) continue;
     if (!money(o.amount) || (o.status !== "created" && o.status !== "paid") || (o.mode !== "test" && o.mode !== "live")) continue;
     if (typeof o.createdAt !== "string") continue;
+    const purpose = asPurpose(o.purpose);
+    const planId = purpose === "plan" && o.planId === "payg" ? ("payg" as const) : undefined;
     orders.push({
       id: o.id,
       amount: o.amount,
       status: o.status,
       mode: o.mode,
+      purpose,
+      ...(planId ? { planId } : {}),
       createdAt: o.createdAt,
       ...(typeof o.paidAt === "string" ? { paidAt: o.paidAt } : {}),
       ...(typeof o.paymentId === "string" && /^pay_[A-Za-z0-9]{6,40}$/.test(o.paymentId) ? { paymentId: o.paymentId } : {}),
     });
   }
-  return { credited: raw.credited, spent: raw.spent, orders: orders.slice(0, KEPT_ORDERS) };
+  return {
+    credited: raw.credited,
+    spent: raw.spent,
+    orders: orders.slice(0, KEPT_ORDERS),
+    warnBelow,
+    ...(typeof raw.lowNotified === "string" || raw.lowNotified === null ? { lowNotified: raw.lowNotified } : {}),
+  };
 }
 
 /** Take awake time from the credit: `weightedSeconds` are awake seconds weighted by size (Standard = 1). */
 export function chargeAwake(billing: Billing | undefined, weightedSeconds: number): Billing {
-  const next = billing ? { ...billing } : emptyBilling();
-  if (weightedSeconds > 0) next.spent = next.spent + (weightedSeconds / 3600) * STANDARD_RATE;
+  const next = billing ? { ...billing, orders: [...billing.orders] } : emptyBilling();
+  if (weightedSeconds > 0) next.spent = round2(next.spent + (weightedSeconds / 3600) * STANDARD_RATE);
   return next;
 }
 
@@ -100,9 +144,23 @@ export function topUpProblem(amount: unknown): string | null {
   return null;
 }
 
+export function warnBelowProblem(value: unknown): string | null {
+  if (typeof value !== "number" || !Number.isInteger(value)) return "Enter a whole number of rupees (0 to turn warnings off).";
+  if (value < 0) return "The warning amount can't be negative.";
+  if (value > MAX_TOP_UP) return `Keep the warning at or below ₹${MAX_TOP_UP.toLocaleString("en-IN")}.`;
+  return null;
+}
+
+export function setWarnBelow(billing: Billing | undefined, warnBelow: number): Billing {
+  const next = billing ? { ...billing, orders: [...billing.orders] } : emptyBilling();
+  next.warnBelow = warnBelow;
+  if (warnBelow <= 0 || creditLeft(next) > warnBelow) next.lowNotified = null;
+  return next;
+}
+
 /** Remember a new order (unpaid ones older than a day are dropped). */
 export function addOrder(billing: Billing | undefined, order: BillingOrder, now = Date.now()): Billing {
-  const next = billing ? { ...billing } : emptyBilling();
+  const next = billing ? { ...billing, orders: [...billing.orders] } : emptyBilling();
   const day = 24 * 60 * 60 * 1000;
   const kept = next.orders.filter((o) => o.id !== order.id && (o.status === "paid" || now - Date.parse(o.createdAt) < day));
   next.orders = [order, ...kept].slice(0, KEPT_ORDERS);
@@ -116,14 +174,50 @@ export function addOrder(billing: Billing | undefined, order: BillingOrder, now 
 export function markPaid(billing: Billing | undefined, orderId: string, paymentId: string, now = Date.now()) {
   const current = billing ?? emptyBilling();
   const order = current.orders.find((o) => o.id === orderId);
-  if (!order) return { billing: current, credited: false, known: false };
-  if (order.status === "paid") return { billing: current, credited: false, known: true };
+  if (!order) return { billing: current, credited: false, known: false, order: null as BillingOrder | null };
+  if (order.status === "paid") return { billing: current, credited: false, known: true, order };
   const paid: BillingOrder = { ...order, status: "paid", paidAt: new Date(now).toISOString(), paymentId };
-  return {
-    billing: { ...current, credited: current.credited + order.amount, orders: current.orders.map((o) => (o.id === orderId ? paid : o)) },
-    credited: true,
-    known: true,
+  const next: Billing = {
+    ...current,
+    credited: round2(current.credited + order.amount),
+    orders: current.orders.map((o) => (o.id === orderId ? paid : o)),
   };
+  if (isCreditLow(next) === false) next.lowNotified = null;
+  return { billing: next, credited: true, known: true, order: paid };
+}
+
+/** Whether a low-credit alert should fire now (once per dip below the threshold). */
+export function lowCreditAlert(billing: Billing | undefined): { fire: boolean; billing: Billing } {
+  const current = billing ?? emptyBilling();
+  if (!isCreditLow(current)) {
+    if (current.lowNotified) return { fire: false, billing: { ...current, lowNotified: null } };
+    return { fire: false, billing: current };
+  }
+  const key = `low:${Math.floor(creditLeft(current))}`;
+  if (current.lowNotified === key) return { fire: false, billing: current };
+  return { fire: true, billing: { ...current, lowNotified: key } };
+}
+
+/** Plain-text receipt for a paid order. */
+export function receiptText(order: BillingOrder, creditAfter: number) {
+  const when = order.paidAt ? new Date(order.paidAt).toUTCString() : "";
+  const what =
+    order.purpose === "plan" && order.planId === "payg"
+      ? "Pay as you go plan start (includes prepaid credit)"
+      : "Prepaid credit top-up";
+  return [
+    "Mayfly payment receipt",
+    "======================",
+    `Payment: ${order.paymentId ?? "(pending)"}`,
+    `Order:   ${order.id}`,
+    `When:    ${when}`,
+    `Amount:  ₹${order.amount.toLocaleString("en-IN")}`,
+    `Mode:    ${order.mode}`,
+    `For:     ${what}`,
+    `Credit after this payment: ₹${creditAfter.toLocaleString("en-IN")}`,
+    "",
+    "Keep this for your records. Refunds are handled in the Razorpay dashboard.",
+  ].join("\n");
 }
 
 // ---- Razorpay ----
@@ -167,7 +261,11 @@ export function verifyWebhookSignature(raw: Buffer, signature: string | null, we
 }
 
 /** Create an order for `amount` rupees. Razorpay counts in paise. */
-export async function createRazorpayOrder(settings: Extract<RazorpaySettings, { enabled: true }>, amount: number) {
+export async function createRazorpayOrder(
+  settings: Extract<RazorpaySettings, { enabled: true }>,
+  amount: number,
+  notes: Record<string, string> = { purpose: "Mayfly prepaid credit" },
+) {
   const res = await fetch(`${settings.apiUrl}/v1/orders`, {
     method: "POST",
     headers: {
@@ -178,7 +276,7 @@ export async function createRazorpayOrder(settings: Extract<RazorpaySettings, { 
       amount: amount * 100,
       currency: "INR",
       receipt: `mayfly-${Date.now()}`,
-      notes: { purpose: "Mayfly prepaid credit" },
+      notes,
     }),
     signal: AbortSignal.timeout(15000),
   });

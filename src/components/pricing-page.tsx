@@ -17,15 +17,16 @@ import { PREVIEW_SIZES, SIZE_INFO, type PreviewSize } from "@/lib/sizes";
 
 /**
  * Pricing: usage-based plans (Sandbox, Pay as you go, Enterprise), what this month has cost so far, the rates by
- * size and a calculator. Admins change plan through a demo checkout that switches straight away; no payment is ever
- * taken. Everyone else sees the plans and is asked to sign in to change them.
+ * size and a calculator. With Razorpay set up, starting Pay as you go opens Checkout (starting credit + paid plan).
+ * Sandbox and Enterprise still switch without a card. Everyone else sees the plans and is asked to sign in.
  */
 
 type Overview = {
-  current: { id: PlanId; since: string | null; chosen: boolean };
+  current: { id: PlanId; since: string | null; chosen: boolean; demo?: boolean };
   plans: Plan[];
   usage: PlanUsage;
   bill: MonthBill;
+  payments?: { enabled: boolean; mode: "test" | "live" | null; planStartCredit: number; problem?: string | null };
 };
 
 /** Hours in an average month, for "a month always on". */
@@ -208,7 +209,15 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
         },
       });
       rzp.on("payment.failed", (resp) => {
-        setMessage({ tone: "error", text: `Payment failed: ${resp.error?.description ?? "try again or use another method"}.` });
+        const detail = (resp.error?.description ?? "").toLowerCase();
+        const upiHint =
+          detail.includes("upi") || detail.includes("vpa") || detail.includes("not available")
+            ? " In test mode skip PhonePe/GPay (often not available) — use Enter UPI ID → success@razorpay, or a test card."
+            : "";
+        setMessage({
+          tone: "error",
+          text: `Payment failed: ${resp.error?.description ?? "try again or use another method"}.${upiHint}`,
+        });
       });
       rzp.open();
     } catch {
@@ -273,8 +282,21 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
             </button>
             <p className="help pay-small">
               {valid ? "UPI, cards, net banking and wallets." : `Between ${formatRupees(billing.min)} and ₹${billing.max.toLocaleString("en-IN")}.`}
-              {payments.mode === "test" ? " Test mode: pay with the UPI ID success@razorpay, or Razorpay's test cards. No money moves." : ""}
             </p>
+            {payments.mode === "test" ? (
+              <div className="help pay-small pay-test-upi" role="note">
+                <p>
+                  <strong>Test mode</strong> (no real money). PhonePe / GPay / QR often show <em>not available</em> — that is normal.
+                </p>
+                <p>
+                  <strong>Card:</strong> <code>4100 2800 0000 1007</code> (Visa) or <code>5555 5100 0008 1006</code> (Mastercard) —
+                  any future expiry, any CVV. Also works: RuPay <code>6527 6589 0000 1005</code>, Amex <code>3402 560004 01007</code>.
+                </p>
+                <p>
+                  <strong>UPI:</strong> Enter UPI ID → <code>success@razorpay</code> (or <code>failure@razorpay</code>).
+                </p>
+              </div>
+            ) : null}
           </div>
         </div>
       )}
@@ -427,16 +449,94 @@ export function PricingPage() {
     if (!picked) return;
     setBusy(true);
     setCheckoutError(null);
+    const needsPay = picked.id === "payg" && Boolean(data?.payments?.enabled);
     try {
+      if (needsPay) {
+        const res = await fetch("/api/billing/orders", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ purpose: "plan", plan: "payg" }),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          checkout?: { key: string; orderId: string; amount: number; currency: string; name: string; description: string };
+        };
+        if (res.status === 401) {
+          setCheckoutError("You've been signed out. Sign in again to change the plan.");
+          setBusy(false);
+          return;
+        }
+        if (!res.ok || !body.ok || !body.checkout) {
+          setCheckoutError(body.error || "The payment couldn't start. Try again.");
+          setBusy(false);
+          return;
+        }
+        if (!(await loadCheckout()) || !window.Razorpay) {
+          setCheckoutError("Razorpay's payment window didn't load. Check the connection, or turn off anything blocking checkout.razorpay.com.");
+          setBusy(false);
+          return;
+        }
+        const c = body.checkout;
+        const rzp = new window.Razorpay({
+          key: c.key,
+          amount: c.amount,
+          currency: c.currency,
+          name: c.name,
+          description: c.description,
+          order_id: c.orderId,
+          theme: { color: "#0e5f52" },
+          modal: {
+            ondismiss: () => {
+              setBusy(false);
+              setCheckoutError("Payment cancelled. The plan wasn't changed.");
+            },
+          },
+          handler: async (response: CheckoutResponse) => {
+            const check = await fetch("/api/billing/verify", {
+              method: "POST",
+              credentials: "include",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(response),
+            });
+            const result = (await check.json().catch(() => ({}))) as { ok?: boolean; error?: string; added?: number };
+            if (check.ok && result.ok) {
+              await reload();
+              setNotice(`You're on Pay as you go. ${formatRupees(result.added || data?.payments?.planStartCredit || 500)} added to credit.`);
+              setPicked(null);
+            } else {
+              setCheckoutError(result.error ?? "The payment couldn't be confirmed. If money left your account, credit will show once Razorpay confirms it.");
+            }
+            setBusy(false);
+          },
+        });
+        rzp.on("payment.failed", (resp) => {
+          const detail = (resp.error?.description ?? "").toLowerCase();
+          const upiHint =
+            detail.includes("upi") || detail.includes("vpa") || detail.includes("not available")
+              ? " In test mode skip PhonePe/GPay (often not available) — use Enter UPI ID → success@razorpay, or a test card."
+              : "";
+          setCheckoutError(`Payment failed: ${resp.error?.description ?? "try again or use another method"}.${upiHint}`);
+          setBusy(false);
+        });
+        rzp.open();
+        return;
+      }
+
       const res = await fetch("/api/plan", {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ plan: picked.id }),
       });
-      const body = (await res.json().catch(() => ({}))) as Overview & { ok?: boolean; error?: string };
+      const body = (await res.json().catch(() => ({}))) as Overview & { ok?: boolean; error?: string; code?: string; amount?: number };
       if (res.status === 401) {
         setCheckoutError("You've been signed out. Sign in again to change the plan.");
+        return;
+      }
+      if (res.status === 402 || body.code === "payment_required") {
+        setCheckoutError(body.error || "This plan needs a Razorpay payment.");
         return;
       }
       if (!res.ok || !body.ok) {
@@ -449,7 +549,7 @@ export function PricingPage() {
     } catch {
       setCheckoutError("Mayfly couldn't be reached. Check the connection and try again.");
     } finally {
-      setBusy(false);
+      if (!needsPay) setBusy(false);
     }
   }
 
@@ -469,8 +569,10 @@ export function PricingPage() {
           <div>
             <h1 className="title-in-header">Pricing</h1>
             <p className="lede">
-              You pay for the hours a preview is awake, billed by the second. Asleep previews are free. This is demo pricing: changing plan is instant and
-              nothing is charged.
+              You pay for the hours a preview is awake, billed by the second. Asleep previews are free.
+              {data?.payments?.enabled
+                ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
+                : " Without Razorpay keys, plan changes are a demo checkout and nothing is charged."}
             </p>
           </div>
         </section>
@@ -625,7 +727,9 @@ export function PricingPage() {
           <div className="np-inner">
             <header className="np-head">
               <div>
-                <h2 id="pr-checkout-title">Demo checkout</h2>
+                <h2 id="pr-checkout-title">
+                  {picked.id === "payg" && data.payments?.enabled ? "Pay with Razorpay" : "Change plan"}
+                </h2>
                 <p>Change to {picked.name}.</p>
               </div>
               <button type="button" className="ra-close" aria-label="Close" disabled={busy} onClick={() => setPicked(null)}>
@@ -635,7 +739,17 @@ export function PricingPage() {
               </button>
             </header>
 
-            <p className="pr-demo-note">Demo only: no payment is taken, no card is needed, and nothing is charged.</p>
+            {picked.id === "payg" && data.payments?.enabled ? (
+              <p className="pr-demo-note">
+                Pay ₹{(data.payments.planStartCredit ?? 500).toLocaleString("en-IN")} through Razorpay to start Pay as you go. The same amount is added as
+                prepaid credit. UPI, cards, net banking and wallets.
+                {data.payments.mode === "test"
+                  ? " Test mode: Card 4100 2800 0000 1007 (any future expiry + CVV), or UPI Enter UPI ID → success@razorpay. PhonePe/GPay may say not available."
+                  : ""}
+              </p>
+            ) : (
+              <p className="pr-demo-note">No payment is taken for this switch{data.payments?.enabled ? "" : " (Razorpay isn't set up yet)"}.</p>
+            )}
 
             <dl className="pr-summary">
               <div>
@@ -660,7 +774,11 @@ export function PricingPage() {
               </div>
               <div>
                 <dt>Due today</dt>
-                <dd>₹0 (demo)</dd>
+                <dd>
+                  {picked.id === "payg" && data.payments?.enabled
+                    ? formatRupees(data.payments.planStartCredit ?? 500)
+                    : "₹0"}
+                </dd>
               </div>
             </dl>
 
@@ -682,7 +800,13 @@ export function PricingPage() {
                 Cancel
               </button>
               <button type="button" className="np-primary" disabled={busy} onClick={() => void confirm()}>
-                {busy ? "Changing plan…" : `Change to ${picked.name}`}
+                {busy
+                  ? picked.id === "payg" && data.payments?.enabled
+                    ? "Waiting for payment…"
+                    : "Changing plan…"
+                  : picked.id === "payg" && data.payments?.enabled
+                    ? `Pay ${formatRupees(data.payments.planStartCredit ?? 500)} · start ${picked.name}`
+                    : `Change to ${picked.name}`}
               </button>
             </div>
           </div>
