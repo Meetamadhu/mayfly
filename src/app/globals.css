@@ -6364,7 +6364,13 @@ html[data-theme="dark"] .ps-warn { border-color: #c2621c; background: #9a4a12; c
 @media (max-width: 620px) { .lp-uses { grid-template-columns: minmax(0, 1fr); } }
 
 .lp-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin: 0 0 1.75rem; padding: 0; list-style: none; }
-.lp-plans > li { display: grid; align-content: start; gap: 0.7rem; padding: 1.5rem 1.4rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.lp-plans > li { display: grid; align-content: start; gap: 0.7rem; padding: 1.5rem 1.4rem; border: 2px solid var(--line); border-radius: 14px; background: var(--paper); }
+.lp-plans > li[data-plan="sandbox"] { border-color: #3b82f6; }
+.lp-plans > li[data-plan="payg"] { border-color: #1aa57f; }
+.lp-plans > li[data-plan="enterprise"] { border-color: #ca8a04; }
+html[data-theme="dark"] .lp-plans > li[data-plan="sandbox"] { border-color: #7eb6ff; }
+html[data-theme="dark"] .lp-plans > li[data-plan="payg"] { border-color: #3ddbb0; }
+html[data-theme="dark"] .lp-plans > li[data-plan="enterprise"] { border-color: #facc15; }
 .lp-plans h3 { margin: 0; font-size: 1.15rem; }
 .lp-plan-price { margin: 0; color: var(--muted); }
 .lp-plan-price strong { color: var(--ink); font-size: 2.2rem; line-height: 1; letter-spacing: -0.02em; }
@@ -6427,7 +6433,10 @@ html[data-theme="dark"] .lp-band-how .lp-states li { background: #111c33; border
 html[data-theme="dark"] .lp-band-how .lp-life,
 html[data-theme="dark"] .lp-band-uses .lp-uses > li,
 html[data-theme="dark"] .lp-band-app .lp-app-people li,
-html[data-theme="dark"] .lp-band-plans .lp-plans > li { background: #111c33; border-color: #22314f; }
+html[data-theme="dark"] .lp-band-plans .lp-plans > li { background: #111c33; }
+html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="sandbox"] { border-color: #7eb6ff; }
+html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="payg"] { border-color: #3ddbb0; }
+html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="enterprise"] { border-color: #facc15; }
 html[data-theme="dark"] .lp-band .lp-uses h3,
 html[data-theme="dark"] .lp-band .lp-app-people h3 { color: #ffffff; }
 html[data-theme="dark"] .lp-band .lp-uses p,
@@ -6857,17 +6866,17 @@ html[data-theme="dark"] .pr-hero p { color: #c0cbe0; }
 .pr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .pr-card {
   display: flex; flex-direction: column; gap: 0.9rem; padding: 1.4rem 1.4rem 1.3rem;
-  border: 2px solid var(--line); border-radius: 14px; background: var(--paper);
+  border: 3px solid var(--line); border-radius: 14px; background: var(--paper);
 }
-.pr-card[data-plan="sandbox"] { border-color: #3b82f6; }
-.pr-card[data-plan="payg"] { border-color: #1aa57f; }
-.pr-card[data-plan="enterprise"] { border-color: #ca8a04; }
+.pr-card[data-plan="sandbox"] { border-color: #3b82f6 !important; }
+.pr-card[data-plan="payg"] { border-color: #1aa57f !important; }
+.pr-card[data-plan="enterprise"] { border-color: #ca8a04 !important; }
 .pr-card[data-plan="sandbox"][data-current="1"] { box-shadow: inset 0 0 0 1px #3b82f6; }
 .pr-card[data-plan="payg"][data-current="1"] { box-shadow: inset 0 0 0 1px #1aa57f; }
 .pr-card[data-plan="enterprise"][data-current="1"] { box-shadow: inset 0 0 0 1px #ca8a04; }
-html[data-theme="dark"] .pr-card[data-plan="sandbox"] { border-color: #7eb6ff; }
-html[data-theme="dark"] .pr-card[data-plan="payg"] { border-color: #3ddbb0; }
-html[data-theme="dark"] .pr-card[data-plan="enterprise"] { border-color: #facc15; }
+html[data-theme="dark"] .pr-card[data-plan="sandbox"] { border-color: #7eb6ff !important; }
+html[data-theme="dark"] .pr-card[data-plan="payg"] { border-color: #3ddbb0 !important; }
+html[data-theme="dark"] .pr-card[data-plan="enterprise"] { border-color: #facc15 !important; }
 html[data-theme="dark"] .pr-card[data-plan="sandbox"][data-current="1"] { box-shadow: inset 0 0 0 1px #7eb6ff; }
 html[data-theme="dark"] .pr-card[data-plan="payg"][data-current="1"] { box-shadow: inset 0 0 0 1px #3ddbb0; }
 html[data-theme="dark"] .pr-card[data-plan="enterprise"][data-current="1"] { box-shadow: inset 0 0 0 1px #facc15; }
