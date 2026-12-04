@@ -498,7 +498,7 @@ export function Landing() {
             {PLAN_IDS.map((id) => {
               const plan = PLANS[id];
               return (
-                <li key={plan.id}>
+                <li key={plan.id} data-plan={plan.id}>
                   <h3>{plan.name}</h3>
                   <p className="lp-plan-price">
                     <strong>{plan.price}</strong> <span>{plan.per}</span>
