@@ -136,6 +136,11 @@ function loadCheckout(): Promise<boolean> {
   });
 }
 
+/** Square logo shown in Razorpay Checkout (left brand panel). Absolute URL required. */
+function checkoutLogoUrl() {
+  return `${window.location.origin}/icons/icon-512.png`;
+}
+
 /**
  * Prepaid credit (admins): what's left, and adding more through Razorpay Checkout. The amount and the order come
  * from Mayfly's server, and the server checks Razorpay's signature before any credit is added.
@@ -184,6 +189,7 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
         currency: c.currency,
         name: c.name,
         description: c.description,
+        image: checkoutLogoUrl(),
         order_id: c.orderId,
         theme: { color: "#0e5f52" },
         modal: {
@@ -532,6 +538,7 @@ export function PricingPage() {
           currency: c.currency,
           name: c.name,
           description: c.description,
+          image: checkoutLogoUrl(),
           order_id: c.orderId,
           theme: { color: "#0e5f52" },
           modal: {
