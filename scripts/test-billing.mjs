@@ -205,7 +205,9 @@ try {
 
   // ---- starting a payment ----
   check((await api("POST", "/api/billing/orders", { amount: 500 }, { origin: BASE })).status === 401, "starting a payment needs an admin");
-  check((await api("POST", "/api/billing/orders", { amount: 50 })).status === 400, "₹50 is below the smallest top-up");
+  check((await api("POST", "/api/billing/orders", { amount: 0 })).status === 400, "₹0 is below the smallest top-up");
+  const one = await api("POST", "/api/billing/orders", { amount: 1 });
+  check(one.status === 200 && one.json.checkout.amount === 100, "₹1 starts a payment of 100 paise for Checkout", one.json);
   const order = await api("POST", "/api/billing/orders", { amount: 500 });
   check(order.status === 200 && order.json.checkout.key === RZP_KEY && order.json.checkout.amount === 50000 && order.json.checkout.currency === "INR", "₹500 starts a payment of 50000 paise for Checkout", order.json);
   const call = rzpCalls.at(-1);
