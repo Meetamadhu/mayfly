@@ -235,10 +235,15 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
     <section className="board-rail-card pay" id="credit" aria-labelledby="pay-title">
       <div className="pay-head">
         <div>
+          <p className="pay-kicker">Billing</p>
           <h2 id="pay-title">Prepaid credit</h2>
           <p className="help">Pay as you go takes awake time from this credit. When it runs out, new previews wait; running ones carry on.</p>
         </div>
-        {payments.mode ? <span className="pay-mode" data-mode={payments.mode}>{payments.mode === "test" ? "Test mode: no real money" : "Live payments"}</span> : null}
+        {payments.mode ? (
+          <span className="pay-mode" data-mode={payments.mode}>
+            {payments.mode === "test" ? "Test mode · no real money" : "Live payments"}
+          </span>
+        ) : null}
       </div>
 
       {!payments.enabled ? (
@@ -252,29 +257,53 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
       ) : (
         <div className="pay-body">
           <div className="pay-balance" data-low={low ? "1" : undefined}>
-            <span>Credit left</span>
-            <strong>{billing.credit < 0 ? `-${formatRupees(-billing.credit)}` : formatRupees(billing.credit)}</strong>
-            <small>
-              {formatRupees(billing.credited)} added · {formatRupees(billing.spent)} used
-              {billing.plan !== "payg" ? " · only Pay as you go uses credit" : ""}
-            </small>
+            <span className="pay-balance-label">Credit left</span>
+            <strong className="pay-balance-amount">
+              {billing.credit < 0 ? `-${formatRupees(-billing.credit)}` : formatRupees(billing.credit)}
+            </strong>
+            <dl className="pay-balance-meta">
+              <div>
+                <dt>Added</dt>
+                <dd>{formatRupees(billing.credited)}</dd>
+              </div>
+              <div>
+                <dt>Used</dt>
+                <dd>{formatRupees(billing.spent)}</dd>
+              </div>
+            </dl>
+            {billing.plan !== "payg" ? <p className="pay-balance-note">Only Pay as you go uses credit</p> : null}
           </div>
           <div className="pay-add">
-            <span className="pc-label" id="pay-amount-label">
+            <span className="pay-add-label" id="pay-amount-label">
               Add credit
             </span>
             <div className="pay-chips" role="radiogroup" aria-labelledby="pay-amount-label">
               {billing.topUps.map((value) => (
-                <button key={value} type="button" role="radio" aria-checked={amount === value} className="pc-size" onClick={() => setAmount(value)}>
-                  <strong>{formatRupees(value)}</strong>
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={amount === value}
+                  className="pay-chip"
+                  onClick={() => setAmount(value)}
+                >
+                  {formatRupees(value)}
                 </button>
               ))}
             </div>
             <label className="pay-own">
               <span>Or enter an amount</span>
-              <span className="pc-number">
-                <span>₹</span>
-                <input type="number" inputMode="numeric" min={billing.min} max={billing.max} step={1} value={amount} onChange={(e) => setAmount(Math.round(Number(e.target.value) || 0))} />
+              <span className="pay-own-field">
+                <span aria-hidden="true">₹</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={billing.min}
+                  max={billing.max}
+                  step={1}
+                  value={amount}
+                  onChange={(e) => setAmount(Math.round(Number(e.target.value) || 0))}
+                />
               </span>
             </label>
             <button type="button" className="np-primary pay-go" disabled={busy || !valid} onClick={() => void pay()}>
@@ -284,16 +313,16 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
               {valid ? "UPI, cards, net banking and wallets." : `Between ${formatRupees(billing.min)} and ₹${billing.max.toLocaleString("en-IN")}.`}
             </p>
             {payments.mode === "test" ? (
-              <div className="help pay-small pay-test-upi" role="note">
+              <div className="pay-test-upi" role="note">
                 <p>
-                  <strong>Test mode</strong> (no real money). PhonePe / GPay / QR often show <em>not available</em> — that is normal.
+                  <strong>Test mode</strong> — PhonePe / GPay / QR often show <em>not available</em>; that is normal.
                 </p>
                 <p>
                   <strong>Card:</strong> <code>4100 2800 0000 1007</code> (Visa) or <code>5555 5100 0008 1006</code> (Mastercard) —
-                  any future expiry, any CVV. Also works: RuPay <code>6527 6589 0000 1005</code>, Amex <code>3402 560004 01007</code>.
+                  any future expiry, any CVV.
                 </p>
                 <p>
-                  <strong>UPI:</strong> Enter UPI ID → <code>success@razorpay</code> (or <code>failure@razorpay</code>).
+                  <strong>UPI:</strong> Enter UPI ID → <code>success@razorpay</code>
                 </p>
               </div>
             ) : null}
@@ -309,14 +338,18 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
 
       {billing.orders.length ? (
         <div className="pay-history">
-          <h3>Payments</h3>
+          <h3>Recent payments</h3>
           <ul>
             {billing.orders.map((order) => (
               <li key={order.id}>
-                <span>{order.paidAt ? day(order.paidAt) : ""}</span>
-                <strong>{formatRupees(order.amount)}</strong>
+                <span className="pay-history-date">{order.paidAt ? day(order.paidAt) : "—"}</span>
+                <strong className="pay-history-amount">{formatRupees(order.amount)}</strong>
                 <span className="pay-ref">{order.paymentId ?? order.id}</span>
-                {order.mode === "test" ? <span className="pay-mode" data-mode="test">Test</span> : null}
+                {order.mode === "test" ? (
+                  <span className="pay-mode" data-mode="test">
+                    Test
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
