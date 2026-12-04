@@ -701,7 +701,7 @@ export function PricingPage() {
                 const isCurrent = plan.id === data.current.id;
                 const up = order(plan.id) > order(data.current.id);
                 return (
-                  <li key={plan.id} className="pr-card" data-current={isCurrent ? "1" : undefined}>
+                  <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined}>
                     <div className="pr-card-head">
                       <h2>{plan.name}</h2>
                       {isCurrent ? <span className="pr-tag">Your plan</span> : null}
