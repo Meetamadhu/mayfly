@@ -59,6 +59,7 @@ function downloadReceipt(orderId: string, paymentId: string | undefined, text: s
 export function BillingPage() {
   const [data, setData] = useState<BillingView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [warnBelow, setWarnBelow] = useState(200);
   const [busy, setBusy] = useState(false);
@@ -66,15 +67,18 @@ export function BillingPage() {
   async function reload() {
     const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
     if (res.status === 401) {
-      setError("Sign in as admin to see billing.");
+      setNeedsSignIn(true);
+      setError(null);
       setData(null);
       return;
     }
     const body = (await res.json().catch(() => ({}))) as BillingView & { error?: string };
     if (!res.ok || !body.ok) {
+      setNeedsSignIn(false);
       setError(body.error ?? "Billing didn't load.");
       return;
     }
+    setNeedsSignIn(false);
     setError(null);
     setData(body);
     setWarnBelow(body.warnBelow);
@@ -120,6 +124,12 @@ export function BillingPage() {
         </div>
       </section>
 
+      {needsSignIn ? (
+        <p className="bl-signin" role="status">
+          Sign in as admin to see billing.{" "}
+          <a href="/admin/login?next=/billing">Sign in</a>
+        </p>
+      ) : null}
       {error ? (
         <p className="error" role="alert">
           {error}
@@ -132,7 +142,7 @@ export function BillingPage() {
       ) : null}
 
       {!data ? (
-        error ? null : <p className="help">Loading billing…</p>
+        error || needsSignIn ? null : <p className="help">Loading billing…</p>
       ) : (
         <>
           <section className="bl-credit board-rail-card" aria-labelledby="bl-credit-title" data-low={data.low ? "1" : undefined}>
