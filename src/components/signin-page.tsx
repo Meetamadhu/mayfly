@@ -25,11 +25,14 @@ export function SignInPage() {
   const [devLink, setDevLink] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [next, setNext] = useState("/board");
+  // "Sign up" links add ?new=1: the same page, worded for someone new.
+  const [isNew, setIsNew] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const given = params.get("next");
     if (given && given.startsWith("/") && !given.startsWith("//")) setNext(given);
+    setIsNew(params.get("new") === "1");
     const error = params.get("error");
     if (error) setProblem(error.slice(0, 200));
     void fetch("/api/auth/methods", { cache: "no-store" })
@@ -69,8 +72,12 @@ export function SignInPage() {
     <AppShell active="signin">
       <div className="si-page">
         <section className="si-card" aria-labelledby="si-title">
-          <h1 id="si-title">Sign in to Mayfly</h1>
-          <p className="si-lede">See your previews, your costs and your credit. New here? Signing in creates your account.</p>
+          <h1 id="si-title">{isNew ? "Create your Mayfly account" : "Sign in to Mayfly"}</h1>
+          <p className="si-lede">
+            {isNew
+              ? "Sign up with GitHub or your email. There's no password: we'll sign you in straight away and your account is ready."
+              : "See your previews, your costs and your credit. New here? Signing in creates your account."}
+          </p>
 
           {problem ? (
             <p className="si-problem" role="alert">
