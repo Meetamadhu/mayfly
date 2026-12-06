@@ -8351,21 +8351,33 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 }
 .pay-pick > .pay-own { flex: 0 0 auto; justify-content: flex-start; white-space: nowrap; }
 .pay-pick .pay-own-field { min-height: 2.75rem; box-sizing: border-box; }
-html:not([data-theme="dark"]) .pay-balance,
-html:not([data-theme="dark"]) .pay-balance[data-low="1"] {
+html .pay-balance,
+html .pay-balance[data-low="1"] {
   color: var(--ink);
   background: #ffffff;
   border: 1px solid var(--line);
 }
-html:not([data-theme="dark"]) .pay-balance-label { color: var(--brand-text); }
-html:not([data-theme="dark"]) .pay-balance-amount { color: var(--ink); }
-html:not([data-theme="dark"]) .pay-balance-meta { border-top-color: var(--line); }
-html:not([data-theme="dark"]) .pay-balance-meta dt,
-html:not([data-theme="dark"]) .pay-balance-note { color: var(--muted); }
-html:not([data-theme="dark"]) .pay-balance-meta dd { color: var(--ink); }
-html:not([data-theme="dark"]) .pay-balance[data-low="1"] { border-color: var(--danger); }
-html:not([data-theme="dark"]) .pay-balance[data-low="1"] .pay-balance-label,
-html:not([data-theme="dark"]) .pay-balance[data-low="1"] .pay-balance-amount { color: var(--danger); }
+html .pay-balance-label { color: var(--brand-text); }
+html .pay-balance-amount { color: var(--ink); }
+html .pay-balance-meta { border-top-color: var(--line); }
+html .pay-balance-meta dt,
+html .pay-balance-note { color: var(--muted); }
+html .pay-balance-meta dd { color: var(--ink); }
+html .pay-balance[data-low="1"] { border-color: var(--danger); }
+html .pay-balance[data-low="1"] .pay-balance-label,
+html .pay-balance[data-low="1"] .pay-balance-amount { color: var(--danger); }
+/* Dark mode keeps the white "Credit left" panel, with the light-mode ink colours. */
+html[data-theme="dark"] .pay-balance,
+html[data-theme="dark"] .pay-balance[data-low="1"] { color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; }
+html[data-theme="dark"] .pay-balance-label { color: #0e5f52; }
+html[data-theme="dark"] .pay-balance-amount,
+html[data-theme="dark"] .pay-balance-meta dd { color: #0f172a; }
+html[data-theme="dark"] .pay-balance-meta { border-top-color: #e2e8f0; }
+html[data-theme="dark"] .pay-balance-meta dt,
+html[data-theme="dark"] .pay-balance-note { color: #475569; }
+html[data-theme="dark"] .pay-balance[data-low="1"] { border-color: #b42318; }
+html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-label,
+html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: #b42318; }
 @media (max-width: 520px) {
   .pay-pick > .pay-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
