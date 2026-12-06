@@ -227,7 +227,7 @@ function CreditPanel() {
               ))}
             </div>
             <label className="pay-own">
-              <span>Or enter an amount</span>
+              <span className="visually-hidden">Or enter an amount</span>
               <span className="pay-own-field">
                 <span aria-hidden="true">₹</span>
                 <input
@@ -236,7 +236,8 @@ function CreditPanel() {
                   min={billing.min}
                   max={billing.max}
                   step={1}
-                  value={amount}
+                  placeholder="Or enter an amount"
+                  value={billing.topUps.includes(amount) ? "" : amount || ""}
                   onChange={(e) => setAmount(Math.round(Number(e.target.value) || 0))}
                 />
               </span>
