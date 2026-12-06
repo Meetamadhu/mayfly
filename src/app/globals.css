@@ -8173,3 +8173,9 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 @media (max-width: 620px) { .lp .lp-roles > li { padding: 1.25rem 1.15rem; } }
 @media (prefers-reduced-motion: reduce) { .lp .lp-role-icon { transition: none; } }
 .lp .lp-band-uses .lp-who-note strong { color: #8ff0cf; }
+
+/* Checkout inside Mayfly's own top bar and footer. */
+.ck-site .ck-page { min-height: 0; }
+.ck-site .ck-secure { display: flex; justify-content: flex-end; margin: 0 0 -1.6rem; color: var(--muted); font-size: 0.85rem; }
+.ck-site .lp-footer { margin-top: 2rem; }
+@media (max-width: 760px) { .ck-site .ck-secure { justify-content: flex-start; margin: 0 0 0.5rem; } }

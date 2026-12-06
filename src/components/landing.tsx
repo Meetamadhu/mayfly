@@ -668,13 +668,22 @@ export const NAV_LINKS = [
   { href: "/contact", label: "Contact us" },
 ];
 
-export function NavLinks({ current, onContactPage = false }: { current?: string | null; onContactPage?: boolean }) {
+export function NavLinks({
+  current,
+  onContactPage = false,
+  offHome = false,
+}: {
+  current?: string | null;
+  onContactPage?: boolean;
+  /** On a page other than home and Contact (such as checkout): section links go back to the home page. */
+  offHome?: boolean;
+}) {
   return (
     <nav className="lp-menu" aria-label="Home page sections">
       {NAV_LINKS.map((link) => {
         const isContact = link.href === "/contact";
-        const href = onContactPage && !isContact ? `/${link.href}` : link.href;
-        const active = isContact ? onContactPage : !onContactPage && current === link.href.slice(1);
+        const href = (onContactPage || offHome) && !isContact ? `/${link.href}` : link.href;
+        const active = isContact ? onContactPage : !onContactPage && !offHome && current === link.href.slice(1);
         return (
           <a
             key={link.href}
