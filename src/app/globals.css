@@ -8389,3 +8389,17 @@ html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: 
   .pay-pick > .pay-own, .pay-pick .pay-own-field { flex: 1 1 100%; width: 100%; }
 }
 .pay-pick .pay-own-field { height: 2.75rem; min-height: 0; padding-top: 0; padding-bottom: 0; }
+
+/* Pricing, credit: "Credit left" and "Add credit" side by side on wider screens; stacked on phones. */
+@media (min-width: 900px) {
+  .pay-body { grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.4fr); align-items: stretch; }
+  .pay-balance { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .pay-balance > .pay-balance-label,
+  .pay-balance > .pay-balance-amount,
+  .pay-balance > .pay-balance-meta,
+  .pay-balance > .pay-balance-note { grid-column: 1; grid-row: auto; }
+  .pay-balance > .pay-balance-meta { margin: 0.55rem 0 0; align-self: start; }
+  .pay-pick > .pay-chips { flex: 1 1 16rem; }
+  .pay-pick > .pay-own { flex: 1 1 11rem; }
+  .pay-pick .pay-own-field { min-width: 0; width: 100%; }
+}
