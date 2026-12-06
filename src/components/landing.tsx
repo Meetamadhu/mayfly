@@ -393,35 +393,6 @@ export function Landing() {
         <p className="lp-hero-note">
           Sandbox is free for one project. No card needed. <a href="#how">See how it works</a>
         </p>
-        <div className="lp-pr-card" aria-label="Example: the states of one preview">
-          <p className="lp-pr-card-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="6" cy="6" r="2.5" />
-              <circle cx="6" cy="18" r="2.5" />
-              <circle cx="18" cy="18" r="2.5" />
-              <path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4M13 5l-2 2 2 2" />
-            </svg>
-            Pull request #482 · preview
-          </p>
-          <p className="lp-pr-flow">
-            <span className="pv-pill" data-state="building">Building</span>
-            <span aria-hidden="true">→</span>
-            <span className="pv-pill" data-state="running">Awake</span>
-            <span aria-hidden="true">→</span>
-            <span className="pv-pill" data-state="sleeping">Asleep</span>
-          </p>
-          <p className="lp-pr-wake">Wakes on the next visit</p>
-          <p className="lp-pr-day">One day of a preview (illustrative)</p>
-          <div className="lp-pr-bar" aria-hidden="true">
-            {[0, 1, 0, 0, 1, 0, 1, 0].map((on, i) => (
-              <span key={i} data-on={on ? "1" : undefined} />
-            ))}
-          </div>
-          <p className="lp-pr-key">
-            <span data-key="awake">Awake — billed by the second</span>
-            <span data-key="asleep">Asleep — free</span>
-          </p>
-        </div>
       </section>
       </div>
 
@@ -562,9 +533,6 @@ export function Landing() {
         <p className="lp-kicker">Example bill</p>
         <h2 id="lp-est-title">Pay for the hours people actually look</h2>
         <p className="lp-app-lede">A preview that never sleeps is billed all month. A preview that sleeps is billed only while it&apos;s awake.</p>
-        <a className="lp-text-link" href="/pricing#calculator">
-          Estimate your own bill
-        </a>
         <div className="lp-est-grid">
         <div className="lp-est-card">
           <p className="lp-est-kicker">Example estimate — illustrative, not a quote</p>

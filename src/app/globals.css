@@ -7973,3 +7973,4 @@ html .lp-nav .theme-toggle button[aria-pressed="true"] { background: #3ddbb0; co
 /* "Try Mayfly" band: its text lines up with the sections above. */
 .lp-final { padding-inline: max(1rem, calc((100% - 1120px) / 2)); }
 .lp-estimate { padding-bottom: 4rem; }
+@media (max-width: 760px) { .lp-band-how { margin-top: 0; } }
