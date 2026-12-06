@@ -7217,10 +7217,11 @@ html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inse
   .ct-hero-inner { grid-template-columns: 1fr; gap: 0.75rem; padding: 1.5rem 0 1.25rem; }
   .ct-hero p { padding-left: 1rem; }
 }
-/* Phones: the Contact page's top bar keeps the logo and Open dashboard; theme and Sign in are a tap away on Home. */
+/* Phones: the Contact page's top bar keeps the logo and Sign in; the theme switch is a tap away on Home. */
 @media (max-width: 560px) {
-  .ct-page .lp-nav .lp-nav-contact, .ct-page .lp-nav .lp-signin { display: none; }
+  .ct-page .lp-nav .lp-nav-contact { display: none; }
 }
+@media (max-width: 760px) { .ct-page .lp-nav .lp-signin { display: inline-flex; align-items: center; } }
 html[data-theme="dark"] .ct-hero h1, html[data-theme="dark"] .ct-sent h2, html[data-theme="dark"] .ct-field > span, html[data-theme="dark"] .ct-sent strong, html[data-theme="dark"] .ct-card-title, html[data-theme="dark"] .ct-topics legend, html[data-theme="dark"] .ct-side h2, html[data-theme="dark"] .ct-way strong { color: #ffffff; }
 html[data-theme="dark"] .ct-hero { background: radial-gradient(ellipse 60% 120% at 85% 0%, rgba(61, 219, 176, 0.16), transparent 70%), #0b1322; border-bottom-color: #1c2a44; }
 html[data-theme="dark"] .ct-hero p, html[data-theme="dark"] .ct-way small, html[data-theme="dark"] .ct-side .ct-note { color: #c0cbe0; }
@@ -7986,11 +7987,6 @@ html .lp-nav .theme-toggle button[aria-pressed="true"] { background: #3ddbb0; co
 .lp-nav .lp-mobile-menu .theme-toggle { display: flex !important; }
 @media (min-width: 1100px) { .lp-mobile-menu { display: none; } }
 
-/* Phones: the label is "Start with Sandbox" everywhere; the logo word goes when space is short. */
-@media (max-width: 400px) {
-  .lp-nav .lp-brand > span { display: none !important; }
-  .lp-nav .lp-nav-actions .lp-btn { padding: 0 0.8rem; font-size: 0.9rem; }
-}
 
 /* The picture of the Previews page on phones: bigger text and the first four rows, a crop rather than nothing. */
 @media (max-width: 760px) {
