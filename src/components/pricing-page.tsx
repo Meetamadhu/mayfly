@@ -517,6 +517,7 @@ export function PricingPage() {
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
     setSignedIn(false);
+    window.location.assign("/admin/login");
   }
 
   const current = data?.plans.find((plan) => plan.id === data.current.id) ?? null;
