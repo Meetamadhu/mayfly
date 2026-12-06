@@ -20,6 +20,7 @@ function GithubMark() {
 export function SignInPage() {
   const [methods, setMethods] = useState<Methods | null>(null);
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [devLink, setDevLink] = useState<string | null>(null);
@@ -50,7 +51,7 @@ export function SignInPage() {
       const res = await fetch("/api/auth/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, next }),
+        body: JSON.stringify({ email, next, ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; devLink?: string };
       if (res.ok && body.ok) {
@@ -66,17 +67,35 @@ export function SignInPage() {
     }
   }
 
+  /** Switch between "Sign in" and "Create account" without leaving the page (the address keeps ?new=1 for sharing). */
+  function chooseMode(create: boolean) {
+    setIsNew(create);
+    setProblem(null);
+    const url = new URL(window.location.href);
+    if (create) url.searchParams.set("new", "1");
+    else url.searchParams.delete("new");
+    window.history.replaceState(null, "", url.toString());
+  }
+
   const nothingSetUp = methods !== null && (!methods.ready || (!methods.github && !methods.email));
 
   return (
     <AppShell active="signin">
       <div className="si-page">
         <section className="si-card" aria-labelledby="si-title">
+          <div className="si-tabs" role="tablist" aria-label="Sign in or create an account">
+            <button type="button" role="tab" aria-selected={!isNew} className="si-tab" onClick={() => chooseMode(false)}>
+              Sign in
+            </button>
+            <button type="button" role="tab" aria-selected={isNew} className="si-tab" onClick={() => chooseMode(true)}>
+              Create account
+            </button>
+          </div>
           <h1 id="si-title">{isNew ? "Create your Mayfly account" : "Sign in to Mayfly"}</h1>
           <p className="si-lede">
             {isNew
-              ? "Sign up with GitHub or your email. There's no password: we'll sign you in straight away and your account is ready."
-              : "See your previews, your costs and your credit. New here? Signing in creates your account."}
+              ? "Use GitHub, or your name and email. There's no password: we email you a link, and your account is ready when you open it."
+              : "See your previews, your costs and your credit with GitHub or a link sent to your email."}
           </p>
 
           {problem ? (
@@ -89,7 +108,8 @@ export function SignInPage() {
             <div className="si-sent" role="status">
               <strong>Check your email</strong>
               <p>
-                We sent a sign-in link to <b>{sentTo}</b>. It works once, for 15 minutes.
+                {isNew ? "To finish creating your account, open the link we sent to " : "We sent a sign-in link to "}
+                <b>{sentTo}</b>. It works once, for 15 minutes.
               </p>
               {devLink ? (
                 <p className="si-dev">
@@ -111,7 +131,7 @@ export function SignInPage() {
                 }}
               >
                 <GithubMark />
-                Continue with GitHub
+                {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
               </a>
               {methods !== null && !methods.github ? <p className="si-note">GitHub sign-in isn&apos;t set up on this server yet.</p> : null}
 
@@ -120,6 +140,21 @@ export function SignInPage() {
               </p>
 
               <form className="si-form" onSubmit={(event) => void sendLink(event)}>
+                {isNew ? (
+                  <>
+                    <label htmlFor="si-name">Your name</label>
+                    <input
+                      id="si-name"
+                      type="text"
+                      autoComplete="name"
+                      maxLength={80}
+                      placeholder="Asha Rao"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      disabled={methods !== null && !methods.email}
+                    />
+                  </>
+                ) : null}
                 <label htmlFor="si-email">Email</label>
                 <input
                   id="si-email"
@@ -132,7 +167,7 @@ export function SignInPage() {
                   disabled={methods !== null && !methods.email}
                 />
                 <button type="submit" className="np-primary" disabled={busy || (methods !== null && !methods.email)}>
-                  {busy ? "Sending…" : "Email me a sign-in link"}
+                  {busy ? "Sending…" : isNew ? "Create account" : "Email me a sign-in link"}
                 </button>
                 {methods !== null && !methods.email ? <p className="si-note">Email sign-in isn&apos;t set up on this server yet.</p> : null}
               </form>
@@ -145,6 +180,13 @@ export function SignInPage() {
               REPORT_EMAIL_FROM).
             </p>
           ) : null}
+
+          <p className="si-switch">
+            {isNew ? "Already have an account? " : "New to Mayfly? "}
+            <button type="button" className="si-link" onClick={() => chooseMode(!isNew)}>
+              {isNew ? "Sign in" : "Create an account"}
+            </button>
+          </p>
 
           <p className="si-admin">
             Look after this Mayfly server? <a href={`/admin/login?next=${encodeURIComponent(next)}`}>Admin sign-in</a>
