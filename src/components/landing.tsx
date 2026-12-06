@@ -337,7 +337,7 @@ export function Landing() {
           <NavLinks current={currentSection} />
           <div className="lp-nav-actions">
             <ThemeToggle theme={theme} onChange={chooseTheme} />
-            <a className="lp-nav-contact" href="/contact" aria-label="Contact us">
+            <a className="lp-nav-contact" href="/contact" target="_blank" rel="noopener" aria-label="Contact us (opens in a new tab)">
               {/* An envelope, shown alone on phones where the words don't fit. */}
               <svg className="lp-nav-contact-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -675,6 +675,7 @@ export function NavLinks({ current, onContactPage = false }: { current?: string 
             key={link.href}
             href={href}
             aria-current={active ? (isContact ? "page" : "location") : undefined}
+            {...(isContact && !onContactPage ? { target: "_blank", rel: "noopener" } : {})}
           >
             {link.label}
           </a>
@@ -707,7 +708,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
           <a href="/#app">Phone app</a>
           <a href="/#plans">Plans</a>
           <a href="/#faq">Questions</a>
-          <a href="/contact">Contact us</a>
+          <a href="/contact" target="_blank" rel="noopener">Contact us</a>
         </div>
         <div>
           <h2>Dashboard</h2>
