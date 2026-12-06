@@ -31,7 +31,7 @@ export function SignInPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const given = params.get("next");
-    if (given && given.startsWith("/") && !given.startsWith("//")) setNext(given);
+    if (given && given.startsWith("/") && !given.startsWith("//") && !/^\/(signin|admin\/login)(?:[/?#]|$)/.test(given)) setNext(given);
     setIsNew(params.get("new") === "1");
     const error = params.get("error");
     if (error) setProblem(error.slice(0, 200));
@@ -147,7 +147,7 @@ export function SignInPage() {
           ) : null}
 
           <p className="si-admin">
-            Look after this Mayfly server? <a href="/admin/login">Admin sign-in</a>
+            Look after this Mayfly server? <a href={`/admin/login?next=${encodeURIComponent(next)}`}>Admin sign-in</a>
           </p>
         </section>
       </div>

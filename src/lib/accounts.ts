@@ -50,6 +50,8 @@ export function safeNext(value: unknown): string {
   const next = value.trim();
   if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.length > 300) return "/board";
   if (/[\u0000-\u001f]/.test(next)) return "/board";
+  // Never back to a sign-in page itself.
+  if (/^\/(signin|admin\/login)(?:[/?#]|$)/.test(next)) return "/board";
   return next;
 }
 
