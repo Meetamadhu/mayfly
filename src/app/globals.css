@@ -8199,3 +8199,14 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
   .pay-balance > .pay-balance-meta { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin: 0; }
   .pay-balance > .pay-balance-note { grid-column: 1 / -1; }
 }
+
+/* ═════════ Footer, trimmed (Dec 2026): the top bar's links on the left, social icons on the right ═════════ */
+.lp-footer .lp-footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1.75rem 0; }
+.lp-footer-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
+.lp-footer-links a { color: #c0cbe0; font-weight: 550; text-decoration: none; transition: color 0.2s; }
+.lp-footer-links a:hover { color: #3ddbb0; }
+@media (max-width: 600px) {
+  .lp-footer .lp-footer-row { flex-direction: column; justify-content: center; text-align: center; padding: 1.5rem 0 1.75rem; }
+  .lp-footer-links { justify-content: center; gap: 0.5rem 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-footer-links a { transition: none; } }
