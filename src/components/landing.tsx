@@ -6,7 +6,7 @@ import { StateGlyph } from "@/components/previews-view";
 import { GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
-import { PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
+import { PLAN_IDS, PLANS, STANDARD_RATE, estimateBill, formatRupees, planLines } from "@/lib/plans";
 import { InstallSheet, OPEN_INSTALL_EVENT } from "@/components/install-sheet";
 
 /** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
@@ -73,64 +73,75 @@ function SocialIcon({ id }: { id: "github" | "linkedin" | "x" }) {
 
 /** Sample rows for the picture of the Previews page. */
 const SAMPLE: { repo: "W" | "A"; tone: string; title: string; pr: number; who: string; branch: string; state: "awake" | "asleep" | "building"; visit: string; note?: string; cost: string }[] = [
-  { repo: "W", tone: "blue", title: "Add billing export", pr: 42, who: "priya", branch: "feat/export", state: "awake", visit: "12 min ago", cost: "$0.42" },
-  { repo: "A", tone: "orange", title: "Fix date parsing", pr: 41, who: "sam", branch: "fix/dates", state: "asleep", visit: "3 h ago", cost: "$0.18" },
-  { repo: "W", tone: "blue", title: "New onboarding flow", pr: 44, who: "lee", branch: "ux/onboard", state: "building", visit: "just now", cost: "$0.03" },
-  { repo: "A", tone: "orange", title: "Upgrade dependencies", pr: 39, who: "sam", branch: "chore/deps", state: "asleep", visit: "1 day ago", note: "Expires in 3 h", cost: "$0.11" },
-  { repo: "W", tone: "blue", title: "Dark mode tokens", pr: 37, who: "ana", branch: "design/tokens", state: "awake", visit: "4 min ago", cost: "$0.57" },
-  { repo: "A", tone: "orange", title: "Search rewrite", pr: 36, who: "raj", branch: "feat/search", state: "asleep", visit: "2 days ago", cost: "$0.22" },
+  { repo: "W", tone: "blue", title: "Add billing export", pr: 42, who: "priya", branch: "feat/export", state: "awake", visit: "12 min ago", cost: "₹4.20" },
+  { repo: "A", tone: "orange", title: "Fix date parsing", pr: 41, who: "sam", branch: "fix/dates", state: "asleep", visit: "3 h ago", cost: "₹1.80" },
+  { repo: "W", tone: "blue", title: "New onboarding flow", pr: 44, who: "lee", branch: "ux/onboard", state: "building", visit: "just now", cost: "₹0.30" },
+  { repo: "A", tone: "orange", title: "Upgrade dependencies", pr: 39, who: "sam", branch: "chore/deps", state: "asleep", visit: "1 day ago", note: "Expires in 3 h", cost: "₹1.10" },
+  { repo: "W", tone: "blue", title: "Dark mode tokens", pr: 37, who: "ana", branch: "design/tokens", state: "awake", visit: "4 min ago", cost: "₹5.70" },
+  { repo: "A", tone: "orange", title: "Search rewrite", pr: 36, who: "raj", branch: "feat/search", state: "asleep", visit: "2 days ago", cost: "₹2.20" },
 ];
 
 const ACTION = { awake: "Open", asleep: "Wake", building: "Logs" } as const;
 
-/** The people who use Mayfly, and what each of them does with it. */
-const WHO: { title: string; text: string }[] = [
-  { title: "Developers", text: "Open a pull request and get a live preview without setting anything up." },
-  { title: "Reviewers, product managers and clients", text: "Open one link and see the real change running, on a laptop or a phone, instead of reading a diff or looking at screenshots." },
-  { title: "Designers", text: "Check how a change really looks, mobile layouts included, and pin a comment on the exact spot that looks wrong." },
-  { title: "QA and testers", text: "Test each pull request on its own preview, not on one shared staging server where changes get mixed together." },
-  { title: "Team leads and admins", text: "Keep a preview awake for a demo, remove old ones, start a preview of any branch and catch up on recent activity." },
-  { title: "Managers", text: "See on the Cost page how much sleeping previews save, and set limits so spend stays predictable." },
-];
-/** Situations Mayfly is used in, each with the part of Mayfly that does it. */
-const USE_CASES: { title: string; text: string; feature: string }[] = [
+/**
+ * Who uses Mayfly and what for: each role with the situation it uses Mayfly in and the part of Mayfly that does it.
+ * (This was two sections, "Who it is for" and "Use cases", that said the same thing twice.)
+ */
+const ROLES: { who: string; title: string; text: string; feature: string }[] = [
   {
-    title: "Review a design change before it ships",
-    text: "A designer opens the preview from the pull request, marks the spot that looks wrong and leaves a comment. It shows up on the pull request too.",
-    feature: "Feedback pins",
+    who: "Developers",
+    title: "Get a preview without setting anything up",
+    text: "Open a pull request and Mayfly builds it and posts the link. Admins can also start a preview of any branch, with its own size, lifetime and budget.",
+    feature: "New preview",
   },
   {
-    title: "Test each change on its own",
-    text: "QA tests one pull request at a time on its own preview, instead of queueing for a shared staging server where changes get mixed together.",
-    feature: "A preview per pull request",
-  },
-  {
-    title: "Get a client’s sign-off",
-    text: "Send the client the preview link and they see the real thing, not screenshots. With a team password set, the link stays private.",
+    who: "Reviewers, product managers and clients",
+    title: "Sign off on the real thing",
+    text: "Open one link and see the change running, on a laptop or a phone, not a diff or screenshots. With a team password set, the link stays private.",
     feature: "Team password",
   },
   {
+    who: "Designers",
+    title: "Review a design change before it ships",
+    text: "Check how it really looks, mobile layouts included, and pin a comment on the exact spot that looks wrong. It shows up on the pull request too.",
+    feature: "Feedback pins",
+  },
+  {
+    who: "QA and testers",
+    title: "Test each change on its own",
+    text: "Test one pull request at a time on its own preview, instead of queueing for a shared staging server where changes get mixed together.",
+    feature: "A preview per pull request",
+  },
+  {
+    who: "Team leads",
     title: "Show work in a stand-up or demo",
     text: "Open the live preview instead of sharing your screen. A keep-preview label keeps it up until the demo is over.",
     feature: "Keep-preview label",
   },
   {
+    who: "Managers",
     title: "Cut what staging costs",
-    text: "Previews nobody is looking at sleep and use nothing, then wake in seconds. The Cost page shows what that saved this month.",
+    text: "Previews nobody is looking at sleep and use nothing. The Cost page shows what that saved, and limits keep spend predictable.",
     feature: "Sleep and wake",
   },
-  {
-    title: "Try a branch before opening a pull request",
-    text: "Admins start a preview of any branch from the dashboard, with its own size, lifetime and budget.",
-    feature: "New preview",
-  },
+];
+
+/**
+ * Facts for the strip under the hero, all taken from the plans in code, so they stay true when prices change.
+ * (No customer logos, quotes or usage numbers yet: add a CUSTOMERS row here once there are real ones to show.)
+ */
+const FACTS: { value: string; label: string }[] = [
+  { value: "₹0", label: "while a preview is asleep" },
+  { value: `₹${STANDARD_RATE}`, label: "per awake hour, billed by the second" },
+  { value: `${PLANS.sandbox.freeHours ?? 0} h`, label: "awake time free each month on Sandbox" },
+  { value: "1 link", label: "on each pull request, removed after the merge" },
 ];
 
 const PILL = { awake: "Awake", asleep: "Asleep", building: "Building" } as const;
 
 function PreviewsPicture() {
   return (
-    <div className="lp-shot" role="img" aria-label="The Previews page: six pull requests, two awake, three asleep and one building, with $18.40 saved this month.">
+    <div className="lp-shot" role="img" aria-label="The Previews page: six pull requests, two awake, three asleep and one building, with ₹184 saved this month.">
       <div className="lp-shot-bar" aria-hidden="true">
         <span className="lp-shot-dots">
           <i />
@@ -179,7 +190,7 @@ function PreviewsPicture() {
                 ["awake", "Awake", "2", "sleeps in 6–18 min"],
                 ["asleep", "Asleep", "3", "wake on next visit"],
                 ["building", "Building", "1", "about 14 s left"],
-                ["saved", "Saved this month", "$18.40", "68% vs always on"],
+                ["saved", "Saved this month", "₹184", "68% vs always on"],
               ].map(([tone, label, value, hint]) => (
                 <div key={tone} className="lp-shot-stat">
                   <span>
@@ -255,6 +266,16 @@ export function Landing() {
   const [live, setLive] = useState<Live>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
+  // Phones and tablets: the section links, Contact us, Sign in, Intro and the theme switch live in a menu.
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -316,6 +337,9 @@ export function Landing() {
 
   return (
     <main className="lp">
+      <a className="lp-skip" href="#lp-title">
+        Skip to content
+      </a>
       <header className="lp-nav">
         <div className="lp-nav-inner">
           <a className="lp-brand" href="/" aria-label="Mayfly home">
@@ -360,10 +384,47 @@ export function Landing() {
             )}
             <a className="lp-btn" href="/board">
               <span className="lp-label-long">Open dashboard</span>
-              <span className="lp-label-short">Start free</span>
+              <span className="lp-label-short">Start with Sandbox</span>
             </a>
+            <button
+              type="button"
+              className="lp-menu-btn"
+              aria-label={menuOpen ? "Close menu" : "Menu"}
+              aria-expanded={menuOpen}
+              aria-controls="lp-mobile-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              </svg>
+            </button>
           </div>
         </div>
+        {menuOpen ? (
+          <div id="lp-mobile-menu" className="lp-mobile-menu">
+            <nav aria-label="Menu">
+              {NAV_LINKS.map((link) => (
+                <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>
+                  {link.label}
+                </a>
+              ))}
+              <a href={signedIn ? "/admin" : "/admin/login"}>{signedIn ? "Admin" : "Sign in"}</a>
+            </nav>
+            <div className="lp-mobile-menu-row">
+              <button
+                type="button"
+                className="lp-mobile-intro"
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.dispatchEvent(new Event(SHOW_INTRO_EVENT));
+                }}
+              >
+                How Mayfly works
+              </button>
+              <ThemeToggle theme={theme} onChange={chooseTheme} />
+            </div>
+          </div>
+        ) : null}
       </header>
 
       <div className="lp-hero-band">
@@ -399,6 +460,15 @@ export function Landing() {
       <div className="lp-shot-wrap">
         <PreviewsPicture />
       </div>
+
+      <ul className="lp-facts" aria-label="Mayfly in numbers">
+        {FACTS.map((fact) => (
+          <li key={fact.label}>
+            <strong>{fact.value}</strong>
+            <span>{fact.label}</span>
+          </li>
+        ))}
+      </ul>
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
@@ -448,37 +518,25 @@ export function Landing() {
         </section>
       </div>
 
-      <div className="lp-band lp-band-who">
+      <div className="lp-band lp-band-uses">
         <section className="lp-section" id="who" aria-labelledby="lp-who-title">
+          {/* Old links to /#use-cases land here too. */}
+          <span id="use-cases" className="lp-anchor" aria-hidden="true" />
           <p className="lp-kicker">Who it is for</p>
           <h2 id="lp-who-title">Everyone who needs to see the change.</h2>
-          <ul className="lp-who">
-            {WHO.map((person) => (
-              <li key={person.title}>
-                <h3>{person.title}</h3>
-                <p>{person.text}</p>
+          <ul className="lp-uses">
+            {ROLES.map((role) => (
+              <li key={role.who}>
+                <p className="lp-use-who">{role.who}</p>
+                <h3>{role.title}</h3>
+                <p>{role.text}</p>
+                <span className="lp-use-feature">{role.feature}</span>
               </li>
             ))}
           </ul>
           <p className="lp-who-note">
             Best fit: small and mid-size teams that work on GitHub. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
           </p>
-        </section>
-      </div>
-
-      <div className="lp-band lp-band-uses">
-        <section className="lp-section" id="use-cases" aria-labelledby="lp-uses-title">
-          <p className="lp-kicker">Use cases</p>
-          <h2 id="lp-uses-title">What teams use it for.</h2>
-          <ul className="lp-uses">
-            {USE_CASES.map((use) => (
-              <li key={use.title}>
-                <h3>{use.title}</h3>
-                <p>{use.text}</p>
-                <span className="lp-use-feature">{use.feature}</span>
-              </li>
-            ))}
-          </ul>
         </section>
       </div>
 
@@ -529,47 +587,6 @@ export function Landing() {
         </section>
       </div>
 
-      <section className="lp-section lp-estimate" id="estimate" aria-labelledby="lp-est-title">
-        <p className="lp-kicker">Example bill</p>
-        <h2 id="lp-est-title">Pay for the hours people actually look</h2>
-        <p className="lp-app-lede">A preview that never sleeps is billed all month. A preview that sleeps is billed only while it&apos;s awake.</p>
-        <div className="lp-est-grid">
-        <div className="lp-est-card">
-          <p className="lp-est-kicker">Example estimate — illustrative, not a quote</p>
-          <div className="lp-est-row">
-            <span>Mayfly · Pay as you go</span>
-            <strong>{formatRupees(estimateBill(EXAMPLE).mayfly)} a month</strong>
-          </div>
-          <span className="lp-est-bar" aria-hidden="true">
-            <span style={{ width: `${Math.max(2, (estimateBill(EXAMPLE).mayfly / estimateBill(EXAMPLE).alwaysOn) * 100)}%` }} />
-          </span>
-          <div className="lp-est-row">
-            <span>Previews that never sleep</span>
-            <strong>{formatRupees(estimateBill(EXAMPLE).alwaysOn)} a month</strong>
-          </div>
-          <span className="lp-est-bar" data-kind="always" aria-hidden="true">
-            <span style={{ width: "100%" }} />
-          </span>
-          <p className="lp-est-foot">
-            Assumes {EXAMPLE.pullRequests} pull requests a month, Standard size at ₹3 per awake hour, {EXAMPLE.hoursAwake} awake hours each, and{" "}
-            {EXAMPLE.daysOpen} days open. Your numbers will differ.
-          </p>
-        </div>
-
-        <div className="lp-includes-wrap">
-          <h3 className="lp-includes-title">Every plan includes</h3>
-          <ul className="lp-includes">
-            <li>A link on each pull request</li>
-            <li>Feedback pins on the preview</li>
-            <li>Previews removed when the pull request closes</li>
-          </ul>
-          <p className="lp-est-foot">
-            Plan limits apply when a new preview would start. Previews already running are never stopped by a plan change.
-          </p>
-        </div>
-        </div>
-      </section>
-
       <div className="lp-band lp-band-plans">
         <section className="lp-section" id="plans" aria-labelledby="lp-plans-title">
           <p className="lp-kicker">Plans</p>
@@ -597,6 +614,41 @@ export function Landing() {
               );
             })}
           </ul>
+          <div className="lp-est-grid" id="estimate">
+            <div className="lp-est-card">
+              <p className="lp-est-kicker">Example estimate — illustrative, not a quote</p>
+              <div className="lp-est-row">
+                <span>Mayfly · Pay as you go</span>
+                <strong>{formatRupees(estimateBill(EXAMPLE).mayfly)} a month</strong>
+              </div>
+              <span className="lp-est-bar" aria-hidden="true">
+                <span style={{ width: `${Math.max(2, (estimateBill(EXAMPLE).mayfly / estimateBill(EXAMPLE).alwaysOn) * 100)}%` }} />
+              </span>
+              <div className="lp-est-row">
+                <span>Previews that never sleep</span>
+                <strong>{formatRupees(estimateBill(EXAMPLE).alwaysOn)} a month</strong>
+              </div>
+              <span className="lp-est-bar" data-kind="always" aria-hidden="true">
+                <span style={{ width: "100%" }} />
+              </span>
+              <p className="lp-est-foot">
+                Assumes {EXAMPLE.pullRequests} pull requests a month, Standard size at ₹3 per awake hour, {EXAMPLE.hoursAwake} awake hours each, and{" "}
+                {EXAMPLE.daysOpen} days open. Your numbers will differ.
+              </p>
+            </div>
+  
+            <div className="lp-includes-wrap">
+              <h3 className="lp-includes-title">Every plan includes</h3>
+              <ul className="lp-includes">
+                <li>A link on each pull request</li>
+                <li>Feedback pins on the preview</li>
+                <li>Previews removed when the pull request closes</li>
+              </ul>
+              <p className="lp-est-foot">
+                Plan limits apply when a new preview would start. Previews already running are never stopped by a plan change.
+              </p>
+            </div>
+          </div>
           <a className="lp-btn lp-btn-lg lp-plans-cta" href="/pricing#calculator">
             Estimate your bill
           </a>
@@ -658,7 +710,6 @@ export function Landing() {
 export const NAV_LINKS = [
   { href: "#how", label: "How it works" },
   { href: "#who", label: "Who it is for" },
-  { href: "#use-cases", label: "Use cases" },
   { href: "#plans", label: "Plans" },
   { href: "/contact", label: "Contact us" },
 ];
@@ -704,7 +755,6 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
           <h2>Product</h2>
           <a href="/#how">How it works</a>
           <a href="/#who">Who it is for</a>
-          <a href="/#use-cases">Use cases</a>
           <a href="/#app">Phone app</a>
           <a href="/#plans">Plans</a>
           <a href="/#faq">Questions</a>
