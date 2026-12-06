@@ -2,6 +2,7 @@ import { asStoredSettings } from "./preview-settings-shape";
 import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
+import { asLoginLinks, asUsers } from "./accounts";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -54,6 +55,10 @@ export interface State {
   reports?: import("./weekly-report").ReportState;
   /** Messages from the Contact us page, newest first. */
   messages?: import("./contact").ContactMessage[];
+  /** People who sign in with GitHub or an email link. */
+  users?: import("./accounts").User[];
+  /** Unused one-time email sign-in links (hashes only). */
+  loginLinks?: import("./accounts").LoginLink[];
 }
 
 export function dataDir() {
@@ -134,6 +139,8 @@ export function asState(value: unknown): State {
   const schedules = asSchedules((value as State).schedules);
   const reports = asReportState((value as State).reports);
   const messages = asMessages((value as State).messages);
+  const users = asUsers((value as State).users);
+  const loginLinks = asLoginLinks((value as State).loginLinks);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -145,6 +152,8 @@ export function asState(value: unknown): State {
     ...(schedules ? { schedules } : {}),
     ...(reports ? { reports } : {}),
     ...(messages ? { messages } : {}),
+    ...(users ? { users } : {}),
+    ...(loginLinks ? { loginLinks } : {}),
   };
 }
 

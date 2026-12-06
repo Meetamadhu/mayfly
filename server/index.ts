@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import type { Server } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { adminRouter } from "./routes/admin";
+import { authRouter } from "./routes/auth";
 import { backupsRouter } from "./routes/backups";
 import { wellKnownRouter } from "./routes/well-known";
 import { environmentsRouter } from "./routes/environments";
@@ -116,6 +117,7 @@ async function main() {
   server.use(healthRouter);
   server.use(opsRouter);
   server.use(adminRouter);
+  server.use(authRouter);
   server.use(backupsRouter);
   server.use(environmentsRouter);
   server.use(webhooksRouter);

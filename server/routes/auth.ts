@@ -1,0 +1,284 @@
+import express, { Router, type Request, type RequestHandler } from "express";
+import {
+  accountsReady,
+  cleanEmail,
+  cookieFrom,
+  githubOAuthSettings,
+  githubState,
+  issueUserSession,
+  newLoginLink,
+  publicUser,
+  readGithubState,
+  safeNext,
+  takeLoginLink,
+  upsertEmailUser,
+  upsertGithubUser,
+  USER_COOKIE,
+  USER_SESSION_SECONDS,
+  userCookie,
+  userIdFromSession,
+  type GithubProfile,
+  type User,
+} from "@/lib/accounts";
+import { checkAdmin } from "@/lib/admin";
+import { getConfig } from "@/lib/config";
+import { createLimiter } from "@/lib/contact";
+import { mailSettings, sendMail } from "@/lib/mailer";
+import { exclusive, loadState, saveState } from "@/lib/store";
+import { asyncHandler, sendJson } from "../lib/respond";
+
+/**
+ * User sign-in (separate from the admin token):
+ *   GET    /api/auth/session            who is signed in: { signedIn, user?, admin }
+ *   DELETE /api/auth/session            sign out
+ *   POST   /api/auth/email              { email, next? } sends a one-time sign-in link
+ *   GET    /api/auth/email/verify       ?token=… from that link: signs in, then goes to `next`
+ *   GET    /api/auth/github             ?next=… goes to GitHub to sign in
+ *   GET    /api/auth/github/callback    GitHub comes back here
+ *   GET    /api/auth/methods            which ways to sign in are set up on this server
+ */
+export const authRouter = Router();
+
+const STATE_COOKIE = "mayfly_gh_state";
+
+/** Development only: show the sign-in link on the page instead of emailing it. Never in production. */
+function devLinksOn() {
+  return process.env.MAYFLY_DEV_SIGNIN_LINKS === "1" && process.env.NODE_ENV !== "production";
+}
+
+const json = express.json({ limit: "4kb" });
+const withJson: RequestHandler = (req, res, next) => {
+  if (!req.is("application/json")) {
+    sendJson(res, { ok: false, code: "invalid", error: "Send the form as JSON." }, 415);
+    return;
+  }
+  json(req, res, (err?: unknown) => {
+    if (err) {
+      sendJson(res, { ok: false, code: "invalid", error: "Send the form as JSON." }, 400);
+      return;
+    }
+    next();
+  });
+};
+
+// 3 links per address in 10 minutes, 10 per sender, 100 an hour overall.
+const perAddress = createLimiter(3, 10 * 60 * 1000);
+const perSender = createLimiter(10, 10 * 60 * 1000);
+const overall = createLimiter(100, 60 * 60 * 1000);
+
+function header(req: Request) {
+  return (name: string): string | null => {
+    const value = req.headers[name.toLowerCase()];
+    if (Array.isArray(value)) return value[0] ?? null;
+    return value ?? null;
+  };
+}
+
+function baseUrl() {
+  return getConfig().previewBaseUrl.replace(/\/$/, "");
+}
+
+function stateCookie(value: string, maxAge: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${STATE_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/api/auth/github; Max-Age=${maxAge}${secure}`;
+}
+
+/** The signed-in user for a request, or null. */
+export async function currentUser(req: Request): Promise<User | null> {
+  const id = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
+  if (!id) return null;
+  const state = await loadState();
+  return state.users?.find((user) => user.id === id) ?? null;
+}
+
+function signInPage(problem: string, next = "/board") {
+  return `/signin?error=${encodeURIComponent(problem)}&next=${encodeURIComponent(next)}`;
+}
+
+authRouter.get(
+  "/api/auth/methods",
+  (_req, res) => {
+    sendJson(res, {
+      ok: true,
+      ready: accountsReady(),
+      github: Boolean(githubOAuthSettings()),
+      email: mailSettings().ok || devLinksOn(),
+    });
+  },
+);
+
+authRouter.get(
+  "/api/auth/session",
+  asyncHandler(async (req, res) => {
+    const user = await currentUser(req);
+    const admin = !checkAdmin({ method: "GET", header: header(req) });
+    sendJson(res, { ok: true, signedIn: Boolean(user), admin, ...(user ? { user: publicUser(user) } : {}) });
+  }),
+);
+
+authRouter.delete("/api/auth/session", (_req, res) => {
+  res.set("Set-Cookie", userCookie("", 0));
+  sendJson(res, { ok: true });
+});
+
+authRouter.post(
+  "/api/auth/email",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!accountsReady()) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const email = cleanEmail(body.email);
+    if (!email) {
+      sendJson(res, { ok: false, code: "invalid", field: "email", error: "Enter a valid email address." }, 400);
+      return;
+    }
+    const devLinks = devLinksOn();
+    const mail = mailSettings();
+    if (!mail.ok && !devLinks) {
+      sendJson(res, { ok: false, code: "no_email", error: "Email sign-in isn't set up on this server. Sign in with GitHub instead." }, 503);
+      return;
+    }
+    if (!perAddress(email) || !perSender(req.ip ?? "unknown") || !overall("all")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many sign-in emails just now. Try again in a few minutes." }, 429);
+      return;
+    }
+    const { token, link } = newLoginLink(email, safeNext(body.next));
+    await exclusive(async () => {
+      const state = await loadState();
+      state.loginLinks = [...(state.loginLinks ?? []), link];
+      await saveState(state);
+    });
+    const url = `${baseUrl()}/api/auth/email/verify?token=${encodeURIComponent(token)}`;
+    if (mail.ok) {
+      try {
+        await sendMail(mail.settings.target, {
+          from: mail.settings.from,
+          to: [email],
+          subject: "Your Mayfly sign-in link",
+          text: `Open this link to sign in to Mayfly:\n\n${url}\n\nIt works once, for 15 minutes. If you didn't ask to sign in, you can ignore this email.`,
+        });
+      } catch (error) {
+        console.error("Sign-in email failed", error instanceof Error ? error.message : error);
+        sendJson(res, { ok: false, code: "send_failed", error: "The email couldn't be sent. Try again in a moment." }, 502);
+        return;
+      }
+    } else {
+      console.log(`[sign-in] link for ${email}: ${url}`);
+    }
+    sendJson(res, { ok: true, ...(devLinks && !mail.ok ? { devLink: url } : {}) });
+  }),
+);
+
+authRouter.get(
+  "/api/auth/email/verify",
+  asyncHandler(async (req, res) => {
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const taken = takeLoginLink(state.loginLinks, token);
+      if (!taken) return null;
+      const { user, users } = upsertEmailUser(state.users, taken.link.email);
+      state.users = users;
+      state.loginLinks = taken.links;
+      await saveState(state);
+      return { user, next: taken.link.next };
+    });
+    const session = result ? issueUserSession(result.user.id) : null;
+    if (!result || !session) {
+      res.redirect(302, signInPage("This sign-in link has expired or was already used. Ask for a new one."));
+      return;
+    }
+    res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    res.redirect(302, result.next);
+  }),
+);
+
+authRouter.get("/api/auth/github", (req, res) => {
+  const next = safeNext(req.query.next);
+  const settings = githubOAuthSettings();
+  const state = githubState(next);
+  if (!settings || !state) {
+    res.redirect(302, signInPage("GitHub sign-in isn't set up on this server yet.", next));
+    return;
+  }
+  const url = new URL(`${settings.web}/login/oauth/authorize`);
+  url.searchParams.set("client_id", settings.clientId);
+  url.searchParams.set("redirect_uri", `${baseUrl()}/api/auth/github/callback`);
+  url.searchParams.set("scope", "read:user user:email");
+  url.searchParams.set("state", state.state);
+  url.searchParams.set("allow_signup", "true");
+  res.set("Set-Cookie", stateCookie(state.nonce, 600));
+  res.redirect(302, url.toString());
+});
+
+async function githubProfile(settings: NonNullable<ReturnType<typeof githubOAuthSettings>>, code: string): Promise<GithubProfile | null> {
+  const tokenRes = await fetch(`${settings.web}/login/oauth/access_token`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: settings.clientId,
+      client_secret: settings.clientSecret,
+      code,
+      redirect_uri: `${baseUrl()}/api/auth/github/callback`,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const tokenBody = (await tokenRes.json().catch(() => ({}))) as { access_token?: string };
+  if (!tokenRes.ok || !tokenBody.access_token) return null;
+  const headers = { Accept: "application/vnd.github+json", Authorization: `Bearer ${tokenBody.access_token}`, "User-Agent": "mayfly" };
+  const userRes = await fetch(`${settings.api}/user`, { headers, signal: AbortSignal.timeout(10000) });
+  const user = (await userRes.json().catch(() => ({}))) as { id?: number; login?: string; name?: string | null; avatar_url?: string | null };
+  if (!userRes.ok || typeof user.id !== "number" || typeof user.login !== "string") return null;
+  let email: string | null = null;
+  try {
+    const emailRes = await fetch(`${settings.api}/user/emails`, { headers, signal: AbortSignal.timeout(10000) });
+    const emails = (await emailRes.json().catch(() => [])) as { email?: string; primary?: boolean; verified?: boolean }[];
+    if (emailRes.ok && Array.isArray(emails)) email = emails.find((e) => e.primary && e.verified)?.email ?? null;
+  } catch {
+    // Sign in without an email; it can be added later.
+  }
+  return { id: user.id, login: user.login, name: user.name ?? null, avatarUrl: user.avatar_url ?? null, email };
+}
+
+authRouter.get(
+  "/api/auth/github/callback",
+  asyncHandler(async (req, res) => {
+    const settings = githubOAuthSettings();
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const stateParam = typeof req.query.state === "string" ? req.query.state : "";
+    const checked = readGithubState(stateParam, cookieFrom(req.headers.cookie, STATE_COOKIE));
+    res.append("Set-Cookie", stateCookie("", 0));
+    if (!settings || !checked || !code) {
+      res.redirect(302, signInPage("GitHub sign-in didn't finish. Try again."));
+      return;
+    }
+    let profile: GithubProfile | null = null;
+    try {
+      profile = await githubProfile(settings, code);
+    } catch (error) {
+      console.error("GitHub sign-in failed", error instanceof Error ? error.message : error);
+    }
+    if (!profile) {
+      res.redirect(302, signInPage("GitHub didn't confirm the sign-in. Try again.", checked.next));
+      return;
+    }
+    const found = profile;
+    const user = await exclusive(async () => {
+      const state = await loadState();
+      const result = upsertGithubUser(state.users, found);
+      state.users = result.users;
+      await saveState(state);
+      return result.user;
+    });
+    const session = issueUserSession(user.id);
+    if (!session) {
+      res.redirect(302, signInPage("Sign-in isn't set up on this server yet."));
+      return;
+    }
+    res.append("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    res.redirect(302, checked.next);
+  }),
+);

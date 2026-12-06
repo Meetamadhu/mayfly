@@ -11,7 +11,7 @@ import { LandingFooter } from "@/components/landing";
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
@@ -54,6 +54,7 @@ const TITLES: Record<AppPage, string> = {
   billing: "Billing",
   payments: "Payments",
   contact: "Contact us",
+  signin: "Sign in",
 };
 
 function NavIcon({ page }: { page: AppPage }) {
@@ -196,7 +197,19 @@ function iosInstallHint() {
   return true;
 }
 
-function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: () => void }) {
+export type SignedInUser = { name: string; email?: string; githubLogin?: string; avatarUrl?: string };
+
+function AccountMenu({
+  signedIn,
+  onSignOut,
+  user,
+  onUserSignOut,
+}: {
+  signedIn: boolean;
+  onSignOut: () => void;
+  user: SignedInUser | null;
+  onUserSignOut: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [showIosTip, setShowIosTip] = useState(false);
   const installOffer = useInstallOffer();
@@ -221,28 +234,38 @@ function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: ()
     };
   }, [open]);
 
+  const initial = user ? (user.name.trim()[0] ?? "U").toUpperCase() : signedIn ? "A" : null;
+  const who = user ? user.name : signedIn ? "Admin" : "Visitor";
+  const sub = user ? (user.email ?? (user.githubLogin ? `@${user.githubLogin}` : "Signed in")) + (signedIn ? " · Admin" : "") : signedIn ? "Signed in" : "Not signed in";
+  const avatar = user?.avatarUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={user.avatarUrl} alt="" width={36} height={36} className="board-avatar-img" />
+  ) : (
+    initial ?? <PersonIcon />
+  );
+
   return (
     <div className="board-account" ref={ref}>
       <button
         type="button"
         className="board-avatar"
-        data-signed-in={signedIn ? "true" : "false"}
+        data-signed-in={user || signedIn ? "true" : "false"}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={signedIn ? "Account: Admin, signed in" : "Account: visitor"}
+        aria-label={user ? `Account: ${user.name}, signed in` : signedIn ? "Account: Admin, signed in" : "Account: visitor"}
         onClick={() => setOpen((value) => !value)}
       >
-        {signedIn ? "A" : <PersonIcon />}
+        {avatar}
       </button>
       {open ? (
         <div className="board-account-panel" role="dialog" aria-label="Account">
           <div className="board-account-who">
-            <span className="board-avatar" data-signed-in={signedIn ? "true" : "false"} aria-hidden="true">
-              {signedIn ? "A" : <PersonIcon />}
+            <span className="board-avatar" data-signed-in={user || signedIn ? "true" : "false"} aria-hidden="true">
+              {avatar}
             </span>
             <span>
-              <strong>{signedIn ? "Admin" : "Visitor"}</strong>
-              <span>{signedIn ? "Signed in" : "Viewing only"}</span>
+              <strong>{who}</strong>
+              <span>{sub}</span>
             </span>
           </div>
           {showIosTip ? (
@@ -262,6 +285,22 @@ function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: ()
               Install Mayfly
             </button>
           ) : null}
+          {user ? (
+            <button
+              type="button"
+              className="board-account-item"
+              onClick={() => {
+                setOpen(false);
+                onUserSignOut();
+              }}
+            >
+              Sign out
+            </button>
+          ) : (
+            <a className="board-account-item board-account-primary" href={`/signin?next=${encodeURIComponent(typeof window === "undefined" ? "/board" : window.location.pathname)}`}>
+              Sign in
+            </a>
+          )}
           {signedIn ? (
             <button
               type="button"
@@ -271,10 +310,10 @@ function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: ()
                 onSignOut();
               }}
             >
-              Sign out
+              {user ? "Sign out of admin" : "Sign out"}
             </button>
           ) : (
-            <a className="board-account-item board-account-primary" href="/admin/login">
+            <a className="board-account-item" href="/admin/login">
               Admin sign-in
             </a>
           )}
@@ -314,6 +353,7 @@ export function AppShell({
 }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
+  const [user, setUser] = useState<SignedInUser | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -351,6 +391,24 @@ export function AppShell({
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { user?: SignedInUser } | null) => {
+        if (!cancelled) setUser(body?.user ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function userSignOut() {
+    await fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined);
+    setUser(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -548,7 +606,7 @@ export function AppShell({
               <span className="visually-hidden">Appearance</span>
               <ThemeToggle theme={theme} onChange={chooseTheme} />
             </div>
-            <AccountMenu signedIn={signedIn} onSignOut={() => void signOut()} />
+            <AccountMenu signedIn={signedIn} onSignOut={() => void signOut()} user={user} onUserSignOut={() => void userSignOut()} />
           </div>
         </header>
 
