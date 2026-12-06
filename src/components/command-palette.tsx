@@ -153,6 +153,7 @@ export function defaultPaletteCommands(options: {
     { id: "comments", label: "PR comments", group: "Go to", run: go("/pr-comments"), admin: true },
     { id: "messages", label: "Messages", group: "Go to", run: go("/messages"), admin: true },
     { id: "billing", label: "Billing", group: "Go to", run: go("/billing"), admin: true, keywords: ["payments", "receipts", "credit", "invoice"] },
+    { id: "payments", label: "Payments", group: "Go to", run: go("/payments"), admin: true, keywords: ["recent payments", "receipts", "razorpay"] },
   ];
   const actions: PaletteCommand[] = [
     {
