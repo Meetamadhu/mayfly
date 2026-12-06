@@ -517,8 +517,8 @@ export function CheckoutPage() {
       {needsSignIn ? (
         <section className="ck-card ck-signin" role="status">
           <h1>Add credit</h1>
-          <p>Sign in as admin to add credit.</p>
-          <a className="ck-btn ck-btn-primary" href="/admin/login?next=/checkout">
+          <p>Sign in to add credit.</p>
+          <a className="ck-btn ck-btn-primary" href="/signin?next=/checkout">
             Sign in
           </a>
         </section>

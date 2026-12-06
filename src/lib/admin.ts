@@ -64,7 +64,7 @@ export function sessionIsValid(value: string, token: string, nowMs = Date.now())
   return Number(expiryEpoch) * 1000 > nowMs;
 }
 
-function originMatchesHost(header: AdminRequestView["header"]) {
+export function originMatchesHost(header: AdminRequestView["header"]) {
   const origin = header("origin");
   if (!origin) return false;
   let originHost = "";

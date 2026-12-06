@@ -4,13 +4,17 @@ import { getConfig } from "@/lib/config";
 import { DEFAULT_PLAN, HOURLY_RATES, PLAN_IDS, PLANS, currentPlan, isPlanId, monthBill, planUsage } from "@/lib/plans";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
-import { requireAdmin } from "../middleware/require-admin";
+import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
+import { chosenSince, environmentsOf, ledgerOf, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { ledgerForRequest } from "../lib/account";
 import { asyncHandler, sendJson } from "../lib/respond";
 
 /**
  * The plan (demo pricing unless Razorpay is set up for Pay as you go).
- *   GET  /api/plan   anyone: the plans, the current one and what's in use against it
- *   POST /api/plan   admins: { plan } — Sandbox/Enterprise switch for free; Pay as you go needs a Razorpay payment when keys are set
+ *   GET  /api/plan   anyone: the plans, the current one and what's in use against it (a signed-in user's own account,
+ *                    otherwise the server's)
+ *   POST /api/plan   { plan } — a signed-in user for their account, an admin for the server's. Sandbox switches for free;
+ *                    Pay as you go needs a Razorpay payment when keys are set; Enterprise is set by an admin only.
  */
 export const planRouter = Router();
 
@@ -21,19 +25,21 @@ function isDemo(env: Environment) {
   return Boolean(demo && env.repository === demo.repository && env.prNumber === demo.prNumber);
 }
 
-function overview(state: State) {
-  const plan = currentPlan(state.plan);
-  const usage = planUsage(state.environments, state.usage, isDemo);
+function overview(state: State, id: LedgerId) {
+  const stored = ledgerOf(state, id).plan;
+  const plan = currentPlan(stored);
+  const usage = planUsage(environmentsOf(state, id), usageOf(state, id), isDemo);
   const payments = razorpaySettings();
   return {
     ok: true,
-    demo: state.plan?.demo !== false,
+    account: id === null ? "server" : "user",
+    demo: stored?.demo !== false,
     currency: "INR",
     current: {
       id: plan.id,
-      since: state.plan?.since ?? null,
-      chosen: Boolean(state.plan),
-      demo: state.plan?.demo !== false,
+      since: chosenSince(stored),
+      chosen: chosenSince(stored) !== null,
+      demo: stored?.demo !== false,
     },
     defaultPlan: DEFAULT_PLAN,
     plans: PLAN_IDS.map((id) => PLANS[id]),
@@ -48,14 +54,16 @@ function overview(state: State) {
 
 planRouter.get(
   "/api/plan",
-  asyncHandler(async (_req, res) => {
-    sendJson(res, overview(await loadState()));
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
+    const id = userId && state.users?.some((user) => user.id === userId) ? userId : null;
+    sendJson(res, overview(state, id));
   }),
 );
 
 planRouter.post(
   "/api/plan",
-  requireAdmin,
   (req, res, next) =>
     json(req, res, (err?: unknown) => {
       if (err) {
@@ -65,17 +73,24 @@ planRouter.post(
       next();
     }),
   asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res);
+    if (!who) return;
     const wanted = (req.body as { plan?: unknown } | undefined)?.plan;
     if (!isPlanId(wanted)) {
       sendJson(res, { ok: false, code: "invalid", error: "Pick one of the plans: sandbox, payg or enterprise." }, 400);
+      return;
+    }
+    if (wanted === "enterprise" && who.id !== null) {
+      sendJson(res, { ok: false, code: "contact_us", error: "Enterprise is set up with you by the Mayfly team. Write to us on the Contact us page." }, 403);
       return;
     }
     const payments = razorpaySettings();
     // Pay as you go with payments set up: must go through Razorpay (starting credit + paid plan).
     if (wanted === "payg" && payments.enabled) {
       const state = await loadState();
-      if (currentPlan(state.plan).id === "payg" && state.plan && state.plan.demo === false) {
-        sendJson(res, overview(state));
+      const stored = ledgerOf(state, who.id).plan;
+      if (currentPlan(stored).id === "payg" && stored && stored.demo === false) {
+        sendJson(res, overview(state, who.id));
         return;
       }
       sendJson(
@@ -93,12 +108,13 @@ planRouter.post(
     }
     const state = await exclusive(async () => {
       const current = await loadState();
-      if (currentPlan(current.plan).id !== wanted || !current.plan) {
-        current.plan = { id: wanted, since: new Date().toISOString(), demo: true };
+      const stored = ledgerOf(current, who.id).plan;
+      if (currentPlan(stored).id !== wanted || !stored) {
+        setLedger(current, who.id, { plan: { id: wanted, since: new Date().toISOString(), demo: true } });
         await saveState(current);
       }
       return current;
     });
-    sendJson(res, overview(state));
+    sendJson(res, overview(state, who.id));
   }),
 );
