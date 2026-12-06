@@ -313,7 +313,7 @@ function AccountMenu({
               {user ? "Sign out of admin" : "Sign out"}
             </button>
           ) : (
-            <a className="board-account-item" href="/admin/login">
+            <a className="board-account-item" href={`/admin/login?next=${encodeURIComponent(typeof window === "undefined" ? "/board" : window.location.pathname)}`}>
               Admin sign-in
             </a>
           )}
@@ -701,10 +701,10 @@ export function AppShell({
               </button>
             ) : (
               <>
-                <a className="app-sheet-link" href="/signin">
+                <a className="app-sheet-link" href={`/signin?next=${encodeURIComponent(window.location.pathname)}`}>
                   Sign in
                 </a>
-                <a className="app-sheet-link" href="/admin/login">
+                <a className="app-sheet-link" href={`/admin/login?next=${encodeURIComponent(window.location.pathname)}`}>
                   Admin sign-in
                 </a>
               </>
