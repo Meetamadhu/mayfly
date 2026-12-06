@@ -5,9 +5,8 @@ import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
-import { PLAN_IDS, PLANS, STANDARD_RATE, estimateBill, formatRupees, planLines } from "@/lib/plans";
-import { InstallSheet, OPEN_INSTALL_EVENT } from "@/components/install-sheet";
+import { AppOnboarding } from "@/components/app-onboarding";
+import { PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
 
 /** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
 const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, daysOpen: 4 };
@@ -124,17 +123,6 @@ const ROLES: { who: string; title: string; text: string; feature: string }[] = [
     text: "Previews nobody is looking at sleep and use nothing. The Cost page shows what that saved, and limits keep spend predictable.",
     feature: "Sleep and wake",
   },
-];
-
-/**
- * Facts for the strip under the hero, all taken from the plans in code, so they stay true when prices change.
- * (No customer logos, quotes or usage numbers yet: add a CUSTOMERS row here once there are real ones to show.)
- */
-const FACTS: { value: string; label: string }[] = [
-  { value: "₹0", label: "while a preview is asleep" },
-  { value: `₹${STANDARD_RATE}`, label: "per awake hour, billed by the second" },
-  { value: `${PLANS.sandbox.freeHours ?? 0} h`, label: "awake time free each month on Sandbox" },
-  { value: "1 link", label: "on each pull request, removed after the merge" },
 ];
 
 const PILL = { awake: "Awake", asleep: "Asleep", building: "Building" } as const;
@@ -266,7 +254,7 @@ export function Landing() {
   const [live, setLive] = useState<Live>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
-  // Phones and tablets: the section links, Contact us, Sign in, Intro and the theme switch live in a menu.
+  // Phones and tablets: the section links, Contact us, Sign in and the theme switch live in a menu.
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
@@ -348,22 +336,6 @@ export function Landing() {
           </a>
           <NavLinks current={currentSection} />
           <div className="lp-nav-actions">
-            <button
-              type="button"
-              className="board-help lp-nav-intro"
-              aria-label="Intro: how Mayfly works"
-              title="How Mayfly works"
-              onClick={() => window.dispatchEvent(new Event(SHOW_INTRO_EVENT))}
-            >
-              <span className="board-help-mark" aria-hidden="true">
-                {/* An open book, the same Intro button as on the dashboard. */}
-                <svg viewBox="0 0 24 24">
-                  <path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v13c-3-1.2-6-1-9 1-3-2-6-2.2-9-1z" />
-                  <path d="M12 6.5v13" />
-                </svg>
-              </span>
-              <span className="board-help-label">Intro</span>
-            </button>
             <ThemeToggle theme={theme} onChange={chooseTheme} />
             <a className="lp-nav-contact" href="/contact" aria-label="Contact us">
               {/* An envelope, shown alone on phones where the words don't fit. */}
@@ -411,16 +383,6 @@ export function Landing() {
               <a href={signedIn ? "/admin" : "/admin/login"}>{signedIn ? "Admin" : "Sign in"}</a>
             </nav>
             <div className="lp-mobile-menu-row">
-              <button
-                type="button"
-                className="lp-mobile-intro"
-                onClick={() => {
-                  setMenuOpen(false);
-                  window.dispatchEvent(new Event(SHOW_INTRO_EVENT));
-                }}
-              >
-                How Mayfly works
-              </button>
               <ThemeToggle theme={theme} onChange={chooseTheme} />
             </div>
           </div>
@@ -447,9 +409,6 @@ export function Landing() {
           <a className="lp-btn lp-btn-lg" href="/board">
             Start with Sandbox
           </a>
-          <a className="lp-btn-ghost lp-btn-lg" href="/pricing">
-            See pricing
-          </a>
         </div>
         <p className="lp-hero-note">
           Sandbox is free for one project. No card needed. <a href="#how">See how it works</a>
@@ -460,15 +419,6 @@ export function Landing() {
       <div className="lp-shot-wrap">
         <PreviewsPicture />
       </div>
-
-      <ul className="lp-facts" aria-label="Mayfly in numbers">
-        {FACTS.map((fact) => (
-          <li key={fact.label}>
-            <strong>{fact.value}</strong>
-            <span>{fact.label}</span>
-          </li>
-        ))}
-      </ul>
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
@@ -577,9 +527,6 @@ export function Landing() {
                       Tap <strong>Add to Home Screen</strong>.
                     </li>
                   </ol>
-                  <button type="button" className="lp-btn lp-install-btn" onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL_EVENT))}>
-                    Install Mayfly
-                  </button>
                 </div>
               </div>
             </aside>
@@ -700,8 +647,8 @@ export function Landing() {
       </section>
 
       <LandingFooter signedIn={signedIn} />
-      <AppOnboarding showOnLoad={false} />
-      <InstallSheet />
+      {/* The intro plays by itself on a browser's first visit (shared with the dashboard), not from a button. */}
+      <AppOnboarding />
     </main>
   );
 }
