@@ -141,7 +141,7 @@ export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = 
       const query = params.toString();
       window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
     }
-    // Pages that explain Mayfly themselves (the home page) only open it from their Intro button.
+    // showOnLoad={false} leaves it to SHOW_INTRO_EVENT alone (no page does that today).
     if (showOnLoad && ((!seen && !backFromPreview) || launchedFromIcon)) setOpen(true);
     const show = () => {
       setIndex(0);
