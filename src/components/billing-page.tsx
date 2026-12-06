@@ -158,7 +158,7 @@ export function BillingPage() {
                 <p className="help">{data.payments.problem ?? "Add Razorpay keys to enable payments."}</p>
               ) : null}
             </div>
-            <a className="btn" href="/pricing#credit">
+            <a className="btn" href="/checkout">
               Add credit
             </a>
           </section>
@@ -248,7 +248,7 @@ export function BillingPage() {
             </div>
             {data.low ? (
               <p className="error" role="status">
-                Credit is at or below the warning amount. <a href="/pricing#credit">Add credit</a> before new Pay as you go previews are blocked.
+                Credit is at or below the warning amount. <a href="/checkout">Add credit</a> before new Pay as you go previews are blocked.
               </p>
             ) : null}
           </section>
