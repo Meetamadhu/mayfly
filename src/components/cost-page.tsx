@@ -28,6 +28,7 @@ import { usualBuildMs } from "@/lib/preview-details";
 import type { Environment } from "@/lib/types";
 import { usePreviewActions, usePreviewPanel } from "@/lib/use-preview-actions";
 import { useOverview } from "@/lib/use-overview";
+import { SignInNotice } from "@/components/sign-in-notice";
 
 const PERIOD_KEY = "mayfly-cost-period";
 const TOP_SAVINGS = 5;
@@ -129,6 +130,15 @@ export function CostPage() {
   const biggest = Math.max(0.0001, ...savings.map((row) => row.saved));
   const owners = [...new Set(envs.map((env) => env.repository.split("/")[0]))];
   const panelEnv = panel.openId ? (overview?.environments.find((env) => env.id === panel.openId) ?? null) : null;
+
+  // Visitors don't see anyone's previews: ask them to sign in.
+  if (overview?.viewer === "visitor") {
+    return (
+      <AppShell active="cost">
+        <SignInNotice title="Sign in to see your costs" text="What your previews cost, and how much sleeping saved, shows up here once you sign in." />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell
