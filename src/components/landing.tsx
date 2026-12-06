@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
-import { GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
+import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AppOnboarding } from "@/components/app-onboarding";
 import { PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
@@ -40,15 +40,37 @@ const MOMENTS: { at: number; when: string; what: string }[] = [
   { at: 100, when: "Tue 16:15", what: "Merged, and the preview is gone" },
 ];
 
-/** Footer social links: icons only. GitHub is the project; LinkedIn and X show when their public URLs are set. */
-const SOCIAL: { id: "github" | "linkedin" | "x"; label: string; href: string }[] = [
+type SocialId = "github" | "linkedin" | "x" | "whatsapp" | "email";
+
+/**
+ * Footer icons: the social profiles, then WhatsApp and email (the same settings as the Contact us page). An icon
+ * whose address isn't set yet shows as a placeholder without a link. X shows only when its URL is set.
+ */
+const SOCIAL: { id: SocialId; label: string; href: string; sameTab?: boolean }[] = [
   { id: "linkedin", label: "LinkedIn", href: LINKEDIN_URL },
   { id: "github", label: "GitHub", href: GITHUB_URL },
   ...(X_URL ? [{ id: "x" as const, label: "X", href: X_URL }] : []),
+  { id: "whatsapp", label: "WhatsApp", href: CONTACT_WHATSAPP ? `https://wa.me/${CONTACT_WHATSAPP}` : "" },
+  { id: "email", label: "Email", href: CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : "", sameTab: true },
 ];
 
-function SocialIcon({ id }: { id: "github" | "linkedin" | "x" }) {
+function SocialIcon({ id }: { id: SocialId }) {
   const common = { width: 18, height: 18, viewBox: "0 0 24 24", "aria-hidden": true as const };
+  if (id === "whatsapp") {
+    return (
+      <svg {...common} fill="currentColor">
+        <path d="M12 2.2A9.8 9.8 0 0 0 3.6 17l-1.3 4.8 4.9-1.3A9.8 9.8 0 1 0 12 2.2zm0 17.9a8.1 8.1 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8.1 8.1 0 1 1 12 20.1zm4.5-6c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3a2.6 2.6 0 0 0-.8 1.9c0 1.1.8 2.2.9 2.4.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.4-.3z" />
+      </svg>
+    );
+  }
+  if (id === "email") {
+    return (
+      <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3.5 6.5 12 13l8.5-6.5" />
+      </svg>
+    );
+  }
   if (id === "github") {
     return (
       <svg {...common} fill="currentColor">
@@ -707,6 +729,10 @@ export function LandingFooter(_props: { signedIn?: boolean }) {
   return (
     <footer className="lp-footer">
       <div className="lp-footer-inner lp-footer-row">
+        <a className="lp-footer-brand" href="/" aria-label="Mayfly home">
+          <MayflyMark className="lp-footer-brand-mark" />
+          <span>mayfly</span>
+        </a>
         <nav className="lp-footer-links" aria-label="Footer">
           {NAV_LINKS.map((link) =>
             link.href === "/contact" ? (
@@ -723,7 +749,13 @@ export function LandingFooter(_props: { signedIn?: boolean }) {
         <nav className="lp-footer-social" aria-label="Social">
           {SOCIAL.map((item) =>
             item.href ? (
-              <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
+              <a
+                key={item.id}
+                href={item.href}
+                {...(item.sameTab ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                aria-label={item.label}
+                title={item.label}
+              >
                 <SocialIcon id={item.id} />
               </a>
             ) : (
