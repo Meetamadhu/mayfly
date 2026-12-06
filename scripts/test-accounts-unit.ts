@@ -27,6 +27,9 @@ async function main() {
     assert.equal(a.safeNext("//evil.example"), "/board");
     assert.equal(a.safeNext("/\\evil.example"), "/board");
     assert.equal(a.safeNext(undefined), "/board");
+    assert.equal(a.safeNext("/signin?next=/x"), "/board", "never back to the sign-in page");
+    assert.equal(a.safeNext("/admin/login"), "/board");
+    assert.equal(a.safeNext("/signing-up"), "/signing-up");
   });
 
   check("a session cookie names its user until it expires", () => {

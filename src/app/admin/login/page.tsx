@@ -3,6 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 
+/** Where to go after signing in: `next` when it is a page on this site, otherwise the Previews dashboard. */
+function afterSignIn(next: string | null) {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.length > 300) return "/board";
+  if (/[\u0000-\u001f]/.test(next) || /^\/(signin|admin\/login)(?:[/?#]|$)/.test(next) || next.startsWith("/api/")) return "/board";
+  return next;
+}
+
 export default function AdminLoginPage() {
   const [token, setToken] = useState("");
   const [show, setShow] = useState(false);
@@ -21,9 +28,8 @@ export default function AdminLoginPage() {
         body: JSON.stringify({ token }),
       });
       if (response.ok) {
-        // Only known pages, so the link can't send someone elsewhere after signing in.
-        const next = new URLSearchParams(window.location.search).get("next");
-        window.location.assign(next === "/policies" || next === "/pr-comments" ? next : "/admin");
+        // Back to the page they came from (only a page on this site), otherwise the Previews dashboard.
+        window.location.assign(afterSignIn(new URLSearchParams(window.location.search).get("next")));
         return;
       }
       setProblem(
