@@ -55,6 +55,17 @@ function visitorOverview(overview: Overview): Overview {
   return { ...shown, summary: overview.summary, environments, deployments: shown.deployments.filter((d) => demo && d.prNumber === demo.prNumber) };
 }
 
+/** Adds the built-in demo preview (DEMO_PREVIEW) to someone's own list, so every signed-in user can try one. */
+function withDemo(shown: Overview, overview: Overview): Overview {
+  const demo = getConfig().demo;
+  if (!demo) return shown;
+  const isDemo = (item: { repository: string; prNumber: number }) =>
+    repoKey(item.repository) === repoKey(demo.repository) && item.prNumber === demo.prNumber;
+  const environments = shown.environments.some(isDemo) ? shown.environments : [...shown.environments, ...overview.environments.filter(isDemo)];
+  const deployments = shown.deployments.some(isDemo) ? shown.deployments : [...shown.deployments, ...overview.deployments.filter(isDemo)];
+  return { ...shown, environments, deployments };
+}
+
 environmentsRouter.get(
   "/api/environments",
   asyncHandler(async (req, res) => {
@@ -67,7 +78,8 @@ environmentsRouter.get(
     const user = await currentUser(req);
     if (user) {
       const state = await loadState();
-      sendJson(res, { ...publicOverview(overviewFor(overview, reposOf(state.repoOwners, user.id))), viewer: "user" });
+      // Their own previews (totals and usage are theirs only), plus the demo preview to try.
+      sendJson(res, { ...publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, user.id)), overview)), viewer: "user" });
       return;
     }
     // Visitors don't see customers' previews: only the built-in demo, if there is one, and a sign-in prompt.

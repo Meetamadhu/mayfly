@@ -193,8 +193,9 @@ export function Dashboard() {
   const owners = [...new Set(current.map((env) => env.repository.split("/")[0]))];
   const filtersOn = (boardAuthor ? 1 : 0) + (view === "cards" ? 1 : 0) + (sizeFilter !== "all" ? 1 : 0);
 
-  // Visitors don't see anyone's previews: ask them to sign in.
-  if (overview?.viewer === "visitor") {
+  // Visitors don't see anyone's previews: ask them to sign in. When there's a demo preview, they can still try it.
+  const visitor = overview?.viewer === "visitor";
+  if (visitor && overview.environments.length === 0) {
     return (
       <AppShell active="dashboard">
         <SignInNotice title="Sign in to see your previews" text="Your previews, their status and what they cost show up here once you sign in. Signing in the first time creates your account." />
@@ -210,6 +211,14 @@ export function Dashboard() {
       previewCount={overview ? current.length : undefined}
       search={{ value: boardQuery, onChange: setBoardQuery, placeholder: "Search repo, branch or person" }}
     >
+      {visitor ? (
+        <SignInNotice
+          compact
+          title="Sign in to see your previews"
+          text="Below is a demo preview you can open. Your own previews show up here once you sign in; signing in the first time creates your account."
+        />
+      ) : null}
+
       {config?.deployer === "fake" ? (
         <p className="notice" role="status">
           Demo mode: previews are listed here but not actually started.
