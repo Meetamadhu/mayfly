@@ -267,7 +267,10 @@ export function PrCommentsPage() {
       {!overview ? (
         <p className="help">Loading…</p>
       ) : all.length === 0 ? (
-        <p className="empty">No pull request has a preview yet. Open one on GitHub and its comment will show up here.</p>
+        <div className="ms-empty">
+          <h2>No PR comments yet</h2>
+          <p>No pull request has a preview yet. Open one on GitHub and its comment will show up here.</p>
+        </div>
       ) : (
         <>
           <div className="prc-picker">
