@@ -8381,3 +8381,11 @@ html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: 
 @media (max-width: 520px) {
   .pay-pick > .pay-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.pay-pick .pay-own-field { min-width: 13rem; }
+.pay-pick .pay-own-field input { width: 100%; min-width: 0; }
+.pay-pick .pay-own-field input::placeholder { color: var(--muted); font-weight: 500; opacity: 1; }
+@media (max-width: 520px) {
+  .pay-pick > .pay-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pay-pick > .pay-own, .pay-pick .pay-own-field { flex: 1 1 100%; width: 100%; }
+}
+.pay-pick .pay-own-field { height: 2.75rem; min-height: 0; padding-top: 0; padding-bottom: 0; }
