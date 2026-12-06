@@ -6,6 +6,8 @@ import { formatRupees, type PlanId } from "@/lib/plans";
 
 export type BillingView = {
   ok: boolean;
+  /** Whose credit this is: the server's (admins) or the signed-in user's own account. */
+  account?: "server" | "user";
   payments: { enabled: boolean; mode: "test" | "live" | null; keyId?: string; webhook?: boolean; problem?: string | null };
   plan: PlanId;
   planDemo: boolean;
@@ -118,8 +120,16 @@ export function BillingPage() {
         <div>
           <h1 className="title-in-header">Billing</h1>
           <p className="lede">
-            Credit, usage and warnings. Past payments and receipts are on <a href="/payments">Payments</a>; top up or
-            start Pay as you go on <a href="/pricing">Pricing</a>.
+            {data?.account === "user" ? (
+              <>
+                Your credit, usage, warnings and payments. Top up or start Pay as you go on <a href="/pricing">Pricing</a>.
+              </>
+            ) : (
+              <>
+                Credit, usage and warnings. Past payments and receipts are on <a href="/payments">Payments</a>; top up or
+                start Pay as you go on <a href="/pricing">Pricing</a>.
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -241,6 +251,38 @@ export function BillingPage() {
               Change plan on Pricing
             </a>
           </section>
+
+          {data.account === "user" ? (
+            <section className="board-rail-card bl-card pm-card" id="payments" aria-labelledby="bl-pay-title">
+              <div className="bl-head">
+                <h2 id="bl-pay-title">Your payments</h2>
+              </div>
+              {data.orders.length === 0 ? (
+                <p className="bl-empty">No payments yet.</p>
+              ) : (
+                <ul className="bl-payments pm-list">
+                  {[...data.orders]
+                    .sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""))
+                    .map((order) => (
+                      <li key={order.id}>
+                        <div>
+                          <strong>{formatRupees(order.amount)}</strong>
+                          <span>
+                            {order.purpose === "plan" ? "Plan start · Pay as you go" : "Credit top-up"}
+                            {order.paidAt ? ` · ${day(order.paidAt)}` : ""}
+                            {order.mode === "test" ? " · test" : ""}
+                          </span>
+                          <span className="bl-ref">{order.paymentId ?? order.id}</span>
+                        </div>
+                        <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
+                          Receipt
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
         </>
       )}
     </AppShell>
