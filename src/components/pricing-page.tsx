@@ -364,6 +364,7 @@ function Calculator() {
 export function PricingPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [isUser, setIsUser] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [picked, setPicked] = useState<Plan | null>(null);
@@ -381,11 +382,13 @@ export function PricingPage() {
     void (async () => {
       const [plan, session] = await Promise.all([
         fetch("/api/plan", { cache: "no-store" }).then(async (res) => ({ ok: res.ok, body: (await res.json().catch(() => ({}))) as Overview & { ok?: boolean } })),
-        fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
-          .then((res) => res.json() as Promise<{ signedIn?: boolean }>)
-          .catch(() => ({ signedIn: false })),
+        // A signed-in user manages their own plan and credit; an admin the server's.
+        fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
+          .then((res) => res.json() as Promise<{ signedIn?: boolean; admin?: boolean }>)
+          .catch(() => ({ signedIn: false, admin: false })),
       ]);
-      setSignedIn(Boolean(session.signedIn));
+      setSignedIn(Boolean(session.signedIn || session.admin));
+      setIsUser(Boolean(session.signedIn));
       if (!plan.ok || !plan.body.ok) {
         setError("Plans didn't load. Refresh the page to try again.");
         return;
@@ -605,6 +608,10 @@ export function PricingPage() {
                         <button type="button" className="np-secondary pr-pick" disabled>
                           Current plan
                         </button>
+                      ) : signedIn && isUser && plan.id === "enterprise" ? (
+                        <a className="np-secondary pr-pick" href="/contact">
+                          Talk to us about Enterprise
+                        </a>
                       ) : signedIn ? (
                         <button
                           type="button"
@@ -618,7 +625,7 @@ export function PricingPage() {
                           {plan.id === "enterprise" ? "Switch to Enterprise" : up ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`}
                         </button>
                       ) : (
-                        <a className="np-secondary pr-pick" href="/admin/login?next=/pricing">
+                        <a className="np-secondary pr-pick" href="/signin?next=/pricing">
                           Sign in to change plan
                         </a>
                       )}

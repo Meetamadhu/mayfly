@@ -126,8 +126,8 @@ export function BillingPage() {
 
       {needsSignIn ? (
         <p className="bl-signin" role="status">
-          Sign in as admin to see billing.{" "}
-          <a href="/admin/login?next=/billing">Sign in</a>
+          Sign in to see your billing.{" "}
+          <a href="/signin?next=/billing">Sign in</a>
         </p>
       ) : null}
       {error ? (

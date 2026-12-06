@@ -50,6 +50,7 @@ import { withOpenPath } from "./app-source";
 import { repoOpenPath } from "./preview-settings";
 import { checkNewPreview, currentPlan, formatRupees, monthHours } from "./plans";
 import { chargeAwake, creditLeft, lowCreditAlert, razorpaySettings, warnBelowOf } from "./billing";
+import { environmentsOf, ledgerFor, ledgerOf, setLedger, usageOf, type LedgerId } from "./ledger";
 import {
   isLiveStatus,
   type DeploymentRecord,
@@ -823,17 +824,20 @@ async function reserve(event: PullRequestEvent): Promise<LifecycleResult> {
 
     // The plan: how many previews and repositories at a time, and which sizes. The built-in demo is exempt.
     const creatingDemo = isDemo({ repository: normalized.repository, prNumber: normalized.prNumber } as Environment);
+    // Checked against the plan and credit of the account that owns the repository (or the server's own).
+    const ledgerId = ledgerFor(state, normalized.repository);
+    const ledger = ledgerOf(state, ledgerId);
     const allowed = creatingDemo
       ? null
       : checkNewPreview(
-          currentPlan(state.plan),
-          state.environments,
+          currentPlan(ledger.plan),
+          environmentsOf(state, ledgerId),
           {
             repository: normalized.repository,
             size: normalized.size ?? null,
             defaultSize: state.previewSettings?.[normalized.repository]?.size ?? null,
-            standardHours: monthHours(state.usage).standardHours,
-            credit: razorpaySettings().enabled ? creditLeft(state.billing) : null,
+            standardHours: monthHours(usageOf(state, ledgerId)).standardHours,
+            credit: razorpaySettings().enabled ? creditLeft(ledger.billing) : null,
           },
           isDemo,
         );
@@ -1984,7 +1988,8 @@ export async function reap(): Promise<ReapResult> {
       if (elapsed > 0) {
         const today = dayKey(now);
         const day = usage.days?.[today] ?? { awakeSeconds: 0, asleepSeconds: 0 };
-        let awakeWeighted = 0;
+        // Awake time to charge, per account (null: the server's own ledger).
+        const awakeByLedger = new Map<LedgerId, number>();
         for (const env of state.environments) {
           if (!isLiveStatus(env.status) || isDemo(env)) continue;
           const sleep = gateById.get(env.id)?.sleep;
@@ -2005,19 +2010,23 @@ export async function reap(): Promise<ReapResult> {
             addTime(usage, "awake", elapsed, weighted);
             addTime(day, "awake", elapsed, weighted);
             addTime(repoDay, "awake", elapsed, weighted);
-            awakeWeighted += weighted;
+            const ledgerId = ledgerFor(state, env.repository);
+            awakeByLedger.set(ledgerId, (awakeByLedger.get(ledgerId) ?? 0) + weighted);
           }
           env.usage = preview;
         }
         usage.days = { ...usage.days, [today]: day };
         // Pay as you go with payments set up: awake time comes off the prepaid credit (asleep time is free). Without
         // payments nothing is charged, so adding keys later doesn't start with a bill for the past.
-        if (awakeWeighted > 0 && currentPlan(state.plan).billed && razorpaySettings().enabled) {
-          state.billing = chargeAwake(state.billing, awakeWeighted);
-          const low = lowCreditAlert(state.billing);
-          state.billing = low.billing;
-          if (low.fire) {
-            lowCreditNotices.push({ left: creditLeft(state.billing), warnBelow: warnBelowOf(state.billing) });
+        // Each account pays from its own credit.
+        for (const [ledgerId, awakeWeighted] of awakeByLedger) {
+          const ledger = ledgerOf(state, ledgerId);
+          if (!(awakeWeighted > 0 && currentPlan(ledger.plan).billed && razorpaySettings().enabled)) continue;
+          const low = lowCreditAlert(chargeAwake(ledger.billing, awakeWeighted));
+          setLedger(state, ledgerId, { billing: low.billing });
+          // The team-chat alert is about the server's own credit; accounts see theirs on their Billing page.
+          if (low.fire && ledgerId === null) {
+            lowCreditNotices.push({ left: creditLeft(low.billing), warnBelow: warnBelowOf(low.billing) });
           }
         }
       }
