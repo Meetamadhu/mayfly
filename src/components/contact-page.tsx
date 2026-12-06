@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
-import { LandingFooter } from "@/components/landing";
+import { LandingFooter, NavLinks } from "@/components/landing";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, LINKEDIN_URL } from "@/lib/social";
 
@@ -211,6 +211,7 @@ export function ContactPage() {
             <MayflyMark className="lp-brand-mark" />
             <span>mayfly</span>
           </a>
+          <NavLinks onContactPage />
           <div className="lp-nav-actions">
             <ThemeToggle theme={theme} onChange={chooseTheme} />
             <a className="lp-nav-contact" href="/contact" aria-current="page">

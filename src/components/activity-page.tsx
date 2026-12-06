@@ -4,7 +4,7 @@ import { STANDARD_RATE } from "@/lib/plans";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { BarChart, ChartLegend, type ChartSeries } from "@/components/charts";
-import { StateGlyph } from "@/components/previews-view";
+import { ChipTick, StateGlyph } from "@/components/previews-view";
 import {
   ACTIVITY_TABS,
   activityEvents,
@@ -111,7 +111,7 @@ export function ActivityPage() {
         </div>
       </header>
 
-      <div className="pv-tabs" role="tablist" aria-label="Show activity">
+      <div className="pv-tabs pv-chips" role="tablist" aria-label="Show activity">
         {ACTIVITY_TABS.map((item) => (
           <button
             key={item.id}
@@ -124,6 +124,7 @@ export function ActivityPage() {
               setLimit(PAGE_ROWS);
             }}
           >
+            {tab === item.id ? <ChipTick /> : null}
             {item.label}
             {item.id !== "all" && tabCounts[item.id] ? <span className="pv-tab-count">{tabCounts[item.id]}</span> : null}
           </button>
