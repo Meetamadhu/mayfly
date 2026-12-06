@@ -8218,3 +8218,12 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 /* Phone app mode: the site footer clears the fixed bottom tabs (the page above no longer needs that room). */
 html[data-app="1"] .board-app:has(.board-footer) .board-content { padding-bottom: 1.5rem; }
 html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); background: #0b1322; }
+
+/* Footer logo (Dec 2026): the Mayfly mark and name on the left, the links after it, the icons on the right. */
+.lp-footer .lp-footer-brand { --ink: #e8eef8; display: inline-flex; align-items: center; gap: 0.5rem; color: #e8eef8; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; }
+.lp-footer .lp-footer-brand-mark { width: 2.1rem; height: 2.1rem; }
+.lp-footer .lp-footer-brand:hover { color: #fff; }
+.lp-footer .lp-footer-links { margin-right: auto; }
+@media (max-width: 600px) {
+  .lp-footer .lp-footer-links { margin-right: 0; }
+}
