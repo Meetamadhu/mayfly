@@ -141,12 +141,10 @@ function checkoutLogoUrl() {
 }
 
 /**
- * Prepaid credit (admins): what's left and recent payments. Picking an amount opens the checkout page (/checkout),
- * where Razorpay Checkout runs and the server checks Razorpay's signature before any credit is added.
+ * Prepaid credit: what's left and recent payments. Adding credit is on Billing (Add credit opens /checkout).
  */
 function CreditPanel() {
   const [billing, setBilling] = useState<BillingView | null>(null);
-  const [amount, setAmount] = useState(1000);
 
   async function refresh() {
     const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
@@ -160,7 +158,6 @@ function CreditPanel() {
   if (!billing) return null;
   const { payments } = billing;
   const low = billing.credit <= 0;
-  const valid = Number.isInteger(amount) && amount >= billing.min && amount <= billing.max;
 
   return (
     <section className="board-rail-card pay" id="credit" aria-labelledby="pay-title">
@@ -206,70 +203,6 @@ function CreditPanel() {
               </div>
             </dl>
             {billing.plan !== "payg" ? <p className="pay-balance-note">Only Pay as you go uses credit</p> : null}
-          </div>
-          <div className="pay-add">
-            <span className="pay-add-label" id="pay-amount-label">
-              Add credit
-            </span>
-            <div className="pay-pick">
-            <div className="pay-chips" role="radiogroup" aria-labelledby="pay-amount-label">
-              {billing.topUps.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={amount === value}
-                  className="pay-chip"
-                  onClick={() => setAmount(value)}
-                >
-                  {formatRupees(value)}
-                </button>
-              ))}
-            </div>
-            <label className="pay-own">
-              <span className="visually-hidden">Or enter an amount</span>
-              <span className="pay-own-field">
-                <span aria-hidden="true">₹</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={billing.min}
-                  max={billing.max}
-                  step={1}
-                  placeholder="Or enter an amount"
-                  value={billing.topUps.includes(amount) ? "" : amount || ""}
-                  onChange={(e) => setAmount(Math.round(Number(e.target.value) || 0))}
-                />
-              </span>
-            </label>
-            </div>
-            <a
-              className="np-primary pay-go"
-              href={`/checkout?amount=${valid ? amount : billing.topUps.includes(1000) ? 1000 : billing.min}`}
-              aria-disabled={!valid || undefined}
-              onClick={(e) => {
-                if (!valid) e.preventDefault();
-              }}
-            >
-              {`Add ${valid ? formatRupees(amount) : "credit"} at checkout`}
-            </a>
-            <p className="help pay-small">
-              {valid ? "UPI, cards, net banking and wallets." : `Between ${formatRupees(billing.min)} and ₹${billing.max.toLocaleString("en-IN")}.`}
-            </p>
-            {payments.mode === "test" ? (
-              <div className="pay-test-upi" role="note">
-                <p>
-                  <strong>Test mode</strong> — PhonePe / GPay / QR often show <em>not available</em>; that is normal.
-                </p>
-                <p>
-                  <strong>Card:</strong> <code>4100 2800 0000 1007</code> (Visa) or <code>5555 5100 0008 1006</code> (Mastercard) —
-                  any future expiry, any CVV.
-                </p>
-                <p>
-                  <strong>UPI:</strong> Enter UPI ID → <code>success@razorpay</code>
-                </p>
-              </div>
-            ) : null}
           </div>
         </div>
       )}
