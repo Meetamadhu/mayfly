@@ -8232,3 +8232,7 @@ html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(sa
 @media (max-width: 600px) {
   .lp-footer .lp-footer-links { margin-right: 0; }
 }
+
+/* Contact us inside the app shell (Dec 2026): the page sits beside the sidebar, so it drops the full-screen height and background. */
+.ct-page.ct-in-shell { min-height: 0; background: transparent; }
+.ct-page.ct-in-shell .ct-hero { border-radius: 14px; }
