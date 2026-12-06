@@ -98,10 +98,10 @@ export function applyInstallation(
   return out;
 }
 
-function sumRepos(day: UsageDay, repos: Set<string>): UsageDay {
+function sumRepos(day: UsageDay, keep: (repository: string) => boolean): UsageDay {
   const total: UsageDay = { awakeSeconds: 0, asleepSeconds: 0, awakeWeighted: 0, asleepWeighted: 0, repos: {} };
   for (const [repository, usage] of Object.entries(day.repos ?? {})) {
-    if (!repos.has(repoKey(repository))) continue;
+    if (!keep(repoKey(repository))) continue;
     total.awakeSeconds += usage.awakeSeconds;
     total.asleepSeconds += usage.asleepSeconds;
     total.awakeWeighted! += usage.awakeWeighted ?? usage.awakeSeconds;
@@ -113,10 +113,15 @@ function sumRepos(day: UsageDay, repos: Set<string>): UsageDay {
 
 /** The month's usage counting only these repositories (from the per-repository daily split). */
 export function usageFor(usage: UsageMonth, repos: Set<string>): UsageMonth {
+  return usageWhere(usage, (repository) => repos.has(repository));
+}
+
+/** The month's usage counting only the repositories `keep` accepts (lower-case owner/name). */
+export function usageWhere(usage: UsageMonth, keep: (repository: string) => boolean): UsageMonth {
   const days: Record<string, UsageDay> = {};
   const month: UsageMonth = { month: usage.month, awakeSeconds: 0, asleepSeconds: 0, awakeWeighted: 0, asleepWeighted: 0, lastSampleAt: usage.lastSampleAt, days };
   for (const [key, day] of Object.entries(usage.days ?? {})) {
-    const mine = sumRepos(day, repos);
+    const mine = sumRepos(day, keep);
     days[key] = mine;
     if (key.startsWith(usage.month)) {
       month.awakeSeconds += mine.awakeSeconds;
