@@ -1,6 +1,6 @@
 import { asBilling, type Billing, type BillingOrder } from "./billing";
 import { repoKey, usageWhere } from "./ownership";
-import { asStoredPlan, type StoredPlan } from "./plans";
+import { asStoredPlan, DEFAULT_PLAN, type StoredPlan } from "./plans";
 import type { State } from "./store";
 import type { Environment, UsageMonth } from "./types";
 
@@ -86,4 +86,52 @@ export function ledgerWithOrder(state: State, orderId: string): { id: LedgerId; 
     if (order) return { id, order };
   }
   return null;
+}
+
+export type MoveServerResult =
+  | { ok: true; plan: string | null; credit: number; payments: number; repositories: string[] }
+  | { ok: false; code: "no_user" | "account_has_billing"; error: string };
+
+/**
+ * Hands the server's own plan, credit and payments (state.plan / state.billing) to one account, for the owner who
+ * used Mayfly before accounts existed. With `repositories`, every repository that has previews and nobody owns
+ * goes to that account too (except those in `keep`, such as the demo's), so its previews keep using the same credit. Refused when the account already has
+ * credit or payments of its own, so nothing is merged or lost. Changes `state` in place.
+ */
+export function moveServerLedger(state: State, userId: string, options: { repositories: boolean; keep?: string[] }): MoveServerResult {
+  if (!state.users?.some((user) => user.id === userId)) return { ok: false, code: "no_user", error: "No account with that id." };
+  const existing = state.accounts?.[userId]?.billing;
+  if (existing && (existing.credited !== 0 || existing.spent !== 0 || existing.orders.length > 0)) {
+    return {
+      ok: false,
+      code: "account_has_billing",
+      error: "That account already has its own credit or payments. Pick an account that has none, so nothing gets mixed up.",
+    };
+  }
+  // With no plan chosen the server was on the site-wide default; the account keeps that rather than Sandbox.
+  const plan = state.plan ?? { id: DEFAULT_PLAN, since: new Date().toISOString(), demo: true };
+  const billing = state.billing;
+  setLedger(state, userId, { plan, billing });
+  // The server's ledger starts over: the site-wide default plan and no credit.
+  state.plan = undefined;
+  state.billing = undefined;
+
+  const repositories: string[] = [];
+  if (options.repositories) {
+    const owners = { ...(state.repoOwners ?? {}) };
+    for (const env of state.environments) {
+      const key = repoKey(env.repository);
+      if (owners[key] || repositories.includes(key) || options.keep?.some((repo) => repoKey(repo) === key)) continue;
+      owners[key] = userId;
+      repositories.push(key);
+    }
+    state.repoOwners = owners;
+  }
+  return {
+    ok: true,
+    plan: plan.id,
+    credit: billing ? Math.round((billing.credited - billing.spent) * 100) / 100 : 0,
+    payments: billing?.orders.filter((order) => order.status === "paid").length ?? 0,
+    repositories: repositories.sort(),
+  };
 }
