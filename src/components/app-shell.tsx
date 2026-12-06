@@ -11,9 +11,10 @@ import { LandingFooter } from "@/components/landing";
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "admin" }[] = [
+  { id: "home", href: "/", label: "Home", group: "workspace" },
   { id: "dashboard", href: "/board", label: "Previews", group: "workspace" },
   { id: "activity", href: "/activity", label: "Activity", group: "workspace" },
   { id: "cost", href: "/cost", label: "Cost", group: "workspace" },
@@ -36,9 +37,10 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "pricing", href: "/pricing", label: "Pricing" },
   { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["activity", "contact", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["home", "activity", "contact", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
+  home: "Home",
   dashboard: "Previews",
   activity: "Activity",
   cost: "Cost",
@@ -67,6 +69,13 @@ function NavIcon({ page }: { page: AppPage }) {
     "aria-hidden": true,
   };
   switch (page) {
+    case "home":
+      return (
+        <svg {...common}>
+          <path d="M3.5 11 12 4l8.5 7" />
+          <path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" />
+        </svg>
+      );
     case "dashboard":
       return (
         <svg {...common}>

@@ -155,8 +155,9 @@ export function PreviewViewer({
   return (
     <div className="vw">
       <header className="vw-top">
-        <Link className="vw-home" href={back.href} aria-label={back.label}>
+        <Link className="vw-home" href="/" title="Mayfly home">
           <MayflyMark className="vw-mark" />
+          <span className="vw-home-label">Home</span>
         </Link>
         <div className="vw-heading">
           <strong>

@@ -8236,3 +8236,25 @@ html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(sa
 /* Contact us inside the app shell (Dec 2026): the page sits beside the sidebar, so it drops the full-screen height and background. */
 .ct-page.ct-in-shell { min-height: 0; background: transparent; }
 .ct-page.ct-in-shell .ct-hero { border-radius: 14px; }
+
+/* Home link (Dec 2026): the Mayfly mark on the preview viewer and review pages goes to the home page, with a "Home" label beside it. */
+.vw-home, .rv-home { display: inline-flex; align-items: center; gap: 0.4rem; width: auto; padding: 0 0.6rem 0 0.2rem; color: var(--ink); font-weight: 600; text-decoration: none; }
+.vw-home:hover, .rv-home:hover { background: var(--surface); color: var(--ink); }
+@media (max-width: 560px) {
+  .vw-home-label, .rv-home-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .vw-home, .rv-home { width: 40px; padding: 0; justify-content: center; }
+}
+
+/* Consistency pass (Dec 2026). */
+/* Phone: the sidebar row stays its own height on short pages; the page takes the rest (no tall navy band above the search). */
+@media (max-width: 900px) {
+  .board-app { grid-template-rows: auto 1fr; align-content: start; }
+}
+/* Preview settings' "test values only" note uses the same amber notice as Admin's "Setup needs attention". */
+.ps-warn { border: 1px solid color-mix(in srgb, var(--building) 45%, transparent); background: var(--building-bg); color: var(--ink); }
+html[data-theme="dark"] .ps-warn { border-color: color-mix(in srgb, var(--building) 45%, transparent); background: var(--building-bg); color: var(--ink); }
+/* Primary buttons that are links read like buttons, not underlined text. */
+a.np-primary, a.np-primary:hover { text-decoration: none; }
+/* The review page's message card: the Mayfly mark goes home. */
+.rv-message-home { display: inline-block; border-radius: 10px; }
+.rv-message-home:focus-visible { outline: 2px solid var(--asleep); outline-offset: 2px; }

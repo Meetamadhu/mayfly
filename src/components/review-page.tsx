@@ -321,7 +321,9 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
     return (
       <main className="rv-message">
         <div className="rv-message-card">
-          <MayflyMark className="rv-message-mark" />
+          <Link href="/" className="rv-message-home" title="Mayfly home" aria-label="Mayfly home">
+            <MayflyMark className="rv-message-mark" />
+          </Link>
           <h1>{failure.status === 404 ? "No live preview" : signIn ? "This feedback link doesn't work" : "Something went wrong"}</h1>
           <p>{failure.message}</p>
           {signIn ? (
@@ -330,7 +332,7 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
             </Link>
           ) : (
             <Link className="np-secondary" href="/board">
-              Go to the board
+              Back to Previews
             </Link>
           )}
         </div>
@@ -347,8 +349,9 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
   return (
     <div className="rv" data-mode={mode ? "1" : undefined} data-panel={sheetOpen ? "open" : "closed"}>
       <header className="rv-top">
-        <Link className="rv-home" href={data?.admin ? "/board" : "/"} aria-label="Mayfly">
+        <Link className="rv-home" href="/" title="Mayfly home">
           <MayflyMark className="rv-mark" />
+          <span className="rv-home-label">Home</span>
         </Link>
         <Link className="rv-back" href={backHref} aria-label="Back to the preview" title="Back to the preview">
           <svg viewBox="0 0 24 24" aria-hidden="true">
