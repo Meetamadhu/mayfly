@@ -8334,3 +8334,6 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .ck-in-shell .ck-grid { grid-template-columns: 1fr; gap: 1rem; }
 .ck-in-shell .ck-side { gap: 1rem; }
 .ck-in-shell .ck-card { width: 100%; max-width: none; box-sizing: border-box; }
+.ac-panel .ac-server { margin: 0.75rem 0; padding: 0.85rem 1rem; border: 1px solid #f2c46d; border-radius: 12px; background: rgba(242, 196, 109, 0.14); }
+.ac-panel .ac-server p { margin: 0.25rem 0 0; }
+.ac-panel .ac-take { min-height: 34px; padding: 0 0.8rem; }
