@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
         {problem ? <p className="error" role="alert">{problem}</p> : null}
       </section>
       <p className="login-back">
-        <a href="/board">Back to dashboard</a>
+        <a href="/board">Back to Previews</a>
       </p>
       </div>
     </AppShell>
