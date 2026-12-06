@@ -118,8 +118,8 @@ export function BillingPage() {
         <div>
           <h1 className="title-in-header">Billing</h1>
           <p className="lede">
-            Payments, receipts and usage in one place. Top up or start Pay as you go on{" "}
-            <a href="/pricing">Pricing</a>.
+            Credit, usage and warnings. Past payments and receipts are on <a href="/payments">Payments</a>; top up or
+            start Pay as you go on <a href="/pricing">Pricing</a>.
           </p>
         </div>
       </section>
@@ -161,40 +161,6 @@ export function BillingPage() {
             <a className="btn" href="/checkout">
               Add credit
             </a>
-          </section>
-
-          <section className="board-rail-card bl-card" aria-labelledby="bl-pay-title">
-            <div className="bl-head">
-              <h2 id="bl-pay-title">Payments</h2>
-              {data.payments.enabled ? <span className="bl-soon">Razorpay</span> : <span className="bl-soon">Not set up</span>}
-            </div>
-            {data.orders.length === 0 ? (
-              <p className="bl-empty">No payments yet. Top up or start Pay as you go on Pricing.</p>
-            ) : (
-              <ul className="bl-payments">
-                {data.orders.slice(0, 3).map((order) => (
-                  <li key={order.id}>
-                    <div>
-                      <strong>{formatRupees(order.amount)}</strong>
-                      <span>
-                        {order.purpose === "plan" ? "Plan start · Pay as you go" : "Credit top-up"}
-                        {order.paidAt ? ` · ${day(order.paidAt)}` : ""}
-                        {order.mode === "test" ? " · test" : ""}
-                      </span>
-                      <span className="bl-ref">{order.paymentId ?? order.id}</span>
-                    </div>
-                    <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
-                      Receipt
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {data.orders.length ? (
-              <a className="bl-all" href="/payments">
-                {data.orders.length > 3 ? `See all ${data.orders.length} payments` : "Open the payments page"}
-              </a>
-            ) : null}
           </section>
 
           <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
