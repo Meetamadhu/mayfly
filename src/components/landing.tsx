@@ -35,7 +35,7 @@ const LIFE: { state: "build" | "awake" | "asleep"; share: number }[] = [
 
 const MOMENTS: { at: number; when: string; what: string }[] = [
   { at: 0, when: "Mon 10:02", what: "Pull request #42 opens" },
-  { at: 3, when: "10:02", what: "Built from its own code in 14 s" },
+  { at: 3, when: "10:02", what: "Built from its own code in 14\u00a0s" },
   { at: 15, when: "10:30", what: "Nobody's looking, so it falls asleep" },
   { at: 67, when: "Tue 09:40", what: "A reviewer opens the link and it wakes up" },
   { at: 100, when: "Tue 16:15", what: "Merged, and the preview is gone" },
@@ -85,7 +85,7 @@ const ACTION = { awake: "Open", asleep: "Wake", building: "Logs" } as const;
 
 /** The people who use Mayfly, and what each of them does with it. */
 const WHO: { title: string; text: string }[] = [
-  { title: "Developers", text: "Open a pull request and get a live preview without setting anything up. The website does everything the Android app does." },
+  { title: "Developers", text: "Open a pull request and get a live preview without setting anything up." },
   { title: "Reviewers, product managers and clients", text: "Open one link and see the real change running, on a laptop or a phone, instead of reading a diff or looking at screenshots." },
   { title: "Designers", text: "Check how a change really looks, mobile layouts included, and pin a comment on the exact spot that looks wrong." },
   { title: "QA and testers", text: "Test each pull request on its own preview, not on one shared staging server where changes get mixed together." },
@@ -112,7 +112,7 @@ const USE_CASES: { title: string; text: string; feature: string }[] = [
   {
     title: "Show work in a stand-up or demo",
     text: "Open the live preview instead of sharing your screen. A keep-preview label keeps it up until the demo is over.",
-    feature: "keep-preview label",
+    feature: "Keep-preview label",
   },
   {
     title: "Cut what staging costs",
@@ -277,6 +277,33 @@ export function Landing() {
     };
   }, []);
 
+  // Underline the menu link for the section on screen (aria-current marks it for screen readers too).
+  const [currentSection, setCurrentSection] = useState<string | null>(null);
+  useEffect(() => {
+    const ids = NAV_LINKS.map((link) => link.href).filter((href) => href.startsWith("#")).map((href) => href.slice(1));
+    const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
+    if (!sections.length || typeof IntersectionObserver === "undefined") return;
+    const visible = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) visible.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        let best: string | null = null;
+        let bestRatio = 0;
+        for (const id of ids) {
+          const ratio = visible.get(id) ?? 0;
+          if (ratio > bestRatio) {
+            best = id;
+            bestRatio = ratio;
+          }
+        }
+        setCurrentSection(best);
+      },
+      { rootMargin: "-80px 0px -45% 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
   function chooseTheme(next: "light" | "dark") {
     document.documentElement.dataset.theme = next;
     try {
@@ -295,6 +322,7 @@ export function Landing() {
             <MayflyMark className="lp-brand-mark" />
             <span>mayfly</span>
           </a>
+          <NavLinks current={currentSection} />
           <div className="lp-nav-actions">
             <button
               type="button"
@@ -531,11 +559,13 @@ export function Landing() {
       </div>
 
       <section className="lp-section lp-estimate" id="estimate" aria-labelledby="lp-est-title">
+        <p className="lp-kicker">Example bill</p>
         <h2 id="lp-est-title">Pay for the hours people actually look</h2>
         <p className="lp-app-lede">A preview that never sleeps is billed all month. A preview that sleeps is billed only while it&apos;s awake.</p>
         <a className="lp-text-link" href="/pricing#calculator">
           Estimate your own bill
         </a>
+        <div className="lp-est-grid">
         <div className="lp-est-card">
           <p className="lp-est-kicker">Example estimate — illustrative, not a quote</p>
           <div className="lp-est-row">
@@ -558,15 +588,18 @@ export function Landing() {
           </p>
         </div>
 
-        <h2 className="lp-includes-title">Every plan includes</h2>
-        <ul className="lp-includes">
-          <li>A link on each pull request</li>
-          <li>Feedback pins on the preview</li>
-          <li>Previews removed when the pull request closes</li>
-        </ul>
-        <p className="lp-est-foot">
-          Plan limits apply when a new preview would start. Previews already running are never stopped by a plan change.
-        </p>
+        <div className="lp-includes-wrap">
+          <h3 className="lp-includes-title">Every plan includes</h3>
+          <ul className="lp-includes">
+            <li>A link on each pull request</li>
+            <li>Feedback pins on the preview</li>
+            <li>Previews removed when the pull request closes</li>
+          </ul>
+          <p className="lp-est-foot">
+            Plan limits apply when a new preview would start. Previews already running are never stopped by a plan change.
+          </p>
+        </div>
+        </div>
       </section>
 
       <div className="lp-band lp-band-plans">
@@ -603,6 +636,7 @@ export function Landing() {
       </div>
 
       <section className="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
+        <p className="lp-kicker">FAQ</p>
         <h2 id="lp-faq-title">Questions people ask first</h2>
         <details>
           <summary>Which pull requests get a preview?</summary>
@@ -649,6 +683,36 @@ export function Landing() {
       <AppOnboarding showOnLoad={false} />
       <InstallSheet />
     </main>
+  );
+}
+
+/** The top-bar menu, one rounded bar of plain links. Also used on the Contact us page. */
+export const NAV_LINKS = [
+  { href: "#how", label: "How it works" },
+  { href: "#who", label: "Who it's for" },
+  { href: "#use-cases", label: "Use cases" },
+  { href: "#plans", label: "Plans" },
+  { href: "/contact", label: "Contact us" },
+];
+
+export function NavLinks({ current, onContactPage = false }: { current?: string | null; onContactPage?: boolean }) {
+  return (
+    <nav className="lp-menu" aria-label="Home page sections">
+      {NAV_LINKS.map((link) => {
+        const isContact = link.href === "/contact";
+        const href = onContactPage && !isContact ? `/${link.href}` : link.href;
+        const active = isContact ? onContactPage : !onContactPage && current === link.href.slice(1);
+        return (
+          <a
+            key={link.href}
+            href={href}
+            aria-current={active ? (isContact ? "page" : "location") : undefined}
+          >
+            {link.label}
+          </a>
+        );
+      })}
+    </nav>
   );
 }
 
