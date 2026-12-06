@@ -354,10 +354,6 @@ export function Landing() {
                 Sign in
               </a>
             )}
-            <a className="lp-btn" href="/board">
-              <span className="lp-label-long">Open dashboard</span>
-              <span className="lp-label-short">Start with Sandbox</span>
-            </a>
             <button
               type="button"
               className="lp-menu-btn"
