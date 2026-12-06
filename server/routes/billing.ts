@@ -25,7 +25,8 @@ import { getConfig } from "@/lib/config";
 import { currentPlan, formatRupees, monthBill, planUsage } from "@/lib/plans";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
-import { chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
 import { asyncHandler, sendJson } from "../lib/respond";
 
@@ -121,6 +122,36 @@ function view(state: State, id: LedgerId) {
     },
   };
 }
+
+/**
+ * Admins only: every payment Razorpay confirmed, for the server's own credit and for every account, newest first.
+ * Each says whose it was ("Server", or the account's name and email).
+ */
+billingRouter.get(
+  "/api/admin/payments",
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const state = await loadState();
+    const names = new Map((state.users ?? []).map((user) => [user.id, user.email ? `${user.name} (${user.email})` : user.name]));
+    const payments = allLedgers(state).flatMap(({ id, billing }) =>
+      (billing?.orders ?? [])
+        .filter((o) => o.status === "paid")
+        .map((o) => ({
+          id: o.id,
+          amount: o.amount,
+          mode: o.mode,
+          purpose: o.purpose,
+          planId: o.planId ?? null,
+          paidAt: o.paidAt,
+          paymentId: o.paymentId,
+          account: id === null ? "Server" : (names.get(id) ?? "Removed account"),
+          receipt: receiptText(o, creditLeft(billing)),
+        })),
+    );
+    payments.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
+    sendJson(res, { ok: true, payments: payments.slice(0, 200) });
+  }),
+);
 
 billingRouter.get(
   "/api/billing",
