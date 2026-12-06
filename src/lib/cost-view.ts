@@ -144,3 +144,95 @@ export function formatHours(seconds: number) {
   const hours = seconds / 3600;
   return hours < 10 ? `${hours.toFixed(1)} h` : `${Math.round(hours).toLocaleString()} h`;
 }
+
+// ---- The Cost summary's ranges: this month, last month, the last 7 days, or a custom range of kept days ----
+
+export type CostRange = "month" | "lastMonth" | "week" | "custom";
+export const COST_RANGES: { id: CostRange; label: string }[] = [
+  { id: "month", label: "This month" },
+  { id: "lastMonth", label: "Last month" },
+  { id: "week", label: "Last 7 days" },
+  { id: "custom", label: "Custom" },
+];
+/** How many days of daily totals Mayfly keeps (see UsageMonth.days). */
+export const KEPT_DAYS = 31;
+
+export function isCostRange(value: unknown): value is CostRange {
+  return value === "month" || value === "lastMonth" || value === "week" || value === "custom";
+}
+
+/** The older Week / Month sections still work in those two periods. */
+export function periodForRange(range: CostRange): CostPeriod {
+  return range === "week" ? "week" : "month";
+}
+
+function keyToMs(key: string) {
+  return Date.parse(`${key}T00:00:00Z`);
+}
+
+/** First and last UTC day (YYYY-MM-DD) of a range. `to` may run past today for this month (future days are empty). */
+export function rangeDays(range: CostRange, now: number, custom?: { from: string; to: string }) {
+  const today = new Date(now);
+  const y = today.getUTCFullYear();
+  const m = today.getUTCMonth();
+  if (range === "month") return { from: dayKey(Date.UTC(y, m, 1)), to: dayKey(Date.UTC(y, m + 1, 0)) };
+  if (range === "lastMonth") return { from: dayKey(Date.UTC(y, m - 1, 1)), to: dayKey(Date.UTC(y, m, 0)) };
+  if (range === "week") return { from: dayKey(now - 6 * DAY_MS), to: dayKey(now) };
+  const earliest = dayKey(now - (KEPT_DAYS - 1) * DAY_MS);
+  const latest = dayKey(now);
+  let from = custom?.from && /^\d{4}-\d{2}-\d{2}$/.test(custom.from) ? custom.from : earliest;
+  let to = custom?.to && /^\d{4}-\d{2}-\d{2}$/.test(custom.to) ? custom.to : latest;
+  if (from < earliest) from = earliest;
+  if (to > latest) to = latest;
+  if (from > to) [from, to] = [to, from];
+  return { from, to };
+}
+
+export type DayAwake = { key: string; awakeSeconds: number; future: boolean };
+
+/** One entry per day of the range, with its awake seconds (0 for asleep days and days not kept). */
+export function awakeByDay(usage: UsageMonth | undefined, from: string, to: string, now: number): DayAwake[] {
+  const today = dayKey(now);
+  const out: DayAwake[] = [];
+  for (let ms = keyToMs(from); ms <= keyToMs(to); ms += DAY_MS) {
+    const key = dayKey(ms);
+    out.push({ key, awakeSeconds: usage?.days?.[key]?.awakeSeconds ?? 0, future: key > today });
+  }
+  return out;
+}
+
+/**
+ * Awake time in a range, plain and weighted by size (for money). This month uses the monthly totals (complete even
+ * for days kept before daily totals existed); other ranges add up kept days. `partial` says when the range starts
+ * before the oldest day Mayfly keeps.
+ */
+export function rangeAwake(usage: UsageMonth | undefined, range: CostRange, now: number, custom?: { from: string; to: string }) {
+  const { from, to } = rangeDays(range, now, custom);
+  const oldestKept = dayKey(now - (KEPT_DAYS - 1) * DAY_MS);
+  if (range === "month" && usage?.month === dayKey(now).slice(0, 7)) {
+    const money = moneySeconds(usage);
+    return { from, to, awake: usage.awakeSeconds ?? 0, awakeMoney: money.awake, partial: false };
+  }
+  let awake = 0;
+  let awakeMoney = 0;
+  for (let ms = keyToMs(from); ms <= keyToMs(to); ms += DAY_MS) {
+    const day = usage?.days?.[dayKey(ms)];
+    awake += day?.awakeSeconds ?? 0;
+    awakeMoney += moneySeconds(day).awake;
+  }
+  return { from, to, awake, awakeMoney, partial: from < oldestKept };
+}
+
+/** "1–5 Dec 2026", "3 Nov – 2 Dec 2026", "1–30 Nov 2026". */
+export function formatDayRange(from: string, to: string) {
+  const a = new Date(keyToMs(from));
+  const b = new Date(keyToMs(to));
+  const opts = { timeZone: "UTC" } as const;
+  const day = (d: Date) => d.toLocaleDateString("en-GB", { ...opts, day: "numeric" });
+  const month = (d: Date) => d.toLocaleDateString("en-GB", { ...opts, month: "short" });
+  const year = (d: Date) => d.getUTCFullYear();
+  if (from === to) return `${day(a)} ${month(a)} ${year(a)}`;
+  if (year(a) === year(b) && a.getUTCMonth() === b.getUTCMonth()) return `${day(a)}–${day(b)} ${month(b)} ${year(b)}`;
+  if (year(a) === year(b)) return `${day(a)} ${month(a)} – ${day(b)} ${month(b)} ${year(b)}`;
+  return `${day(a)} ${month(a)} ${year(a)} – ${day(b)} ${month(b)} ${year(b)}`;
+}

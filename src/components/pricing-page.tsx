@@ -140,14 +140,12 @@ function checkoutLogoUrl() {
 }
 
 /**
- * Prepaid credit (admins): what's left, and adding more through Razorpay Checkout. The amount and the order come
- * from Mayfly's server, and the server checks Razorpay's signature before any credit is added.
+ * Prepaid credit (admins): what's left and recent payments. Picking an amount opens the checkout page (/checkout),
+ * where Razorpay Checkout runs and the server checks Razorpay's signature before any credit is added.
  */
-function CreditPanel({ onChanged }: { onChanged: () => void }) {
+function CreditPanel() {
   const [billing, setBilling] = useState<BillingView | null>(null);
   const [amount, setAmount] = useState(1000);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: "ok" | "error" | "cancel"; text: string } | null>(null);
 
   async function refresh() {
     const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
@@ -157,80 +155,6 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
   useEffect(() => {
     void refresh();
   }, []);
-
-  async function pay() {
-    if (!billing) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/billing/orders", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ amount }),
-      });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; checkout?: { key: string; orderId: string; amount: number; currency: string; name: string; description: string } };
-      if (!res.ok || !body.ok || !body.checkout) {
-        setMessage({ tone: "error", text: body.error ?? "The payment couldn't start. Try again." });
-        setBusy(false);
-        return;
-      }
-      if (!(await loadCheckout()) || !window.Razorpay) {
-        setMessage({ tone: "error", text: "Razorpay's payment window didn't load. Check the connection, or turn off anything blocking checkout.razorpay.com." });
-        setBusy(false);
-        return;
-      }
-      const c = body.checkout;
-      const rzp = new window.Razorpay({
-        key: c.key,
-        amount: c.amount,
-        currency: c.currency,
-        name: c.name,
-        description: c.description,
-        image: checkoutLogoUrl(),
-        order_id: c.orderId,
-        theme: { color: "#0e5f52" },
-        modal: {
-          ondismiss: () => {
-            setBusy(false);
-            setMessage({ tone: "cancel", text: "Payment cancelled. No credit was added." });
-          },
-        },
-        handler: async (response: CheckoutResponse) => {
-          const check = await fetch("/api/billing/verify", {
-            method: "POST",
-            credentials: "include",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(response),
-          });
-          const result = (await check.json().catch(() => ({}))) as BillingView & { error?: string; added?: number };
-          if (check.ok && result.ok) {
-            setBilling(result);
-            setMessage({ tone: "ok", text: `Payment received: ${formatRupees(result.added || amount)} added to your credit.` });
-            onChanged();
-          } else {
-            setMessage({ tone: "error", text: result.error ?? "The payment couldn't be confirmed. If money left your account, it will show here once Razorpay confirms it." });
-          }
-          setBusy(false);
-        },
-      });
-      rzp.on("payment.failed", (resp) => {
-        const detail = (resp.error?.description ?? "").toLowerCase();
-        const upiHint =
-          detail.includes("upi") || detail.includes("vpa") || detail.includes("not available")
-            ? " In test mode skip PhonePe/GPay (often not available) — use Enter UPI ID → success@razorpay, or a test card."
-            : "";
-        setMessage({
-          tone: "error",
-          text: `Payment failed: ${resp.error?.description ?? "try again or use another method"}.${upiHint}`,
-        });
-      });
-      rzp.open();
-    } catch {
-      setMessage({ tone: "error", text: "Mayfly couldn't be reached. Check the connection and try again." });
-      setBusy(false);
-    }
-  }
 
   if (!billing) return null;
   const { payments } = billing;
@@ -259,6 +183,9 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
             {payments.problem ??
               "Add Razorpay test keys to the server's .env.local (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET), then restart Mayfly. Until then, credit isn't needed and Pay as you go stays demo pricing."}
           </p>
+          <a className="np-secondary" href="/checkout">
+            Try the demo checkout
+          </a>
         </div>
       ) : (
         <div className="pay-body">
@@ -312,9 +239,16 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
                 />
               </span>
             </label>
-            <button type="button" className="np-primary pay-go" disabled={busy || !valid} onClick={() => void pay()}>
-              {busy ? "Waiting for payment…" : `Pay ${valid ? formatRupees(amount) : ""} with Razorpay`}
-            </button>
+            <a
+              className="np-primary pay-go"
+              href={`/checkout?amount=${valid ? amount : billing.topUps.includes(1000) ? 1000 : billing.min}`}
+              aria-disabled={!valid || undefined}
+              onClick={(e) => {
+                if (!valid) e.preventDefault();
+              }}
+            >
+              {`Add ${valid ? formatRupees(amount) : "credit"} at checkout`}
+            </a>
             <p className="help pay-small">
               {valid ? "UPI, cards, net banking and wallets." : `Between ${formatRupees(billing.min)} and ₹${billing.max.toLocaleString("en-IN")}.`}
             </p>
@@ -336,14 +270,6 @@ function CreditPanel({ onChanged }: { onChanged: () => void }) {
         </div>
       )}
 
-      {message ? (
-        <p
-          className={message.tone === "ok" ? "notice" : message.tone === "cancel" ? "pay-cancel" : "error"}
-          role={message.tone === "ok" || message.tone === "cancel" ? "status" : "alert"}
-        >
-          {message.text}
-        </p>
-      ) : null}
 
       {billing.orders.length ? (
         <div className="pay-history">
@@ -661,7 +587,7 @@ export function PricingPage() {
               </section>
             ) : null}
 
-            {signedIn ? <CreditPanel onChanged={() => void reload()} /> : null}
+            {signedIn ? <CreditPanel /> : null}
 
             <ul className="pr-grid">
               {data.plans.map((plan) => {

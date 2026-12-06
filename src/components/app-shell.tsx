@@ -28,10 +28,11 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "adm
 /** The app's bottom tabs. Everything else sits in the More sheet. */
 const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "dashboard", href: "/board", label: "Previews" },
-  { id: "activity", href: "/activity", label: "Activity" },
   { id: "cost", href: "/cost", label: "Cost" },
+  { id: "pricing", href: "/pricing", label: "Pricing" },
+  { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["pricing", "admin", "billing", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["activity", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   dashboard: "Previews",
