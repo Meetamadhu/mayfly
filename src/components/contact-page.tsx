@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MayflyMark } from "@/components/admin-header";
-import { LandingFooter, NavLinks } from "@/components/landing";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { AppShell } from "@/components/app-shell";
+import { LandingFooter } from "@/components/landing";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, LINKEDIN_URL } from "@/lib/social";
 
 type Field = "name" | "email" | "message";
@@ -176,11 +175,9 @@ export function ContactForm() {
  * dashboard). Linked from the home page's top bar and footer.
  */
 export function ContactPage() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     let cancelled = false;
     fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
       .then((response) => response.json())
@@ -193,37 +190,10 @@ export function ContactPage() {
     };
   }, []);
 
-  function chooseTheme(next: "light" | "dark") {
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("mayfly-theme", next);
-    } catch {
-      // Storage can be blocked. The choice still applies to this page.
-    }
-    setTheme(next);
-  }
-
+  // Inside the app shell (sidebar + top bar), like every other Mayfly page.
   return (
-    <main className="lp ct-page">
-      <header className="lp-nav">
-        <div className="lp-nav-inner">
-          <a className="lp-brand" href="/" aria-label="Mayfly home">
-            <MayflyMark className="lp-brand-mark" />
-            <span>mayfly</span>
-          </a>
-          <NavLinks onContactPage />
-          <div className="lp-nav-actions">
-            <ThemeToggle theme={theme} onChange={chooseTheme} />
-            <a className="lp-nav-contact" href="/contact" aria-current="page">
-              Contact us
-            </a>
-            <a className="lp-signin" href={signedIn ? "/admin" : "/admin/login"}>
-              {signedIn ? "Admin" : "Sign in"}
-            </a>
-          </div>
-        </div>
-      </header>
-
+    <AppShell active="contact" footer={<LandingFooter signedIn={signedIn} />}>
+    <div className="lp ct-page ct-in-shell">
       <section className="ct-hero" aria-labelledby="ct-title">
         <div className="ct-hero-inner">
           <h1 id="ct-title">Contact us</h1>
@@ -291,8 +261,8 @@ export function ContactPage() {
         </aside>
       </section>
 
-      <LandingFooter signedIn={signedIn} />
-    </main>
+    </div>
+    </AppShell>
   );
 }
 
