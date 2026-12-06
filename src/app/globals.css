@@ -8215,3 +8215,6 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
   .lp-footer-links { justify-content: center; gap: 0.5rem 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { .lp-footer-links a { transition: none; } }
+/* Phone app mode: the site footer clears the fixed bottom tabs (the page above no longer needs that room). */
+html[data-app="1"] .board-app:has(.board-footer) .board-content { padding-bottom: 1.5rem; }
+html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); background: #0b1322; }
