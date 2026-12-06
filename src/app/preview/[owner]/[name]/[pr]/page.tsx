@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppShell } from "@/components/app-shell";
 import { getPreview } from "@/lib/lifecycle";
 import { removedBecause } from "@/lib/timeline";
 
@@ -17,6 +18,7 @@ export default async function PreviewPage({ params }: RouteContext) {
   const running = Boolean(deployment) && environment?.status !== "destroyed" && environment?.status !== "failed";
 
   return (
+    <AppShell active="dashboard">
     <main className="preview panel">
       <p className="eyebrow">Pull request preview</p>
       <h1>
@@ -53,5 +55,6 @@ export default async function PreviewPage({ params }: RouteContext) {
         <Link href="/board">Back to the board</Link>
       </p>
     </main>
+    </AppShell>
   );
 }
