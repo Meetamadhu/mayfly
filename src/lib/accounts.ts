@@ -1,0 +1,293 @@
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+
+/**
+ * User accounts (step 1: signing in). People sign in with GitHub or with a one-time link sent to their email.
+ * A signed-in user is separate from the admin token: admins keep signing in at /admin/login.
+ *
+ * Users live in the saved state (`users`). One-time email links live there too (`loginLinks`), stored only as a
+ * hash, so a copy of the state can't be used to sign in.
+ */
+
+export const USER_COOKIE = "mayfly_user";
+export const USER_SESSION_SECONDS = 30 * 24 * 60 * 60;
+/** How long an emailed sign-in link works. */
+export const LOGIN_LINK_SECONDS = 15 * 60;
+const MAX_USERS = 10000;
+const MAX_LINKS = 500;
+
+export interface User {
+  id: string;
+  name: string;
+  email?: string;
+  githubId?: number;
+  githubLogin?: string;
+  avatarUrl?: string;
+  createdAt: string;
+  lastSignInAt?: string;
+}
+
+export interface LoginLink {
+  /** sha256 of the token in the link. */
+  hash: string;
+  email: string;
+  next: string;
+  expiresAt: string;
+}
+
+const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
+
+/** A tidy, lower-case email address, or null. */
+export function cleanEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  if (email.length > 200 || !EMAIL.test(email)) return null;
+  return email;
+}
+
+/** Only pages on this site, so a sign-in link can't send someone elsewhere. */
+export function safeNext(value: unknown): string {
+  if (typeof value !== "string") return "/board";
+  const next = value.trim();
+  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.length > 300) return "/board";
+  if (/[\u0000-\u001f]/.test(next)) return "/board";
+  return next;
+}
+
+function text(value: unknown, max: number) {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
+}
+
+function isoOrUndefined(value: unknown) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : undefined;
+}
+
+export function asUsers(value: unknown): User[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const users: User[] = [];
+  const seen = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as Record<string, unknown>;
+    const id = text(r.id, 64);
+    const name = text(r.name, 120);
+    const createdAt = isoOrUndefined(r.createdAt);
+    if (!id || !/^[\w-]+$/.test(id) || !name || !createdAt || seen.has(id)) continue;
+    const email = cleanEmail(r.email) ?? undefined;
+    const githubId = typeof r.githubId === "number" && Number.isInteger(r.githubId) && r.githubId > 0 ? r.githubId : undefined;
+    if (!email && !githubId) continue;
+    seen.add(id);
+    users.push({
+      id,
+      name,
+      ...(email ? { email } : {}),
+      ...(githubId ? { githubId } : {}),
+      ...(text(r.githubLogin, 80) ? { githubLogin: text(r.githubLogin, 80) } : {}),
+      ...(typeof r.avatarUrl === "string" && /^https:\/\//.test(r.avatarUrl) ? { avatarUrl: r.avatarUrl.slice(0, 400) } : {}),
+      createdAt,
+      ...(isoOrUndefined(r.lastSignInAt) ? { lastSignInAt: isoOrUndefined(r.lastSignInAt) } : {}),
+    });
+    if (users.length >= MAX_USERS) break;
+  }
+  return users;
+}
+
+export function asLoginLinks(value: unknown, now = Date.now()): LoginLink[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const links: LoginLink[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as Record<string, unknown>;
+    const email = cleanEmail(r.email);
+    const expiresAt = isoOrUndefined(r.expiresAt);
+    if (typeof r.hash !== "string" || !/^[0-9a-f]{64}$/.test(r.hash) || !email || !expiresAt) continue;
+    if (Date.parse(expiresAt) <= now) continue;
+    links.push({ hash: r.hash, email, next: safeNext(r.next), expiresAt });
+  }
+  return links.slice(-MAX_LINKS);
+}
+
+/** The key that signs user sessions. Read at runtime; empty means accounts can't be used on this server. */
+function sessionSecret(env: Record<string, string | undefined> = process.env) {
+  const configured = (env["MAYFLY_SESSION_SECRET"] ?? env["MAYFLY_SECRETS_KEY"] ?? env["MAYFLY_ADMIN_TOKEN"] ?? "").trim();
+  if (!configured) return null;
+  return createHash("sha256").update(`mayfly-user-session:${configured}`).digest();
+}
+
+export function accountsReady(env: Record<string, string | undefined> = process.env) {
+  return sessionSecret(env) !== null;
+}
+
+function mac(key: Buffer, payload: string) {
+  return createHmac("sha256", key).update(payload).digest("hex");
+}
+
+/** Cookie value for a signed-in user: `<id>.<expiry>.<mac>`. */
+export function issueUserSession(userId: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = sessionSecret(env);
+  if (!key) return null;
+  const expiry = String(Math.floor(nowMs / 1000) + USER_SESSION_SECONDS);
+  const payload = `${userId}.${expiry}`;
+  return `${payload}.${mac(key, payload)}`;
+}
+
+/** The user id in a valid, unexpired session cookie, or null. */
+export function userIdFromSession(value: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = sessionSecret(env);
+  if (!key || !value) return null;
+  const parts = value.split(".");
+  if (parts.length !== 3) return null;
+  const [id, expiry, presented] = parts;
+  if (!/^[\w-]{1,64}$/.test(id) || !/^[0-9]+$/.test(expiry)) return null;
+  const expected = Buffer.from(mac(key, `${id}.${expiry}`));
+  const given = Buffer.from(presented);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  if (Number(expiry) * 1000 <= nowMs) return null;
+  return id;
+}
+
+export function userCookie(value: string, maxAge: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${USER_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+}
+
+export function cookieFrom(header: string | undefined, name: string) {
+  for (const part of (header ?? "").split(";")) {
+    const trimmed = part.trim();
+    const eq = trimmed.indexOf("=");
+    if (eq > 0 && trimmed.slice(0, eq) === name) return trimmed.slice(eq + 1);
+  }
+  return "";
+}
+
+export function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+/** A new one-time sign-in link for an email address: the token to send, and the record to keep. */
+export function newLoginLink(email: string, next: string, nowMs = Date.now()) {
+  const token = randomBytes(32).toString("base64url");
+  const link: LoginLink = {
+    hash: hashToken(token),
+    email,
+    next: safeNext(next),
+    expiresAt: new Date(nowMs + LOGIN_LINK_SECONDS * 1000).toISOString(),
+  };
+  return { token, link };
+}
+
+/** Uses up a link: returns it (and the list without it), or null when the token is unknown or expired. */
+export function takeLoginLink(links: LoginLink[] | undefined, token: string, nowMs = Date.now()) {
+  if (!token || token.length > 100) return null;
+  const hash = hashToken(token);
+  const list = links ?? [];
+  const found = list.find((link) => link.hash === hash);
+  if (!found || Date.parse(found.expiresAt) <= nowMs) return null;
+  return { link: found, links: list.filter((link) => link !== found && Date.parse(link.expiresAt) > nowMs) };
+}
+
+function nameFromEmail(email: string) {
+  return email.split("@")[0].slice(0, 120) || email;
+}
+
+/** Finds the user for this email, or adds one. */
+export function upsertEmailUser(users: User[] | undefined, email: string, nowIso = new Date().toISOString()) {
+  const list = [...(users ?? [])];
+  const existing = list.find((user) => user.email === email);
+  if (existing) {
+    const updated = { ...existing, lastSignInAt: nowIso };
+    return { user: updated, users: list.map((user) => (user.id === existing.id ? updated : user)), created: false };
+  }
+  const user: User = { id: randomUUID(), name: nameFromEmail(email), email, createdAt: nowIso, lastSignInAt: nowIso };
+  return { user, users: [...list, user], created: true };
+}
+
+export interface GithubProfile {
+  id: number;
+  login: string;
+  name?: string | null;
+  avatarUrl?: string | null;
+  /** The account's verified primary email, when GitHub shares it. */
+  email?: string | null;
+}
+
+/**
+ * Finds the user for this GitHub account, or links it to the user with the same verified email (so someone who
+ * first signed in by email gets one account), or adds a new one.
+ */
+export function upsertGithubUser(users: User[] | undefined, profile: GithubProfile, nowIso = new Date().toISOString()) {
+  const list = [...(users ?? [])];
+  const email = cleanEmail(profile.email) ?? undefined;
+  const avatarUrl = profile.avatarUrl && /^https:\/\//.test(profile.avatarUrl) ? profile.avatarUrl : undefined;
+  const byGithub = list.find((user) => user.githubId === profile.id);
+  const byEmail = !byGithub && email ? list.find((user) => user.email === email && !user.githubId) : undefined;
+  const existing = byGithub ?? byEmail;
+  const fresh = {
+    githubId: profile.id,
+    githubLogin: profile.login,
+    ...(avatarUrl ? { avatarUrl } : {}),
+    lastSignInAt: nowIso,
+  };
+  if (existing) {
+    const updated: User = { ...existing, ...fresh, ...(existing.email || !email ? {} : { email }) };
+    return { user: updated, users: list.map((user) => (user.id === existing.id ? updated : user)), created: false };
+  }
+  const user: User = {
+    id: randomUUID(),
+    name: (profile.name ?? "").trim().slice(0, 120) || profile.login,
+    ...(email ? { email } : {}),
+    createdAt: nowIso,
+    ...fresh,
+  };
+  return { user, users: [...list, user], created: true };
+}
+
+/** What the browser is told about the signed-in user (no ids it doesn't need). */
+export function publicUser(user: User) {
+  return {
+    name: user.name,
+    ...(user.email ? { email: user.email } : {}),
+    ...(user.githubLogin ? { githubLogin: user.githubLogin } : {}),
+    ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+  };
+}
+
+/** GitHub sign-in settings (an OAuth app, or the GitHub App's own client id and secret). */
+export function githubOAuthSettings(env: Record<string, string | undefined> = process.env) {
+  const clientId = (env["GITHUB_OAUTH_CLIENT_ID"] ?? env["GITHUB_APP_CLIENT_ID"] ?? "").trim();
+  const clientSecret = (env["GITHUB_OAUTH_CLIENT_SECRET"] ?? env["GITHUB_APP_CLIENT_SECRET"] ?? "").trim();
+  if (!clientId || !clientSecret) return null;
+  const web = (env["GITHUB_WEB_URL"] ?? "https://github.com").replace(/\/$/, "");
+  const api = (env["GITHUB_API_URL"] ?? "https://api.github.com").replace(/\/$/, "");
+  return { clientId, clientSecret, web, api };
+}
+
+/** The signed `state` for the GitHub round trip: a random nonce (also kept in a short cookie) and where to go after. */
+export function githubState(next: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = sessionSecret(env);
+  if (!key) return null;
+  const nonce = randomBytes(16).toString("base64url");
+  const payload = `${nonce}.${Math.floor(nowMs / 1000) + 600}.${Buffer.from(safeNext(next)).toString("base64url")}`;
+  return { nonce, state: `${payload}.${mac(key, payload)}` };
+}
+
+export function readGithubState(state: string, nonce: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = sessionSecret(env);
+  if (!key || !state || !nonce) return null;
+  const parts = state.split(".");
+  if (parts.length !== 4) return null;
+  const [givenNonce, expiry, nextB64, presented] = parts;
+  const expected = Buffer.from(mac(key, `${givenNonce}.${expiry}.${nextB64}`));
+  const given = Buffer.from(presented);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  const a = Buffer.from(givenNonce);
+  const b = Buffer.from(nonce);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  if (!/^[0-9]+$/.test(expiry) || Number(expiry) * 1000 <= nowMs) return null;
+  let next = "/board";
+  try {
+    next = safeNext(Buffer.from(nextB64, "base64url").toString("utf8"));
+  } catch {
+    // Keep the default page.
+  }
+  return { next };
+}
