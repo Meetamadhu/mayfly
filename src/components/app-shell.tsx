@@ -271,8 +271,11 @@ export function AppShell({
   onSignOut,
   crumb,
   previewCount,
+  footer,
 }: {
   active: AppPage;
+  /** Shown under the page, beside the sidebar (the site footer on checkout). */
+  footer?: ReactNode;
   children: ReactNode;
   githubConnected?: boolean;
   /** Shown before the page name in the top bar, e.g. the GitHub owner of the repositories. */
@@ -523,6 +526,7 @@ export function AppShell({
         </header>
 
         <main className="board-content">{children}</main>
+        {footer ? <div className="board-footer">{footer}</div> : null}
       </div>
 
       {/* App only (hidden on the website): bottom tabs and the More sheet. */}
