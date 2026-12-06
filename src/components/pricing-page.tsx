@@ -100,20 +100,6 @@ function Amount(props: { id: string; label: string; hint: string; value: number;
   );
 }
 
-type BillingView = {
-  account?: "server" | "user";
-  ok: boolean;
-  payments: { enabled: boolean; mode: "test" | "live" | null; keyId?: string; webhook?: boolean; problem?: string | null };
-  plan: PlanId;
-  credit: number;
-  credited: number;
-  spent: number;
-  topUps: number[];
-  min: number;
-  max: number;
-  orders: { id: string; amount: number; mode: "test" | "live"; paidAt?: string; paymentId?: string }[];
-};
-
 type CheckoutResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayInstance = { open: () => void; on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void };
 declare global {
@@ -138,85 +124,6 @@ function loadCheckout(): Promise<boolean> {
 /** Square logo shown in Razorpay Checkout (left brand panel). Absolute URL required. */
 function checkoutLogoUrl() {
   return `${window.location.origin}/icons/icon-512.png`;
-}
-
-/**
- * Prepaid credit: what's left and recent payments. Adding credit is on Billing (Add credit opens /checkout).
- */
-function CreditPanel() {
-  const [billing, setBilling] = useState<BillingView | null>(null);
-
-  async function refresh() {
-    const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
-    if (res.ok) setBilling((await res.json()) as BillingView);
-  }
-
-  useEffect(() => {
-    void refresh();
-  }, []);
-
-  if (!billing) return null;
-  const { payments } = billing;
-  const low = billing.credit <= 0;
-
-  return (
-    <section className="board-rail-card pay" id="credit" aria-labelledby="pay-title">
-      <div className="pay-head">
-        <div>
-          <p className="pay-kicker">Billing</p>
-          <h2 id="pay-title">Prepaid credit</h2>
-          <p className="help">Pay as you go takes awake time from this credit. When it runs out, new previews wait; running ones carry on.</p>
-        </div>
-        {payments.mode ? (
-          <span className="pay-mode" data-mode={payments.mode}>
-            {payments.mode === "test" ? "Test mode · no real money" : "Live payments"}
-          </span>
-        ) : null}
-      </div>
-
-      {!payments.enabled ? (
-        <div className="pay-setup">
-          <strong>Payments aren&apos;t set up yet</strong>
-          <p>
-            {payments.problem ??
-              "Add Razorpay test keys to the server's .env.local (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET), then restart Mayfly. Until then, credit isn't needed and Pay as you go stays demo pricing."}
-          </p>
-          <a className="np-secondary" href="/checkout">
-            Try the demo checkout
-          </a>
-        </div>
-      ) : (
-        <div className="pay-body">
-          <div className="pay-balance" data-low={low ? "1" : undefined}>
-            <span className="pay-balance-label">Credit left</span>
-            <strong className="pay-balance-amount">
-              {billing.credit < 0 ? `-${formatRupees(-billing.credit)}` : formatRupees(billing.credit)}
-            </strong>
-            <dl className="pay-balance-meta">
-              <div>
-                <dt>Added</dt>
-                <dd>{formatRupees(billing.credited)}</dd>
-              </div>
-              <div>
-                <dt>Used</dt>
-                <dd>{formatRupees(billing.spent)}</dd>
-              </div>
-            </dl>
-            {billing.plan !== "payg" ? <p className="pay-balance-note">Only Pay as you go uses credit</p> : null}
-          </div>
-        </div>
-      )}
-
-
-      {billing.orders.length ? (
-        <p className="pay-history-link">
-          <a href={billing.account === "user" ? "/billing#payments" : "/payments"}>
-            Recent payments ({billing.orders.length}) on the {billing.account === "user" ? "billing" : "payments"} page
-          </a>
-        </p>
-      ) : null}
-    </section>
-  );
 }
 
 function Calculator() {
@@ -516,7 +423,6 @@ export function PricingPage() {
               </section>
             ) : null}
 
-            {signedIn ? <CreditPanel /> : null}
 
             <ul className="pr-grid">
               {data.plans.map((plan) => {
