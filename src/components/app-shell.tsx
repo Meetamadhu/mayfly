@@ -11,13 +11,14 @@ import { LandingFooter } from "@/components/landing";
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments";
+export type AppPage = "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "admin" }[] = [
   { id: "dashboard", href: "/board", label: "Previews", group: "workspace" },
   { id: "activity", href: "/activity", label: "Activity", group: "workspace" },
   { id: "cost", href: "/cost", label: "Cost", group: "workspace" },
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
+  { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
   { id: "admin", href: "/admin", label: "Admin", group: "admin" },
   { id: "billing", href: "/billing", label: "Billing", group: "admin" },
   { id: "payments", href: "/payments", label: "Payments", group: "admin" },
@@ -35,7 +36,7 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "pricing", href: "/pricing", label: "Pricing" },
   { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["activity", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["activity", "contact", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   dashboard: "Previews",
@@ -50,6 +51,7 @@ const TITLES: Record<AppPage, string> = {
   messages: "Messages",
   billing: "Billing",
   payments: "Payments",
+  contact: "Contact us",
 };
 
 function NavIcon({ page }: { page: AppPage }) {
@@ -123,6 +125,12 @@ function NavIcon({ page }: { page: AppPage }) {
         <svg {...common}>
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
           <path d="M9 8h6M9 12h6M9 16h3" />
+        </svg>
+      );
+    case "contact":
+      return (
+        <svg {...common}>
+          <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z" />
         </svg>
       );
     case "messages":
