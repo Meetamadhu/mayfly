@@ -21,8 +21,8 @@ import { STANDARD_RATE, type PlanId } from "./plans";
  *   RAZORPAY_ALLOW_LIVE      "true" to allow rzp_live_ keys
  */
 
-/** Temporary: ₹1 first so Razorpay test payments are cheap; raise MIN / drop 1 before real launch. */
-export const TOP_UPS = [1, 500, 1000, 2000];
+/** Amount buttons on Pricing. ₹1 is no longer a button, but MIN stays 1 so a ₹1 test payment can still be typed in. */
+export const TOP_UPS = [500, 1000, 2000];
 export const MIN_TOP_UP = 1;
 export const MAX_TOP_UP = 50000;
 /** Credit included when paying to start Pay as you go. */
