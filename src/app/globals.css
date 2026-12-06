@@ -8258,3 +8258,26 @@ a.np-primary, a.np-primary:hover { text-decoration: none; }
 /* The review page's message card: the Mayfly mark goes home. */
 .rv-message-home { display: inline-block; border-radius: 10px; }
 .rv-message-home:focus-visible { outline: 2px solid var(--asleep); outline-offset: 2px; }
+
+/* Sign in (/signin, Dec 2026): GitHub or an emailed link, in a card beside the sidebar. */
+.si-page { display: grid; place-items: start center; padding: 2.5rem 1rem 3rem; }
+.si-card { width: min(100%, 26rem); padding: 1.75rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }
+.si-card h1 { margin: 0 0 0.4rem; font-size: 1.5rem; letter-spacing: -0.02em; }
+.si-lede { margin: 0 0 1.25rem; color: var(--muted); line-height: 1.5; }
+.si-github { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 46px; border-radius: 10px; background: #0b1633; color: #fff; font-weight: 650; text-decoration: none; }
+.si-github:hover { background: #142250; color: #fff; }
+.si-github[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
+.si-or { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0; color: var(--muted); font-size: 0.85rem; }
+.si-or::before, .si-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.si-form { display: grid; gap: 0.5rem; }
+.si-form label { font-weight: 600; }
+.si-form input { min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.si-form .np-primary { display: flex; width: 100%; min-height: 46px; margin-top: 0.25rem; justify-content: center; align-items: center; }
+.si-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.86rem; }
+.si-problem { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--dead-bg); color: var(--dead); }
+.si-sent { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.si-sent p { margin: 0; color: var(--muted); }
+.si-dev { font-size: 0.86rem; }
+.si-admin { margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.88rem; }
+.board-avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }

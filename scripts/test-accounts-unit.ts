@@ -1,0 +1,129 @@
+/**
+ * User accounts without a server: sessions, one-time email links, and finding or adding users.
+ * Run with: npx tsx scripts/test-accounts-unit.ts
+ */
+import assert from "node:assert/strict";
+
+async function main() {
+  const a = await import("../src/lib/accounts");
+  const env = { MAYFLY_SESSION_SECRET: "test-secret-test-secret-test-secret" };
+  let passed = 0;
+  const check = (name: string, fn: () => void) => {
+    fn();
+    passed += 1;
+    console.log(`ok - ${name}`);
+  };
+
+  check("emails are tidied and checked", () => {
+    assert.equal(a.cleanEmail("  Asha@Example.COM "), "asha@example.com");
+    assert.equal(a.cleanEmail("not-an-email"), null);
+    assert.equal(a.cleanEmail("a@b"), null);
+    assert.equal(a.cleanEmail(5), null);
+  });
+
+  check("only pages on this site are allowed after sign-in", () => {
+    assert.equal(a.safeNext("/pricing"), "/pricing");
+    assert.equal(a.safeNext("https://evil.example"), "/board");
+    assert.equal(a.safeNext("//evil.example"), "/board");
+    assert.equal(a.safeNext("/\\evil.example"), "/board");
+    assert.equal(a.safeNext(undefined), "/board");
+  });
+
+  check("a session cookie names its user until it expires", () => {
+    const now = Date.parse("2026-12-06T10:00:00Z");
+    const value = a.issueUserSession("user-1", now, env);
+    assert.ok(value);
+    assert.equal(a.userIdFromSession(value!, now + 1000, env), "user-1");
+    assert.equal(a.userIdFromSession(value!, now + (a.USER_SESSION_SECONDS + 1) * 1000, env), null);
+  });
+
+  check("a changed or forged session is refused", () => {
+    const now = Date.now();
+    const value = a.issueUserSession("user-1", now, env)!;
+    const [, expiry, mac] = value.split(".");
+    assert.equal(a.userIdFromSession(`user-2.${expiry}.${mac}`, now, env), null);
+    assert.equal(a.userIdFromSession(value, now, { MAYFLY_SESSION_SECRET: "another-secret" }), null);
+    assert.equal(a.userIdFromSession("garbage", now, env), null);
+  });
+
+  check("without a secret, accounts are off", () => {
+    assert.equal(a.accountsReady({}), false);
+    assert.equal(a.issueUserSession("user-1", Date.now(), {}), null);
+  });
+
+  check("an email link works once and only before it expires", () => {
+    const now = Date.parse("2026-12-06T10:00:00Z");
+    const { token, link } = a.newLoginLink("asha@example.com", "/pricing", now);
+    assert.notEqual(link.hash, token);
+    const taken = a.takeLoginLink([link], token, now + 60_000);
+    assert.ok(taken);
+    assert.equal(taken!.link.email, "asha@example.com");
+    assert.equal(taken!.link.next, "/pricing");
+    assert.equal(a.takeLoginLink(taken!.links, token, now + 60_000), null);
+    assert.equal(a.takeLoginLink([link], token, now + (a.LOGIN_LINK_SECONDS + 1) * 1000), null);
+    assert.equal(a.takeLoginLink([link], "wrong", now), null);
+  });
+
+  check("saved links keep only hashes and drop expired ones", () => {
+    const now = Date.now();
+    const fresh = a.newLoginLink("a@b.co", "/board", now).link;
+    const old = a.newLoginLink("c@d.co", "/board", now - 20 * 60 * 1000).link;
+    assert.deepEqual(a.asLoginLinks([fresh, old, { hash: "x" }], now), [fresh]);
+  });
+
+  check("email sign-in finds the same user again", () => {
+    const first = a.upsertEmailUser([], "asha@example.com");
+    assert.equal(first.created, true);
+    assert.equal(first.user.name, "asha");
+    const again = a.upsertEmailUser(first.users, "asha@example.com");
+    assert.equal(again.created, false);
+    assert.equal(again.user.id, first.user.id);
+    assert.equal(again.users.length, 1);
+  });
+
+  check("GitHub sign-in links to the email account with the same verified email", () => {
+    const byEmail = a.upsertEmailUser([], "asha@example.com");
+    const gh = a.upsertGithubUser(byEmail.users, { id: 42, login: "asha", name: "Asha Rao", avatarUrl: "https://avatars.example/a.png", email: "asha@example.com" });
+    assert.equal(gh.created, false);
+    assert.equal(gh.user.id, byEmail.user.id);
+    assert.equal(gh.user.githubLogin, "asha");
+    const again = a.upsertGithubUser(gh.users, { id: 42, login: "asha-renamed", email: null });
+    assert.equal(again.user.id, byEmail.user.id);
+    assert.equal(again.user.githubLogin, "asha-renamed");
+    assert.equal(again.users.length, 1);
+  });
+
+  check("a new GitHub user gets an account named after them", () => {
+    const gh = a.upsertGithubUser([], { id: 7, login: "ravi", name: null, avatarUrl: "http://insecure/a.png" });
+    assert.equal(gh.created, true);
+    assert.equal(gh.user.name, "ravi");
+    assert.equal(gh.user.avatarUrl, undefined);
+  });
+
+  check("saved users are checked on load", () => {
+    const ok = a.upsertEmailUser([], "a@b.co").user;
+    const users = a.asUsers([ok, { id: "x" }, { ...ok }, { id: "bad id", name: "N", email: "c@d.co", createdAt: ok.createdAt }]);
+    assert.deepEqual(users, [ok]);
+  });
+
+  check("the GitHub round trip state is signed and tied to the browser", () => {
+    const now = Date.now();
+    const s = a.githubState("/pricing", now, env)!;
+    assert.deepEqual(a.readGithubState(s.state, s.nonce, now, env), { next: "/pricing" });
+    assert.equal(a.readGithubState(s.state, "other-nonce-value", now, env), null);
+    assert.equal(a.readGithubState(s.state, s.nonce, now + 11 * 60 * 1000, env), null);
+    assert.equal(a.readGithubState(`${s.state}x`, s.nonce, now, env), null);
+  });
+
+  check("the browser only gets name, email, login and picture", () => {
+    const user = a.upsertGithubUser([], { id: 9, login: "z", name: "Zed", email: "z@e.co", avatarUrl: "https://x/a.png" }).user;
+    assert.deepEqual(Object.keys(a.publicUser(user)).sort(), ["avatarUrl", "email", "githubLogin", "name"]);
+  });
+
+  console.log(`\n${passed} passed`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
