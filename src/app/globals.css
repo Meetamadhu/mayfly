@@ -8318,3 +8318,13 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .lp-nav .lp-login:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
 .lp-nav .lp-login:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 2px; border-radius: 6px; }
 @media (max-width: 760px) { .lp-nav .lp-login { display: none; } }
+
+/* The sign-in card as a banner above the demo preview (visitors, when a demo preview exists). */
+.sn-card[data-compact="1"] { max-width: none; margin: 0 0 1.25rem; padding: 1.1rem 1.4rem; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.25rem 1.25rem; text-align: left; }
+.sn-card[data-compact="1"] h1 { font-size: 1.15rem; margin: 0; grid-column: 1; }
+.sn-card[data-compact="1"] p { margin: 0; grid-column: 1; }
+.sn-card[data-compact="1"] .sn-actions { grid-column: 2; grid-row: 1 / span 3; margin: 0; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .sn-card[data-compact="1"] { grid-template-columns: 1fr; }
+  .sn-card[data-compact="1"] .sn-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; margin-top: 0.5rem; }
+}
