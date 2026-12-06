@@ -332,7 +332,7 @@ export function Landing() {
             )}
             <a className="lp-btn" href="/board">
               <span className="lp-label-long">Open dashboard</span>
-              <span className="lp-label-short">Dashboard</span>
+              <span className="lp-label-short">Start free</span>
             </a>
           </div>
         </div>
@@ -403,11 +403,14 @@ export function Landing() {
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
-          <p className="lp-kicker">How it works</p>
-          <h2 id="lp-how-title">Four states, four colours.</h2>
+          <p className="lp-kicker">Four states, four colours</p>
+          <h2 id="lp-how-title">How it works</h2>
           <ol className="lp-states">
             {STATES.map((state) => (
               <li key={state.title} data-tone={state.tone}>
+                <span className="lp-step-num" aria-hidden="true">
+                  {STATES.indexOf(state) + 1}
+                </span>
                 <span className="act-icon" data-tone={state.glyph === "failed" ? "failed" : state.glyph} aria-hidden="true">
                   <StateGlyph tone={state.glyph} />
                 </span>

@@ -68,7 +68,7 @@ export function PreviewsSkeleton() {
 
 export function PreviewsError({ message, retrying, onRetry }: { message: string; retrying: boolean; onRetry: () => void }) {
   return (
-    <section className="pv-state" aria-labelledby="pv-error-title">
+    <section className="pv-state pv-state-center" aria-labelledby="pv-error-title">
       <span className="pv-state-icon" data-tone="danger" aria-hidden="true">
         <WarnIcon />
       </span>
@@ -110,7 +110,7 @@ export function OfflineBanner() {
 
 export function PreviewsOffline({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
   return (
-    <section className="pv-state pv-state-bare" aria-labelledby="pv-offline-title">
+    <section className="pv-state pv-state-bare pv-state-center" aria-labelledby="pv-offline-title">
       <span className="pv-state-icon" aria-hidden="true">
         <OfflineIcon />
       </span>

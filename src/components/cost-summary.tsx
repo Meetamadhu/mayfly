@@ -157,12 +157,14 @@ export function CostSummary(props: {
             </span>
             <h2 id="cs-empty-title">No awake time in this range</h2>
             <p>Previews are free while asleep, so a quiet range costs nothing. Costs appear here once a preview is awake.</p>
-            <a className="cs-btn" href="/board">
-              View previews
-            </a>
-            <a className="cs-link" href="/pricing">
-              See pricing
-            </a>
+            <div className="cs-empty-actions">
+              <a className="cs-btn" href="/board">
+                View previews
+              </a>
+              <a className="cs-link" href="/pricing">
+                See pricing
+              </a>
+            </div>
           </section>
           <aside className="cs-card cs-explain">
             <InfoIcon />
