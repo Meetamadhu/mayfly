@@ -1,5 +1,8 @@
 "use client";
 
+import { SHOW_INTRO_EVENT } from "@/components/app-onboarding";
+import { GridIcon } from "@/components/previews-states";
+
 /**
  * What to do when the board has no previews yet: open a PR, finish setup, or start one by hand.
  */
@@ -13,47 +16,38 @@ export function EmptyPreviews({
   onNewPreview?: () => void;
 }) {
   return (
-    <section className="pv-empty-card" aria-labelledby="pv-empty-title">
+    <section className="pv-state pv-empty-card" aria-labelledby="pv-empty-title">
+      <span className="pv-state-icon" data-tone="brand" aria-hidden="true">
+        <GridIcon />
+      </span>
       <h2 id="pv-empty-title">No previews yet</h2>
-      <p>Mayfly makes one for each pull request it hears about. Pick a way to get the first one:</p>
+      <p>Open a pull request and Mayfly builds a preview, lists it here, and puts it to sleep when nobody is looking.</p>
       <ol className="pv-empty-steps">
-        <li>
-          <strong>Open a pull request</strong>
-          <span> on a repository Mayfly is allowed to build. Its preview appears here within a few minutes.</span>
-        </li>
-        {signedIn ? (
-          <li>
-            <strong>Start one by hand</strong>
-            <span>
-              {" "}
-              with{" "}
-              {onNewPreview ? (
-                <button type="button" className="pv-link" onClick={onNewPreview}>
-                  New preview
-                </button>
-              ) : (
-                "New preview"
-              )}
-              , or try a practice pull request on the Admin page.
-            </span>
-          </li>
-        ) : (
-          <li>
-            <strong>Running this Mayfly?</strong>
-            <span>
-              {" "}
-              <a href="/admin/login">Sign in</a> to finish setup and open a practice pull request.
-            </span>
-          </li>
-        )}
-        {setupNeeded && signedIn ? (
-          <li>
-            <strong>Finish setup</strong>
-            <span> using the checklist above: Docker previews, allowed repositories, and the GitHub webhook.</span>
-          </li>
-        ) : null}
+        <li>Open a pull request on a repository Mayfly is allowed to build</li>
+        <li>Mayfly builds its preview, usually within a few minutes</li>
+        <li>Open the link on the pull request</li>
       </ol>
-      <p className="pv-empty-foot">
+      <div className="pv-state-actions pv-state-inline">
+        {signedIn && onNewPreview ? (
+          <button type="button" className="pv-state-btn pv-state-primary" onClick={onNewPreview}>
+            New preview
+          </button>
+        ) : null}
+        <button type="button" className="pv-state-btn" onClick={() => window.dispatchEvent(new Event(SHOW_INTRO_EVENT))}>
+          Open the intro
+        </button>
+      </div>
+      {signedIn ? (
+        <p className="pv-empty-foot">
+          You can also try a practice pull request on the <a href="/admin">Admin page</a>.
+          {setupNeeded ? " Finish setup using the checklist above: Docker previews, allowed repositories, and the GitHub webhook." : ""}
+        </p>
+      ) : (
+        <p className="pv-empty-foot">
+          Running this Mayfly? <a href="/admin/login">Sign in</a> to finish setup and open a practice pull request.
+        </p>
+      )}
+      <p className="pv-empty-foot pv-empty-kbd">
         Tip: press <kbd>Ctrl</kbd>+<kbd>K</kbd> (or <kbd>⌘</kbd>+<kbd>K</kbd>) for the command palette.
       </p>
     </section>

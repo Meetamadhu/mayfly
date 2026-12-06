@@ -5,6 +5,7 @@ import { MayflyMark } from "@/components/admin-header";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
@@ -171,6 +172,7 @@ function iosInstallHint() {
 function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: () => void }) {
   const [open, setOpen] = useState(false);
   const [showIosTip, setShowIosTip] = useState(false);
+  const installOffer = useInstallOffer();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setShowIosTip(iosInstallHint());
@@ -220,6 +222,18 @@ function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: ()
             <p className="board-account-tip">
               Add Mayfly to your iPhone home screen: tap Share, then <strong>Add to Home Screen</strong>. It opens full screen like an app.
             </p>
+          ) : null}
+          {installOffer ? (
+            <button
+              type="button"
+              className="board-account-item"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event(OPEN_INSTALL_EVENT));
+              }}
+            >
+              Install Mayfly
+            </button>
           ) : null}
           {signedIn ? (
             <button
@@ -565,6 +579,7 @@ export function AppShell({
       ) : null}
 
       <AppOnboarding />
+      <InstallSheet />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={paletteCommands} />
     </div>
   );
