@@ -21,6 +21,7 @@ import {
   type User,
 } from "@/lib/accounts";
 import { checkAdmin } from "@/lib/admin";
+import { claimPending, reposOf } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
 import { createLimiter } from "@/lib/contact";
 import { mailSettings, sendMail } from "@/lib/mailer";
@@ -270,6 +271,8 @@ authRouter.get(
       const state = await loadState();
       const result = upsertGithubUser(state.users, found);
       state.users = result.users;
+      // Repositories this GitHub account connected before it had a Mayfly account become theirs now.
+      state.repoOwners = claimPending(state.repoOwners, result.user).owners;
       await saveState(state);
       return result.user;
     });
@@ -280,5 +283,23 @@ authRouter.get(
     }
     res.append("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
     res.redirect(302, checked.next);
+  }),
+);
+
+/** GET /api/auth/repos: the signed-in user's repositories. */
+authRouter.get(
+  "/api/auth/repos",
+  asyncHandler(async (req, res) => {
+    const id = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
+    if (!id) {
+      sendJson(res, { ok: false, code: "unauthorized", error: "Sign in to see your repositories." }, 401);
+      return;
+    }
+    const state = await loadState();
+    if (!state.users?.some((user) => user.id === id)) {
+      sendJson(res, { ok: false, code: "unauthorized", error: "Sign in to see your repositories." }, 401);
+      return;
+    }
+    sendJson(res, { ok: true, repositories: [...reposOf(state.repoOwners, id)].sort() });
   }),
 );
