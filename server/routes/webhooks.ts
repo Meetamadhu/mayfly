@@ -3,6 +3,8 @@ import { getConfig } from "@/lib/config";
 import { parseGithubWebhook, readPayload, verifyGithubSignature } from "@/lib/github";
 import { installationChanged } from "@/lib/github-app";
 import { applyPullRequestEvent } from "@/lib/lifecycle";
+import { applyInstallation } from "@/lib/ownership";
+import { exclusive, loadState, saveState } from "@/lib/store";
 import { asyncHandler, sendJson, sendLifecycle } from "../lib/respond";
 
 export const webhooksRouter = Router();
@@ -40,7 +42,15 @@ webhooksRouter.post(
     }
 
     const eventName = typeof req.headers["x-github-event"] === "string" ? req.headers["x-github-event"] : null;
-    // The GitHub App was installed, removed, or given other repositories: read the allowed list again.
+    // The GitHub App was installed, removed, or given other repositories: note who owns them (only a signed
+    // delivery can say that), then read the allowed list again.
+    if ((eventName === "installation" || eventName === "installation_repositories") && config.webhookSecret) {
+      await exclusive(async () => {
+        const state = await loadState();
+        state.repoOwners = applyInstallation(state.repoOwners, state.users, eventName, payload);
+        await saveState(state);
+      });
+    }
     if (installationChanged(eventName)) {
       sendJson(res, { ok: true, message: "Mayfly is reading the app's repositories again." });
       return;

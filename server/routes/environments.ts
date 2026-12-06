@@ -14,6 +14,9 @@ import {
   sleepEnvironment,
 } from "@/lib/lifecycle";
 import { publicEnvironment, publicOverview } from "@/lib/public-view";
+import { overviewFor, reposOf } from "@/lib/ownership";
+import { loadState } from "@/lib/store";
+import { currentUser } from "./auth";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, sendLifecycle } from "../lib/respond";
 
@@ -44,7 +47,18 @@ environmentsRouter.get(
   "/api/environments",
   asyncHandler(async (req, res) => {
     const overview = await getOverview();
-    sendJson(res, isAdmin(req) ? overview : publicOverview(overview));
+    if (isAdmin(req)) {
+      sendJson(res, overview);
+      return;
+    }
+    // A signed-in user sees only their own repositories' previews; visitors keep the public board.
+    const user = await currentUser(req);
+    if (user) {
+      const state = await loadState();
+      sendJson(res, publicOverview(overviewFor(overview, reposOf(state.repoOwners, user.id))));
+      return;
+    }
+    sendJson(res, publicOverview(overview));
   }),
 );
 
