@@ -91,7 +91,7 @@ async function post(pathName, body) {
 }
 
 async function overview() {
-  const res = await fetch(`http://127.0.0.1:${PORT}/api/environments`, { cache: "no-store" });
+  const res = await fetch(`http://127.0.0.1:${PORT}/api/environments`, { cache: "no-store", headers: { Authorization: `Bearer ${ADMIN}` } });
   return res.json();
 }
 

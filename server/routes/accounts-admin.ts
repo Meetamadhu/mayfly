@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { repoKey, reposOf } from "@/lib/ownership";
+import { ledgerOf } from "@/lib/ledger";
+import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
@@ -10,6 +12,14 @@ import { asyncHandler, sendJson, softJson } from "../lib/respond";
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
  */
 export const accountsAdminRouter = Router();
+
+/** The plan an account is on and the credit it has left, for the admin list. */
+function ledgerSummary(state: Parameters<typeof ledgerOf>[0], id: string) {
+  const ledger = ledgerOf(state, id);
+  const planId = ledger.plan?.id ?? DEFAULT_PLAN;
+  const credit = ledger.billing ? Math.round((ledger.billing.credited - ledger.billing.spent) * 100) / 100 : 0;
+  return { plan: PLANS[planId]?.name ?? planId, credit };
+}
 
 accountsAdminRouter.get(
   "/api/admin/accounts",
@@ -25,6 +35,7 @@ accountsAdminRouter.get(
       createdAt: user.createdAt,
       ...(user.lastSignInAt ? { lastSignInAt: user.lastSignInAt } : {}),
       repositories: [...reposOf(owners, user.id)].sort(),
+      ...ledgerSummary(state, user.id),
     }));
     const known = new Set(state.environments.map((env) => repoKey(env.repository)));
     const pending = Object.entries(owners)

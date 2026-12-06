@@ -220,9 +220,7 @@ try {
   check(updatedChat.includes("acme/web #42"), "chat hears the preview was rebuilt", updatedChat);
 
   const pub = await api("GET", "/api/environments", undefined, {});
-  const pubEnv = pub.json.environments.find((e) => e.id === env.id);
-  const pubEvent = (pubEnv.events ?? []).find((e) => e.type === "feedback");
-  check(!("feedback" in pubEnv) && pubEvent && !("detail" in pubEvent), "visitors don't see comments or who wrote them", pubEnv);
+  check(pub.json.viewer === "visitor" && !pub.json.environments.some((e) => e.id === env.id), "visitors don't see customers' previews (or their comments) at all", pub.json);
   const adminEnv = (await allEnvs()).find((e) => e.id === env.id);
   check(adminEnv.feedback?.length === 1 && adminEnv.events.some((e) => e.type === "feedback" && e.detail === "Priya"), "admins do", adminEnv.feedback);
 

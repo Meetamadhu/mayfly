@@ -223,6 +223,8 @@ export interface Overview {
   savedEstimate: number;
   /** Currency symbol for savedEstimate display. */
   currency: string;
+  /** Who this overview is for: an admin (everything), a signed-in user (their repositories) or a visitor (demo only). */
+  viewer?: "admin" | "user" | "visitor";
 }
 
 export type LifecycleResult =

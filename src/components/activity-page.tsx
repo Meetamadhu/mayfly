@@ -24,6 +24,7 @@ import { usualBuildMs } from "@/lib/preview-details";
 import type { Environment } from "@/lib/types";
 import { usePreviewActions, usePreviewPanel } from "@/lib/use-preview-actions";
 import { useOverview } from "@/lib/use-overview";
+import { SignInNotice } from "@/components/sign-in-notice";
 
 function matchesSearch(env: Environment, query: string) {
   const q = query.trim().toLowerCase().replace(/^[#@]/, "");
@@ -95,6 +96,15 @@ export function ActivityPage() {
     { id: "nap", tone: "asleep", label: "Naps", value: counts.nap },
     { id: "removed", tone: "failed", label: "Removed", value: counts.removed },
   ];
+
+  // Visitors don't see anyone's previews: ask them to sign in.
+  if (overview?.viewer === "visitor") {
+    return (
+      <AppShell active="activity">
+        <SignInNotice title="Sign in to see your activity" text="Builds, wake-ups and clean-ups for your repositories show up here once you sign in." />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell

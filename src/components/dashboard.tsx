@@ -38,6 +38,7 @@ import { usualBuildMs } from "@/lib/preview-details";
 import type { Environment } from "@/lib/types";
 import { usePreviewActions, usePreviewPanel } from "@/lib/use-preview-actions";
 import { useOverview } from "@/lib/use-overview";
+import { SignInNotice } from "@/components/sign-in-notice";
 import { useResources } from "@/lib/use-resources";
 
 const VIEW_KEY = "mayfly-previews-view";
@@ -191,6 +192,15 @@ export function Dashboard() {
   const panelEnv = panel.openId ? (overview?.environments.find((env) => env.id === panel.openId) ?? null) : null;
   const owners = [...new Set(current.map((env) => env.repository.split("/")[0]))];
   const filtersOn = (boardAuthor ? 1 : 0) + (view === "cards" ? 1 : 0) + (sizeFilter !== "all" ? 1 : 0);
+
+  // Visitors don't see anyone's previews: ask them to sign in.
+  if (overview?.viewer === "visitor") {
+    return (
+      <AppShell active="dashboard">
+        <SignInNotice title="Sign in to see your previews" text="Your previews, their status and what they cost show up here once you sign in. Signing in the first time creates your account." />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell
