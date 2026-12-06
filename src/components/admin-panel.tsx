@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { AccountsPanel } from "@/components/accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
 import { ResourcesPanel } from "@/components/resources-panel";
 import { Lifespan, OpenedBy, cardState, previewHref, statePillLabel } from "@/components/board-parts";
@@ -791,6 +792,8 @@ export function AdminPanel() {
             </div>
           ) : null}
         </section>
+
+        <AccountsPanel />
 
         <ResourcesPanel environments={rows} />
 

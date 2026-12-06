@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
+import { SignInNotice } from "@/components/sign-in-notice";
 import { cardState, formatAgo, previewHref, statePillLabel } from "@/components/board-parts";
 import { formatEventTime, removedLabel } from "@/lib/timeline";
 import { isLiveStatus, type Environment } from "@/lib/types";
@@ -240,6 +241,15 @@ export function PrCommentsPage() {
 
   const state = env && env.status !== "destroyed" ? cardState(env) : null;
   const expiresMs = env ? Date.parse(env.expiresAt) : NaN;
+
+  // Visitors don't see anyone's previews: ask them to sign in.
+  if (overview?.viewer === "visitor") {
+    return (
+      <AppShell active="comments">
+        <SignInNotice title="Sign in to see your PR comments" text="The comments Mayfly posts on your pull requests show up here once you sign in." />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell active="comments" githubConnected={Boolean(config?.githubConnected)} onSignOut={signOut}>
