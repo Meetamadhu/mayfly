@@ -8281,3 +8281,34 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .si-dev { font-size: 0.86rem; }
 .si-admin { margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.88rem; }
 .board-avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+/* Sign-in prompt for visitors on Previews, Activity and Cost (Dec 2026). */
+.sn-card { max-width: 34rem; margin: 3rem auto; padding: 2rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); text-align: center; }
+.sn-card h1 { margin: 0 0 0.5rem; font-size: 1.5rem; letter-spacing: -0.02em; }
+.sn-card p { margin: 0 0 1.25rem; color: var(--muted); line-height: 1.55; }
+.sn-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-bottom: 1rem; }
+.sn-actions a { text-decoration: none; }
+.sn-actions > a.np-primary, .sn-actions > a.np-secondary { margin: 0; }
+.sn-card .sn-small { margin: 0; font-size: 0.88rem; }
+
+/* Admin: accounts (who signed in, their repositories, plan and credit). */
+.ac-panel .ac-list { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.6rem; }
+.ac-panel .ac-list > li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto; gap: 0.35rem 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line, rgba(0,0,0,0.1)); border-radius: 12px; }
+.ac-panel .ac-who { display: grid; gap: 0.15rem; min-width: 0; }
+.ac-panel .ac-meta { font-size: 0.85em; opacity: 0.72; overflow-wrap: anywhere; }
+.ac-panel .ac-ledger { display: flex; align-items: center; gap: 0.5rem; justify-self: end; align-self: start; }
+.ac-panel .ac-credit { font-variant-numeric: tabular-nums; font-weight: 600; }
+.ac-panel .ac-repos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ac-panel .ac-repo { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.25rem 0.15rem 0.55rem; border-radius: 999px; background: rgba(127,127,127,0.12); font-size: 0.85em; }
+.ac-panel .ac-free { border: 0; background: transparent; padding: 0 0.35rem; line-height: 1.4; cursor: pointer; color: inherit; opacity: 0.6; }
+.ac-panel .ac-free:hover { opacity: 1; }
+.ac-panel .ac-empty { padding: 0.9rem 1rem; border: 1px dashed rgba(127,127,127,0.35); border-radius: 12px; opacity: 0.85; }
+.ac-panel .ac-assign { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-top: 0.75rem; }
+.ac-panel .ac-assign label { display: grid; gap: 0.25rem; font-size: 0.85em; }
+.ac-panel .ac-assign label > span { font-weight: 600; }
+.ac-panel .ac-assign input, .ac-panel .ac-assign select { min-width: 12rem; height: 2.6rem; box-sizing: border-box; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: inherit; font: inherit; }
+.ac-panel .ac-assign button { height: 2.6rem; }
+@media (max-width: 640px) {
+  .ac-panel .ac-list > li { grid-template-columns: 1fr; }
+  .ac-panel .ac-ledger { justify-self: start; }
+}

@@ -13,16 +13,16 @@ export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
 export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin";
 
-const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "admin" }[] = [
+const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
   { id: "dashboard", href: "/board", label: "Previews", group: "workspace" },
   { id: "activity", href: "/activity", label: "Activity", group: "workspace" },
   { id: "cost", href: "/cost", label: "Cost", group: "workspace" },
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
+  { id: "billing", href: "/billing", label: "Billing", group: "account" },
+  { id: "payments", href: "/payments", label: "Payments", group: "account" },
   { id: "admin", href: "/admin", label: "Admin", group: "admin" },
-  { id: "billing", href: "/billing", label: "Billing", group: "admin" },
-  { id: "payments", href: "/payments", label: "Payments", group: "admin" },
   { id: "ops", href: "/ops", label: "Health & ops", group: "admin" },
   { id: "policies", href: "/policies", label: "Lifetime rules", group: "admin" },
   { id: "settings", href: "/preview-settings", label: "Preview settings", group: "admin" },
@@ -459,6 +459,11 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [moreOpen]);
 
+  // Billing and Payments show once someone is signed in (a user or an admin); the Admin pages only for admins.
+  const visibleGroups = (["workspace", "account", "admin"] as const).filter(
+    (group) => group === "workspace" || (group === "account" ? Boolean(user) || signedIn : signedIn),
+  );
+
   async function signOut() {
     if (onSignOut) {
       await onSignOut();
@@ -487,10 +492,12 @@ export function AppShell({
           </button>
         </div>
         <nav id="board-side-nav" className="board-side-nav" aria-label="Pages">
-          {(["workspace", "admin"] as const).map((group) => (
+          {visibleGroups.map((group) => (
             <div key={group} className="board-side-group" data-group={group}>
               {group === "workspace" ? (
                 <p className="board-side-heading">Workspace</p>
+              ) : group === "account" ? (
+                <p className="board-side-heading">Your account</p>
               ) : (
                 <p className="board-side-heading">
                   <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -498,7 +505,6 @@ export function AppShell({
                     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
                   </svg>
                   Admin
-                  {!signedIn ? <span className="board-side-tag">Admins only</span> : null}
                 </p>
               )}
               {NAV.filter((item) => item.group === group).map((item) => (
@@ -650,7 +656,7 @@ export function AppShell({
           >
             <span className="app-sheet-handle" aria-hidden="true" />
             <nav aria-label="More pages">
-              {NAV.filter((item) => MORE.includes(item.id)).map((item) => (
+              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group)).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>
@@ -682,10 +688,26 @@ export function AppShell({
               >
                 Sign out
               </button>
+            ) : user ? (
+              <button
+                type="button"
+                className="app-sheet-link"
+                onClick={() => {
+                  setMoreOpen(false);
+                  void userSignOut();
+                }}
+              >
+                Sign out
+              </button>
             ) : (
-              <a className="app-sheet-link" href="/admin/login">
-                Admin sign-in
-              </a>
+              <>
+                <a className="app-sheet-link" href="/signin">
+                  Sign in
+                </a>
+                <a className="app-sheet-link" href="/admin/login">
+                  Admin sign-in
+                </a>
+              </>
             )}
           </div>
         </div>

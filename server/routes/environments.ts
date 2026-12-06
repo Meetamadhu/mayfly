@@ -14,7 +14,9 @@ import {
   sleepEnvironment,
 } from "@/lib/lifecycle";
 import { publicEnvironment, publicOverview } from "@/lib/public-view";
-import { overviewFor, reposOf } from "@/lib/ownership";
+import { overviewFor, reposOf, repoKey } from "@/lib/ownership";
+import { getConfig } from "@/lib/config";
+import type { Overview } from "@/lib/types";
 import { loadState } from "@/lib/store";
 import { currentUser } from "./auth";
 import { requireAdmin } from "../middleware/require-admin";
@@ -43,22 +45,33 @@ function isAdmin(req: { method: string; headers: Record<string, string | string[
   return checkAdmin({ method: req.method, header: headerOf(req) }) === null;
 }
 
+/** What a visitor gets: the built-in demo preview only (no customers' previews or usage). */
+function visitorOverview(overview: Overview): Overview {
+  const demo = getConfig().demo;
+  const repos = new Set(demo ? [repoKey(demo.repository)] : []);
+  const shown = overviewFor(overview, repos);
+  const environments = shown.environments.filter((env) => demo && env.prNumber === demo.prNumber);
+  // The headline counts stay (the landing page shows how many previews are live); no names or usage go with them.
+  return { ...shown, summary: overview.summary, environments, deployments: shown.deployments.filter((d) => demo && d.prNumber === demo.prNumber) };
+}
+
 environmentsRouter.get(
   "/api/environments",
   asyncHandler(async (req, res) => {
     const overview = await getOverview();
     if (isAdmin(req)) {
-      sendJson(res, overview);
+      sendJson(res, { ...overview, viewer: "admin" });
       return;
     }
     // A signed-in user sees only their own repositories' previews; visitors keep the public board.
     const user = await currentUser(req);
     if (user) {
       const state = await loadState();
-      sendJson(res, publicOverview(overviewFor(overview, reposOf(state.repoOwners, user.id))));
+      sendJson(res, { ...publicOverview(overviewFor(overview, reposOf(state.repoOwners, user.id))), viewer: "user" });
       return;
     }
-    sendJson(res, publicOverview(overview));
+    // Visitors don't see customers' previews: only the built-in demo, if there is one, and a sign-in prompt.
+    sendJson(res, { ...publicOverview(visitorOverview(overview)), viewer: "visitor" });
   }),
 );
 
