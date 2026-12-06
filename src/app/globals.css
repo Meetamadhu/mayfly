@@ -8312,3 +8312,9 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
   .ac-panel .ac-list > li { grid-template-columns: 1fr; }
   .ac-panel .ac-ledger { justify-self: start; }
 }
+
+/* Landing header: a quiet "Sign in" next to the filled "Sign up" (both open /signin; the first sign-in creates the account). */
+.lp-nav .lp-login { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.6rem; color: #e2eaf6; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.lp-nav .lp-login:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+.lp-nav .lp-login:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 2px; border-radius: 6px; }
+@media (max-width: 760px) { .lp-nav .lp-login { display: none; } }

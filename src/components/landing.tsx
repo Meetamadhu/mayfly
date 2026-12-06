@@ -276,6 +276,8 @@ export function Landing() {
   const [live, setLive] = useState<Live>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
+  // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
+  const [userSignedIn, setUserSignedIn] = useState(false);
   // Phones and tablets: the section links, Contact us, Sign in and the theme switch live in a menu.
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
@@ -301,6 +303,12 @@ export function Landing() {
       .then((response) => response.json())
       .then((body: { signedIn?: boolean }) => {
         if (!cancelled) setSignedIn(Boolean(body.signedIn));
+      })
+      .catch(() => {});
+    fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { user?: unknown } | null) => {
+        if (!cancelled) setUserSignedIn(Boolean(body?.user));
       })
       .catch(() => {});
     return () => {
@@ -371,10 +379,20 @@ export function Landing() {
               <a className="lp-signin" href="/admin">
                 Admin
               </a>
-            ) : (
-              <a className="lp-signin" href="/admin/login">
-                Sign in
+            ) : userSignedIn ? (
+              <a className="lp-signin" href="/board">
+                Your previews
               </a>
+            ) : (
+              <>
+                {/* Signing in the first time creates the account, so both go to the same page. */}
+                <a className="lp-login" href="/signin">
+                  Sign in
+                </a>
+                <a className="lp-signin" href="/signin?new=1">
+                  Sign up
+                </a>
+              </>
             )}
             <button
               type="button"
@@ -403,7 +421,16 @@ export function Landing() {
                   {link.label}
                 </a>
               ))}
-              <a href={signedIn ? "/admin" : "/admin/login"}>{signedIn ? "Admin" : "Sign in"}</a>
+              {signedIn ? (
+                <a href="/admin">Admin</a>
+              ) : userSignedIn ? (
+                <a href="/board">Your previews</a>
+              ) : (
+                <>
+                  <a href="/signin">Sign in</a>
+                  <a href="/signin?new=1">Sign up</a>
+                </>
+              )}
             </nav>
             <div className="lp-mobile-menu-row">
               <ThemeToggle theme={theme} onChange={chooseTheme} />
