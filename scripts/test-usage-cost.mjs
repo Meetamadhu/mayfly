@@ -112,6 +112,10 @@ try {
   assert((env.usage.asleepSeconds ?? 0) + (env.usage.awakeSeconds ?? 0) > 0, "per-preview seconds did not grow");
   assert(!demo?.usage || ((demo.usage.awakeSeconds ?? 0) === 0 && (demo.usage.asleepSeconds ?? 0) === 0), "demo counted toward usage");
 
+  const asVisitor = await (await fetch(`http://127.0.0.1:${PORT}/api/environments`, { cache: "no-store" })).json();
+  assert(asVisitor.viewer === "visitor", "visitor view not marked");
+  assert(asVisitor.environments.length === 1 && asVisitor.environments[0].repository === "acme/demo", `visitors should see only the demo, got ${asVisitor.environments.map((e) => e.repository)}`);
+
   const monthAwake = ov.usage.awakeSeconds ?? 0;
   const monthAsleep = ov.usage.asleepSeconds ?? 0;
   const sumEnv = ov.environments

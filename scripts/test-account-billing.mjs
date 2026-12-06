@@ -105,7 +105,7 @@ async function startMayfly() {
       MONGODB_URI: " ",
       PREVIEW_RUNTIME: "process",
       PREVIEW_BASE_URL: BASE,
-      DEMO_PREVIEW: "",
+      DEMO_PREVIEW: "acme/demo#1",
       PREVIEW_REPOS: "",
       // Long enough that each sample charges at least a paisa (charges are rounded to paise per sample).
       REAPER_INTERVAL_MS: "12000",
@@ -269,7 +269,7 @@ try {
   check(server.status === 409 && server.json.code === "plan_cap", "a repository nobody owns uses the server's empty credit and waits", server.json);
   await ready("acme/web", 1);
   const envs = (await api("GET", "/api/environments", undefined, { cookie: asha.cookie })).json.environments.map((e) => e.repository);
-  check(envs.length === 1 && envs[0] === "acme/web", "Asha's board shows only her preview", envs);
+  check(envs.length === 2 && envs.includes("acme/web") && envs.includes("acme/demo") && !envs.includes("other/app"), "Asha's board shows her preview and the demo, nobody else's", envs);
   await waitFor(async () => (await api("GET", "/api/billing", undefined, asha)).json.spent > 0, "Asha's awake time to be charged", 60000);
   check((await api("GET", "/api/billing")).json.spent === 0, "awake time on Asha's preview comes off Asha's credit, not the server's");
   await close("acme/web", 1);
