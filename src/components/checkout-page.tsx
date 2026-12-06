@@ -151,7 +151,7 @@ function CheckoutFrame({ children }: { children: ReactNode }) {
 
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
-    window.location.href = "/pricing";
+    window.location.assign("/admin/login");
   }
 
   return (

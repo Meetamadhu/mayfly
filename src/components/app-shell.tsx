@@ -408,6 +408,7 @@ export function AppShell({
   async function userSignOut() {
     await fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined);
     setUser(null);
+    window.location.assign("/signin");
   }
 
   useEffect(() => {
@@ -471,6 +472,7 @@ export function AppShell({
     }
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
     setSignedIn(false);
+    window.location.assign("/admin/login");
   }
 
   return (
