@@ -7871,3 +7871,105 @@ html[data-theme="dark"] .pv-chips .pv-tab[aria-selected="true"], html[data-theme
 .board-content a:not([class]), .ck-main a:not([class]) { color: var(--brand-text); font-weight: 600; text-underline-offset: 2px; }
 .ra-pills button[aria-selected="true"], .ra-pills button[aria-selected="true"]:hover { border-color: #0b1633; background: #0b1633; color: #fff; }
 html[data-theme="dark"] .ra-pills button[aria-selected="true"] { border-color: var(--brand); background: var(--brand); color: var(--on-brand); }
+
+/* ═════════ Home page fixes (Dec 2026 review) and the restyled top bar ═════════ */
+/* Section headings line up with the section's own container (the same box as the kicker above them). */
+.lp-section > h2, .lp-section > .lp-kicker { margin-inline: 0; max-width: 100%; }
+.lp-estimate, .lp-faq { scroll-margin-top: 6rem; }
+.lp .lp-kicker { color: var(--brand-text); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; }
+html[data-theme="dark"] .lp .lp-kicker { color: #8ff0cf; }
+
+/* Dark top bar: solid, so headings scrolling underneath don't show through. */
+html[data-theme="dark"] .lp-nav { background: #0b1322; backdrop-filter: none; }
+
+/* How it works: every card's icon, title and text start at the same height, pinned to the top with fixed gaps. */
+@media (min-width: 761px) {
+  .lp-states { grid-auto-rows: auto; align-items: stretch; }
+  .lp-states li { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: 0; }
+  .lp-states li > .act-icon { align-self: start; }
+  .lp-states li > h3 { align-self: start; margin: 1rem 0 0.5rem; }
+  .lp-states li > p { align-self: start; }
+}
+@media (max-width: 760px) {
+  .lp-states li { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; align-content: start; column-gap: 0.75rem; padding: 1rem; }
+  .lp-states li > .lp-step-num { margin: 0; }
+  .lp-states li > h3 { margin: 0; min-height: 30px; display: flex; align-items: center; line-height: 1.25; }
+  .lp-states li > p { grid-column: 1 / -1; margin: 0.6rem 0 0; }
+}
+
+/* Example estimate: a wide card beside "Every plan includes", amounts in the page font. */
+.lp-est-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem 2rem; align-items: start; margin-top: 1.25rem; }
+.lp-est-card { max-width: none; padding: 1.5rem; gap: 0.6rem; }
+.lp-est-row { align-items: baseline; }
+.lp-est-row > span { min-width: 0; }
+.lp-est-row strong { font-family: inherit; font-variant-numeric: normal; letter-spacing: normal; white-space: nowrap; font-size: 1.05rem; }
+.lp-includes-wrap { display: grid; gap: 0.75rem; align-content: start; }
+.lp-includes-wrap .lp-includes-title { margin: 0 !important; font-size: 1.15rem; }
+.lp-includes { max-width: none; }
+.lp-includes-wrap .lp-est-foot { margin: 0.25rem 0 0; }
+@media (max-width: 860px) { .lp-est-grid { grid-template-columns: minmax(0, 1fr); } }
+html[data-theme="dark"] .lp-est-card,
+html[data-theme="dark"] .lp-includes li { background: #111c33; border-color: #22314f; color: #e6edf7; }
+html[data-theme="dark"] .lp-estimate > h2, html[data-theme="dark"] .lp-includes-title { color: #ffffff; }
+html[data-theme="dark"] .lp-estimate .lp-app-lede, html[data-theme="dark"] .lp-est-foot, html[data-theme="dark"] .lp-est-kicker { color: #c0cbe0; }
+html[data-theme="dark"] .lp-est-bar { background: #1c2a44; }
+html[data-theme="dark"] .lp-est-bar span { background: #3ddbb0; }
+html[data-theme="dark"] .lp-est-bar[data-kind="always"] span { background: #8a97ad; }
+html[data-theme="dark"] .lp-includes li::before { color: #3ddbb0; }
+
+/* Get the app: the full width of its section. */
+.lp-band-app .lp-app-get { max-width: none; width: 100%; }
+
+/* FAQ: our own plus/minus markers instead of the browser's triangles. */
+.lp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; list-style: none; }
+.lp-faq summary::-webkit-details-marker { display: none; }
+.lp-faq summary::after { content: "+"; flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--soft); color: var(--brand-text); font-weight: 700; line-height: 1; }
+.lp-faq details[open] summary::after { content: "−"; }
+html[data-theme="dark"] .lp-faq summary::after { background: #16233f; color: #8ff0cf; }
+
+/* Spacing: one divider above the FAQ, room before "Try Mayfly", and the footer straight after it. */
+.lp-band-plans { border-bottom: 0; }
+html[data-theme="dark"] .lp-band-plans { border-bottom: 0; }
+.lp .lp-faq { padding: 3.5rem 0 4rem; }
+.lp-final + .lp-footer { margin-top: 0; }
+
+/* ── Top bar, restyled: the menu is one rounded bar of plain links; Intro, Admin and the theme switch share one
+   38px, fully rounded shape. Hover brightens a link and adds a short orange underline, which also marks the
+   current page or section (aria-current). Touch screens keep 44px targets. ── */
+.lp-menu { display: none; }
+@media (min-width: 1100px) {
+  .lp-menu { display: flex; align-items: center; gap: 0.1rem; margin: 0 auto; padding: 0 0.35rem; height: 38px; border: 1px solid #22314f; border-radius: 999px; background: #111c33; }
+  .lp-nav .lp-nav-contact { display: none; }
+}
+.lp-menu a { position: relative; display: inline-flex; align-items: center; height: 100%; padding: 0 0.8rem; color: #c0cbe0; font-size: 0.92rem; font-weight: 550; text-decoration: none; white-space: nowrap; transition: color 0.15s ease; }
+.lp-menu a::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 0; height: 2px; border-radius: 2px; background: #f5892a; transform: translateX(-50%); transition: width 0.15s ease; }
+.lp-menu a:hover, .lp-menu a[aria-current] { color: #ffffff; }
+.lp-menu a:hover::after, .lp-menu a[aria-current]::after { width: 1.25rem; }
+.lp-menu a:focus-visible { outline: 2px solid #3ddbb0; outline-offset: -2px; border-radius: 999px; }
+
+.lp-nav .lp-nav-intro { min-height: 38px; height: 38px; padding: 0 0.85rem 0 0.4rem; border: 1px solid #2a3b5e; border-radius: 999px; background: transparent; color: #e6edf7; transition: border-color 0.15s ease, color 0.15s ease; }
+.lp-nav .lp-nav-intro .board-help-mark { background: #16233f; }
+.lp-nav .lp-nav-intro:hover:not(:disabled) { background: transparent; border-color: #3ddbb0; color: #ffffff; }
+
+.lp-nav .lp-signin { min-height: 38px; height: 38px; padding: 0 1rem; border: 1.5px solid #3ddbb0; border-radius: 999px; background: transparent; color: #3ddbb0; transition: background 0.15s ease, color 0.15s ease; }
+.lp-nav .lp-signin:hover { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; }
+
+.lp-nav .theme-toggle { gap: 2px; height: 38px; padding: 3px; border: 1px solid #2a3b5e; border-radius: 999px; background: transparent; }
+.lp-nav .theme-toggle button { min-width: 32px; min-height: 30px; height: 30px; padding: 0 0.5rem; border-radius: 999px; background: transparent; color: #c0cbe0; }
+.lp-nav .theme-toggle button:hover:not([aria-pressed="true"]) { background: #16233f; color: #ffffff; }
+html .lp-nav .theme-toggle button[aria-pressed="true"] { background: #3ddbb0; color: #04130f; }
+
+.lp-nav .lp-nav-actions > .lp-btn, .lp-nav .lp-nav-contact { min-height: 38px; height: 38px; border-radius: 999px; }
+
+/* Phones and tablets: 44px tap targets. */
+@media (max-width: 1024px), (pointer: coarse) {
+  .lp-nav .lp-nav-intro, .lp-nav .lp-signin, .lp-nav .lp-nav-actions > .lp-btn, .lp-nav .lp-nav-contact { min-height: 44px; height: 44px; }
+  .lp-nav .lp-nav-intro { min-width: 44px; }
+  .lp-nav .lp-nav-contact { min-width: 44px; }
+  .lp-nav .theme-toggle { height: 44px; }
+  .lp-nav .theme-toggle button { min-width: 36px; height: 36px; min-height: 36px; }
+}
+.lp .lp-band-uses .lp-kicker { color: #8ff0cf; }
+/* "Try Mayfly" band: its text lines up with the sections above. */
+.lp-final { padding-inline: max(1rem, calc((100% - 1120px) / 2)); }
+.lp-estimate { padding-bottom: 4rem; }
