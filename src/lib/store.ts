@@ -3,6 +3,7 @@ import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers } from "./accounts";
+import { asRepoOwners } from "./ownership";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -59,6 +60,8 @@ export interface State {
   users?: import("./accounts").User[];
   /** Unused one-time email sign-in links (hashes only). */
   loginLinks?: import("./accounts").LoginLink[];
+  /** Which account owns each repository (lower-case owner/name to user id, or gh:<GitHub id> until they sign in). */
+  repoOwners?: import("./ownership").RepoOwners;
 }
 
 export function dataDir() {
@@ -141,6 +144,7 @@ export function asState(value: unknown): State {
   const messages = asMessages((value as State).messages);
   const users = asUsers((value as State).users);
   const loginLinks = asLoginLinks((value as State).loginLinks);
+  const repoOwners = asRepoOwners((value as State).repoOwners);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -154,6 +158,7 @@ export function asState(value: unknown): State {
     ...(messages ? { messages } : {}),
     ...(users ? { users } : {}),
     ...(loginLinks ? { loginLinks } : {}),
+    ...(repoOwners ? { repoOwners } : {}),
   };
 }
 
