@@ -8179,3 +8179,6 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 .ck-site .ck-secure { display: flex; justify-content: flex-end; margin: 0 0 -1.6rem; color: var(--muted); font-size: 0.85rem; }
 .ck-site .lp-footer { margin-top: 2rem; }
 @media (max-width: 760px) { .ck-site .ck-secure { justify-content: flex-start; margin: 0 0 0.5rem; } }
+/* Checkout inside the dashboard: no extra page background, the footer runs the width of the content area. */
+.ck-in-shell .ck-page { background: transparent; }
+.ck-in-shell .ck-main { width: min(1000px, 100%); padding-top: 0.5rem; }
