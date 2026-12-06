@@ -8190,3 +8190,12 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 @media (min-width: 901px) {
   .board-app:has(.board-footer) { background: linear-gradient(90deg, var(--sidebar) 15.5rem, var(--bg) 15.5rem); }
 }
+
+/* Pricing, credit: "Credit left" and "Add credit" are two full-width rows. */
+.pay-body { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 761px) {
+  .pay-balance { grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); column-gap: 2rem; align-items: end; }
+  .pay-balance > .pay-balance-label, .pay-balance > .pay-balance-amount { grid-column: 1; }
+  .pay-balance > .pay-balance-meta { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin: 0; }
+  .pay-balance > .pay-balance-note { grid-column: 1 / -1; }
+}
