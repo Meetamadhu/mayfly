@@ -8032,3 +8032,127 @@ html[data-theme="dark"] .lp-band-uses .lp-who-note { color: #c0cbe0; }
   .lp .lp-faq > details { grid-column: 2; }
   .lp .lp-faq > details:first-of-type { grid-row: 1; }
 }
+
+/* ═════════ Home page UI polish (from Madhu's mayfly-ui-polish.css, Dec 2026) ═════════
+   Hover lifts, glows and focus rings using only the brand colours (teal #3ddbb0 / #1aa57f, orange #f5892a, navy).
+   Selectors are mapped to the current markup; rules for things since removed (Intro button, hero card, the
+   separate Who it is for list) are left out. Reduced motion turns every animation and lift off (end of block). */
+.lp {
+  --lp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --lp-card-line: rgba(255, 255, 255, 0.1);
+  --lp-card-line-hover: rgba(61, 219, 176, 0.45);
+  --lp-lift: 0 22px 44px -22px rgba(61, 219, 176, 0.4);
+}
+html:not([data-theme="dark"]) .lp {
+  --lp-card-line: #dce4ee;
+  --lp-card-line-hover: #1aa57f;
+  --lp-lift: 0 22px 44px -24px rgba(11, 19, 43, 0.3);
+}
+html:has(.lp) { scroll-behavior: smooth; }
+.lp :is(a, button, summary):focus-visible { outline: 2px solid #3ddbb0; outline-offset: 3px; border-radius: 8px; }
+
+/* Top bar: a soft shadow under the bar; menu links get a pill background on hover with the orange underline. */
+.lp .lp-nav { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px -20px rgba(0, 0, 0, 0.6); }
+.lp .lp-menu { gap: 2px; padding: 0 3px; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.08); }
+.lp .lp-menu a { height: 30px; padding: 0 0.9rem; border-radius: 999px; transition: color 0.2s, background-color 0.2s; }
+.lp .lp-menu a::after { bottom: 2px; width: 16px; transform: translateX(-50%) scaleX(0); transition: transform 0.25s var(--lp-ease); }
+.lp .lp-menu a:hover, .lp .lp-menu a[aria-current] { background: rgba(255, 255, 255, 0.07); }
+.lp .lp-menu a:hover::after, .lp .lp-menu a[aria-current]::after { width: 16px; transform: translateX(-50%) scaleX(1); }
+.lp .lp-nav .lp-signin { background: rgba(61, 219, 176, 0.1); border: 1px solid rgba(61, 219, 176, 0.55); color: #8ff0cf; font-weight: 650; transition: background-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s var(--lp-ease); }
+.lp .lp-nav .lp-signin:hover { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; box-shadow: 0 8px 20px -8px rgba(61, 219, 176, 0.65); transform: translateY(-1px); }
+.lp .lp-nav .theme-toggle { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); }
+.lp .lp-nav .theme-toggle button { transition: background-color 0.2s, color 0.2s; }
+html .lp .lp-nav .theme-toggle button[aria-pressed="true"] { box-shadow: 0 2px 10px -2px rgba(61, 219, 176, 0.6); }
+
+/* Buttons: a small lift on hover; the main teal button gets a teal glow. */
+.lp .lp-btn, .lp .lp-btn-ghost { transition: transform 0.2s var(--lp-ease), box-shadow 0.2s var(--lp-ease), background-color 0.2s, border-color 0.2s, color 0.2s; }
+.lp .lp-btn:hover, .lp .lp-btn-ghost:hover { transform: translateY(-2px); }
+.lp :is(.lp-hero2, .lp-final, .lp-plans-cta) .lp-btn, .lp .lp-plans-cta { box-shadow: 0 8px 22px -10px rgba(61, 219, 176, 0.55); }
+.lp :is(.lp-hero2, .lp-final) .lp-btn:hover, .lp .lp-plans-cta:hover { box-shadow: 0 14px 30px -10px rgba(61, 219, 176, 0.7); }
+
+/* Hero: a teal glow top right, a faint orange one bottom left, and a fading grid behind the headline. */
+.lp .lp-hero-band {
+  position: relative; overflow: hidden;
+  background-image: radial-gradient(55% 75% at 85% 25%, rgba(61, 219, 176, 0.16), transparent 62%), radial-gradient(30% 45% at 0% 45%, rgba(245, 137, 42, 0.08), transparent 70%);
+}
+.lp .lp-hero-band::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(11, 19, 43, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(11, 19, 43, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(70% 70% at 70% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(70% 70% at 70% 40%, #000 20%, transparent 75%);
+}
+html[data-theme="dark"] .lp .lp-hero-band::before {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+.lp .lp-hero2 { position: relative; z-index: 1; }
+/* The badge above the headline: a teal pill with a pulsing dot. */
+.lp .lp-badge { gap: 9px; padding: 6px 13px 6px 11px; border-color: rgba(61, 219, 176, 0.28); background: rgba(61, 219, 176, 0.1); }
+.lp .lp-badge i { background: #3ddbb0; animation: lp-pulse 2.2s ease-out infinite; }
+@keyframes lp-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(61, 219, 176, 0.65); }
+  70% { box-shadow: 0 0 0 9px rgba(61, 219, 176, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(61, 219, 176, 0); }
+}
+
+/* Section labels: bolder, with a short line in front. */
+.lp .lp-kicker { font-weight: 700; letter-spacing: 0.09em; }
+.lp .lp-kicker::before { content: ""; display: inline-block; vertical-align: middle; width: 18px; height: 2px; margin: -2px 10px 0 0; border-radius: 2px; background: currentColor; opacity: 0.8; }
+html:not([data-theme="dark"]) .lp #how .lp-kicker { color: #1aa57f; }
+
+/* Cards lift on hover with a teal edge (the How it works cards keep their coloured top). */
+.lp :is(.lp-states > li, .lp-uses > li, .lp-plans > li, .lp-includes > li) { transition: transform 0.25s var(--lp-ease), box-shadow 0.25s var(--lp-ease), border-color 0.25s; }
+html .lp :is(.lp-states > li, .lp-uses > li, .lp-includes > li):hover { transform: translateY(-4px); border-right-color: var(--lp-card-line-hover); border-bottom-color: var(--lp-card-line-hover); border-left-color: var(--lp-card-line-hover); box-shadow: var(--lp-lift); }
+html .lp :is(.lp-uses > li, .lp-includes > li):hover { border-top-color: var(--lp-card-line-hover); }
+
+/* How it works: bigger step numbers on phones, and a short teal link between the cards on wide screens. */
+.lp .lp-states > li { position: relative; }
+.lp .lp-step-num { width: 34px; height: 34px; font-weight: 800; box-shadow: 0 0 0 5px rgba(61, 219, 176, 0.14); }
+@media (min-width: 900px) {
+  .lp .lp-states > li:not(:last-child)::after {
+    content: ""; position: absolute; top: 2.6rem; right: calc(-1.5rem - 1px); width: 1.5rem; height: 2px;
+    background: linear-gradient(90deg, #3ddbb0, rgba(61, 219, 176, 0.2)); z-index: 1;
+  }
+}
+
+/* Who it is for: a teal-to-orange line grows across the top of a card on hover. */
+.lp .lp-uses > li { position: relative; overflow: hidden; }
+.lp .lp-uses > li::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+  background: linear-gradient(90deg, #1aa57f, #3ddbb0, rgba(245, 137, 42, 0.8));
+  transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--lp-ease);
+}
+.lp .lp-uses > li:hover::before { transform: scaleX(1); }
+
+/* Phone app card: soft teal and orange glows. */
+.lp .lp-app-get { background-image: radial-gradient(60% 120% at 100% 0%, rgba(61, 219, 176, 0.1), transparent 60%), radial-gradient(50% 120% at 0% 100%, rgba(245, 137, 42, 0.07), transparent 60%); }
+
+/* Plans: the example estimate gets a glow; Mayfly's bar is a teal gradient, never-sleeping
+   is orange. Pay as you go is lifted out as the main plan, and each plan glows in its own colour on hover. */
+.lp .lp-est-card { background-image: radial-gradient(50% 140% at 100% 0%, rgba(61, 219, 176, 0.08), transparent 60%); }
+html .lp .lp-est-bar span { background: linear-gradient(90deg, #1aa57f, #3ddbb0); box-shadow: 0 0 14px rgba(61, 219, 176, 0.45); }
+html .lp .lp-est-bar[data-kind="always"] span { background: linear-gradient(90deg, rgba(245, 137, 42, 0.45), #f5892a); box-shadow: none; }
+.lp .lp-plans > li:hover { transform: translateY(-4px); }
+.lp .lp-plans > li[data-plan="sandbox"]:hover { box-shadow: 0 22px 44px -22px rgba(126, 182, 255, 0.45); }
+html .lp .lp-plans > li[data-plan="payg"] { background-image: linear-gradient(180deg, rgba(61, 219, 176, 0.1), transparent 45%); box-shadow: 0 0 0 1px rgba(61, 219, 176, 0.3), 0 24px 50px -26px rgba(61, 219, 176, 0.55); }
+html .lp .lp-plans > li[data-plan="payg"]:hover { box-shadow: 0 0 0 1px rgba(61, 219, 176, 0.45), 0 28px 56px -24px rgba(61, 219, 176, 0.7); }
+.lp .lp-plans > li[data-plan="enterprise"]:hover { box-shadow: 0 22px 44px -22px rgba(234, 179, 8, 0.4); }
+
+/* FAQ: each question is its own rounded card; an open one is tinted teal. */
+html .lp .lp-faq details { margin-top: 10px; padding: 15px 18px; border: 1px solid var(--lp-card-line); border-radius: 12px; transition: border-color 0.2s, background-color 0.2s; }
+html .lp .lp-faq details:first-of-type { margin-top: 0; }
+html .lp .lp-faq details:hover { border-color: var(--lp-card-line-hover); }
+html .lp .lp-faq details[open] { border-color: rgba(61, 219, 176, 0.45); background-color: rgba(61, 219, 176, 0.05); }
+.lp .lp-faq details > p { margin: 10px 0 0; }
+
+/* Closing call to action and footer. */
+.lp .lp-final { position: relative; background-image: radial-gradient(45% 90% at 50% 100%, rgba(61, 219, 176, 0.2), transparent 70%), radial-gradient(30% 60% at 85% 0%, rgba(245, 137, 42, 0.08), transparent 70%); }
+.lp .lp-footer a { transition: color 0.2s; }
+.lp .lp-footer-cols a:hover, .lp .lp-footer-social a:hover { color: #3ddbb0; }
+
+/* Reduced motion: no smooth scrolling, animations, transitions or hover lifts. */
+@media (prefers-reduced-motion: reduce) {
+  html:has(.lp) { scroll-behavior: auto; }
+  .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
+  html .lp :is(.lp-btn, .lp-btn-ghost, .lp-signin, .lp-states > li, .lp-uses > li, .lp-plans > li, .lp-includes > li):hover { transform: none; }
+}
