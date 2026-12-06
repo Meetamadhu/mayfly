@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { formatRupees } from "@/lib/plans";
+import { LandingFooter, NavLinks } from "@/components/landing";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /**
  * Add credit: a focused checkout page. Pick an amount, see the order summary, then pay in Razorpay Checkout.
@@ -131,22 +133,62 @@ function ResultIcon({ tone }: { tone: "ok" | "pending" | "failed" | "cancelled" 
   );
 }
 
+/** The checkout page inside Mayfly's own top bar and footer, the same as the home and Contact pages. */
 function CheckoutFrame({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    let cancelled = false;
+    fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
+      .then((response) => response.json())
+      .then((body: { signedIn?: boolean }) => {
+        if (!cancelled) setSignedIn(Boolean(body.signedIn));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function chooseTheme(next: "light" | "dark") {
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("mayfly-theme", next);
+    } catch {
+      // Storage can be blocked. The choice still applies to this page.
+    }
+    setTheme(next);
+  }
+
   return (
-    <div className="ck-page">
-      <header className="ck-top">
-        <a className="ck-brand" href="/board" aria-label="Mayfly home">
-          <span className="ck-brand-mark">
-            <MayflyMark />
-          </span>
-          <span>mayfly</span>
-        </a>
-        <span className="ck-secure">
-          <LockIcon size={14} />
-          Secure checkout
-        </span>
+    <div className="lp ck-site">
+      <header className="lp-nav">
+        <div className="lp-nav-inner">
+          <a className="lp-brand" href="/" aria-label="Mayfly home">
+            <MayflyMark className="lp-brand-mark" />
+            <span>mayfly</span>
+          </a>
+          <NavLinks offHome />
+          <div className="lp-nav-actions">
+            <ThemeToggle theme={theme} onChange={chooseTheme} />
+            <a className="lp-signin" href={signedIn ? "/admin" : "/admin/login"}>
+              {signedIn ? "Admin" : "Sign in"}
+            </a>
+          </div>
+        </div>
       </header>
-      <main className="ck-main">{children}</main>
+      <div className="ck-page">
+        <main className="ck-main">
+          <p className="ck-secure">
+            <LockIcon size={14} />
+            Secure checkout
+          </p>
+          {children}
+        </main>
+      </div>
+      <LandingFooter signedIn={signedIn} />
     </div>
   );
 }

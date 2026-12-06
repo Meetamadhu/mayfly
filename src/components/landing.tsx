@@ -337,7 +337,7 @@ export function Landing() {
           <NavLinks current={currentSection} />
           <div className="lp-nav-actions">
             <ThemeToggle theme={theme} onChange={chooseTheme} />
-            <a className="lp-nav-contact" href="/contact" aria-label="Contact us">
+            <a className="lp-nav-contact" href="/contact" target="_blank" rel="noopener" aria-label="Contact us (opens in a new tab)">
               {/* An envelope, shown alone on phones where the words don't fit. */}
               <svg className="lp-nav-contact-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -372,7 +372,12 @@ export function Landing() {
           <div id="lp-mobile-menu" className="lp-mobile-menu">
             <nav aria-label="Menu">
               {NAV_LINKS.map((link) => (
-                <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMenuOpen(false)}
+                  {...(link.href === "/contact" ? { target: "_blank", rel: "noopener" } : {})}
+                >
                   {link.label}
                 </a>
               ))}
@@ -663,18 +668,28 @@ export const NAV_LINKS = [
   { href: "/contact", label: "Contact us" },
 ];
 
-export function NavLinks({ current, onContactPage = false }: { current?: string | null; onContactPage?: boolean }) {
+export function NavLinks({
+  current,
+  onContactPage = false,
+  offHome = false,
+}: {
+  current?: string | null;
+  onContactPage?: boolean;
+  /** On a page other than home and Contact (such as checkout): section links go back to the home page. */
+  offHome?: boolean;
+}) {
   return (
     <nav className="lp-menu" aria-label="Home page sections">
       {NAV_LINKS.map((link) => {
         const isContact = link.href === "/contact";
-        const href = onContactPage && !isContact ? `/${link.href}` : link.href;
-        const active = isContact ? onContactPage : !onContactPage && current === link.href.slice(1);
+        const href = (onContactPage || offHome) && !isContact ? `/${link.href}` : link.href;
+        const active = isContact ? onContactPage : !onContactPage && !offHome && current === link.href.slice(1);
         return (
           <a
             key={link.href}
             href={href}
             aria-current={active ? (isContact ? "page" : "location") : undefined}
+            {...(isContact && !onContactPage ? { target: "_blank", rel: "noopener" } : {})}
           >
             {link.label}
           </a>
@@ -707,7 +722,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
           <a href="/#app">Phone app</a>
           <a href="/#plans">Plans</a>
           <a href="/#faq">Questions</a>
-          <a href="/contact">Contact us</a>
+          <a href="/contact" target="_blank" rel="noopener">Contact us</a>
         </div>
         <div>
           <h2>Dashboard</h2>
