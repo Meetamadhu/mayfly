@@ -220,9 +220,6 @@ export function ContactPage() {
             <a className="lp-signin" href={signedIn ? "/admin" : "/admin/login"}>
               {signedIn ? "Admin" : "Sign in"}
             </a>
-            <a className="lp-btn" href="/board">
-              Open dashboard
-            </a>
           </div>
         </div>
       </header>
