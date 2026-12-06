@@ -262,6 +262,11 @@ try {
   check((await api("GET", "/api/plan")).json.current.id === "payg", "the server's plan didn't change");
   check((await api("GET", "/api/plan", undefined, { cookie: asha.cookie })).json.current.id === "payg", "GET /api/plan shows a user their own plan");
 
+  // ---- Payments (every account's) are for admins only ----
+  check((await api("GET", "/api/admin/payments", undefined, { cookie: asha.cookie })).status === 401, "a signed-in user can't open the admins' Payments list");
+  const allPayments = await api("GET", "/api/admin/payments");
+  check(allPayments.status === 200 && Array.isArray(allPayments.json.payments) && allPayments.json.payments.every((p) => typeof p.account === "string" && p.receipt), "an admin sees every payment with whose it was and its receipt", allPayments.json);
+
   // ---- previews use the owner's plan and credit ----
   const mine = await webhook("opened", "acme/web", 1);
   check(mine.status === 200 && mine.json.ok, "Asha's repository builds on her credit", mine.json);

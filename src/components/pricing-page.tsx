@@ -101,6 +101,7 @@ function Amount(props: { id: string; label: string; hint: string; value: number;
 }
 
 type BillingView = {
+  account?: "server" | "user";
   ok: boolean;
   payments: { enabled: boolean; mode: "test" | "live" | null; keyId?: string; webhook?: boolean; problem?: string | null };
   plan: PlanId;
@@ -273,8 +274,8 @@ function CreditPanel() {
 
       {billing.orders.length ? (
         <p className="pay-history-link">
-          <a href="/payments">
-            Recent payments ({billing.orders.length}) on the payments page
+          <a href={billing.account === "user" ? "/billing#payments" : "/payments"}>
+            Recent payments ({billing.orders.length}) on the {billing.account === "user" ? "billing" : "payments"} page
           </a>
         </p>
       ) : null}
