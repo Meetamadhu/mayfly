@@ -8182,3 +8182,11 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 /* Checkout inside the dashboard: no extra page background, the footer runs the width of the content area. */
 .ck-in-shell .ck-page { background: transparent; }
 .ck-in-shell .ck-main { width: min(1000px, 100%); padding-top: 0.5rem; }
+/* Site footer under a dashboard page (checkout), beside the sidebar. */
+.board-footer { margin-top: auto; }
+.board-footer .lp-footer { margin-top: 2rem; }
+.board-footer .lp-footer-inner { width: min(1120px, calc(100% - 3rem)); }
+/* Desktop: the sidebar column stays navy all the way down on long pages (the sidebar itself sticks at screen height). */
+@media (min-width: 901px) {
+  .board-app:has(.board-footer) { background: linear-gradient(90deg, var(--sidebar) 15.5rem, var(--bg) 15.5rem); }
+}
