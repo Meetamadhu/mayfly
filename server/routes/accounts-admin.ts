@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { repoKey, reposOf } from "@/lib/ownership";
-import { ledgerOf } from "@/lib/ledger";
+import { ledgerOf, moveServerLedger } from "@/lib/ledger";
+import { getConfig } from "@/lib/config";
 import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { requireAdmin } from "../middleware/require-admin";
@@ -42,7 +43,15 @@ accountsAdminRouter.get(
       .filter(([, owner]) => owner.startsWith("gh:"))
       .map(([repository, owner]) => ({ repository, githubId: Number(owner.slice(3)) }));
     const unowned = [...known].filter((repository) => !owners[repository]).sort();
-    sendJson(res, { ok: true, users, pending, unowned });
+    // What the server's own ledger holds (the plan, credit and payments from before accounts), for "Move to account".
+    const serverBilling = state.billing;
+    const server = {
+      plan: PLANS[state.plan?.id ?? DEFAULT_PLAN]?.name ?? state.plan?.id ?? DEFAULT_PLAN,
+      credit: serverBilling ? Math.round((serverBilling.credited - serverBilling.spent) * 100) / 100 : 0,
+      payments: serverBilling?.orders.filter((order) => order.status === "paid").length ?? 0,
+      chosen: Boolean(state.plan),
+    };
+    sendJson(res, { ok: true, users, pending, unowned, server });
   }),
 );
 
@@ -77,5 +86,38 @@ accountsAdminRouter.put(
       return;
     }
     sendJson(res, { ok: true, repository, userId });
+  }),
+);
+
+/**
+ * POST /api/admin/accounts/:id/take-server  { repositories?: boolean }
+ * Moves the server's own plan, credit and payments to that account (and, unless repositories is false, every
+ * repository nobody owns yet). Refused when the account already has credit or payments.
+ */
+accountsAdminRouter.post(
+  "/api/admin/accounts/:id/take-server",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!/^[\w-]{1,64}$/.test(userId)) {
+      sendJson(res, { ok: false, code: "invalid", error: "That isn't an account id." }, 400);
+      return;
+    }
+    const repositories = (req.body as { repositories?: unknown } | undefined)?.repositories !== false;
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      // The demo preview's repository stays with the server: it is everyone's to try.
+      const demo = getConfig().demo;
+      const moved = moveServerLedger(state, userId, { repositories, keep: demo ? [demo.repository] : [] });
+      if (moved.ok) await saveState(state);
+      return moved;
+    });
+    if (!result.ok) {
+      sendJson(res, result, result.code === "no_user" ? 404 : 409);
+      return;
+    }
+    console.log(`[accounts] the server's plan, credit and payments moved to account ${userId}`);
+    sendJson(res, result);
   }),
 );
