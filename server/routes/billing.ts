@@ -25,11 +25,13 @@ import { getConfig } from "@/lib/config";
 import { currentPlan, formatRupees, monthBill, planUsage } from "@/lib/plans";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
-import { requireAdmin } from "../middleware/require-admin";
+import { chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { ledgerForRequest } from "../lib/account";
 import { asyncHandler, sendJson } from "../lib/respond";
 
 /**
- * Prepaid credit through Razorpay (admins only, except the webhook, which Razorpay signs).
+ * Prepaid credit through Razorpay. A signed-in user manages their own account's plan and credit; an admin without a
+ * user session manages the server's own (for repositories nobody owns). The webhook is signed by Razorpay.
  *   GET  /api/billing                credit, payments setup, recent payments, warn threshold, usage statement
  *   PATCH /api/billing               { warnBelow } low-credit warning amount (0 = off)
  *   POST /api/billing/orders         credit top-up { amount } or plan start { purpose:"plan", plan:"payg" }
@@ -54,17 +56,18 @@ function isDemo(env: Environment) {
   return Boolean(demo && env.repository === demo.repository && env.prNumber === demo.prNumber);
 }
 
-function applyPlanFromOrder(state: State, order: BillingOrder | null | undefined) {
+function applyPlanFromOrder(state: State, id: LedgerId, order: BillingOrder | null | undefined) {
   if (!order || order.purpose !== "plan" || order.planId !== "payg") return false;
-  state.plan = { id: "payg", since: order.paidAt ?? new Date().toISOString(), demo: false };
+  setLedger(state, id, { plan: { id: "payg", since: order.paidAt ?? new Date().toISOString(), demo: false } });
   return true;
 }
 
-function view(state: State) {
+function view(state: State, id: LedgerId) {
   const settings = razorpaySettings();
-  const billing = state.billing;
-  const plan = currentPlan(state.plan);
-  const usage = planUsage(state.environments, state.usage, isDemo);
+  const ledger = ledgerOf(state, id);
+  const billing = ledger.billing;
+  const plan = currentPlan(ledger.plan);
+  const usage = planUsage(environmentsOf(state, id), usageOf(state, id), isDemo);
   const bill = monthBill(plan, usage);
   const left = creditLeft(billing);
   return {
@@ -72,9 +75,10 @@ function view(state: State) {
     payments: settings.enabled
       ? { enabled: true, mode: settings.mode, keyId: settings.keyId, webhook: Boolean(settings.webhookSecret) }
       : { enabled: false, mode: settings.mode, problem: settings.problem },
+    account: id === null ? "server" : "user",
     plan: plan.id,
-    planDemo: state.plan?.demo !== false,
-    planSince: state.plan?.since ?? null,
+    planDemo: ledger.plan?.demo !== false,
+    planSince: chosenSince(ledger.plan),
     credit: left,
     credited: Math.round((billing?.credited ?? 0) * 100) / 100,
     spent: Math.round((billing?.spent ?? 0) * 100) / 100,
@@ -120,17 +124,19 @@ function view(state: State) {
 
 billingRouter.get(
   "/api/billing",
-  requireAdmin,
-  asyncHandler(async (_req, res) => {
-    sendJson(res, view(await loadState()));
+  asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res);
+    if (!who) return;
+    sendJson(res, view(await loadState(), who.id));
   }),
 );
 
 billingRouter.patch(
   "/api/billing",
-  requireAdmin,
   withJson,
   asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res);
+    if (!who) return;
     const warnBelow = (req.body as { warnBelow?: unknown } | undefined)?.warnBelow;
     const problem = warnBelowProblem(warnBelow);
     if (problem) {
@@ -139,26 +145,28 @@ billingRouter.patch(
     }
     const state = await exclusive(async () => {
       const current = await loadState();
-      current.billing = setWarnBelow(current.billing, warnBelow as number);
+      setLedger(current, who.id, { billing: setWarnBelow(ledgerOf(current, who.id).billing, warnBelow as number) });
       await saveState(current);
       return current;
     });
-    sendJson(res, view(state));
+    sendJson(res, view(state, who.id));
   }),
 );
 
 billingRouter.get(
   "/api/billing/receipt/:orderId",
-  requireAdmin,
   asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res);
+    if (!who) return;
     const orderId = req.params.orderId;
     const state = await loadState();
-    const order = state.billing?.orders.find((o) => o.id === orderId && o.status === "paid");
+    const billing = ledgerOf(state, who.id).billing;
+    const order = billing?.orders.find((o) => o.id === orderId && o.status === "paid");
     if (!order) {
       sendJson(res, { ok: false, code: "not_found", error: "No paid receipt for that order." }, 404);
       return;
     }
-    const text = receiptText(order, creditLeft(state.billing));
+    const text = receiptText(order, creditLeft(billing));
     res.status(200);
     res.setHeader("content-type", "text/plain; charset=utf-8");
     res.setHeader("content-disposition", `attachment; filename="mayfly-receipt-${order.paymentId ?? order.id}.txt"`);
@@ -168,9 +176,10 @@ billingRouter.get(
 
 billingRouter.post(
   "/api/billing/orders",
-  requireAdmin,
   withJson,
   asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res);
+    if (!who) return;
     const settings = razorpaySettings();
     if (!settings.enabled) {
       sendJson(res, { ok: false, code: "not_configured", error: settings.problem ?? "Payments aren't set up. Add Razorpay test keys to .env.local first." }, 503);
@@ -221,7 +230,7 @@ billingRouter.post(
         createdAt: new Date().toISOString(),
         ...(planId ? { planId } : {}),
       };
-      state.billing = addOrder(state.billing, record);
+      setLedger(state, who.id, { billing: addOrder(ledgerOf(state, who.id).billing, record) });
       await saveState(state);
     });
     sendJson(res, {
@@ -243,9 +252,10 @@ billingRouter.post(
 
 billingRouter.post(
   "/api/billing/verify",
-  requireAdmin,
   withJson,
   asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res);
+    if (!who) return;
     const settings = razorpaySettings();
     if (!settings.enabled) {
       sendJson(res, { ok: false, code: "not_configured", error: "Payments aren't set up." }, 503);
@@ -261,21 +271,22 @@ billingRouter.post(
     }
     const result = await exclusive(async () => {
       const state = await loadState();
-      const order = state.billing?.orders.find((o) => o.id === orderId);
+      const billing = ledgerOf(state, who.id).billing;
+      const order = billing?.orders.find((o) => o.id === orderId);
       if (!order) return { status: 404, body: { ok: false, code: "not_found", error: "Mayfly didn't start that payment." } };
       if (!verifyPaymentSignature(order.id, paymentId, signature, settings.keySecret)) {
         return { status: 400, body: { ok: false, code: "bad_signature", error: "The payment couldn't be confirmed, so no credit was added." } };
       }
-      const paid = markPaid(state.billing, order.id, paymentId);
+      const paid = markPaid(billing, order.id, paymentId);
       if (paid.credited) {
-        state.billing = paid.billing;
-        applyPlanFromOrder(state, paid.order);
+        setLedger(state, who.id, { billing: paid.billing });
+        applyPlanFromOrder(state, who.id, paid.order);
         await saveState(state);
       }
       return {
         status: 200,
         body: {
-          ...view(state),
+          ...view(state, who.id),
           added: paid.credited ? order.amount : 0,
           planChanged: Boolean(paid.credited && order.purpose === "plan"),
         },
@@ -314,10 +325,13 @@ billingRouter.post(
     }
     const outcome = await exclusive(async () => {
       const state = await loadState();
-      const result = markPaid(state.billing, paid.orderId, paid.paymentId);
+      // The order is kept by the account (or the server) that started it.
+      const found = ledgerWithOrder(state, paid.orderId);
+      const id = found ? found.id : null;
+      const result = markPaid(ledgerOf(state, id).billing, paid.orderId, paid.paymentId);
       if (result.credited) {
-        state.billing = result.billing;
-        applyPlanFromOrder(state, result.order);
+        setLedger(state, id, { billing: result.billing });
+        applyPlanFromOrder(state, id, result.order);
         await saveState(state);
       }
       return result;
