@@ -32,6 +32,8 @@ export interface LoginLink {
   email: string;
   next: string;
   expiresAt: string;
+  /** The name typed on "Create account", used only if this email has no account yet. */
+  name?: string;
 }
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
@@ -57,6 +59,12 @@ export function safeNext(value: unknown): string {
 
 function text(value: unknown, max: number) {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
+}
+
+/** A display name typed by a person: one line, at most 80 characters, no angle brackets. */
+export function cleanName(value: unknown) {
+  const name = text(value, 80)?.replace(/[\u0000-\u001f<>]/g, "").trim();
+  return name || undefined;
 }
 
 function isoOrUndefined(value: unknown) {
@@ -103,7 +111,8 @@ export function asLoginLinks(value: unknown, now = Date.now()): LoginLink[] | un
     const expiresAt = isoOrUndefined(r.expiresAt);
     if (typeof r.hash !== "string" || !/^[0-9a-f]{64}$/.test(r.hash) || !email || !expiresAt) continue;
     if (Date.parse(expiresAt) <= now) continue;
-    links.push({ hash: r.hash, email, next: safeNext(r.next), expiresAt });
+    const name = cleanName(r.name);
+    links.push({ hash: r.hash, email, next: safeNext(r.next), expiresAt, ...(name ? { name } : {}) });
   }
   return links.slice(-MAX_LINKS);
 }
@@ -166,13 +175,15 @@ export function hashToken(token: string) {
 }
 
 /** A new one-time sign-in link for an email address: the token to send, and the record to keep. */
-export function newLoginLink(email: string, next: string, nowMs = Date.now()) {
+export function newLoginLink(email: string, next: string, nowMs = Date.now(), name?: string) {
   const token = randomBytes(32).toString("base64url");
+  const clean = cleanName(name);
   const link: LoginLink = {
     hash: hashToken(token),
     email,
     next: safeNext(next),
     expiresAt: new Date(nowMs + LOGIN_LINK_SECONDS * 1000).toISOString(),
+    ...(clean ? { name: clean } : {}),
   };
   return { token, link };
 }
@@ -192,14 +203,15 @@ function nameFromEmail(email: string) {
 }
 
 /** Finds the user for this email, or adds one. */
-export function upsertEmailUser(users: User[] | undefined, email: string, nowIso = new Date().toISOString()) {
+export function upsertEmailUser(users: User[] | undefined, email: string, nowIso = new Date().toISOString(), name?: string) {
   const list = [...(users ?? [])];
   const existing = list.find((user) => user.email === email);
   if (existing) {
     const updated = { ...existing, lastSignInAt: nowIso };
     return { user: updated, users: list.map((user) => (user.id === existing.id ? updated : user)), created: false };
   }
-  const user: User = { id: randomUUID(), name: nameFromEmail(email), email, createdAt: nowIso, lastSignInAt: nowIso };
+  // A name only applies to a new account; an existing one keeps its name.
+  const user: User = { id: randomUUID(), name: cleanName(name) ?? nameFromEmail(email), email, createdAt: nowIso, lastSignInAt: nowIso };
   return { user, users: [...list, user], created: true };
 }
 

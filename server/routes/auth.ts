@@ -1,5 +1,6 @@
 import express, { Router, type Request, type RequestHandler } from "express";
 import {
+  cleanName,
   accountsReady,
   cleanEmail,
   cookieFrom,
@@ -146,7 +147,8 @@ authRouter.post(
       sendJson(res, { ok: false, code: "rate_limited", error: "Too many sign-in emails just now. Try again in a few minutes." }, 429);
       return;
     }
-    const { token, link } = newLoginLink(email, safeNext(body.next));
+    const name = cleanName(body.name);
+    const { token, link } = newLoginLink(email, safeNext(body.next), Date.now(), name);
     await exclusive(async () => {
       const state = await loadState();
       state.loginLinks = [...(state.loginLinks ?? []), link];
@@ -158,8 +160,10 @@ authRouter.post(
         await sendMail(mail.settings.target, {
           from: mail.settings.from,
           to: [email],
-          subject: "Your Mayfly sign-in link",
-          text: `Open this link to sign in to Mayfly:\n\n${url}\n\nIt works once, for 15 minutes. If you didn't ask to sign in, you can ignore this email.`,
+          subject: name ? "Finish creating your Mayfly account" : "Your Mayfly sign-in link",
+          text: name
+            ? `Hi ${name},\n\nOpen this link to finish creating your Mayfly account and sign in:\n\n${url}\n\nIt works once, for 15 minutes. If you didn't ask for an account, you can ignore this email.`
+            : `Open this link to sign in to Mayfly:\n\n${url}\n\nIt works once, for 15 minutes. If you didn't ask to sign in, you can ignore this email.`,
         });
       } catch (error) {
         console.error("Sign-in email failed", error instanceof Error ? error.message : error);
@@ -181,7 +185,7 @@ authRouter.get(
       const state = await loadState();
       const taken = takeLoginLink(state.loginLinks, token);
       if (!taken) return null;
-      const { user, users } = upsertEmailUser(state.users, taken.link.email);
+      const { user, users } = upsertEmailUser(state.users, taken.link.email, new Date().toISOString(), taken.link.name);
       state.users = users;
       state.loginLinks = taken.links;
       await saveState(state);
