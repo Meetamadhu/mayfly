@@ -7752,22 +7752,15 @@ html[data-theme="dark"] .pv-toolbar2 .pv-tab[aria-selected="true"] { border-colo
 .lp-final .lp-btn { background: var(--brand); color: var(--on-brand); }
 .lp-final .lp-btn:hover { background: var(--brand-hover); }
 
-/* Phones: the mobile landing design. Navy hero, left-aligned, mint buttons, the preview card instead of the big picture. */
+/* Phones: the hero follows the page theme like on wider screens, left-aligned with full-width buttons, and the
+   picture of the Previews page shows cropped below it. */
 @media (max-width: 760px) {
-  .lp-hero-band { background: #0b1633; color: #fff; }
   .lp-hero-band .lp-hero2 { padding: 1.75rem 0 2rem; text-align: left; }
-  .lp-hero-band .lp-badge { margin-bottom: 1rem; padding: 0; border: 0; background: none; color: var(--brand); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
-  .lp-hero-band .lp-badge i { display: none; }
-  .lp-hero-band h1 { font-size: 2.4rem; line-height: 1.12; color: #fff; }
-  .lp-hero-band .lp-live-word, .lp-hero-band .lp-sleep-word { color: inherit; }
-  .lp-hero-band .lp-lede2 { margin: 1rem 0 0; color: #c3cde0; font-size: 1rem; }
+  .lp-hero-band .lp-badge { margin-bottom: 1rem; }
+  .lp-hero-band h1 { font-size: 2.4rem; line-height: 1.12; }
+  .lp-hero-band .lp-lede2 { margin: 1rem 0 0; font-size: 1rem; }
   .lp-hero-band .lp-cta { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
   .lp-hero-band .lp-btn { background: var(--brand); color: var(--on-brand); }
-  .lp-hero-band .lp-btn-ghost { border-color: #fff; background: #fff; color: #0b1633; }
-  .lp-hero-band .lp-hero-note { color: #c3cde0; }
-  .lp-hero-band .lp-hero-note a { color: var(--brand); }
-  .lp-hero-band .lp-pr-card { margin-top: 1.5rem; }
-  .lp-shot-wrap { display: none; }
   .lp-est-row { flex-direction: row; font-size: 0.92rem; }
 }
 .lp-install-btn { margin-top: 0.9rem; border: 0; cursor: pointer; font: inherit; font-weight: 650; background: var(--brand); color: var(--on-brand); }
@@ -7974,3 +7967,78 @@ html .lp-nav .theme-toggle button[aria-pressed="true"] { background: #3ddbb0; co
 .lp-final { padding-inline: max(1rem, calc((100% - 1120px) / 2)); }
 .lp-estimate { padding-bottom: 4rem; }
 @media (max-width: 760px) { .lp-band-how { margin-top: 0; } }
+
+/* ═════════ Home page review fixes (Dec 2026, second review) ═════════ */
+/* Skip link: hidden until focused, then the first thing on the page. */
+.lp-skip { position: absolute; left: 1rem; top: -4rem; z-index: 50; padding: 0.6rem 1rem; border-radius: 10px; background: #3ddbb0; color: #04130f; font-weight: 650; text-decoration: none; }
+.lp-skip:focus { top: 0.75rem; outline: 2px solid #04130f; outline-offset: 2px; }
+
+/* Menu button and panel: below 1100px, where the rounded bar of section links doesn't fit. */
+.lp-menu-btn { display: none; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #2a3b5e; border-radius: 999px; background: transparent; color: #e6edf7; cursor: pointer; }
+.lp-menu-btn:hover { border-color: #3ddbb0; color: #ffffff; }
+.lp-menu-btn:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 2px; }
+@media (max-width: 1099px) { .lp-menu-btn { display: inline-grid; } }
+.lp-mobile-menu { display: grid; gap: 0.75rem; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 0.5rem 0 1rem; border-top: 1px solid #1c2a44; }
+.lp-mobile-menu nav { display: grid; }
+.lp-mobile-menu nav a { display: flex; align-items: center; min-height: 48px; padding: 0 0.25rem; border-bottom: 1px solid #1c2a44; color: #e6edf7; font-weight: 600; text-decoration: none; }
+.lp-mobile-menu nav a:hover { color: #3ddbb0; }
+.lp-mobile-menu-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.lp-mobile-intro { min-height: 44px; padding: 0 1rem; border: 1px solid #2a3b5e; border-radius: 999px; background: transparent; color: #e6edf7; font: inherit; font-weight: 600; cursor: pointer; }
+.lp-nav .lp-mobile-menu .theme-toggle { display: flex !important; }
+@media (min-width: 1100px) { .lp-mobile-menu { display: none; } }
+
+/* Phones: the label is "Start with Sandbox" everywhere; the logo word goes when space is short. */
+@media (max-width: 400px) {
+  .lp-nav .lp-brand > span { display: none !important; }
+  .lp-nav .lp-nav-actions .lp-btn { padding: 0 0.8rem; font-size: 0.9rem; }
+}
+
+/* The picture of the Previews page on phones: bigger text and the first four rows, a crop rather than nothing. */
+@media (max-width: 760px) {
+  .lp-shot-wrap { margin-top: 0; }
+  .lp-shot-body { font-size: 3.3cqw; }
+  .lp-shot-row:nth-child(n + 6) { display: none; }
+  .lp-shot-top { display: none; }
+  .lp-shot-head { margin-bottom: 0.9em; }
+}
+
+/* Facts strip under the picture: real numbers from the plans. */
+.lp-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: min(1100px, calc(100% - 2rem)); margin: 2rem auto 0; padding: 0; list-style: none; }
+.lp-facts li { display: grid; gap: 0.25rem; padding: 1rem 1.1rem; border-left: 3px solid var(--brand); }
+.lp-facts strong { color: var(--ink); font-size: 1.6rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; }
+.lp-facts span { color: var(--muted); font-size: 0.92rem; line-height: 1.4; }
+@media (max-width: 860px) { .lp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html[data-theme="dark"] .lp-facts strong { color: #ffffff; }
+html[data-theme="dark"] .lp-facts span { color: #c0cbe0; }
+
+/* One primary colour: the app download and install buttons are secondary (outlined) on the navy card. */
+.lp .lp-app-get .lp-btn, html[data-theme="dark"] .lp .lp-app-get .lp-btn { border: 1.5px solid #3ddbb0; background: transparent; color: #3ddbb0; }
+.lp .lp-app-get .lp-btn:hover, html[data-theme="dark"] .lp .lp-app-get .lp-btn:hover { border-color: #3ddbb0; background: #3ddbb0; color: #04130f; }
+
+/* Who it is for (merged with Use cases): each card names the role above its title. */
+.lp-anchor { display: block; position: relative; top: -6rem; height: 0; }
+.lp-use-who { margin: 0 !important; color: #8ff0cf !important; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.lp-band-uses .lp-who-note { color: #cfe3dc; }
+/* Dark mode: the band keeps its own lighter navy and glow, so it stands apart from the page. */
+html[data-theme="dark"] .lp-band-uses {
+  background: radial-gradient(70% 90% at 100% 0%, rgba(61, 223, 180, 0.14), transparent 60%), linear-gradient(160deg, #162443, #0f1a30);
+  border-top-color: #22314f; border-bottom-color: #22314f;
+}
+html[data-theme="dark"] .lp-band-uses .lp-uses > li { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+html[data-theme="dark"] .lp-band-uses .lp-who-note { color: #c0cbe0; }
+
+/* Plans: the example estimate sits under the plan cards, with a little room above. */
+.lp-band-plans .lp-est-grid { margin-top: 2rem; }
+.lp-band-plans .lp-est-card { background: var(--surface); }
+.lp-band-plans .lp-includes li { background: var(--surface); }
+
+/* FAQ: the full section width, heading beside the questions on wide screens. */
+.lp .lp-faq { width: min(1120px, calc(100% - 2rem)); max-width: none; }
+.lp .lp-faq > * { max-width: none; }
+@media (min-width: 900px) {
+  .lp .lp-faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 3rem; align-items: start; }
+  .lp .lp-faq > .lp-kicker, .lp .lp-faq > h2 { grid-column: 1; }
+  .lp .lp-faq > h2 { grid-row: 2 / span 5; align-self: start; }
+  .lp .lp-faq > details { grid-column: 2; }
+  .lp .lp-faq > details:first-of-type { grid-row: 1; }
+}
