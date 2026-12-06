@@ -8204,3 +8204,17 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 .bl-all, .pay-history-link a { color: var(--brand-text); font-weight: 650; text-underline-offset: 2px; }
 .bl-all { display: inline-block; margin-top: 0.75rem; }
 .pay-history-link { margin: 1rem 0 0; }
+
+/* ═════════ Footer, trimmed (Dec 2026): the top bar's links on the left, social icons on the right ═════════ */
+.lp-footer .lp-footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1.75rem 0; }
+.lp-footer-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
+.lp-footer-links a { color: #c0cbe0; font-weight: 550; text-decoration: none; transition: color 0.2s; }
+.lp-footer-links a:hover { color: #3ddbb0; }
+@media (max-width: 600px) {
+  .lp-footer .lp-footer-row { flex-direction: column; justify-content: center; text-align: center; padding: 1.5rem 0 1.75rem; }
+  .lp-footer-links { justify-content: center; gap: 0.5rem 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-footer-links a { transition: none; } }
+/* Phone app mode: the site footer clears the fixed bottom tabs (the page above no longer needs that room). */
+html[data-app="1"] .board-app:has(.board-footer) .board-content { padding-bottom: 1.5rem; }
+html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); background: #0b1322; }

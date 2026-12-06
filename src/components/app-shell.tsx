@@ -6,6 +6,7 @@ import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
+import { LandingFooter } from "@/components/landing";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
@@ -280,10 +281,10 @@ export function AppShell({
   onSignOut,
   crumb,
   previewCount,
-  footer,
+  footer = <LandingFooter />,
 }: {
   active: AppPage;
-  /** Shown under the page, beside the sidebar (the site footer on checkout). */
+  /** Shown under the page, beside the sidebar. Every page gets the site footer unless it passes its own (or null). */
   footer?: ReactNode;
   children: ReactNode;
   githubConnected?: boolean;

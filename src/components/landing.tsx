@@ -699,64 +699,42 @@ export function NavLinks({
   );
 }
 
-/** The home page footer, also used on the Contact us page. */
-export function LandingFooter({ signedIn }: { signedIn: boolean }) {
+/**
+ * The site footer (home, Contact us and checkout): only the top bar's links and the social icons. `signedIn` is
+ * kept so callers don't change; the footer no longer has a Sign in link.
+ */
+export function LandingFooter(_props: { signedIn?: boolean }) {
   return (
-  <footer className="lp-footer">
-    <div className="lp-footer-inner">
-      <div className="lp-footer-brand">
-        <a className="lp-brand" href="/" aria-label="Mayfly home">
-          <MayflyMark className="lp-footer-mark" />
-          <span>mayfly</span>
-        </a>
-        <p>
-          A live preview for every pull request. Idle previews sleep, wake on the next visit, and are removed after
-          the merge.
-        </p>
+    <footer className="lp-footer">
+      <div className="lp-footer-inner lp-footer-row">
+        <nav className="lp-footer-links" aria-label="Footer">
+          {NAV_LINKS.map((link) =>
+            link.href === "/contact" ? (
+              <a key={link.href} href="/contact" target="_blank" rel="noopener">
+                {link.label}
+              </a>
+            ) : (
+              <a key={link.href} href={`/${link.href}`}>
+                {link.label}
+              </a>
+            ),
+          )}
+        </nav>
+        <nav className="lp-footer-social" aria-label="Social">
+          {SOCIAL.map((item) =>
+            item.href ? (
+              <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
+                <SocialIcon id={item.id} />
+              </a>
+            ) : (
+              // A placeholder: the icon without a link, until the profile's address is set.
+              <span key={item.id} className="lp-social-soon" aria-hidden="true">
+                <SocialIcon id={item.id} />
+              </span>
+            ),
+          )}
+        </nav>
       </div>
-      <nav className="lp-footer-cols" aria-label="Footer">
-        <div>
-          <h2>Product</h2>
-          <a href="/#how">How it works</a>
-          <a href="/#who">Who it is for</a>
-          <a href="/#app">Phone app</a>
-          <a href="/#plans">Plans</a>
-          <a href="/#faq">Questions</a>
-          <a href="/contact" target="_blank" rel="noopener">Contact us</a>
-        </div>
-        <div>
-          <h2>Dashboard</h2>
-          <a href="/board">Previews</a>
-          <a href="/activity">Activity</a>
-          <a href="/cost">Cost</a>
-          <a href="/pricing">Pricing</a>
-        </div>
-        <div>
-          <h2>Admins</h2>
-          <a href={signedIn ? "/admin" : "/admin/login"}>{signedIn ? "Admin" : "Sign in"}</a>
-          <a href="/policies">Lifetime rules</a>
-          <a href="/pr-comments">PR comments</a>
-        </div>
-      </nav>
-    </div>
-    <div className="lp-footer-bottom">
-      <span>© {new Date().getFullYear()} Mayfly</span>
-      <nav className="lp-footer-social" aria-label="Social">
-        {SOCIAL.map((item) => (
-          item.href ? (
-            <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
-              <SocialIcon id={item.id} />
-            </a>
-          ) : (
-            // A placeholder: the icon without a link, until the profile's address is set.
-            <span key={item.id} className="lp-social-soon" aria-hidden="true">
-              <SocialIcon id={item.id} />
-            </span>
-          )
-        ))}
-      </nav>
-      <span>Preview environments for pull requests</span>
-    </div>
-  </footer>
+    </footer>
   );
 }
