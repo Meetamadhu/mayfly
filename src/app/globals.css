@@ -8328,3 +8328,9 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
   .sn-card[data-compact="1"] { grid-template-columns: 1fr; }
   .sn-card[data-compact="1"] .sn-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; margin-top: 0.5rem; }
 }
+
+/* Checkout: every card stacked, one above the other, at the full width of the page. */
+.ck-in-shell .ck-main { width: 100%; max-width: none; }
+.ck-in-shell .ck-grid { grid-template-columns: 1fr; gap: 1rem; }
+.ck-in-shell .ck-side { gap: 1rem; }
+.ck-in-shell .ck-card { width: 100%; max-width: none; box-sizing: border-box; }

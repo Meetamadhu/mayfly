@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { day, downloadReceipt, type BillingView } from "@/components/billing-page";
+
+type Payment = BillingView["orders"][number] & { account: string };
 import { formatRupees } from "@/lib/plans";
 
-/** Every payment Razorpay confirmed (admins only), newest first, each with its receipt. */
+/** Admins only: every payment Razorpay confirmed, for the server and every account, newest first, with receipts. */
 export function PaymentsPage() {
-  const [data, setData] = useState<BillingView | null>(null);
+  const [data, setData] = useState<{ orders: Payment[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
 
@@ -15,18 +17,18 @@ export function PaymentsPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
+        const res = await fetch("/api/admin/payments", { credentials: "include", cache: "no-store" });
         if (cancelled) return;
         if (res.status === 401) {
           setNeedsSignIn(true);
           return;
         }
-        const body = (await res.json().catch(() => ({}))) as BillingView & { error?: string };
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; payments?: Payment[]; error?: string };
         if (!res.ok || !body.ok) {
           setError(body.error ?? "Payments didn't load.");
           return;
         }
-        setData(body);
+        setData({ orders: body.payments ?? [] });
       } catch {
         if (!cancelled) setError("Mayfly couldn't be reached.");
       }
@@ -47,15 +49,15 @@ export function PaymentsPage() {
         <div>
           <h1 className="title-in-header">Payments</h1>
           <p className="lede">
-            Every payment Razorpay confirmed, newest first. Credit and usage are on <a href="/billing">Billing</a>; add
-            credit on <a href="/pricing#credit">Pricing</a>.
+            For admins: every payment Razorpay confirmed, for this server and for every account, newest first. Each
+            customer sees their own payments and receipts on <a href="/billing">Billing</a>.
           </p>
         </div>
       </section>
 
       {needsSignIn ? (
         <p className="bl-signin" role="status">
-          Sign in to see your payments. <a href="/signin?next=/payments">Sign in</a>
+          Payments are for admins. <a href="/admin/login?next=/payments">Admin sign-in</a>
         </p>
       ) : null}
       {error ? (
@@ -77,8 +79,8 @@ export function PaymentsPage() {
           {orders.length === 0 ? (
             <div className="pm-empty">
               <p className="bl-empty">No payments yet.</p>
-              <a className="btn" href="/checkout">
-                Add credit
+              <a className="btn" href="/admin">
+                Back to Admin
               </a>
             </div>
           ) : (
@@ -88,6 +90,8 @@ export function PaymentsPage() {
                   <div>
                     <strong>{formatRupees(order.amount)}</strong>
                     <span>
+                      {order.account}
+                      {" · "}
                       {order.purpose === "plan" ? "Plan start · Pay as you go" : "Credit top-up"}
                       {order.paidAt ? ` · ${day(order.paidAt)}` : ""}
                       {order.mode === "test" ? " · test" : ""}

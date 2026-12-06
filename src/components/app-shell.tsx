@@ -21,8 +21,8 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
   { id: "billing", href: "/billing", label: "Billing", group: "account" },
-  { id: "payments", href: "/payments", label: "Payments", group: "account" },
   { id: "admin", href: "/admin", label: "Admin", group: "admin" },
+  { id: "payments", href: "/payments", label: "Payments", group: "admin" },
   { id: "ops", href: "/ops", label: "Health & ops", group: "admin" },
   { id: "policies", href: "/policies", label: "Lifetime rules", group: "admin" },
   { id: "settings", href: "/preview-settings", label: "Preview settings", group: "admin" },
@@ -459,7 +459,7 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [moreOpen]);
 
-  // Billing and Payments show once someone is signed in (a user or an admin); the Admin pages only for admins.
+  // Billing shows once someone is signed in (a user or an admin); the Admin pages, Payments included, only for admins.
   const visibleGroups = (["workspace", "account", "admin"] as const).filter(
     (group) => group === "workspace" || (group === "account" ? Boolean(user) || signedIn : signedIn),
   );
