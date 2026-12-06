@@ -18,6 +18,8 @@ export function useOverview() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [polledAt, setPolledAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [online, setOnline] = useState(true);
+  const [retrying, setRetrying] = useState(false);
 
   const reload = useCallback(async () => {
     const response = await fetch("/api/environments", { cache: "no-store" });
@@ -63,5 +65,33 @@ export function useOverview() {
     return () => window.clearInterval(id);
   }, []);
 
-  return { overview, loadError, polledAt, now, reload };
+  /** Load again now (Try again buttons), keeping the error if it fails. */
+  const retry = useCallback(async () => {
+    setRetrying(true);
+    try {
+      await reload();
+    } catch (caught) {
+      setLoadError(caught instanceof Error ? caught.message : "Could not load environments.");
+    } finally {
+      setRetrying(false);
+    }
+  }, [reload]);
+
+  // Offline: say so, and load again as soon as the connection is back.
+  useEffect(() => {
+    setOnline(navigator.onLine !== false);
+    const up = () => {
+      setOnline(true);
+      void retry();
+    };
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, [retry]);
+
+  return { overview, loadError, polledAt, now, reload, retry, retrying, online };
 }

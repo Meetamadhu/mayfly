@@ -6,7 +6,11 @@ import { StateGlyph } from "@/components/previews-view";
 import { GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
-import { PLAN_IDS, PLANS, planLines } from "@/lib/plans";
+import { PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
+import { InstallSheet, OPEN_INSTALL_EVENT } from "@/components/install-sheet";
+
+/** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
+const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, daysOpen: 4 };
 
 /**
  * The public home page from the design: a top bar, the headline, a picture of the Previews page in a browser
@@ -334,6 +338,7 @@ export function Landing() {
         </div>
       </header>
 
+      <div className="lp-hero-band">
       <section className="lp-hero2" aria-labelledby="lp-title">
         <p className="lp-badge">
           <i aria-hidden="true" />
@@ -342,22 +347,55 @@ export function Landing() {
             : "Preview environments for pull requests"}
         </p>
         <h1 id="lp-title">
-          Every pull request gets a <span className="lp-live-word">live</span> preview, then it goes to{" "}
-          <span className="lp-sleep-word">sleep.</span>
+          A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
+          nobody&apos;s looking.
         </h1>
         <p className="lp-lede2">
-          Reviewers open one link and see the change running. Idle previews sleep and wake on the next visit, so you
-          pay for minutes, not days.
+          Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next
+          visit. You pay only for the hours a preview is awake.
         </p>
         <div className="lp-cta">
           <a className="lp-btn lp-btn-lg" href="/board">
-            Open dashboard
+            Start with Sandbox
           </a>
-          <a className="lp-btn-ghost lp-btn-lg" href="#how">
-            See how it works
+          <a className="lp-btn-ghost lp-btn-lg" href="/pricing">
+            See pricing
           </a>
         </div>
+        <p className="lp-hero-note">
+          Sandbox is free for one project. No card needed. <a href="#how">See how it works</a>
+        </p>
+        <div className="lp-pr-card" aria-label="Example: the states of one preview">
+          <p className="lp-pr-card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="6" cy="6" r="2.5" />
+              <circle cx="6" cy="18" r="2.5" />
+              <circle cx="18" cy="18" r="2.5" />
+              <path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4M13 5l-2 2 2 2" />
+            </svg>
+            Pull request #482 · preview
+          </p>
+          <p className="lp-pr-flow">
+            <span className="pv-pill" data-state="building">Building</span>
+            <span aria-hidden="true">→</span>
+            <span className="pv-pill" data-state="running">Awake</span>
+            <span aria-hidden="true">→</span>
+            <span className="pv-pill" data-state="sleeping">Asleep</span>
+          </p>
+          <p className="lp-pr-wake">Wakes on the next visit</p>
+          <p className="lp-pr-day">One day of a preview (illustrative)</p>
+          <div className="lp-pr-bar" aria-hidden="true">
+            {[0, 1, 0, 0, 1, 0, 1, 0].map((on, i) => (
+              <span key={i} data-on={on ? "1" : undefined} />
+            ))}
+          </div>
+          <p className="lp-pr-key">
+            <span data-key="awake">Awake — billed by the second</span>
+            <span data-key="asleep">Asleep — free</span>
+          </p>
+        </div>
       </section>
+      </div>
 
       <div className="lp-shot-wrap">
         <PreviewsPicture />
@@ -479,12 +517,54 @@ export function Landing() {
                       Tap <strong>Add to Home Screen</strong>.
                     </li>
                   </ol>
+                  <button type="button" className="lp-btn lp-install-btn" onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL_EVENT))}>
+                    Install Mayfly
+                  </button>
                 </div>
               </div>
             </aside>
           </div>
         </section>
       </div>
+
+      <section className="lp-section lp-estimate" id="estimate" aria-labelledby="lp-est-title">
+        <h2 id="lp-est-title">Pay for the hours people actually look</h2>
+        <p className="lp-app-lede">A preview that never sleeps is billed all month. A preview that sleeps is billed only while it&apos;s awake.</p>
+        <a className="lp-text-link" href="/pricing#calculator">
+          Estimate your own bill
+        </a>
+        <div className="lp-est-card">
+          <p className="lp-est-kicker">Example estimate — illustrative, not a quote</p>
+          <div className="lp-est-row">
+            <span>Mayfly · Pay as you go</span>
+            <strong>{formatRupees(estimateBill(EXAMPLE).mayfly)} a month</strong>
+          </div>
+          <span className="lp-est-bar" aria-hidden="true">
+            <span style={{ width: `${Math.max(2, (estimateBill(EXAMPLE).mayfly / estimateBill(EXAMPLE).alwaysOn) * 100)}%` }} />
+          </span>
+          <div className="lp-est-row">
+            <span>Previews that never sleep</span>
+            <strong>{formatRupees(estimateBill(EXAMPLE).alwaysOn)} a month</strong>
+          </div>
+          <span className="lp-est-bar" data-kind="always" aria-hidden="true">
+            <span style={{ width: "100%" }} />
+          </span>
+          <p className="lp-est-foot">
+            Assumes {EXAMPLE.pullRequests} pull requests a month, Standard size at ₹3 per awake hour, {EXAMPLE.hoursAwake} awake hours each, and{" "}
+            {EXAMPLE.daysOpen} days open. Your numbers will differ.
+          </p>
+        </div>
+
+        <h2 className="lp-includes-title">Every plan includes</h2>
+        <ul className="lp-includes">
+          <li>A link on each pull request</li>
+          <li>Feedback pins on the preview</li>
+          <li>Previews removed when the pull request closes</li>
+        </ul>
+        <p className="lp-est-foot">
+          Plan limits apply when a new preview would start. Previews already running are never stopped by a plan change.
+        </p>
+      </section>
 
       <div className="lp-band lp-band-plans">
         <section className="lp-section" id="plans" aria-labelledby="lp-plans-title">
@@ -555,8 +635,16 @@ export function Landing() {
         </details>
       </section>
 
+      <section className="lp-final" aria-labelledby="lp-final-title">
+        <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+        <a className="lp-btn lp-btn-lg" href="/board">
+          Start with Sandbox
+        </a>
+      </section>
+
       <LandingFooter signedIn={signedIn} />
       <AppOnboarding showOnLoad={false} />
+      <InstallSheet />
     </main>
   );
 }
