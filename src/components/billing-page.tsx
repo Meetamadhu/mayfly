@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { formatRupees, type PlanId } from "@/lib/plans";
 
-type BillingView = {
+export type BillingView = {
   ok: boolean;
   payments: { enabled: boolean; mode: "test" | "live" | null; keyId?: string; webhook?: boolean; problem?: string | null };
   plan: PlanId;
@@ -42,11 +42,11 @@ type BillingView = {
   };
 };
 
-function day(iso: string) {
+export function day(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-function downloadReceipt(orderId: string, paymentId: string | undefined, text: string) {
+export function downloadReceipt(orderId: string, paymentId: string | undefined, text: string) {
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -172,7 +172,7 @@ export function BillingPage() {
               <p className="bl-empty">No payments yet. Top up or start Pay as you go on Pricing.</p>
             ) : (
               <ul className="bl-payments">
-                {data.orders.map((order) => (
+                {data.orders.slice(0, 3).map((order) => (
                   <li key={order.id}>
                     <div>
                       <strong>{formatRupees(order.amount)}</strong>
@@ -190,6 +190,11 @@ export function BillingPage() {
                 ))}
               </ul>
             )}
+            {data.orders.length ? (
+              <a className="bl-all" href="/payments">
+                {data.orders.length > 3 ? `See all ${data.orders.length} payments` : "Open the payments page"}
+              </a>
+            ) : null}
           </section>
 
           <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
