@@ -7771,3 +7771,63 @@ html[data-theme="dark"] .pv-toolbar2 .pv-tab[aria-selected="true"] { border-colo
   .lp-est-row { flex-direction: row; font-size: 0.92rem; }
 }
 .lp-install-btn { margin-top: 0.9rem; border: 0; cursor: pointer; font: inherit; font-weight: 650; background: var(--brand); color: var(--on-brand); }
+
+/* ---------- Mobile layouts matched to the mockups ---------- */
+.app-title-search { display: none; }
+html[data-app="1"] .app-title-search {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; margin-left: auto;
+  border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer;
+}
+html[data-app="1"] .board-search-top { display: none; }
+html[data-app="1"] .board-search-top[data-app-open="1"] { display: flex; }
+html[data-app="1"] .pv-lede { display: none; }
+html[data-app="1"] .pv-stats-wrap { display: none; }
+html[data-app="1"] .pv-head[data-bare] { display: none; }
+.pv-stats-wrap[data-bare] { display: none; }
+.pv-size-pop { display: none; }
+@media (max-width: 760px) {
+  .pv-size { display: none; }
+  .pv-size-pop { display: grid; }
+  .pv-toolbar2 .pv-tabs { overflow-x: auto; scrollbar-width: none; }
+  .pv-state-center { min-height: 58vh; align-content: center; border: 0; background: transparent; }
+  .pv-state-center .pv-state-actions { width: 100%; }
+  .pv-empty-card { padding: 2.25rem 1.25rem; }
+  .pv-empty-card .pv-state-actions { width: 100%; }
+}
+/* App mode: Filters, Sort and New preview sit in one compact row under the chips' search. */
+html[data-app="1"] .pv-head { margin: 0 0 0.75rem; }
+html[data-app="1"] .pv-head-actions { gap: 0.5rem; }
+
+/* Checkout on phones: presets in one row, stacked cards. */
+.ck-chips { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+@media (max-width: 760px) {
+  .ck-top { padding: 1.6rem 1rem; }
+  .ck-brand { font-size: 1.5rem; }
+  .ck-secure { font-size: 0.82rem; }
+  .ck-main { width: calc(100% - 2rem); padding-top: 1.25rem; }
+  .ck-back { margin: 0.5rem 0 1.25rem; }
+  .ck-chips { gap: 0.4rem; }
+  .ck-chip { padding: 0.7rem 0.25rem; }
+  .ck-chip strong { font-size: 0.92rem; }
+}
+
+/* Cost empty state: buttons side by side on wide screens. */
+.cs-empty-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.75rem; }
+@media (max-width: 760px) { .cs-empty-actions { flex-direction: column; } }
+.lp-step-num { display: none; }
+@media (max-width: 760px) {
+  .lp-nav { border-bottom: 0; background: #0b1633; backdrop-filter: none; }
+  .lp-nav .lp-brand { color: #fff; }
+  .lp-nav .lp-nav-intro, .lp-nav .theme-toggle, .lp-nav .lp-nav-contact, .lp-nav .lp-signin { display: none; }
+  .lp-nav .lp-btn { background: var(--brand); color: var(--on-brand); }
+  .lp-band-how .lp-kicker { display: none; }
+  .lp-states li { border-top-width: 1px !important; border-top-color: var(--line) !important; }
+  .lp-states li .act-icon { display: none; }
+  .lp-step-num { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-bottom: 0.6rem; border-radius: 50%; background: var(--mint-bg); color: var(--brand-text); font-weight: 700; }
+}
+@media (max-width: 760px) {
+  .lp-nav .lp-brand > span { display: inline !important; color: #fff; font-size: 1.35rem; font-weight: 700; }
+  .lp-nav .lp-brand-mark { --ink: #fff; }
+  .lp-hero-band .lp-cta { justify-items: stretch; grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+  .lp-hero-band .lp-cta a { width: 100%; justify-content: center; }
+}

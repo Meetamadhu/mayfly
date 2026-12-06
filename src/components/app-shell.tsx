@@ -288,6 +288,7 @@ export function AppShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [appSearchOpen, setAppSearchOpen] = useState(false);
 
   const paletteCommands = useMemo(
     () =>
@@ -442,6 +443,29 @@ export function AppShell({
           <div className="app-title">
             <MayflyMark className="app-title-mark" />
             <span className="app-title-text" aria-hidden="true">{TITLES[active]}</span>
+            <button
+              type="button"
+              className="app-title-search"
+              aria-label="Search previews"
+              aria-expanded={search ? appSearchOpen : undefined}
+              onClick={() => {
+                const inPage = document.querySelector<HTMLInputElement>(".pv-search input");
+                if (inPage) {
+                  inPage.scrollIntoView({ block: "center" });
+                  inPage.focus();
+                } else if (search) {
+                  setAppSearchOpen((open) => !open);
+                  window.setTimeout(() => searchRef.current?.focus(), 0);
+                } else {
+                  window.location.href = "/board?search=1";
+                }
+              }}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m20 20-4.2-4.2" />
+              </svg>
+            </button>
           </div>
           <p className="board-crumb" data-large="1">
             {crumb ? (
@@ -453,7 +477,7 @@ export function AppShell({
             <span className="board-crumb-page">{TITLES[active]}</span>
           </p>
           {search ? (
-            <label className="board-search board-search-top">
+            <label className="board-search board-search-top" data-app-open={appSearchOpen ? "1" : undefined}>
               <span className="visually-hidden">{search.placeholder}</span>
               <input
                 ref={searchRef}
