@@ -8152,3 +8152,24 @@ html .lp .lp-faq details[open] { border-color: rgba(61, 219, 176, 0.45); backgro
   .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
   html .lp :is(.lp-btn, .lp-btn-ghost, .lp-signin, .lp-states > li, .lp-uses > li, .lp-plans > li, .lp-includes > li):hover { transform: none; }
 }
+
+/* ═════════ Who it is for: role cards (Dec 2026) ═════════
+   Each role is a card on the navy band: a teal icon tile, the role, what it does with Mayfly, and the feature that
+   does it. "Best fit" sits below as a callout with a teal edge. */
+.lp .lp-roles > li { gap: 0.7rem; padding: 1.5rem 1.4rem 1.35rem; }
+.lp-role-icon {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  background: rgba(61, 219, 176, 0.14); color: #8ff0cf; box-shadow: inset 0 0 0 1px rgba(61, 219, 176, 0.25);
+}
+.lp .lp-roles h3 { margin: 0.35rem 0 0; color: #f2faf6; font-size: 1.15rem; line-height: 1.3; letter-spacing: -0.01em; }
+.lp .lp-roles p { margin: 0 0 0.35rem; color: #cfe3dc; line-height: 1.6; }
+html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
+.lp .lp-roles > li:hover .lp-role-icon { background: #3ddbb0; color: #04130f; box-shadow: 0 8px 20px -8px rgba(61, 219, 176, 0.65); }
+.lp .lp-role-icon { transition: background-color 0.2s, color 0.2s, box-shadow 0.2s; }
+.lp .lp-band-uses .lp-who-note {
+  margin: 1.75rem 0 0; padding: 1rem 1.25rem; border: 1px solid rgba(255, 255, 255, 0.12); border-left: 3px solid #3ddbb0;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.05); color: #e6edf7; font-size: 0.98rem; line-height: 1.6;
+}
+@media (max-width: 620px) { .lp .lp-roles > li { padding: 1.25rem 1.15rem; } }
+@media (prefers-reduced-motion: reduce) { .lp .lp-role-icon { transition: none; } }
+.lp .lp-band-uses .lp-who-note strong { color: #8ff0cf; }

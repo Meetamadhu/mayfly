@@ -83,45 +83,45 @@ const SAMPLE: { repo: "W" | "A"; tone: string; title: string; pr: number; who: s
 const ACTION = { awake: "Open", asleep: "Wake", building: "Logs" } as const;
 
 /**
- * Who uses Mayfly and what for: each role with the situation it uses Mayfly in and the part of Mayfly that does it.
- * (This was two sections, "Who it is for" and "Use cases", that said the same thing twice.)
+ * Who uses Mayfly: each role, what it does with Mayfly (Madhu's copy, Dec 2026) and the part of Mayfly that does it.
+ * The icon is a small line drawing for the role.
  */
-const ROLES: { who: string; title: string; text: string; feature: string }[] = [
+const ROLES: { who: string; text: string; feature: string; icon: string[] }[] = [
   {
     who: "Developers",
-    title: "Get a preview without setting anything up",
-    text: "Open a pull request and Mayfly builds it and posts the link. Admins can also start a preview of any branch, with its own size, lifetime and budget.",
-    feature: "New preview",
+    text: "Open a pull request and get a live preview without setting anything up \u2014 no install, no extra tooling.",
+    feature: "Link posted on the PR",
+    icon: ["M8 8 4 12l4 4", "M16 8l4 4-4 4", "M13.5 6l-3 12"],
   },
   {
     who: "Reviewers, product managers and clients",
-    title: "Sign off on the real thing",
-    text: "Open one link and see the change running, on a laptop or a phone, not a diff or screenshots. With a team password set, the link stays private.",
+    text: "Open one link and see the real change running, on a laptop or a phone, instead of reading a diff or looking at screenshots.",
     feature: "Team password",
+    icon: ["M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z", "M12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z"],
   },
   {
     who: "Designers",
-    title: "Review a design change before it ships",
-    text: "Check how it really looks, mobile layouts included, and pin a comment on the exact spot that looks wrong. It shows up on the pull request too.",
+    text: "Check how a change really looks, mobile layouts included, and pin a comment on the exact spot that looks wrong.",
     feature: "Feedback pins",
+    icon: ["M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z", "M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"],
   },
   {
     who: "QA and testers",
-    title: "Test each change on its own",
-    text: "Test one pull request at a time on its own preview, instead of queueing for a shared staging server where changes get mixed together.",
+    text: "Test each pull request on its own preview, not on one shared staging server where changes get mixed together.",
     feature: "A preview per pull request",
+    icon: ["M9 11.5l2.2 2.2L15.5 9.5", "M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"],
   },
   {
-    who: "Team leads",
-    title: "Show work in a stand-up or demo",
-    text: "Open the live preview instead of sharing your screen. A keep-preview label keeps it up until the demo is over.",
+    who: "Team leads and admins",
+    text: "Keep a preview awake for a demo, remove old ones, start a preview of any branch and catch up on recent activity.",
     feature: "Keep-preview label",
+    icon: ["M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "M2.5 20a6.5 6.5 0 0 1 13 0", "M16 4.3a3.5 3.5 0 0 1 0 6.4", "M18.5 14.2A6.5 6.5 0 0 1 21.5 20"],
   },
   {
     who: "Managers",
-    title: "Cut what staging costs",
-    text: "Previews nobody is looking at sleep and use nothing. The Cost page shows what that saved, and limits keep spend predictable.",
-    feature: "Sleep and wake",
+    text: "See on the Cost page how much sleeping previews save, and set limits so spend stays predictable.",
+    feature: "Cost page",
+    icon: ["M4 20V10", "M10 20V4", "M16 20v-7", "M3 20h18"],
   },
 ];
 
@@ -469,19 +469,25 @@ export function Landing() {
           {/* Old links to /#use-cases land here too. */}
           <span id="use-cases" className="lp-anchor" aria-hidden="true" />
           <p className="lp-kicker">Who it is for</p>
-          <h2 id="lp-who-title">Everyone who needs to see the change.</h2>
-          <ul className="lp-uses">
+          <h2 id="lp-who-title">Everyone who needs to see the change</h2>
+          <ul className="lp-uses lp-roles">
             {ROLES.map((role) => (
               <li key={role.who}>
-                <p className="lp-use-who">{role.who}</p>
-                <h3>{role.title}</h3>
+                <span className="lp-role-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    {role.icon.map((d) => (
+                      <path key={d} d={d} />
+                    ))}
+                  </svg>
+                </span>
+                <h3>{role.who}</h3>
                 <p>{role.text}</p>
                 <span className="lp-use-feature">{role.feature}</span>
               </li>
             ))}
           </ul>
           <p className="lp-who-note">
-            Best fit: small and mid-size teams that work on GitHub. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
+            <strong>Best fit:</strong> small and mid-size teams that work on GitHub. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
           </p>
         </section>
       </div>
