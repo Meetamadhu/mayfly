@@ -122,11 +122,11 @@ export function BillingPage() {
           <p className="lede">
             {data?.account === "user" ? (
               <>
-                Your credit, usage, warnings and payments. Top up or start Pay as you go on <a href="/pricing">Pricing</a>.
+                Your credit, usage, warnings and payments. Add credit below, or start Pay as you go on <a href="/pricing">Pricing</a>.
               </>
             ) : (
               <>
-                Credit, usage and warnings. Past payments and receipts are on <a href="/payments">Payments</a>; top up or
+                Credit, usage and warnings. Past payments and receipts are on <a href="/payments">Payments</a>; add credit below, or
                 start Pay as you go on <a href="/pricing">Pricing</a>.
               </>
             )}
