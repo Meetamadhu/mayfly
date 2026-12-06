@@ -8337,3 +8337,35 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .ac-panel .ac-server { margin: 0.75rem 0; padding: 0.85rem 1rem; border: 1px solid #f2c46d; border-radius: 12px; background: rgba(242, 196, 109, 0.14); }
 .ac-panel .ac-server p { margin: 0.25rem 0 0; }
 .ac-panel .ac-take { min-height: 34px; padding: 0 0.8rem; }
+
+/* Pricing, credit: amount chips and "Or enter an amount" on one line; "Credit left" on white. */
+.pay-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1rem;
+}
+.pay-pick > .pay-chips {
+  flex: 1 1 20rem;
+  grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+}
+.pay-pick > .pay-own { flex: 0 0 auto; justify-content: flex-start; white-space: nowrap; }
+.pay-pick .pay-own-field { min-height: 2.75rem; box-sizing: border-box; }
+html:not([data-theme="dark"]) .pay-balance,
+html:not([data-theme="dark"]) .pay-balance[data-low="1"] {
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+html:not([data-theme="dark"]) .pay-balance-label { color: var(--brand-text); }
+html:not([data-theme="dark"]) .pay-balance-amount { color: var(--ink); }
+html:not([data-theme="dark"]) .pay-balance-meta { border-top-color: var(--line); }
+html:not([data-theme="dark"]) .pay-balance-meta dt,
+html:not([data-theme="dark"]) .pay-balance-note { color: var(--muted); }
+html:not([data-theme="dark"]) .pay-balance-meta dd { color: var(--ink); }
+html:not([data-theme="dark"]) .pay-balance[data-low="1"] { border-color: var(--danger); }
+html:not([data-theme="dark"]) .pay-balance[data-low="1"] .pay-balance-label,
+html:not([data-theme="dark"]) .pay-balance[data-low="1"] .pay-balance-amount { color: var(--danger); }
+@media (max-width: 520px) {
+  .pay-pick > .pay-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

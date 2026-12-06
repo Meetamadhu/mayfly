@@ -211,6 +211,7 @@ function CreditPanel() {
             <span className="pay-add-label" id="pay-amount-label">
               Add credit
             </span>
+            <div className="pay-pick">
             <div className="pay-chips" role="radiogroup" aria-labelledby="pay-amount-label">
               {billing.topUps.map((value) => (
                 <button
@@ -240,6 +241,7 @@ function CreditPanel() {
                 />
               </span>
             </label>
+            </div>
             <a
               className="np-primary pay-go"
               href={`/checkout?amount=${valid ? amount : billing.topUps.includes(1000) ? 1000 : billing.min}`}
