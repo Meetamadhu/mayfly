@@ -7,10 +7,12 @@ import { AppShell } from "@/components/app-shell";
 import { cardState, estimatedCost, formatEstMoney, statePillLabel } from "@/components/board-parts";
 import { BarChart, ChartLegend, type ChartSeries } from "@/components/charts";
 import { CostControl } from "@/components/cost-control";
+import { CostSummary } from "@/components/cost-summary";
 import { StateGlyph, repoAvatar } from "@/components/previews-view";
 import {
-  COST_PERIODS,
   estimateMonthly,
+  isCostRange,
+  periodForRange,
   formatHours,
   formatMoneyShort,
   periodSeconds,
@@ -18,7 +20,7 @@ import {
   previewsInPeriod,
   removalsInPeriod,
   spendBars,
-  type CostPeriod,
+  type CostRange,
 } from "@/lib/cost-view";
 import { FLEET_WINDOW_DAYS, REMOVAL_LABELS, REMOVAL_ORDER, fleetStats, formatLifespan } from "@/lib/fleet";
 import { PreviewDetails } from "@/components/preview-details";
@@ -52,7 +54,10 @@ export function CostPage() {
   const { signedIn, busy, error, run } = usePreviewActions(reload);
   const panel = usePreviewPanel();
   const [query, setQuery] = useState("");
-  const [period, setPeriod] = useState<CostPeriod>("month");
+  const [range, setRange] = useState<CostRange>("month");
+  const [custom, setCustom] = useState<{ from: string; to: string }>({ from: "", to: "" });
+  const [creditUsed, setCreditUsed] = useState<number | null>(null);
+  const period = periodForRange(range);
   const [showAll, setShowAll] = useState(false);
   const [perWeek, setPerWeek] = useState(12);
   const [hoursAwake, setHoursAwake] = useState(3);
@@ -60,14 +65,31 @@ export function CostPage() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(PERIOD_KEY);
-      if (saved === "week" || saved === "month") setPeriod(saved);
+      if (isCostRange(saved)) setRange(saved);
     } catch {
       // Storage can be blocked; the month is shown.
     }
   }, []);
 
-  function choosePeriod(next: CostPeriod) {
-    setPeriod(next);
+  useEffect(() => {
+    if (!signedIn) {
+      setCreditUsed(null);
+      return;
+    }
+    let live = true;
+    void fetch("/api/billing", { credentials: "include", cache: "no-store" })
+      .then(async (res) => (res.ok ? ((await res.json()) as { ok?: boolean; spent?: number }) : null))
+      .then((body) => {
+        if (live) setCreditUsed(body?.ok && typeof body.spent === "number" ? body.spent : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
+
+  function chooseRange(next: CostRange) {
+    setRange(next);
     try {
       localStorage.setItem(PERIOD_KEY, next);
     } catch {
@@ -124,21 +146,36 @@ export function CostPage() {
             {formatEstMoney(costPerHour, currency)} an hour; a sleeping one costs nothing.
           </p>
         </div>
-        <div className="pv-seg cost-period" role="group" aria-label="Period">
-          {COST_PERIODS.map((item) => (
-            <button key={item.id} type="button" aria-pressed={period === item.id} onClick={() => choosePeriod(item.id)}>
-              {item.label}
-            </button>
-          ))}
-        </div>
       </header>
 
       {loadError ? <p className="error" role="alert">{loadError}</p> : null}
       {error ? <p className="error" role="alert">{error}</p> : null}
 
+      <CostSummary
+        range={range}
+        onRange={chooseRange}
+        custom={custom}
+        onCustom={setCustom}
+        usage={overview?.usage}
+        environments={envs}
+        costPerHour={costPerHour}
+        currency={currency}
+        running={overview ? overview.environments.filter((env) => !isDemo(env) && env.status !== "destroyed").length : null}
+        creditUsed={creditUsed}
+        loaded={Boolean(overview)}
+        now={now}
+      />
+
+      <div className="cs-section-head">
+        <h2>Savings and previews</h2>
+        <p className="cost-muted">
+          {range === "week" ? "The last 7 days." : range === "month" ? "This month." : "This month. Last month and custom ranges apply to the summary above."}
+        </p>
+      </div>
+
       {signedIn ? <CostControl period={period} currency={currency} /> : null}
 
-      <section className="cost-cards" aria-label="Totals">
+      <section className="cost-cards" aria-label="Savings totals">
         <div className="cost-hero">
           <p className="cost-hero-label">Saved {periodWords}</p>
           <strong className="cost-hero-value">{overview ? formatMoneyShort(saved, currency) : "…"}</strong>

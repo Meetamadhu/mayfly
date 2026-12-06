@@ -1,6 +1,7 @@
 "use client";
 
-import { hourlyRate } from "@/lib/sizes";
+import { SIZE_INFO, hourlyRate } from "@/lib/sizes";
+import { formatHours } from "@/lib/cost-view";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BuildLog,
@@ -264,7 +265,6 @@ function PreviewRow(props: RowProps) {
   const { env, now, demo, signedIn, busy, currency, costPerHour, resources, measured, onShowHistory, onPickAuthor } = props;
   const [showLog, setShowLog] = useState(false);
   const state = cardState(env);
-  const avatar = repoAvatar(env.repository);
   const href = previewHref(env.url);
   const ends = expiresSoon(env, now, demo);
   const cost = env.usage ? estimatedCost(env.usage.awakeSeconds, hourlyRate(env, costPerHour)) : null;
@@ -314,15 +314,12 @@ function PreviewRow(props: RowProps) {
       <tr className="pv-row" data-state={state}>
         <td className="pv-cell-pr">
           <div className="pv-pr">
-          <span className="pv-avatar" data-tone={avatar.tone} title={env.repository} aria-hidden="true">
-            {avatar.letter}
-          </span>
           <span className="pv-pr-text">
             <button type="button" className="pv-title" onClick={() => onShowHistory(env)} title="Show history">
               {title}
             </button>
             <span className="pv-sub">
-              {env.repository} #{env.prNumber}
+              {env.repository} · <span className="pv-sub-branch" title={env.branch}>{env.branch}</span> · #{env.prNumber}
               {env.author ? (
                 <>
                   {" · "}
@@ -333,12 +330,11 @@ function PreviewRow(props: RowProps) {
               ) : null}
             </span>
           </span>
+          <span className="pv-pill pv-pill-mobile" data-state={state} aria-hidden="true">
+            <StatusIcon state={state} />
+            {statePillLabel(state)}
+          </span>
           </div>
-        </td>
-        <td className="pv-cell-branch">
-          <code className="pv-branch" title={env.branch}>
-            {env.branch}
-          </code>
         </td>
         <td className="pv-cell-status">
           <span className="pv-pill" data-state={state}>
@@ -356,6 +352,17 @@ function PreviewRow(props: RowProps) {
             <span className="pv-usage">No CPU or memory</span>
           ) : null}
         </td>
+        <td className="pv-cell-size">{SIZE_INFO[env.size ?? "standard"]?.label ?? "Standard"}</td>
+        <td className="pv-cell-awake">
+          {env.usage && env.usage.awakeSeconds > 0 ? (
+            <>
+              {formatHours(env.usage.awakeSeconds)}
+              <span className="pv-awake-word"> awake</span>
+            </>
+          ) : (
+            "—"
+          )}
+        </td>
         <td className="pv-cell-visit">
           <span>{formatAgo(env.lastActiveAt, now)}</span>
           {ends ? <span className="pv-ends">{ends}</span> : null}
@@ -368,7 +375,7 @@ function PreviewRow(props: RowProps) {
       </tr>
       {state === "failed" && env.error ? (
         <tr className="pv-detail-row">
-          <td colSpan={6}>
+          <td colSpan={7}>
             <FailureSummary error={env.error} signedIn={signedIn} />
             {showLog && signedIn ? <BuildLog error={env.error} /> : null}
           </td>
@@ -379,13 +386,32 @@ function PreviewRow(props: RowProps) {
 }
 
 function StatusIcon({ state }: { state: CardState }) {
+  const common = { className: "pv-pill-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   if (state === "sleeping")
     return (
-      <svg className="pv-pill-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor" />
+      <svg {...common}>
+        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
       </svg>
     );
-  return <span className="pv-pill-dot" aria-hidden="true" />;
+  if (state === "running")
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+      </svg>
+    );
+  if (state === "building" || state === "destroying")
+    return (
+      <svg {...common} className="pv-pill-icon pv-pill-spin">
+        <path d="M20 12a8 8 0 1 1-8-8" />
+      </svg>
+    );
+  return (
+    <svg {...common}>
+      <path d="M10.3 4.2 2.7 17.5A2 2 0 0 0 4.4 20.5h15.2a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
+      <path d="M12 10v4M12 17h.01" />
+    </svg>
+  );
 }
 
 export function PreviewsTable(
@@ -401,9 +427,10 @@ export function PreviewsTable(
       <table className="pv-table">
         <thead>
           <tr>
-            <th scope="col">Pull request</th>
-            <th scope="col">Branch</th>
+            <th scope="col">Preview</th>
             <th scope="col">Status</th>
+            <th scope="col">Size</th>
+            <th scope="col">Awake time</th>
             <th scope="col">Last visit</th>
             <th scope="col">Cost</th>
             <th scope="col">
@@ -427,17 +454,25 @@ export function PreviewsTable(
   );
 }
 
+export function ChipTick() {
+  return (
+    <svg className="pv-tab-tick" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 // ── Tabs, Filters, Sort ─────────────────────────────────────────────────────────────────────────────────────────
 
 export const TABS: [BoardFilter, string][] = [
   ["all", "All"],
+  ["building", "Building"],
   ["awake", "Awake"],
   ["asleep", "Asleep"],
-  ["building", "Building"],
   ["expiring", "Ending soon"],
 ];
 
-export function PreviewTabs({ value, counts, onChange }: { value: BoardFilter; counts: Partial<Record<BoardFilter, number>>; onChange: (next: BoardFilter) => void }) {
+export function PreviewTabs({ value, counts, onChange, active = true, extra }: { value: BoardFilter; counts: Partial<Record<BoardFilter, number>>; onChange: (next: BoardFilter) => void; active?: boolean; extra?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
 
@@ -462,17 +497,19 @@ export function PreviewTabs({ value, counts, onChange }: { value: BoardFilter; c
           key={id}
           type="button"
           role="tab"
-          aria-selected={value === id}
+          aria-selected={active && value === id}
           className="pv-tab"
           onClick={(event) => {
             onChange(id);
             event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
           }}
         >
+          {active && value === id ? <ChipTick /> : null}
           {label}
-          {counts[id] ? <span className="pv-tab-count">{counts[id]}</span> : null}
+          {id === "all" || counts[id] ? <span className="pv-tab-count">{counts[id] ?? 0}</span> : null}
         </button>
       ))}
+      {extra}
     </div>
   );
 }

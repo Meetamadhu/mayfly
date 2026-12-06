@@ -1,7 +1,7 @@
 "use client";
 
 import { STANDARD_RATE } from "@/lib/plans";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import {
   EnvironmentCard,
@@ -28,6 +28,9 @@ import {
 import { NewPreviewDialog } from "@/components/new-preview-dialog";
 import { PreviewDetails } from "@/components/preview-details";
 import { EmptyPreviews } from "@/components/empty-previews";
+import { ChipTick } from "@/components/previews-view";
+import { NoMatch, OfflineBanner, PreviewsError, PreviewsOffline, PreviewsSkeleton } from "@/components/previews-states";
+import { PREVIEW_SIZES, SIZE_INFO, type PreviewSize } from "@/lib/sizes";
 import { SetupGuide } from "@/components/setup-guide";
 import { NEW_PREVIEW_EVENT } from "@/components/app-shell";
 import { buildSetupSteps, setupComplete } from "@/lib/setup-guide";
@@ -66,7 +69,16 @@ function countLine(list: Environment[]) {
 }
 
 export function Dashboard() {
-  const { overview, loadError, polledAt, now, reload } = useOverview();
+  const { overview, loadError, polledAt, now, reload, retry, retrying, online } = useOverview();
+  const [sizeFilter, setSizeFilter] = useState<PreviewSize | "all">("all");
+  const [removedOnly, setRemovedOnly] = useState(false);
+  const wantSearchFocus = useRef(false);
+
+  useEffect(() => {
+    if (!overview || !wantSearchFocus.current) return;
+    wantSearchFocus.current = false;
+    window.setTimeout(() => document.querySelector<HTMLInputElement>(".pv-search input")?.focus(), 50);
+  }, [overview]);
   const resources = useResources(15_000);
   const [showRemoved, setShowRemoved] = useState(false);
   const [boardFilter, setBoardFilter] = useState<BoardFilter>("all");
@@ -85,6 +97,7 @@ export function Dashboard() {
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q");
     if (q) setBoardQuery(q);
+    if (params.get("search") === "1") wantSearchFocus.current = true;
     // /board?by=<github login> opens straight to one person's previews, so the link can be shared.
     const by = params.get("by")?.trim().toLowerCase().replace(/^@/, "");
     if (by && /^[a-z0-9-]{1,39}$/.test(by)) setBoardAuthor(by);
@@ -141,7 +154,10 @@ export function Dashboard() {
   const costPerHour = overview?.costPerHour ?? STANDARD_RATE;
   const current = overview?.environments.filter((env) => env.status !== "destroyed") ?? [];
   const demoKey = config?.demo ?? null;
-  const matching = current.filter((env) => matchesBoardSearch(env, boardQuery) && matchesBoardAuthor(env, boardAuthor));
+  const sizeOf = (env: Environment) => env.size ?? "standard";
+  const matching = current.filter(
+    (env) => matchesBoardSearch(env, boardQuery) && matchesBoardAuthor(env, boardAuthor) && (sizeFilter === "all" || sizeOf(env) === sizeFilter),
+  );
   const visible = sortPreviews(
     matching.filter((env) => matchesBoardFilter(env, boardFilter, now, demoKey)),
     sort,
@@ -159,10 +175,22 @@ export function Dashboard() {
   // Keep a person picked from a link in the menu even when they have nothing up right now.
   if (boardAuthor && !authorCounts.has(boardAuthor)) authors.unshift([boardAuthor, 0]);
   const removed = overview?.environments.filter((env) => env.status === "destroyed") ?? [];
+  const removedMatching = removed.filter(
+    (env) => matchesBoardSearch(env, boardQuery) && matchesBoardAuthor(env, boardAuthor) && (sizeFilter === "all" || sizeOf(env) === sizeFilter),
+  );
+  const hasAny = current.length > 0 || removed.length > 0;
+
+  function clearFilters() {
+    setBoardQuery("");
+    setBoardFilter("all");
+    setSizeFilter("all");
+    setRemovedOnly(false);
+    pickAuthor(null);
+  }
   const dockerRuntime = config?.allowedRepositories != null;
   const panelEnv = panel.openId ? (overview?.environments.find((env) => env.id === panel.openId) ?? null) : null;
   const owners = [...new Set(current.map((env) => env.repository.split("/")[0]))];
-  const filtersOn = (boardAuthor ? 1 : 0) + (view === "cards" ? 1 : 0);
+  const filtersOn = (boardAuthor ? 1 : 0) + (view === "cards" ? 1 : 0) + (sizeFilter !== "all" ? 1 : 0);
 
   return (
     <AppShell
@@ -184,11 +212,11 @@ export function Dashboard() {
         </p>
       ) : null}
 
-      <header className="pv-head">
+      <header className="pv-head" data-bare={!overview || !hasAny ? "1" : undefined}>
         <div className="pv-head-text">
           <h1 className="title-in-header">Previews</h1>
           <p className="pv-lede" aria-live="polite">
-            {overview ? `${countLine(current)} ` : "Loading previews… "}
+            {overview ? `${countLine(current)} ` : loadError || !online ? "" : "Loading previews… "}
             {config
               ? `Idle previews fall asleep after ${formatSleep(config.sleepSeconds)} and cost nothing; each lasts up to ${formatLifetime(config.ttlHours)}.`
               : ""}
@@ -221,6 +249,17 @@ export function Dashboard() {
                     ))}
                   </select>
                 </label>
+                <label className="pv-field pv-size-pop">
+                  <span>Size</span>
+                  <select value={sizeFilter} onChange={(event) => setSizeFilter(event.target.value as PreviewSize | "all")}>
+                    <option value="all">All sizes</option>
+                    {PREVIEW_SIZES.map((size) => (
+                      <option key={size} value={size}>
+                        {SIZE_INFO[size].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <fieldset className="pv-field">
                   <legend>Show as</legend>
                   <div className="pv-seg" role="group">
@@ -239,6 +278,7 @@ export function Dashboard() {
                     onClick={() => {
                       pickAuthor(null);
                       chooseView("table");
+                      setSizeFilter("all");
                     }}
                   >
                     Reset
@@ -277,9 +317,59 @@ export function Dashboard() {
         />
       ) : null}
 
-      <PreviewStats overview={overview ?? null} current={current} now={now} />
+      <div className="pv-stats-wrap" data-bare={!overview || !hasAny ? "1" : undefined}>
+        <PreviewStats overview={overview ?? null} current={current} now={now} />
+      </div>
 
-      <PreviewTabs value={boardFilter} counts={tabCounts} onChange={setBoardFilter} />
+      {!online ? <OfflineBanner /> : null}
+
+      {overview && hasAny ? (
+        <div className="pv-toolbar2">
+          <label className="pv-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m20 20-4.2-4.2" />
+            </svg>
+            <span className="visually-hidden">Search previews</span>
+            <input type="search" value={boardQuery} onChange={(event) => setBoardQuery(event.target.value)} placeholder="Search repo, branch or person" />
+          </label>
+          <PreviewTabs
+            value={boardFilter}
+            counts={tabCounts}
+            active={!removedOnly}
+            onChange={(next) => {
+              setRemovedOnly(false);
+              setBoardFilter(next);
+            }}
+            extra={
+              removed.length > 0 ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={removedOnly}
+                  className="pv-tab"
+                  onClick={() => setRemovedOnly((value) => !value)}
+                >
+                  {removedOnly ? <ChipTick /> : null}
+                  Removed
+                  <span className="pv-tab-count">{removedMatching.length}</span>
+                </button>
+              ) : null
+            }
+          />
+          <label className="pv-size">
+            <span className="visually-hidden">Preview size</span>
+            <select value={sizeFilter} onChange={(event) => setSizeFilter(event.target.value as PreviewSize | "all")}>
+              <option value="all">Size: All</option>
+              {PREVIEW_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  Size: {SIZE_INFO[size].label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : null}
       {boardAuthor ? (
         <p className="pv-filter-note">
           Showing @{boardAuthor}&apos;s previews.{" "}
@@ -289,17 +379,44 @@ export function Dashboard() {
         </p>
       ) : null}
 
-      {loadError ? <p className="error" role="alert">{loadError}</p> : null}
+      {loadError && overview ? <p className="error" role="alert">{loadError}</p> : null}
       {error ? <p className="error" role="alert">{error}</p> : null}
 
-      {overview && current.length === 0 ? (
+      {!overview ? (
+        !online ? (
+          <PreviewsOffline retrying={retrying} onRetry={() => void retry()} />
+        ) : loadError ? (
+          <PreviewsError message={loadError} retrying={retrying} onRetry={() => void retry()} />
+        ) : (
+          <PreviewsSkeleton />
+        )
+      ) : removedOnly ? (
+        removedMatching.length === 0 ? (
+          <NoMatch query={boardQuery} onClear={clearFilters} />
+        ) : (
+          <div className="stack env-card-stack" data-view="list">
+            {removedMatching.map((env) => (
+              <EnvironmentCard
+                key={env.id}
+                env={env}
+                now={now}
+                demo={config?.demo === `${env.repository}#${env.prNumber}`}
+                signedIn={signedIn}
+                busy={busy}
+                onAdminAction={(item, action) => void adminAction(item, action)}
+                onShowLifecycle={(item) => panel.open(item.id)}
+              />
+            ))}
+          </div>
+        )
+      ) : current.length === 0 && !(boardQuery || sizeFilter !== "all" || boardAuthor) ? (
         <EmptyPreviews
           signedIn={signedIn}
           setupNeeded={Boolean(config && !setupComplete(buildSetupSteps({ config, previewCount: 0, origin: "" })))}
           onNewPreview={signedIn ? () => setNewOpen(true) : undefined}
         />
-      ) : overview && visible.length === 0 ? (
-        <p className="pv-empty">Nothing matches. Try another tab, filter or search.</p>
+      ) : visible.length === 0 ? (
+        <NoMatch query={boardQuery} onClear={clearFilters} />
       ) : view === "table" && visible.length > 0 ? (
         <PreviewsTable
           previews={visible}
@@ -335,7 +452,7 @@ export function Dashboard() {
         </div>
       )}
 
-      <div className="board-toolbar pv-toolbar">
+      <div className="board-toolbar pv-toolbar" hidden={!overview}>
         <div className="board-toolbar-main">
           <details className="advanced">
             <summary>

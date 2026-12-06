@@ -5,6 +5,7 @@ import { MayflyMark } from "@/components/admin-header";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
@@ -28,10 +29,11 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "adm
 /** The app's bottom tabs. Everything else sits in the More sheet. */
 const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "dashboard", href: "/board", label: "Previews" },
-  { id: "activity", href: "/activity", label: "Activity" },
   { id: "cost", href: "/cost", label: "Cost" },
+  { id: "pricing", href: "/pricing", label: "Pricing" },
+  { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["pricing", "admin", "billing", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["activity", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   dashboard: "Previews",
@@ -170,6 +172,7 @@ function iosInstallHint() {
 function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: () => void }) {
   const [open, setOpen] = useState(false);
   const [showIosTip, setShowIosTip] = useState(false);
+  const installOffer = useInstallOffer();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setShowIosTip(iosInstallHint());
@@ -219,6 +222,18 @@ function AccountMenu({ signedIn, onSignOut }: { signedIn: boolean; onSignOut: ()
             <p className="board-account-tip">
               Add Mayfly to your iPhone home screen: tap Share, then <strong>Add to Home Screen</strong>. It opens full screen like an app.
             </p>
+          ) : null}
+          {installOffer ? (
+            <button
+              type="button"
+              className="board-account-item"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event(OPEN_INSTALL_EVENT));
+              }}
+            >
+              Install Mayfly
+            </button>
           ) : null}
           {signedIn ? (
             <button
@@ -273,6 +288,7 @@ export function AppShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [appSearchOpen, setAppSearchOpen] = useState(false);
 
   const paletteCommands = useMemo(
     () =>
@@ -427,6 +443,29 @@ export function AppShell({
           <div className="app-title">
             <MayflyMark className="app-title-mark" />
             <span className="app-title-text" aria-hidden="true">{TITLES[active]}</span>
+            <button
+              type="button"
+              className="app-title-search"
+              aria-label="Search previews"
+              aria-expanded={search ? appSearchOpen : undefined}
+              onClick={() => {
+                const inPage = document.querySelector<HTMLInputElement>(".pv-search input");
+                if (inPage) {
+                  inPage.scrollIntoView({ block: "center" });
+                  inPage.focus();
+                } else if (search) {
+                  setAppSearchOpen((open) => !open);
+                  window.setTimeout(() => searchRef.current?.focus(), 0);
+                } else {
+                  window.location.href = "/board?search=1";
+                }
+              }}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m20 20-4.2-4.2" />
+              </svg>
+            </button>
           </div>
           <p className="board-crumb" data-large="1">
             {crumb ? (
@@ -438,7 +477,7 @@ export function AppShell({
             <span className="board-crumb-page">{TITLES[active]}</span>
           </p>
           {search ? (
-            <label className="board-search board-search-top">
+            <label className="board-search board-search-top" data-app-open={appSearchOpen ? "1" : undefined}>
               <span className="visually-hidden">{search.placeholder}</span>
               <input
                 ref={searchRef}
@@ -564,6 +603,7 @@ export function AppShell({
       ) : null}
 
       <AppOnboarding />
+      <InstallSheet />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={paletteCommands} />
     </div>
   );
