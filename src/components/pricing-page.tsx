@@ -272,23 +272,11 @@ function CreditPanel() {
 
 
       {billing.orders.length ? (
-        <div className="pay-history">
-          <h3>Recent payments</h3>
-          <ul>
-            {billing.orders.map((order) => (
-              <li key={order.id}>
-                <span className="pay-history-date">{order.paidAt ? day(order.paidAt) : "—"}</span>
-                <strong className="pay-history-amount">{formatRupees(order.amount)}</strong>
-                <span className="pay-ref">{order.paymentId ?? order.id}</span>
-                {order.mode === "test" ? (
-                  <span className="pay-mode" data-mode="test">
-                    Test
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p className="pay-history-link">
+          <a href="/payments">
+            Recent payments ({billing.orders.length}) on the payments page
+          </a>
+        </p>
       ) : null}
     </section>
   );
