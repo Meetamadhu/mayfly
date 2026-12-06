@@ -689,7 +689,7 @@ export function Landing() {
 /** The top-bar menu, one rounded bar of plain links. Also used on the Contact us page. */
 export const NAV_LINKS = [
   { href: "#how", label: "How it works" },
-  { href: "#who", label: "Who it's for" },
+  { href: "#who", label: "Who it is for" },
   { href: "#use-cases", label: "Use cases" },
   { href: "#plans", label: "Plans" },
   { href: "/contact", label: "Contact us" },
