@@ -372,7 +372,12 @@ export function Landing() {
           <div id="lp-mobile-menu" className="lp-mobile-menu">
             <nav aria-label="Menu">
               {NAV_LINKS.map((link) => (
-                <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMenuOpen(false)}
+                  {...(link.href === "/contact" ? { target: "_blank", rel: "noopener" } : {})}
+                >
                   {link.label}
                 </a>
               ))}
