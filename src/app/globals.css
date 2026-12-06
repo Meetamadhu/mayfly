@@ -8223,3 +8223,12 @@ html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(sa
   html:not([data-theme="dark"]) .board-app:has(.board-footer) { background: linear-gradient(90deg, #0b1633 15.5rem, var(--bg) 15.5rem); }
   html[data-theme="dark"] .board-app:has(.board-footer) { background: linear-gradient(90deg, #070d1d 15.5rem, var(--bg) 15.5rem); }
 }
+
+/* Footer logo (Dec 2026): the Mayfly mark and name on the left, the links after it, the icons on the right. */
+.lp-footer .lp-footer-brand { --ink: #e8eef8; display: inline-flex; align-items: center; gap: 0.5rem; color: #e8eef8; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; }
+.lp-footer .lp-footer-brand-mark { width: 2.1rem; height: 2.1rem; }
+.lp-footer .lp-footer-brand:hover { color: #fff; }
+.lp-footer .lp-footer-links { margin-right: auto; }
+@media (max-width: 600px) {
+  .lp-footer .lp-footer-links { margin-right: 0; }
+}
