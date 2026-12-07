@@ -51,7 +51,7 @@ export function SignInPage() {
       const res = await fetch("/api/auth/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, next, ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
+        body: JSON.stringify({ email, next, ...(isNew ? { create: true } : {}), ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; devLink?: string };
       if (res.ok && body.ok) {
@@ -124,7 +124,7 @@ export function SignInPage() {
             <>
               <a
                 className="si-github"
-                href={`/api/auth/github?next=${encodeURIComponent(next)}`}
+                href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
                 aria-disabled={methods !== null && !methods.github ? true : undefined}
                 onClick={(event) => {
                   if (methods !== null && !methods.github) event.preventDefault();
