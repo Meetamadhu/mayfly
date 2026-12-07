@@ -159,12 +159,25 @@ export function BillingPage() {
           <section className="bl-credit board-rail-card" aria-labelledby="bl-credit-title" data-low={data.low ? "1" : undefined}>
             <div>
               <h2 id="bl-credit-title">Credit</h2>
-              <p>
-                {data.credit < 0 ? `-${formatRupees(-data.credit)}` : formatRupees(data.credit)} left
-                {" · "}
-                {formatRupees(data.credited)} added · {formatRupees(data.spent)} used
-                {data.payments.mode ? ` · ${data.payments.mode === "test" ? "test mode" : "live payments"}` : ""}
-              </p>
+              {data.payments.mode ? (
+                <span className="bl-mode" data-mode={data.payments.mode}>
+                  {data.payments.mode === "test" ? "Test mode" : "Live payments"}
+                </span>
+              ) : null}
+              <div className="bl-left">
+                <strong>{data.credit < 0 ? `-${formatRupees(-data.credit)}` : formatRupees(data.credit)}</strong>
+                <span>left</span>
+              </div>
+              <dl className="bl-nums">
+                <div>
+                  <dt>Added</dt>
+                  <dd>{formatRupees(data.credited)}</dd>
+                </div>
+                <div>
+                  <dt>Used</dt>
+                  <dd>{formatRupees(data.spent)}</dd>
+                </div>
+              </dl>
               {!data.payments.enabled ? (
                 <p className="help">{data.payments.problem ?? "Add Razorpay keys to enable payments."}</p>
               ) : null}

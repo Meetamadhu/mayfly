@@ -8500,3 +8500,16 @@ html[data-theme="dark"] .bl-warncard { background: #0b1a3d; border: 2px solid #e
 .bl-credit .btn:hover { background: #fef9c3; border-color: #fef9c3; }
 .board-rail-card.bl-warncard, html[data-theme="dark"] .board-rail-card.bl-warncard { border: 2px solid #ef4444; }
 .board-rail-card.bl-credit, html[data-theme="dark"] .board-rail-card.bl-credit { border: 2px solid #facc15; }
+
+/* Billing Credit card: big amount left, Added / Used tiles, mode pill. */
+.bl-credit > div:first-child { position: relative; width: 100%; }
+.bl-credit h2 { padding-right: 7rem; }
+.bl-mode { position: absolute; top: 0; right: 0; padding: 0.2rem 0.65rem; border-radius: 999px; border: 1px solid rgba(250, 204, 21, 0.6); background: rgba(250, 204, 21, 0.12); color: #fde68a; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+.bl-mode[data-mode="live"] { border-color: rgba(52, 211, 153, 0.6); background: rgba(52, 211, 153, 0.12); color: #a7f3d0; }
+.bl-left { display: flex; align-items: baseline; gap: 0.5rem; margin: 0.65rem 0 0.9rem; }
+.bl-left strong { font-size: 2.4rem; line-height: 1; font-weight: 800; color: #facc15; letter-spacing: -0.02em; }
+.bl-left span { color: #dbe3f0; font-size: 1rem; font-weight: 600; }
+.bl-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0 0 0.75rem; }
+.bl-nums div { padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); }
+.bl-nums dt { margin: 0; color: #b6c2d6; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.bl-nums dd { margin: 0.15rem 0 0; color: #ffffff; font-size: 1.15rem; font-weight: 700; }
