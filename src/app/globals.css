@@ -8484,3 +8484,19 @@ html[data-theme="dark"] .bl-warncard {
 .bl-warncard .error a { color: #ffffff; }
 .bl-warncard .error { background: rgba(11, 26, 61, 0.55); border-color: rgba(254, 202, 202, 0.55); color: #fee2e2; }
 .bl-warncard .pc-number > span { color: #dbe3f0; }
+
+/* Billing: Credit and Low-credit warning side by side in one row; stacked on narrow screens. */
+.bl-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: stretch; margin: 0 0 1.25rem; }
+.bl-pair > .bl-credit, .bl-pair > .bl-warncard { margin: 0; }
+.bl-pair > .bl-credit { flex-direction: column; align-items: flex-start; justify-content: space-between; }
+@media (max-width: 900px) { .bl-pair { grid-template-columns: 1fr; } }
+/* Billing cards: plain navy, colour only on the border (yellow for Credit, red for the warning). */
+.bl-credit,
+html[data-theme="dark"] .bl-credit,
+.bl-credit[data-low="1"],
+html[data-theme="dark"] .bl-credit[data-low="1"] { background: #0b1a3d; border: 2px solid #facc15; }
+.bl-warncard,
+html[data-theme="dark"] .bl-warncard { background: #0b1a3d; border: 2px solid #ef4444; }
+.bl-credit .btn:hover { background: #fef9c3; border-color: #fef9c3; }
+.board-rail-card.bl-warncard, html[data-theme="dark"] .board-rail-card.bl-warncard { border: 2px solid #ef4444; }
+.board-rail-card.bl-credit, html[data-theme="dark"] .board-rail-card.bl-credit { border: 2px solid #facc15; }

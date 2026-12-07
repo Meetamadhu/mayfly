@@ -155,6 +155,7 @@ export function BillingPage() {
         error || needsSignIn ? null : <p className="help">Loading billing…</p>
       ) : (
         <>
+          <div className="bl-pair">
           <section className="bl-credit board-rail-card" aria-labelledby="bl-credit-title" data-low={data.low ? "1" : undefined}>
             <div>
               <h2 id="bl-credit-title">Credit</h2>
@@ -172,36 +173,6 @@ export function BillingPage() {
               Add credit
             </a>
           </section>
-
-          <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
-            <div className="bl-head">
-              <h2 id="bl-stmt-title">Usage statement</h2>
-              <span className="bl-soon">{data.statement.month}</span>
-            </div>
-            <p>{data.statement.note}</p>
-            <dl className="bl-stmt">
-              <div>
-                <dt>Plan</dt>
-                <dd>
-                  {data.statement.planName}
-                  {data.planDemo ? " (demo switch)" : " (paid)"}
-                </dd>
-              </div>
-              <div>
-                <dt>Awake this month</dt>
-                <dd>{data.statement.awakeHours} h · {data.statement.previews} running</dd>
-              </div>
-              <div>
-                <dt>Bill so far</dt>
-                <dd>{data.statement.amount == null ? "—" : formatRupees(data.statement.amount)}</dd>
-              </div>
-              <div>
-                <dt>Credit used</dt>
-                <dd>{formatRupees(data.statement.creditSpent)}</dd>
-              </div>
-            </dl>
-          </section>
-
           <section className="board-rail-card bl-card bl-warncard" aria-labelledby="bl-warn-title">
             <div className="bl-head">
               <h2 id="bl-warn-title">Low-credit warning</h2>
@@ -232,6 +203,36 @@ export function BillingPage() {
                 Credit is at or below the warning amount. <a href="/checkout">Add credit</a> before new Pay as you go previews are blocked.
               </p>
             ) : null}
+          </section>
+          </div>
+
+          <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
+            <div className="bl-head">
+              <h2 id="bl-stmt-title">Usage statement</h2>
+              <span className="bl-soon">{data.statement.month}</span>
+            </div>
+            <p>{data.statement.note}</p>
+            <dl className="bl-stmt">
+              <div>
+                <dt>Plan</dt>
+                <dd>
+                  {data.statement.planName}
+                  {data.planDemo ? " (demo switch)" : " (paid)"}
+                </dd>
+              </div>
+              <div>
+                <dt>Awake this month</dt>
+                <dd>{data.statement.awakeHours} h · {data.statement.previews} running</dd>
+              </div>
+              <div>
+                <dt>Bill so far</dt>
+                <dd>{data.statement.amount == null ? "—" : formatRupees(data.statement.amount)}</dd>
+              </div>
+              <div>
+                <dt>Credit used</dt>
+                <dd>{formatRupees(data.statement.creditSpent)}</dd>
+              </div>
+            </dl>
           </section>
 
           <section className="board-rail-card bl-card" aria-labelledby="bl-plan-title">
