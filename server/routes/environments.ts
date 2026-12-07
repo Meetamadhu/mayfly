@@ -1,3 +1,4 @@
+import { accountIdOf } from "@/lib/teams";
 import { Router } from "express";
 import { checkAdmin } from "@/lib/admin";
 import {
@@ -79,7 +80,7 @@ environmentsRouter.get(
     if (user) {
       const state = await loadState();
       // Their own previews (totals and usage are theirs only), plus the demo preview to try.
-      sendJson(res, { ...publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, user.id)), overview)), viewer: "user" });
+      sendJson(res, { ...publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, accountIdOf(state.users, user.id))), overview)), viewer: "user" });
       return;
     }
     // Visitors don't see customers' previews: only the built-in demo, if there is one, and a sign-in prompt.

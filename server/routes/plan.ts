@@ -7,6 +7,7 @@ import type { Environment } from "@/lib/types";
 import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { chosenSince, environmentsOf, ledgerOf, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
 import { ledgerForRequest } from "../lib/account";
+import { accountIdOf } from "@/lib/teams";
 import { asyncHandler, sendJson } from "../lib/respond";
 
 /**
@@ -57,7 +58,8 @@ planRouter.get(
   asyncHandler(async (req, res) => {
     const state = await loadState();
     const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
-    const id = userId && state.users?.some((user) => user.id === userId) ? userId : null;
+    // A team member sees their team's plan (the owner's account).
+    const id = userId && state.users?.some((user) => user.id === userId) ? accountIdOf(state.users, userId) : null;
     sendJson(res, overview(state, id));
   }),
 );
