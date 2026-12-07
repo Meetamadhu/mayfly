@@ -202,7 +202,7 @@ export function BillingPage() {
             </dl>
           </section>
 
-          <section className="board-rail-card bl-card" aria-labelledby="bl-warn-title">
+          <section className="board-rail-card bl-card bl-warncard" aria-labelledby="bl-warn-title">
             <div className="bl-head">
               <h2 id="bl-warn-title">Low-credit warning</h2>
             </div>
