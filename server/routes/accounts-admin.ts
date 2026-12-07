@@ -4,12 +4,14 @@ import { ledgerOf, moveServerLedger } from "@/lib/ledger";
 import { getConfig } from "@/lib/config";
 import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
+import { cleanEmail, cleanName, upsertEmailUser } from "@/lib/accounts";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 
 /**
  * Accounts for admins:
  *   GET /api/admin/accounts       every user with their repositories, and repositories nobody owns yet
+ *   POST /api/admin/accounts      { name?, email } creates an account; the person signs in later with that email
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
  */
 export const accountsAdminRouter = Router();
@@ -52,6 +54,38 @@ accountsAdminRouter.get(
       chosen: Boolean(state.plan),
     };
     sendJson(res, { ok: true, users, pending, unowned, server });
+  }),
+);
+
+accountsAdminRouter.post(
+  "/api/admin/accounts",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const body = (req.body ?? {}) as { name?: unknown; email?: unknown };
+    const email = cleanEmail(body.email);
+    if (!email) {
+      sendJson(res, { ok: false, code: "invalid", error: "Give a valid email address." }, 400);
+      return;
+    }
+    const name = cleanName(body.name);
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (state.users?.some((user) => user.email === email)) return { taken: true } as const;
+      const created = upsertEmailUser(state.users, email, new Date().toISOString(), name);
+      // Made by an admin: nobody has signed in to it yet.
+      const user = { ...created.user };
+      delete user.lastSignInAt;
+      state.users = created.users.map((item) => (item.id === user.id ? user : item));
+      await saveState(state);
+      return { taken: false, user } as const;
+    });
+    if (result.taken) {
+      sendJson(res, { ok: false, code: "exists", error: "An account with that email already exists." }, 409);
+      return;
+    }
+    console.log(`[accounts] an admin created account ${result.user.id}`);
+    sendJson(res, { ok: true, user: { id: result.user.id, name: result.user.name, email: result.user.email, createdAt: result.user.createdAt } }, 201);
   }),
 );
 
