@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 
-type Methods = { ready: boolean; github: boolean; email: boolean };
+type Methods = { ready: boolean; github: boolean; email: boolean; password: boolean };
 
 function GithubMark() {
   return (
@@ -14,13 +14,16 @@ function GithubMark() {
 }
 
 /**
- * Sign in (/signin): with GitHub, or with a one-time link sent by email. Admins still use the admin token at
+ * Sign in (/signin): with GitHub, with an email and password, or with a one-time link sent by email. "Create account"
+ * makes an account with a name, email and password (or with GitHub). Admins still use the admin token at
  * /admin/login; this page is for everyone else.
  */
 export function SignInPage() {
   const [methods, setMethods] = useState<Methods | null>(null);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [devLink, setDevLink] = useState<string | null>(null);
@@ -38,9 +41,35 @@ export function SignInPage() {
     if (error) setProblem(error.slice(0, 200));
     void fetch("/api/auth/methods", { cache: "no-store" })
       .then((res) => res.json() as Promise<Methods>)
-      .then((body) => setMethods({ ready: Boolean(body.ready), github: Boolean(body.github), email: Boolean(body.email) }))
-      .catch(() => setMethods({ ready: false, github: false, email: false }));
+      .then((body) =>
+        setMethods({ ready: Boolean(body.ready), github: Boolean(body.github), email: Boolean(body.email), password: Boolean(body.password) }),
+      )
+      .catch(() => setMethods({ ready: false, github: false, email: false, password: false }));
   }, []);
+
+  /** Create account (name, email, password) or sign in (email, password); both sign in straight away. */
+  async function submitPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!email.trim() || !password || busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const res = await fetch(isNew ? "/api/auth/signup" : "/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, next, ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; next?: string };
+      if (res.ok && body.ok) {
+        window.location.assign(body.next ?? next);
+        return;
+      }
+      setProblem(body.error ?? (isNew ? "That account wasn't created. Try again." : "That didn't sign you in. Try again."));
+    } catch {
+      setProblem("Couldn't reach Mayfly. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
 
   async function sendLink(event: FormEvent) {
     event.preventDefault();
@@ -51,7 +80,7 @@ export function SignInPage() {
       const res = await fetch("/api/auth/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, next, ...(isNew ? { create: true } : {}), ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
+        body: JSON.stringify({ email, next }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; devLink?: string };
       if (res.ok && body.ok) {
@@ -77,7 +106,8 @@ export function SignInPage() {
     window.history.replaceState(null, "", url.toString());
   }
 
-  const nothingSetUp = methods !== null && (!methods.ready || (!methods.github && !methods.email));
+  const nothingSetUp = methods !== null && (!methods.ready || (!methods.github && !methods.email && !methods.password));
+  const passwordOff = methods !== null && !methods.password;
 
   return (
     <AppShell active="signin">
@@ -94,8 +124,8 @@ export function SignInPage() {
           <h1 id="si-title">{isNew ? "Create your Mayfly account" : "Sign in to Mayfly"}</h1>
           <p className="si-lede">
             {isNew
-              ? "Use GitHub, or your name and email. There's no password: we email you a link, and your account is ready when you open it."
-              : "See your previews, your costs and your credit with GitHub or a link sent to your email."}
+              ? "Use GitHub, or your name, email and a password."
+              : "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."}
           </p>
 
           {problem ? (
@@ -108,7 +138,7 @@ export function SignInPage() {
             <div className="si-sent" role="status">
               <strong>Check your email</strong>
               <p>
-                {isNew ? "To finish creating your account, open the link we sent to " : "We sent a sign-in link to "}
+                We sent a sign-in link to 
                 <b>{sentTo}</b>. It works once, for 15 minutes.
               </p>
               {devLink ? (
@@ -139,7 +169,7 @@ export function SignInPage() {
                 <span>or</span>
               </p>
 
-              <form className="si-form" onSubmit={(event) => void sendLink(event)}>
+              <form className="si-form" onSubmit={(event) => void submitPassword(event)}>
                 {isNew ? (
                   <>
                     <label htmlFor="si-name">Your name</label>
@@ -151,7 +181,7 @@ export function SignInPage() {
                       placeholder="Asha Rao"
                       value={name}
                       onChange={(event) => setName(event.target.value)}
-                      disabled={methods !== null && !methods.email}
+                      disabled={passwordOff}
                     />
                   </>
                 ) : null}
@@ -159,17 +189,44 @@ export function SignInPage() {
                 <input
                   id="si-email"
                   type="email"
-                  autoComplete="email"
+                  autoComplete={isNew ? "email" : "username"}
                   required
                   placeholder="you@company.com"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  disabled={methods !== null && !methods.email}
+                  disabled={passwordOff}
                 />
-                <button type="submit" className="np-primary" disabled={busy || (methods !== null && !methods.email)}>
-                  {busy ? "Sending…" : isNew ? "Create account" : "Email me a sign-in link"}
+                <label htmlFor="si-password">Password</label>
+                <span className="si-password">
+                  <input
+                    id="si-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={isNew ? "new-password" : "current-password"}
+                    required
+                    minLength={isNew ? 8 : undefined}
+                    placeholder={isNew ? "At least 8 characters" : "Your password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    disabled={passwordOff}
+                  />
+                  <button type="button" className="si-show" onClick={() => setShowPassword((on) => !on)} aria-pressed={showPassword}>
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </span>
+                <button type="submit" className="np-primary" disabled={busy || passwordOff}>
+                  {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
                 </button>
-                {methods !== null && !methods.email ? <p className="si-note">Email sign-in isn&apos;t set up on this server yet.</p> : null}
+                {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
+                {!isNew && methods?.email ? (
+                  <button
+                    type="button"
+                    className="si-link si-maillink"
+                    disabled={busy || !email.trim()}
+                    onClick={(event) => void sendLink(event)}
+                  >
+                    No password? Email me a sign-in link instead
+                  </button>
+                ) : null}
               </form>
             </>
           )}

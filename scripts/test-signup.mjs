@@ -1,7 +1,8 @@
 /**
  * Create account: "Sign up with GitHub" for a GitHub account that already has a Mayfly account says so instead of
  * signing in; a first sign-up creates the account; plain GitHub sign-in still works; creating an account by email for
- * an address that already has one is refused. Mock GitHub OAuth (web + API).
+ * an address that already has one is refused; email + password accounts: create, sign in, wrong password, duplicates.
+ * Mock GitHub OAuth (web + API).
  * Run: npm run build && node scripts/test-signup.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and ports 13033/18791.
  */
@@ -101,6 +102,31 @@ try {
   const taken = await post({ email: "octo@example.com", name: "Octo", create: true, next: "/board" });
   const takenBody = await taken.json();
   check(taken.status === 409 && takenBody.code === "exists", "creating an account by email for an address that has one is refused", takenBody);
+
+  // Email + password accounts (work without any email set up).
+  const json = (path, body, headers = {}) =>
+    fetch(`${BASE}${path}`, { method: "POST", headers: { "content-type": "application/json", origin: BASE, ...headers }, body: JSON.stringify(body) });
+  const weak = await json("/api/auth/signup", { name: "Asha", email: "asha@example.com", password: "short" });
+  check(weak.status === 400, "a password under 8 characters is refused");
+  const made = await json("/api/auth/signup", { name: "Asha Rao", email: "Asha@Example.com", password: "correct horse", next: "/billing" });
+  const madeBody = await made.json();
+  const madeCookie = cookies(made).find((c) => c.startsWith("mayfly_user="));
+  check(made.status === 201 && madeBody.next === "/billing" && madeCookie, "creating an account with a password signs in at once", madeBody);
+  const me = await (await fetch(`${BASE}/api/auth/session`, { headers: { cookie: madeCookie } })).json();
+  check(me.signedIn && me.user.name === "Asha Rao" && me.user.email === "asha@example.com" && !("passwordHash" in me.user), "the new account is signed in and its password hash is never sent", me);
+  const dup = await json("/api/auth/signup", { email: "asha@example.com", password: "another one" });
+  check(dup.status === 409, "the same email can't make a second account");
+  const dupGh = await json("/api/auth/signup", { email: "octo@example.com", password: "another one" });
+  check(dupGh.status === 409, "an email that already signed up with GitHub can't make a password account");
+  const wrong = await json("/api/auth/password", { email: "asha@example.com", password: "wrong password" });
+  check(wrong.status === 401 && cookies(wrong).every((c) => !c.startsWith("mayfly_user=")), "a wrong password doesn't sign in");
+  const noPw = await json("/api/auth/password", { email: "octo@example.com", password: "anything at all" });
+  check(noPw.status === 401, "a GitHub account has no password to sign in with");
+  const right = await json("/api/auth/password", { email: "ASHA@example.com", password: "correct horse", next: "/board" });
+  const rightBody = await right.json();
+  check(right.status === 200 && rightBody.ok && cookies(right).some((c) => c.startsWith("mayfly_user=")), "the right password signs in", rightBody);
+  const methods = await (await fetch(`${BASE}/api/auth/methods`)).json();
+  check(methods.password === true, "the sign-in page is told passwords are available", methods);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));

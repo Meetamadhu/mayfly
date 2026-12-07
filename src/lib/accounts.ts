@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 
 /**
  * User accounts (step 1: signing in). People sign in with GitHub or with a one-time link sent to their email.
@@ -24,6 +24,8 @@ export interface User {
   avatarUrl?: string;
   createdAt: string;
   lastSignInAt?: string;
+  /** "scrypt$salt$hash" for accounts made with a password. Never sent to a browser. */
+  passwordHash?: string;
 }
 
 export interface LoginLink {
@@ -95,6 +97,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(typeof r.avatarUrl === "string" && /^https:\/\//.test(r.avatarUrl) ? { avatarUrl: r.avatarUrl.slice(0, 400) } : {}),
       createdAt,
       ...(isoOrUndefined(r.lastSignInAt) ? { lastSignInAt: isoOrUndefined(r.lastSignInAt) } : {}),
+      ...(typeof r.passwordHash === "string" && PASSWORD_HASH.test(r.passwordHash) ? { passwordHash: r.passwordHash } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }
@@ -256,6 +259,52 @@ export function upsertGithubUser(users: User[] | undefined, profile: GithubProfi
 }
 
 /** What the browser is told about the signed-in user (no ids it doesn't need). */
+const PASSWORD_HASH = /^scrypt\$[\w-]{16,64}\$[\w-]{40,200}$/;
+export const PASSWORD_MIN = 8;
+const PASSWORD_MAX = 200;
+
+/** Why a new password won't do, or null when it's fine. */
+export function passwordProblem(value: unknown): string | null {
+  if (typeof value !== "string" || value.length < PASSWORD_MIN) return `Use a password of at least ${PASSWORD_MIN} characters.`;
+  if (value.length > PASSWORD_MAX) return `Use a password of at most ${PASSWORD_MAX} characters.`;
+  return null;
+}
+
+/** A salted scrypt hash of a password, as "scrypt$salt$hash". */
+export function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("base64url");
+  const hash = scryptSync(password, salt, 64).toString("base64url");
+  return `scrypt$${salt}$${hash}`;
+}
+
+/** True when the password matches the stored hash. */
+export function verifyPassword(password: unknown, stored: string | undefined) {
+  if (typeof password !== "string" || !password || password.length > PASSWORD_MAX || !stored || !PASSWORD_HASH.test(stored)) return false;
+  const [, salt, hash] = stored.split("$");
+  const expected = Buffer.from(hash, "base64url");
+  const given = scryptSync(password, salt, expected.length);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+/** Adds an account with a password, unless the email already has one. */
+export function createPasswordUser(
+  users: User[] | undefined,
+  input: { email: string; password: string; name?: string },
+  nowIso = new Date().toISOString(),
+) {
+  const list = [...(users ?? [])];
+  if (list.some((user) => user.email === input.email)) return { exists: true as const };
+  const user: User = {
+    id: randomUUID(),
+    name: cleanName(input.name) ?? nameFromEmail(input.email),
+    email: input.email,
+    createdAt: nowIso,
+    lastSignInAt: nowIso,
+    passwordHash: hashPassword(input.password),
+  };
+  return { exists: false as const, user, users: [...list, user] };
+}
+
 export function publicUser(user: User) {
   return {
     name: user.name,
