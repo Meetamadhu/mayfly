@@ -3,6 +3,7 @@ import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers } from "./accounts";
+import { asTeamInvites } from "./teams";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
 import { asBudget } from "./budget";
@@ -130,6 +131,7 @@ function asState(value: unknown): State {
   const messages = asMessages((value as State).messages);
   const users = asUsers((value as State).users);
   const loginLinks = asLoginLinks((value as State).loginLinks);
+  const teamInvites = asTeamInvites((value as State).teamInvites);
   const repoOwners = asRepoOwners((value as State).repoOwners);
   const accounts = asAccounts((value as State).accounts);
   return {
@@ -145,6 +147,7 @@ function asState(value: unknown): State {
     ...(messages ? { messages } : {}),
     ...(users ? { users } : {}),
     ...(loginLinks ? { loginLinks } : {}),
+    ...(teamInvites ? { teamInvites } : {}),
     ...(repoOwners ? { repoOwners } : {}),
     ...(accounts ? { accounts } : {}),
   };

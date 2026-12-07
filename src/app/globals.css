@@ -8431,3 +8431,23 @@ html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: 
 .si-form .si-maillink { justify-self: center; margin-top: 0.35rem; font-size: 0.9rem; }
 .si-form .si-maillink:disabled { opacity: 0.55; cursor: default; }
 .si-form .si-password ~ label, .si-form input + label[for="si-password"] { margin-top: 0.35rem; }
+
+/* Team (/team): invite form, invite link, people list. */
+.tm-card { margin-top: 1rem; padding: 1.15rem 1.25rem 1.25rem; }
+.tm-card h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.tm-invite { display: grid; gap: 0.45rem; }
+.tm-invite label { font-weight: 600; }
+.tm-row { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.tm-row input { flex: 1 1 16rem; min-width: 0; height: 2.75rem; box-sizing: border-box; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.tm-row button { height: 2.75rem; padding: 0 1.1rem; border-radius: 10px; }
+.tm-link { display: grid; gap: 0.5rem; margin-top: 1rem; padding: 0.9rem 1rem; border: 1px solid var(--brand-line); border-radius: 12px; background: color-mix(in srgb, var(--mint) 10%, var(--paper)); }
+.tm-link input { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.tm-share { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.tm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.tm-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.tm-list li > div { display: grid; gap: 0.15rem; min-width: 0; }
+.tm-meta { color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+.tm-you { display: inline-block; vertical-align: 0.1em; margin-left: 0.45rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--mint) 18%, transparent); color: var(--brand-text); font-size: 0.75rem; font-weight: 700; }
+.tm-role { color: var(--muted); font-size: 0.86rem; font-weight: 600; }
+.tm-remove { flex: none; height: 2.3rem; padding: 0 0.85rem; border-radius: 9px; }
+.tm-sub { margin: 1rem 0 0.5rem; font-size: 0.95rem; }
