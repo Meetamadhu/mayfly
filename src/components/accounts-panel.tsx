@@ -47,6 +47,7 @@ export function AccountsPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -92,14 +93,18 @@ export function AccountsPanel() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newName.trim(), email: newEmail.trim() }),
+        body: JSON.stringify({ name: newName.trim(), email: newEmail.trim(), ...(newPassword ? { password: newPassword } : {}) }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That account wasn't created.");
-      setNotice(`Created ${body.user.name} (${body.user.email}). They sign in at /signin with an email link to that address.`);
+      setNotice(
+        `Created ${body.user.name} (${body.user.email}). ` +
+          (newPassword ? "They sign in at /signin with that email and the password you set." : "They sign in at /signin with GitHub or an email link."),
+      );
       setError(null);
       setNewName("");
       setNewEmail("");
+      setNewPassword("");
       await load();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "That account wasn't created.");
@@ -248,6 +253,17 @@ export function AccountsPanel() {
         <label>
           <span>Email</span>
           <input type="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="asha@example.com" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            placeholder="Optional, 8+ characters"
+          />
         </label>
         <button type="submit" className="secondary" disabled={Boolean(busy)}>
           Create user
