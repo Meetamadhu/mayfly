@@ -296,6 +296,15 @@ try {
   const owners = (await api("GET", "/api/admin/accounts")).json;
   check(owners.unowned.every((repo) => repo === "acme/demo"), "no other repository is left without an owner", owners.unowned);
   check(owners.server.chosen === false && owners.server.credit === 0, "the server's own ledger starts over", owners.server);
+
+  // An admin can create an account; the person signs in later with that email.
+  const made = await api("POST", "/api/admin/accounts", { name: "Meera Iyer", email: " Meera@Example.com " });
+  check(made.status === 201 && made.json.user.email === "meera@example.com" && made.json.user.name === "Meera Iyer", "an admin creates an account", made.json);
+  check((await api("POST", "/api/admin/accounts", { email: "meera@example.com" })).status === 409, "the same email can't be used twice");
+  check((await api("POST", "/api/admin/accounts", { email: "not-an-email" })).status === 400, "a bad email is refused");
+  check((await api("POST", "/api/admin/accounts", { email: "x@example.com" }, { cookie: asha.cookie })).status === 401, "a signed-in user can't create accounts");
+  const meera = (await api("GET", "/api/admin/accounts")).json.users.find((user) => user.email === "meera@example.com");
+  check(meera && meera.name === "Meera Iyer" && !meera.lastSignInAt && meera.plan === "Sandbox", "the new account is listed, on the Sandbox, not signed in yet", meera);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));
