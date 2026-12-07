@@ -4,6 +4,9 @@ import {
   accountsReady,
   cleanEmail,
   cookieFrom,
+  createPasswordUser,
+  passwordProblem,
+  verifyPassword,
   githubOAuthSettings,
   githubState,
   issueUserSession,
@@ -33,6 +36,8 @@ import { asyncHandler, sendJson } from "../lib/respond";
  * User sign-in (separate from the admin token):
  *   GET    /api/auth/session            who is signed in: { signedIn, user?, admin }
  *   DELETE /api/auth/session            sign out
+ *   POST   /api/auth/signup             { name?, email, password } create an account with a password
+ *   POST   /api/auth/password           { email, password } sign in with a password
  *   POST   /api/auth/email              { email, next? } sends a one-time sign-in link
  *   GET    /api/auth/email/verify       ?token=… from that link: signs in, then goes to `next`
  *   GET    /api/auth/github             ?next=… goes to GitHub to sign in
@@ -67,6 +72,11 @@ const withJson: RequestHandler = (req, res, next) => {
 const perAddress = createLimiter(3, 10 * 60 * 1000);
 const perSender = createLimiter(10, 10 * 60 * 1000);
 const overall = createLimiter(100, 60 * 60 * 1000);
+
+// Password sign-in: 10 tries per address and 30 per sender in 10 minutes. Sign-ups: 10 per sender an hour.
+const passwordPerAddress = createLimiter(10, 10 * 60 * 1000);
+const passwordPerSender = createLimiter(30, 10 * 60 * 1000);
+const signupPerSender = createLimiter(10, 60 * 60 * 1000);
 
 function header(req: Request) {
   return (name: string): string | null => {
@@ -114,6 +124,7 @@ authRouter.get(
       ready: accountsReady(),
       github: Boolean(githubOAuthSettings()),
       email: mailSettings().ok || devLinksOn(),
+      password: accountsReady(),
     });
   },
 );
@@ -190,6 +201,102 @@ authRouter.post(
       console.log(`[sign-in] link for ${email}: ${url}`);
     }
     sendJson(res, { ok: true, ...(devLinks && !mail.ok ? { devLink: url } : {}) });
+  }),
+);
+
+/** POST /api/auth/signup { name?, email, password, next? }: creates an account with a password and signs in. */
+authRouter.post(
+  "/api/auth/signup",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!accountsReady()) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const email = cleanEmail(body.email);
+    if (!email) {
+      sendJson(res, { ok: false, code: "invalid", field: "email", error: "Enter a valid email address." }, 400);
+      return;
+    }
+    const problem = passwordProblem(body.password);
+    if (problem) {
+      sendJson(res, { ok: false, code: "invalid", field: "password", error: problem }, 400);
+      return;
+    }
+    if (!signupPerSender(req.ip ?? "unknown")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many new accounts from here just now. Try again later." }, 429);
+      return;
+    }
+    const created = await exclusive(async () => {
+      const state = await loadState();
+      const made = createPasswordUser(state.users, { email, password: String(body.password), name: cleanName(body.name) });
+      if (made.exists) return null;
+      state.users = made.users;
+      await saveState(state);
+      return made.user;
+    });
+    if (!created) {
+      sendJson(res, { ok: false, code: "exists", field: "email", error: "An account already exists for this email. Use Sign in instead." }, 409);
+      return;
+    }
+    const session = issueUserSession(created.id);
+    if (!session) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
+      return;
+    }
+    res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    sendJson(res, { ok: true, next: safeNext(body.next), user: publicUser(created) }, 201);
+  }),
+);
+
+/** POST /api/auth/password { email, password, next? }: signs in to an account that has a password. */
+authRouter.post(
+  "/api/auth/password",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!accountsReady()) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const email = cleanEmail(body.email);
+    if (!email || typeof body.password !== "string" || !body.password) {
+      sendJson(res, { ok: false, code: "invalid", error: "Enter your email and password." }, 400);
+      return;
+    }
+    if (!passwordPerAddress(email) || !passwordPerSender(req.ip ?? "unknown")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many tries just now. Wait a few minutes and try again." }, 429);
+      return;
+    }
+    const user = await exclusive(async () => {
+      const state = await loadState();
+      const found = state.users?.find((item) => item.email === email);
+      if (!found || !verifyPassword(body.password, found.passwordHash)) return null;
+      const updated = { ...found, lastSignInAt: new Date().toISOString() };
+      state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
+      await saveState(state);
+      return updated;
+    });
+    if (!user) {
+      sendJson(
+        res,
+        {
+          ok: false,
+          code: "wrong",
+          error: "That email and password don't match. Accounts made with GitHub or an email link have no password: sign in that way instead.",
+        },
+        401,
+      );
+      return;
+    }
+    const session = issueUserSession(user.id);
+    if (!session) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
+      return;
+    }
+    res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    sendJson(res, { ok: true, next: safeNext(body.next), user: publicUser(user) });
   }),
 );
 

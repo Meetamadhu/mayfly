@@ -134,6 +134,24 @@ async function main() {
     assert.deepEqual(Object.keys(a.publicUser(user)).sort(), ["avatarUrl", "email", "githubLogin", "name"]);
   });
 
+  check("passwords are stored as salted scrypt hashes and checked safely", () => {
+    const stored = a.hashPassword("correct horse");
+    assert.match(stored, /^scrypt\$/);
+    assert.notEqual(stored, a.hashPassword("correct horse"));
+    assert.equal(a.verifyPassword("correct horse", stored), true);
+    assert.equal(a.verifyPassword("wrong horse", stored), false);
+    assert.equal(a.verifyPassword("correct horse", undefined), false);
+    assert.equal(a.passwordProblem("short") !== null, true);
+    assert.equal(a.passwordProblem("long enough"), null);
+    const made = a.createPasswordUser([], { email: "p@e.co", password: "long enough", name: "Pat" });
+    assert.equal(made.exists, false);
+    if (!made.exists) {
+      assert.equal(a.asUsers(made.users)?.[0].passwordHash, made.user.passwordHash);
+      assert.equal(a.createPasswordUser(made.users, { email: "p@e.co", password: "another one" }).exists, true);
+      assert.equal("passwordHash" in a.publicUser(made.user), false);
+    }
+  });
+
   console.log(`\n${passed} passed`);
 }
 
