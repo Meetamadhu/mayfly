@@ -8344,3 +8344,80 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .si-form input + label { margin-top: 0.35rem; }
 .si-switch { margin: 1rem 0 0; text-align: center; color: var(--muted); }
 .si-link { border: 0; padding: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ac-panel .ac-server { margin: 0.75rem 0; padding: 0.85rem 1rem; border: 1px solid #f2c46d; border-radius: 12px; background: rgba(242, 196, 109, 0.14); }
+.ac-panel .ac-server p { margin: 0.25rem 0 0; }
+.ac-panel .ac-take { min-height: 34px; padding: 0 0.8rem; }
+
+/* Pricing, credit: amount chips and "Or enter an amount" on one line; "Credit left" on white. */
+.pay-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1rem;
+}
+.pay-pick > .pay-chips {
+  flex: 1 1 20rem;
+  grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+}
+.pay-pick > .pay-own { flex: 0 0 auto; justify-content: flex-start; white-space: nowrap; }
+.pay-pick .pay-own-field { min-height: 2.75rem; box-sizing: border-box; }
+html .pay-balance,
+html .pay-balance[data-low="1"] {
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+html .pay-balance-label { color: var(--brand-text); }
+html .pay-balance-amount { color: var(--ink); }
+html .pay-balance-meta { border-top-color: var(--line); }
+html .pay-balance-meta dt,
+html .pay-balance-note { color: var(--muted); }
+html .pay-balance-meta dd { color: var(--ink); }
+html .pay-balance[data-low="1"] { border-color: var(--danger); }
+html .pay-balance[data-low="1"] .pay-balance-label,
+html .pay-balance[data-low="1"] .pay-balance-amount { color: var(--danger); }
+/* Dark mode keeps the white "Credit left" panel, with the light-mode ink colours. */
+html[data-theme="dark"] .pay-balance,
+html[data-theme="dark"] .pay-balance[data-low="1"] { color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; }
+html[data-theme="dark"] .pay-balance-label { color: #0e5f52; }
+html[data-theme="dark"] .pay-balance-amount,
+html[data-theme="dark"] .pay-balance-meta dd { color: #0f172a; }
+html[data-theme="dark"] .pay-balance-meta { border-top-color: #e2e8f0; }
+html[data-theme="dark"] .pay-balance-meta dt,
+html[data-theme="dark"] .pay-balance-note { color: #475569; }
+html[data-theme="dark"] .pay-balance[data-low="1"] { border-color: #b42318; }
+html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-label,
+html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: #b42318; }
+@media (max-width: 520px) {
+  .pay-pick > .pay-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.pay-pick .pay-own-field { min-width: 13rem; }
+.pay-pick .pay-own-field input { width: 100%; min-width: 0; }
+.pay-pick .pay-own-field input::placeholder { color: var(--muted); font-weight: 500; opacity: 1; }
+@media (max-width: 520px) {
+  .pay-pick > .pay-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pay-pick > .pay-own, .pay-pick .pay-own-field { flex: 1 1 100%; width: 100%; }
+}
+.pay-pick .pay-own-field { height: 2.75rem; min-height: 0; padding-top: 0; padding-bottom: 0; }
+
+/* Pricing, credit: "Credit left" and "Add credit" side by side on wider screens; stacked on phones. */
+@media (min-width: 900px) {
+  .pay-body { grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.4fr); align-items: stretch; }
+  .pay-balance { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .pay-balance > .pay-balance-label,
+  .pay-balance > .pay-balance-amount,
+  .pay-balance > .pay-balance-meta,
+  .pay-balance > .pay-balance-note { grid-column: 1; grid-row: auto; }
+  .pay-balance > .pay-balance-meta { margin: 0.55rem 0 0; align-self: start; }
+  .pay-pick > .pay-chips { flex: 1 1 16rem; }
+  .pay-pick > .pay-own { flex: 1 1 11rem; }
+  .pay-pick .pay-own-field { min-width: 0; width: 100%; }
+}
+/* Pricing no longer has the Add credit card (it is on Billing): Credit left spans the full width. */
+.pay-body { grid-template-columns: minmax(0, 1fr) !important; }
+@media (min-width: 761px) {
+  .pay-balance { grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); column-gap: 2rem; align-items: end; }
+  .pay-balance > .pay-balance-label, .pay-balance > .pay-balance-amount { grid-column: 1; }
+  .pay-balance > .pay-balance-meta { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin: 0; }
+  .pay-balance > .pay-balance-note { grid-column: 1 / -1; }
+}

@@ -197,6 +197,7 @@ function userSession(id) {
 }
 const asha = { cookie: userSession("user-asha"), origin: BASE };
 const ravi = { cookie: userSession("user-ravi"), origin: BASE };
+const owner = { cookie: userSession("user-owner"), origin: BASE };
 const now = new Date().toISOString();
 
 await rm(path.join(root, "data"), { recursive: true, force: true });
@@ -209,6 +210,7 @@ await writeFile(
     users: [
       { id: "user-asha", name: "Asha", email: "asha@example.com", createdAt: now },
       { id: "user-ravi", name: "Ravi", email: "ravi@example.com", createdAt: now },
+      { id: "user-owner", name: "Owner", email: "owner@example.com", createdAt: now },
     ],
     repoOwners: { "acme/web": "user-asha", "ravi/app": "user-ravi" },
     accounts: { "user-asha": { plan: { id: "payg", since: now, demo: false } } },
@@ -278,6 +280,22 @@ try {
   await waitFor(async () => (await api("GET", "/api/billing", undefined, asha)).json.spent > 0, "Asha's awake time to be charged", 60000);
   check((await api("GET", "/api/billing")).json.spent === 0, "awake time on Asha's preview comes off Asha's credit, not the server's");
   await close("acme/web", 1);
+
+  // ---- moving the server's own plan, credit and payments to an account (from before accounts) ----
+  const listed = await api("GET", "/api/admin/accounts");
+  check(listed.json.server && listed.json.server.plan === "Pay as you go", "Admin → Accounts shows what the server's own ledger holds", listed.json.server);
+  check((await api("POST", "/api/admin/accounts/user-owner/take-server", {}, owner)).status === 401, "only an admin can move the server's credit");
+  const refused = await api("POST", "/api/admin/accounts/user-asha/take-server", {});
+  check(refused.status === 409 && refused.json.code === "account_has_billing", "an account with its own payments is refused", refused.json);
+  check((await api("POST", "/api/admin/accounts/user-nobody/take-server", {})).status === 404, "an unknown account is refused");
+  const moved = await api("POST", "/api/admin/accounts/user-owner/take-server", {});
+  check(moved.status === 200 && moved.json.ok && moved.json.plan === "payg", "the server's plan moves to the owner's account", moved.json);
+  check(!moved.json.repositories.includes("acme/demo"), "the demo preview's repository stays with the server", moved.json);
+  const ownerNow = (await api("GET", "/api/billing", undefined, owner)).json;
+  check(ownerNow.plan === "payg" && ownerNow.account === "user", "the owner's account now has the server's plan", ownerNow);
+  const owners = (await api("GET", "/api/admin/accounts")).json;
+  check(owners.unowned.every((repo) => repo === "acme/demo"), "no other repository is left without an owner", owners.unowned);
+  check(owners.server.chosen === false && owners.server.credit === 0, "the server's own ledger starts over", owners.server);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));
