@@ -14,7 +14,10 @@ type AccountRow = {
   credit: number;
 };
 
+type ServerLedger = { plan: string; credit: number; payments: number; chosen: boolean };
+
 type Listing = {
+  server?: ServerLedger;
   users: AccountRow[];
   pending: { repository: string; githubId: number }[];
   unowned: string[];
@@ -41,13 +44,14 @@ export function AccountsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [repository, setRepository] = useState("");
   const [userId, setUserId] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/admin/accounts", { cache: "no-store", credentials: "include" });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "Couldn't load the accounts.");
-      setListing({ users: body.users, pending: body.pending, unowned: body.unowned });
+      setListing({ users: body.users, pending: body.pending, unowned: body.unowned, server: body.server });
       setError(null);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Couldn't load the accounts.");
@@ -78,7 +82,45 @@ export function AccountsPanel() {
     }
   }
 
+  async function takeServer(user: AccountRow) {
+    const server = listing?.server;
+    const what = server
+      ? `the ${server.plan} plan, ${rupees(server.credit)} credit and ${server.payments} ${server.payments === 1 ? "payment" : "payments"}`
+      : "the server's plan, credit and payments";
+    const unowned = listing?.unowned.length ?? 0;
+    const ok = window.confirm(
+      `Move ${what} to ${user.name}${user.email ? ` (${user.email})` : ""}?` +
+        (unowned ? `\n\nThe ${unowned} ${unowned === 1 ? "repository" : "repositories"} nobody owns yet will belong to this account too.` : "") +
+        "\n\nThe server starts over with no credit. This can't be undone from here.",
+    );
+    if (!ok) return;
+    setBusy(`take:${user.id}`);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}/take-server`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repositories: true }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That didn't move.");
+      setNotice(
+        `Moved to ${user.name}: ${rupees(body.credit)} credit, ${body.payments} ${body.payments === 1 ? "payment" : "payments"}` +
+          (body.repositories.length ? ` and ${body.repositories.join(", ")}.` : "."),
+      );
+      setError(null);
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "That didn't move.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const users = listing?.users ?? [];
+  const server = listing?.server;
+  const serverHasSomething = Boolean(server && (server.credit !== 0 || server.payments > 0 || server.chosen));
 
   return (
     <section className="panel config-check ac-panel" id="accounts" aria-label="Accounts">
@@ -91,6 +133,21 @@ export function AccountsPanel() {
         <p className="error" role="alert">
           {error}
         </p>
+      ) : null}
+      {notice ? (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {server && serverHasSomething && users.length > 0 ? (
+        <div className="ac-server" role="note">
+          <strong>From before accounts</strong>
+          <p>
+            This server has its own {server.plan} plan, {rupees(server.credit)} credit and {server.payments}{" "}
+            {server.payments === 1 ? "payment" : "payments"}. Use <b>Move here</b> on your own account to make them yours, along with
+            the repositories nobody owns yet.
+          </p>
+        </div>
       ) : null}
       {!listing ? (
         <p className="help">Loading…</p>
@@ -112,6 +169,17 @@ export function AccountsPanel() {
               <div className="ac-ledger">
                 <span className="adm-chip">{user.plan}</span>
                 <span className="ac-credit">{rupees(user.credit)} credit</span>
+                {serverHasSomething ? (
+                  <button
+                    type="button"
+                    className="secondary ac-take"
+                    disabled={Boolean(busy)}
+                    title="Move the server's plan, credit, payments and unowned repositories to this account"
+                    onClick={() => void takeServer(user)}
+                  >
+                    {busy === `take:${user.id}` ? "Moving…" : "Move here"}
+                  </button>
+                ) : null}
               </div>
               <div className="ac-repos">
                 {user.repositories.length === 0 ? (
