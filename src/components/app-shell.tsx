@@ -11,7 +11,7 @@ import { LandingFooter } from "@/components/landing";
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
@@ -21,6 +21,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
   { id: "billing", href: "/billing", label: "Billing", group: "account" },
+  { id: "team", href: "/team", label: "Team", group: "account" },
   { id: "admin", href: "/admin", label: "Admin", group: "admin" },
   { id: "payments", href: "/payments", label: "Payments", group: "admin" },
   { id: "ops", href: "/ops", label: "Health & ops", group: "admin" },
@@ -37,7 +38,7 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "pricing", href: "/pricing", label: "Pricing" },
   { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["home", "activity", "contact", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["home", "activity", "contact", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   home: "Home",
@@ -55,6 +56,8 @@ const TITLES: Record<AppPage, string> = {
   payments: "Payments",
   contact: "Contact us",
   signin: "Sign in",
+  team: "Team",
+  join: "Join a team",
 };
 
 function NavIcon({ page }: { page: AppPage }) {
@@ -128,6 +131,15 @@ function NavIcon({ page }: { page: AppPage }) {
         <svg {...common}>
           <rect x="3" y="5.5" width="18" height="13" rx="2" />
           <path d="M3 10h18M7 15h4" />
+        </svg>
+      );
+    case "team":
+      return (
+        <svg {...common}>
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+          <circle cx="17" cy="9" r="2.4" />
+          <path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" />
         </svg>
       );
     case "payments":
@@ -509,7 +521,7 @@ export function AppShell({
                   Admin
                 </p>
               )}
-              {NAV.filter((item) => item.group === group).map((item) => (
+              {NAV.filter((item) => item.group === group && (item.id !== "team" || Boolean(user))).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>
@@ -658,7 +670,7 @@ export function AppShell({
           >
             <span className="app-sheet-handle" aria-hidden="true" />
             <nav aria-label="More pages">
-              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group)).map((item) => (
+              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && (item.id !== "team" || Boolean(user))).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>

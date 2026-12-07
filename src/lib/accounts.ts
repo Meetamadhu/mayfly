@@ -26,6 +26,8 @@ export interface User {
   lastSignInAt?: string;
   /** "scrypt$salt$hash" for accounts made with a password. Never sent to a browser. */
   passwordHash?: string;
+  /** Set when this person joined a client's team: the owner's user id, whose previews and billing they use. */
+  teamOwnerId?: string;
 }
 
 export interface LoginLink {
@@ -98,6 +100,7 @@ export function asUsers(value: unknown): User[] | undefined {
       createdAt,
       ...(isoOrUndefined(r.lastSignInAt) ? { lastSignInAt: isoOrUndefined(r.lastSignInAt) } : {}),
       ...(typeof r.passwordHash === "string" && PASSWORD_HASH.test(r.passwordHash) ? { passwordHash: r.passwordHash } : {}),
+      ...(typeof r.teamOwnerId === "string" && /^[\w-]{1,64}$/.test(r.teamOwnerId) && r.teamOwnerId !== id ? { teamOwnerId: r.teamOwnerId } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }

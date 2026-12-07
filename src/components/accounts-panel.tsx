@@ -12,6 +12,8 @@ type AccountRow = {
   repositories: string[];
   plan: string;
   credit: number;
+  /** Set for a team member: the team owner's name (their previews and billing are the owner's). */
+  teamOf?: string;
 };
 
 type ServerLedger = { plan: string; credit: number; payments: number; chosen: boolean };
@@ -196,6 +198,7 @@ export function AccountsPanel() {
                 <span className="ac-meta">
                   Joined {when(user.createdAt)} · last signed in {when(user.lastSignInAt)}
                 </span>
+                {user.teamOf ? <span className="ac-meta">Member of {user.teamOf}&apos;s team</span> : null}
               </div>
               <div className="ac-ledger">
                 <span className="adm-chip">{user.plan}</span>
