@@ -45,6 +45,8 @@ export function AccountsPanel() {
   const [repository, setRepository] = useState("");
   const [userId, setUserId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -77,6 +79,30 @@ export function AccountsPanel() {
       await load();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "That didn't save.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function createUser() {
+    setBusy("create");
+    setNotice(null);
+    try {
+      const response = await fetch("/api/admin/accounts", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newName.trim(), email: newEmail.trim() }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That account wasn't created.");
+      setNotice(`Created ${body.user.name} (${body.user.email}). They sign in at /signin with an email link to that address.`);
+      setError(null);
+      setNewName("");
+      setNewEmail("");
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "That account wasn't created.");
     } finally {
       setBusy(null);
     }
@@ -152,7 +178,7 @@ export function AccountsPanel() {
       {!listing ? (
         <p className="help">Loading…</p>
       ) : users.length === 0 ? (
-        <p className="ac-empty">Nobody has signed in yet. Accounts appear here after someone signs in with GitHub or an email link.</p>
+        <p className="ac-empty">No accounts yet. They appear here when someone signs up, or when you create one below.</p>
       ) : (
         <ul className="ac-list">
           {users.map((user) => (
@@ -206,6 +232,27 @@ export function AccountsPanel() {
           ))}
         </ul>
       )}
+
+      <form
+        className="ac-assign ac-create"
+        aria-label="Create user"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (newEmail.trim()) void createUser();
+        }}
+      >
+        <label>
+          <span>Name</span>
+          <input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Asha Rao" maxLength={80} />
+        </label>
+        <label>
+          <span>Email</span>
+          <input type="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="asha@example.com" required />
+        </label>
+        <button type="submit" className="secondary" disabled={Boolean(busy)}>
+          Create user
+        </button>
+      </form>
 
       {listing && listing.pending.length > 0 ? (
         <p className="help">
