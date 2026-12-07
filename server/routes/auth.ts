@@ -85,6 +85,15 @@ function stateCookie(value: string, maxAge: number) {
   return `${STATE_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/api/auth/github; Max-Age=${maxAge}${secure}`;
 }
 
+const SIGNUP_COOKIE = "mayfly_gh_signup";
+/** Remembers, across the GitHub round trip, that this was "Create account" rather than "Sign in". */
+function signupCookie(on: boolean) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${SIGNUP_COOKIE}=${on ? "1" : ""}; HttpOnly; SameSite=Lax; Path=/api/auth/github; Max-Age=${on ? 600 : 0}${secure}`;
+}
+
+const EXISTS_MESSAGE = "An account already exists for this. Use Sign in instead.";
+
 /** The signed-in user for a request, or null. */
 export async function currentUser(req: Request): Promise<User | null> {
   const id = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
@@ -148,6 +157,13 @@ authRouter.post(
       return;
     }
     const name = cleanName(body.name);
+    if (body.create === true || name) {
+      const existing = (await loadState()).users?.some((user) => user.email === email);
+      if (existing) {
+        sendJson(res, { ok: false, code: "exists", field: "email", error: "An account already exists for this email. Use Sign in instead." }, 409);
+        return;
+      }
+    }
     const { token, link } = newLoginLink(email, safeNext(body.next), Date.now(), name);
     await exclusive(async () => {
       const state = await loadState();
@@ -215,7 +231,7 @@ authRouter.get("/api/auth/github", (req, res) => {
   url.searchParams.set("scope", "read:user user:email");
   url.searchParams.set("state", state.state);
   url.searchParams.set("allow_signup", "true");
-  res.set("Set-Cookie", stateCookie(state.nonce, 600));
+  res.set("Set-Cookie", [stateCookie(state.nonce, 600), signupCookie(req.query.signup === "1")]);
   res.redirect(302, url.toString());
 });
 
@@ -256,6 +272,8 @@ authRouter.get(
     const stateParam = typeof req.query.state === "string" ? req.query.state : "";
     const checked = readGithubState(stateParam, cookieFrom(req.headers.cookie, STATE_COOKIE));
     res.append("Set-Cookie", stateCookie("", 0));
+    const signup = cookieFrom(req.headers.cookie, SIGNUP_COOKIE) === "1";
+    res.append("Set-Cookie", signupCookie(false));
     if (!settings || !checked || !code) {
       res.redirect(302, signInPage("GitHub sign-in didn't finish. Try again."));
       return;
@@ -271,8 +289,11 @@ authRouter.get(
       return;
     }
     const found = profile;
+    const foundEmail = cleanEmail(found.email);
     const user = await exclusive(async () => {
       const state = await loadState();
+      // "Create account" with a GitHub account (or its email) that already has a Mayfly account: say so, don't sign in.
+      if (signup && state.users?.some((item) => item.githubId === found.id || (foundEmail && item.email === foundEmail))) return null;
       const result = upsertGithubUser(state.users, found);
       state.users = result.users;
       // Repositories this GitHub account connected before it had a Mayfly account become theirs now.
@@ -280,6 +301,10 @@ authRouter.get(
       await saveState(state);
       return result.user;
     });
+    if (!user) {
+      res.redirect(302, `${signInPage(EXISTS_MESSAGE, checked.next)}&new=1`);
+      return;
+    }
     const session = issueUserSession(user.id);
     if (!session) {
       res.redirect(302, signInPage("Sign-in isn't set up on this server yet."));
