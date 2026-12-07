@@ -8334,6 +8334,16 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .ck-in-shell .ck-grid { grid-template-columns: 1fr; gap: 1rem; }
 .ck-in-shell .ck-side { gap: 1rem; }
 .ck-in-shell .ck-card { width: 100%; max-width: none; box-sizing: border-box; }
+
+/* Sign in page: "Sign in" / "Create account" tabs, and the switch link under the form. */
+.si-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.si-tab { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.si-tab:hover { color: var(--ink); }
+.si-tab[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(11, 19, 34, 0.12); }
+.si-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.si-form input + label { margin-top: 0.35rem; }
+.si-switch { margin: 1rem 0 0; text-align: center; color: var(--muted); }
+.si-link { border: 0; padding: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .ac-panel .ac-server { margin: 0.75rem 0; padding: 0.85rem 1rem; border: 1px solid #f2c46d; border-radius: 12px; background: rgba(242, 196, 109, 0.14); }
 .ac-panel .ac-server p { margin: 0.25rem 0 0; }
 .ac-panel .ac-take { min-height: 34px; padding: 0 0.8rem; }

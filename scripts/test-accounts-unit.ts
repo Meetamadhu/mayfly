@@ -84,6 +84,17 @@ async function main() {
     assert.equal(again.users.length, 1);
   });
 
+  check("Create account: the typed name is kept for a new account, never renames an existing one", () => {
+    const link = a.newLoginLink("ravi@example.com", "/board", Date.now(), "  Ravi <b>Kumar</b>  ").link;
+    assert.equal(link.name, "Ravi bKumar/b");
+    assert.equal(a.asLoginLinks([link])?.[0]?.name, "Ravi bKumar/b", "the name survives a save and load");
+    const made = a.upsertEmailUser([], "ravi@example.com", new Date().toISOString(), "Ravi Kumar");
+    assert.equal(made.user.name, "Ravi Kumar");
+    const later = a.upsertEmailUser(made.users, "ravi@example.com", new Date().toISOString(), "Someone Else");
+    assert.equal(later.user.name, "Ravi Kumar");
+    assert.equal(a.cleanName("   "), undefined);
+  });
+
   check("GitHub sign-in links to the email account with the same verified email", () => {
     const byEmail = a.upsertEmailUser([], "asha@example.com");
     const gh = a.upsertGithubUser(byEmail.users, { id: 42, login: "asha", name: "Asha Rao", avatarUrl: "https://avatars.example/a.png", email: "asha@example.com" });
