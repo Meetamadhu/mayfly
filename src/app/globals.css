@@ -8451,3 +8451,36 @@ html[data-theme="dark"] .pay-balance[data-low="1"] .pay-balance-amount { color: 
 .tm-role { color: var(--muted); font-size: 0.86rem; font-weight: 600; }
 .tm-remove { flex: none; height: 2.3rem; padding: 0 0.85rem; border-radius: 9px; }
 .tm-sub { margin: 1rem 0 0.5rem; font-size: 0.95rem; }
+
+/* Billing: Credit card is navy fading to yellow; Low-credit warning card is navy fading to red (both themes). */
+.bl-credit,
+html[data-theme="dark"] .bl-credit,
+.bl-credit[data-low="1"],
+html[data-theme="dark"] .bl-credit[data-low="1"] {
+  border: 1px solid #1e2f5c;
+  background: linear-gradient(115deg, #0b1a3d 0%, #12244f 50%, #a87b06 82%, #facc15 100%);
+  color: #f8fafc;
+}
+.bl-credit[data-low="1"],
+html[data-theme="dark"] .bl-credit[data-low="1"] { border-color: #facc15; }
+.bl-credit h2,
+html[data-theme="dark"] .bl-credit[data-low="1"] h2 { color: #ffffff; }
+.bl-credit p,
+.bl-credit .help,
+html[data-theme="dark"] .bl-credit[data-low="1"] p { color: #dbe3f0; }
+.bl-credit .btn { background: #ffffff; color: #0b1a3d; border-color: #ffffff; }
+.bl-credit .btn:hover { background: #fef9c3; border-color: #fef9c3; }
+
+.bl-warncard,
+html[data-theme="dark"] .bl-warncard {
+  border-color: #1e2f5c;
+  background: linear-gradient(115deg, #0b1a3d 0%, #12244f 50%, #8f1d1d 82%, #ef4444 100%);
+  color: #f8fafc;
+}
+.bl-warncard h2 { color: #ffffff; }
+.bl-warncard p,
+.bl-warncard .bl-warn-row label { color: #dbe3f0; }
+.bl-warncard .error { color: #fecaca; }
+.bl-warncard .error a { color: #ffffff; }
+.bl-warncard .error { background: rgba(11, 26, 61, 0.55); border-color: rgba(254, 202, 202, 0.55); color: #fee2e2; }
+.bl-warncard .pc-number > span { color: #dbe3f0; }
