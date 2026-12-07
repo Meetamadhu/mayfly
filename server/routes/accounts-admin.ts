@@ -39,6 +39,7 @@ accountsAdminRouter.get(
       createdAt: user.createdAt,
       ...(user.lastSignInAt ? { lastSignInAt: user.lastSignInAt } : {}),
       repositories: [...reposOf(owners, user.id)].sort(),
+      ...(user.teamOwnerId ? { teamOf: state.users?.find((item) => item.id === user.teamOwnerId)?.name ?? user.teamOwnerId } : {}),
       ...ledgerSummary(state, user.id),
     }));
     const known = new Set(state.environments.map((env) => repoKey(env.repository)));

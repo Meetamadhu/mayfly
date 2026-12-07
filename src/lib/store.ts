@@ -3,6 +3,7 @@ import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers } from "./accounts";
+import { asTeamInvites } from "./teams";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
 import { asBudget } from "./budget";
@@ -61,6 +62,8 @@ export interface State {
   users?: import("./accounts").User[];
   /** Unused one-time email sign-in links (hashes only). */
   loginLinks?: import("./accounts").LoginLink[];
+  /** Pending invites to join a client's team (hashed tokens). */
+  teamInvites?: import("./teams").TeamInvite[];
   /** Which account owns each repository (lower-case owner/name to user id, or gh:<GitHub id> until they sign in). */
   repoOwners?: import("./ownership").RepoOwners;
   /** Each account's own plan and prepaid credit (the server's are `plan` and `billing`). */
@@ -147,6 +150,7 @@ export function asState(value: unknown): State {
   const messages = asMessages((value as State).messages);
   const users = asUsers((value as State).users);
   const loginLinks = asLoginLinks((value as State).loginLinks);
+  const teamInvites = asTeamInvites((value as State).teamInvites);
   const repoOwners = asRepoOwners((value as State).repoOwners);
   const accounts = asAccounts((value as State).accounts);
   return {
@@ -162,6 +166,7 @@ export function asState(value: unknown): State {
     ...(messages ? { messages } : {}),
     ...(users ? { users } : {}),
     ...(loginLinks ? { loginLinks } : {}),
+    ...(teamInvites ? { teamInvites } : {}),
     ...(repoOwners ? { repoOwners } : {}),
     ...(accounts ? { accounts } : {}),
   };

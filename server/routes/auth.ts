@@ -25,6 +25,7 @@ import {
   type User,
 } from "@/lib/accounts";
 import { checkAdmin } from "@/lib/admin";
+import { accountIdOf } from "@/lib/teams";
 import { claimPending, reposOf } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
 import { createLimiter } from "@/lib/contact";
@@ -134,7 +135,13 @@ authRouter.get(
   asyncHandler(async (req, res) => {
     const user = await currentUser(req);
     const admin = !checkAdmin({ method: "GET", header: header(req) });
-    sendJson(res, { ok: true, signedIn: Boolean(user), admin, ...(user ? { user: publicUser(user) } : {}) });
+    let team: { role: "owner" | "member"; owner?: string } | undefined;
+    if (user) {
+      const state = await loadState();
+      const ownerId = accountIdOf(state.users, user.id);
+      team = ownerId === user.id ? { role: "owner" } : { role: "member", owner: state.users?.find((item) => item.id === ownerId)?.name };
+    }
+    sendJson(res, { ok: true, signedIn: Boolean(user), admin, ...(user ? { user: publicUser(user), team } : {}) });
   }),
 );
 
@@ -404,7 +411,8 @@ authRouter.get(
       const result = upsertGithubUser(state.users, found);
       state.users = result.users;
       // Repositories this GitHub account connected before it had a Mayfly account become theirs now.
-      state.repoOwners = claimPending(state.repoOwners, result.user).owners;
+      // (A team member's repositories go to their team.)
+      state.repoOwners = claimPending(state.repoOwners, { ...result.user, id: accountIdOf(result.users, result.user.id) }).owners;
       await saveState(state);
       return result.user;
     });
@@ -436,6 +444,6 @@ authRouter.get(
       sendJson(res, { ok: false, code: "unauthorized", error: "Sign in to see your repositories." }, 401);
       return;
     }
-    sendJson(res, { ok: true, repositories: [...reposOf(state.repoOwners, id)].sort() });
+    sendJson(res, { ok: true, repositories: [...reposOf(state.repoOwners, accountIdOf(state.users, id))].sort() });
   }),
 );
