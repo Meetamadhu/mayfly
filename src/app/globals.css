@@ -8749,3 +8749,12 @@ html[data-theme="dark"] .credit-banner-add { background: #3ddbb0; color: #04130f
 .ac-panel .ac-low[data-level="out"] { background: rgba(220, 38, 38, 0.12); color: #b91c1c; border-color: rgba(220, 38, 38, 0.35); }
 html[data-theme="dark"] .ac-panel .ac-low { color: #fcd34d; }
 html[data-theme="dark"] .ac-panel .ac-low[data-level="out"] { color: #fca5a5; }
+
+/* Admin → Accounts search and filter. */
+.ac-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.25rem 0 0.75rem; }
+.ac-search { display: flex; align-items: center; gap: 0.45rem; flex: 1 1 16rem; min-height: 38px; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--muted); }
+.ac-search:focus-within { border-color: var(--brand-line, #2bb58f); }
+.ac-search input { flex: 1; min-width: 0; height: 36px; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 0.92rem; box-shadow: none; }
+.ac-filter select { min-height: 38px; max-width: 16rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.92rem; }
+.ac-count { color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
+.ac-panel .link-button { padding: 0; border: 0; background: none; color: var(--brand-text, #0f766e); font: inherit; text-decoration: underline; cursor: pointer; }
