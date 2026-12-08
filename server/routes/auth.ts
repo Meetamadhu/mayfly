@@ -1,6 +1,7 @@
 import express, { Router, type Request, type RequestHandler } from "express";
 import { cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword } from "@/lib/accounts";
-import { checkAdmin } from "@/lib/admin";
+import { checkAdmin, originMatchesHost } from "@/lib/admin";
+import { findResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
 import { claimPending, reposOf } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
@@ -471,5 +472,65 @@ authRouter.get(
       return;
     }
     sendJson(res, { ok: true, repositories: [...reposOf(state.repoOwners, accountIdOf(state.users, id))].sort() });
+  }),
+);
+
+// Reset links: 20 tries per sender in 10 minutes.
+const resetPerSender = createLimiter(20, 10 * 60 * 1000);
+
+/** GET /api/auth/reset/:token: whose password a reset link is for (no sign-in needed). */
+authRouter.get(
+  "/api/auth/reset/:token",
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    const link = findResetLink(state.resetLinks, req.params.token);
+    const user = link ? state.users?.find((item) => item.id === link.userId) : undefined;
+    if (!link || !user) {
+      sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask the Mayfly admin for a new one." }, 404);
+      return;
+    }
+    sendJson(res, { ok: true, name: user.name, email: user.email ?? null, expiresAt: link.expiresAt });
+  }),
+);
+
+/** POST /api/auth/reset/:token { password }: sets a new password, uses up the link and signs in. */
+authRouter.post(
+  "/api/auth/reset/:token",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!originMatchesHost(header(req))) {
+      sendJson(res, { ok: false, code: "forbidden", error: "Origin does not match this host." }, 403);
+      return;
+    }
+    if (!resetPerSender(req.ip ?? "unknown")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many tries just now. Wait a few minutes and try again." }, 429);
+      return;
+    }
+    const password = (req.body as { password?: unknown } | undefined)?.password;
+    const weak = passwordProblem(password);
+    if (weak) {
+      sendJson(res, { ok: false, code: "invalid", field: "password", error: weak }, 400);
+      return;
+    }
+    const token = String(req.params.token ?? "");
+    const user = await exclusive(async () => {
+      const state = await loadState();
+      const link = findResetLink(state.resetLinks, token);
+      const found = link ? state.users?.find((item) => item.id === link.userId) : undefined;
+      if (!link || !found) return null;
+      const updated = { ...found, passwordHash: hashPassword(String(password)), lastSignInAt: new Date().toISOString() };
+      state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
+      state.resetLinks = (state.resetLinks ?? []).filter((item) => item.userId !== found.id);
+      await saveState(state);
+      return updated;
+    });
+    if (!user) {
+      sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask the Mayfly admin for a new one." }, 404);
+      return;
+    }
+    const session = issueUserSession(user.id);
+    if (session) res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    console.log(`[accounts] ${user.id} set a new password with a reset link`);
+    sendJson(res, { ok: true, next: "/board", user: publicUser(user) });
   }),
 );
