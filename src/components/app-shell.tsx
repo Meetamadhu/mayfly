@@ -497,6 +497,8 @@ export function AppShell({
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
   const [user, setUser] = useState<SignedInUser | null>(null);
+  /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
+  const [viewAs, setViewAs] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -539,8 +541,10 @@ export function AppShell({
     let cancelled = false;
     void fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((body: { user?: SignedInUser } | null) => {
-        if (!cancelled) setUser(body?.user ?? null);
+      .then((body: { user?: SignedInUser; viewAs?: boolean } | null) => {
+        if (cancelled) return;
+        setUser(body?.user ?? null);
+        setViewAs(body?.viewAs === true);
       })
       .catch(() => undefined);
     return () => {
@@ -686,9 +690,15 @@ export function AppShell({
   }, [moreOpen]);
 
   // Billing shows once someone is signed in (a user or an admin); the Admin pages, Payments included, only for admins.
+  const adminShown = signedIn && !viewAs;
   const visibleGroups = (["workspace", "account", "admin"] as const).filter(
-    (group) => group === "workspace" || (group === "account" ? Boolean(user) || signedIn : signedIn),
+    (group) => group === "workspace" || (group === "account" ? Boolean(user) || adminShown : adminShown),
   );
+
+  async function stopViewing() {
+    await fetch("/api/admin/view-as", { method: "DELETE", credentials: "include" }).catch(() => undefined);
+    window.location.assign("/admin#accounts");
+  }
 
   async function signOut() {
     if (onSignOut) {
@@ -839,10 +849,26 @@ export function AppShell({
               <span className="visually-hidden">Appearance</span>
               <ThemeToggle theme={theme} onChange={chooseTheme} />
             </div>
-            <AccountMenu signedIn={signedIn} onSignOut={() => void signOut()} user={user} onUserSignOut={() => void userSignOut()} />
+            <AccountMenu
+              signedIn={adminShown}
+              onSignOut={() => void signOut()}
+              user={user}
+              onUserSignOut={() => void (viewAs ? stopViewing() : userSignOut())}
+            />
           </div>
         </header>
 
+        {viewAs && user ? (
+          <div className="view-as-bar" role="status">
+            <span>
+              You&apos;re viewing Mayfly as <strong>{user.name}</strong>
+              {user.email ? ` (${user.email})` : ""}. Read-only: nothing you click changes their account.
+            </span>
+            <button type="button" onClick={() => void stopViewing()}>
+              Stop viewing
+            </button>
+          </div>
+        ) : null}
         <CreditBanner active={active} />
         <main className="board-content">{children}</main>
         {footer ? <div className="board-footer">{footer}</div> : null}

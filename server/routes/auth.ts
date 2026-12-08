@@ -10,6 +10,7 @@ import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { viewingAs } from "../middleware/view-as";
 
 /**
  * User sign-in (separate from the admin token):
@@ -124,6 +125,8 @@ authRouter.get(
       signedIn: Boolean(user),
       admin,
       ...(user ? { user: publicUser(user), team, hasPassword: Boolean(user.passwordHash) } : {}),
+      // An admin looking at Mayfly as this client (read-only).
+      ...(user && viewingAs(req) === user.id ? { viewAs: true } : {}),
     });
   }),
 );
