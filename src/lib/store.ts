@@ -6,6 +6,7 @@ import { asLoginLinks, asUsers } from "./accounts";
 import { asTeamInvites } from "./teams";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
+import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -68,6 +69,10 @@ export interface State {
   repoOwners?: import("./ownership").RepoOwners;
   /** Each account's own plan and prepaid credit (the server's are `plan` and `billing`). */
   accounts?: import("./ledger").Accounts;
+  /** The seller's details for GST invoices, set in Admin. */
+  invoiceSettings?: import("./invoices").InvoiceSettings;
+  /** Invoices numbered so far in each financial year. */
+  invoiceCounters?: import("./invoices").InvoiceCounters;
 }
 
 export function dataDir() {
@@ -153,6 +158,8 @@ export function asState(value: unknown): State {
   const teamInvites = asTeamInvites((value as State).teamInvites);
   const repoOwners = asRepoOwners((value as State).repoOwners);
   const accounts = asAccounts((value as State).accounts);
+  const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
+  const invoiceCounters = asInvoiceCounters((value as State).invoiceCounters);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -169,6 +176,8 @@ export function asState(value: unknown): State {
     ...(teamInvites ? { teamInvites } : {}),
     ...(repoOwners ? { repoOwners } : {}),
     ...(accounts ? { accounts } : {}),
+    ...(invoiceSettings ? { invoiceSettings } : {}),
+    ...(invoiceCounters ? { invoiceCounters } : {}),
   };
 }
 
