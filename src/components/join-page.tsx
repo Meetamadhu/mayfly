@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { noteSignInPage } from "@/lib/tab-session";
 
 type InviteView = {
   ok: boolean;
@@ -27,6 +28,7 @@ export function JoinPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    noteSignInPage();
     const given = new URLSearchParams(window.location.search).get("token") ?? "";
     setToken(given);
     if (!given) {

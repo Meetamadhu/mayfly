@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { noteSignInPage } from "@/lib/tab-session";
 
 type LinkView = { ok: boolean; name: string; email: string | null; expiresAt: string; error?: string };
 
@@ -16,6 +17,7 @@ export function ResetPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    noteSignInPage();
     const given = new URLSearchParams(window.location.search).get("token") ?? "";
     setToken(given);
     if (!given) {
