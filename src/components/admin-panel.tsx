@@ -7,6 +7,7 @@ import { BackupsPanel } from "@/components/backups-panel";
 import { InvoiceSettingsPanel } from "@/components/invoice-settings-panel";
 import { ResourcesPanel } from "@/components/resources-panel";
 import { RevenuePanel } from "@/components/revenue-panel";
+import { AdminActivityPanel } from "@/components/account-log";
 import { Lifespan, OpenedBy, cardState, previewHref, statePillLabel } from "@/components/board-parts";
 import { StateGlyph, repoAvatar } from "@/components/previews-view";
 import { RecentActivitySheet } from "@/components/recent-activity-sheet";
@@ -798,6 +799,8 @@ export function AdminPanel() {
         <RevenuePanel />
 
         <AccountsPanel />
+
+        <AdminActivityPanel />
 
         <ResourcesPanel environments={rows} />
 
