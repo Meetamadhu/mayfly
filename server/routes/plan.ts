@@ -6,6 +6,7 @@ import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
 import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { chosenSince, environmentsOf, ledgerOf, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { logAccount } from "@/lib/account-log";
 import { ledgerForRequest } from "../lib/account";
 import { accountIdOf } from "@/lib/teams";
 import { asyncHandler, sendJson } from "../lib/respond";
@@ -113,6 +114,7 @@ planRouter.post(
       const stored = ledgerOf(current, who.id).plan;
       if (currentPlan(stored).id !== wanted || !stored) {
         setLedger(current, who.id, { plan: { id: wanted, since: new Date().toISOString(), demo: true } });
+        if (who.id) logAccount(current, { accountId: who.id, actorId: who.userId ?? null, kind: "plan_changed", detail: `Plan changed to ${PLANS[wanted].name}` });
         await saveState(current);
       }
       return current;
