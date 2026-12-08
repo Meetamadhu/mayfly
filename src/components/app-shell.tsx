@@ -362,6 +362,116 @@ function AccountMenu({
  * `search`: pages that can filter pass a controlled search; elsewhere the box searches the Dashboard
  * (submitting goes to /board?q=…).
  */
+type CreditAlertBody = {
+  account: { level: "low" | "out"; credit: number; warnBelow: number; canAdd: boolean; owner?: string; server?: boolean } | null;
+  lowClients?: number;
+};
+
+const CREDIT_ALERT_HIDDEN = "mayfly-credit-alert-hidden";
+
+function rupeesShort(amount: number) {
+  const sign = amount < 0 ? "-" : "";
+  const value = Math.abs(amount);
+  const digits = Number.isInteger(value) ? 0 : 2;
+  return `${sign}₹${value.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
+/**
+ * Low or used-up credit, shown at the top of every app page (the email warning needs SMTP, which many servers lack).
+ * "Hide" lasts for this tab until the credit changes.
+ */
+function CreditBanner({ active }: { active: AppPage }) {
+  const [body, setBody] = useState<CreditAlertBody | null>(null);
+  const [hidden, setHidden] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      setHidden(sessionStorage.getItem(CREDIT_ALERT_HIDDEN));
+    } catch {
+      // Storage can be blocked; the banner just can't stay hidden.
+    }
+    function load() {
+      void fetch("/api/billing/alert", { credentials: "include", cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((next: CreditAlertBody | null) => {
+          if (!cancelled && next) setBody(next);
+        })
+        .catch(() => undefined);
+    }
+    load();
+    const timer = window.setInterval(load, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (!body || active === "signin" || active === "join") return null;
+  const account = body.account;
+  const clients = body.lowClients ?? 0;
+  if (!account && clients === 0) return null;
+  const key = `${account ? `${account.level}:${Math.floor(account.credit)}` : "ok"}|${clients}`;
+  if (hidden === key) return null;
+
+  function hide() {
+    setHidden(key);
+    try {
+      sessionStorage.setItem(CREDIT_ALERT_HIDDEN, key);
+    } catch {
+      // Hidden for this page view only.
+    }
+  }
+
+  const whose = account?.server ? "The server's" : account && !account.canAdd ? "Your team's" : "Your";
+  return (
+    <div className="credit-banner" role="status" data-level={account?.level ?? "clients"}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3 2 20h20L12 3z" />
+        <path d="M12 10v4M12 17h.01" />
+      </svg>
+      <p>
+        {account ? (
+          account.level === "out" ? (
+            <>
+              <strong>{whose} credit has run out</strong> ({rupeesShort(account.credit)} left), so new Pay as you go previews can&apos;t
+              start. Running previews carry on.
+            </>
+          ) : (
+            <>
+              <strong>{whose} credit is low:</strong> {rupeesShort(account.credit)} left (warning at {rupeesShort(account.warnBelow)}).
+            </>
+          )
+        ) : null}
+        {account && !account.canAdd ? <> Ask {account.owner ?? "your team owner"} to add credit.</> : null}
+        {clients > 0 ? (
+          <>
+            {account ? " " : null}
+            <strong>
+              {clients} {clients === 1 ? "client is" : "clients are"} low on credit.
+            </strong>
+          </>
+        ) : null}
+      </p>
+      <span className="credit-banner-actions">
+        {account?.canAdd && active !== "billing" ? (
+          <a className="credit-banner-add" href="/billing">
+            Add credit
+          </a>
+        ) : null}
+        {clients > 0 && active !== "admin" ? (
+          <a className="credit-banner-link" href="/admin#accounts">
+            See accounts
+          </a>
+        ) : null}
+        <button type="button" className="credit-banner-hide" onClick={hide} aria-label="Hide this warning">
+          Hide
+        </button>
+      </span>
+    </div>
+  );
+}
+
 export function AppShell({
   active,
   children,
@@ -733,6 +843,7 @@ export function AppShell({
           </div>
         </header>
 
+        <CreditBanner active={active} />
         <main className="board-content">{children}</main>
         {footer ? <div className="board-footer">{footer}</div> : null}
       </div>
