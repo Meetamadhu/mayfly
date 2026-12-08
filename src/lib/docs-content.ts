@@ -1,0 +1,556 @@
+/**
+ * The Docs section's pages (/docs and /docs/<slug>). Written from what Mayfly actually does; keep it in step when
+ * a feature changes. Inline text supports **bold**, `code` and [links](/path).
+ */
+
+export type DocBlock =
+  | { h2: string }
+  | { h3: string }
+  | { p: string }
+  | { ul: string[] }
+  | { ol: string[] }
+  | { code: string }
+  | { note: string }
+  | { table: { head: string[]; rows: string[][] } }
+  | { cards: { title: string; text: string; href: string }[] };
+
+export type DocPage = {
+  slug: string;
+  section: string;
+  title: string;
+  /** One line under the title, also used for search and the page description. */
+  summary: string;
+  blocks: DocBlock[];
+};
+
+export const DOC_SECTIONS = ["Get started", "Previews", "Your apps", "Teams and billing", "Your account", "Administration", "Self-hosting"] as const;
+
+export const DOC_PAGES: DocPage[] = [
+  // ── Get started ────────────────────────────────────────────────────────────
+  {
+    slug: "",
+    section: "Get started",
+    title: "Mayfly documentation",
+    summary: "A live preview for every pull request, that sleeps when nobody is looking.",
+    blocks: [
+      {
+        p: "Mayfly gives every pull request its own running copy of your app. Reviewers, designers and clients open a link instead of pulling the branch. When nobody has used a preview for a while it goes to sleep, wakes on the next visit in seconds, and is removed when the pull request closes or merges.",
+      },
+      { p: "You pay for **awake time only**. A preview that is asleep costs nothing." },
+      { h2: "How it fits together" },
+      {
+        ol: [
+          "A pull request is opened on a repository connected to Mayfly.",
+          "Mayfly builds that exact commit and starts it. The pull request gets a comment with the preview link.",
+          "Every new commit rebuilds the preview in place, so the link stays the same.",
+          "Idle previews sleep. The next visit shows a short **Waking up** page and then the app.",
+          "When the pull request closes or merges, the preview and its image are deleted.",
+        ],
+      },
+      { h2: "Next steps" },
+      {
+        cards: [
+          { title: "Quickstart", text: "Create an account and get your first preview.", href: "/docs/quickstart" },
+          { title: "How previews work", text: "Building, sleeping, waking and clean-up.", href: "/docs/how-previews-work" },
+          { title: "Apps Mayfly can build", text: "Dockerfiles, Node, Python, Go, Java and more.", href: "/docs/supported-apps" },
+          { title: "Plans and billing", text: "Awake hours, prepaid credit and invoices.", href: "/docs/plans-and-billing" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "quickstart",
+    section: "Get started",
+    title: "Quickstart",
+    summary: "Create an account, connect a repository and open your first preview.",
+    blocks: [
+      { h2: "1. Create your account" },
+      {
+        p: "Open [Sign up](/signin?new=1) and create an account with your email and a password, or continue with GitHub. Your account holds your previews, your plan, your credit and your team.",
+      },
+      { h2: "2. Choose a plan" },
+      {
+        p: "Start on **Sandbox** (free, one repository, 30 awake hours a month) or **Pay as you go** (pay per awake hour from prepaid credit). See [Plans and billing](/docs/plans-and-billing).",
+      },
+      { h2: "3. Connect your repository" },
+      {
+        p: "Your repositories are connected to your account by the Mayfly team. [Contact us](/contact) with the repository name (`owner/name`), and we'll connect it and set its preview settings with you: the folder the app is in, the variables it needs and the size.",
+      },
+      { h2: "4. Open a pull request" },
+      {
+        p: "Open a pull request on that repository. Within a few minutes it gets a comment with **Open preview** (Mayfly's viewer) and **Full screen** links. The preview also appears on your [Previews](/board) page.",
+      },
+      { note: "Pull requests from forks are refused, so code from outside your repository never runs on Mayfly." },
+      { h2: "5. Share it" },
+      {
+        p: "Send the link to anyone who needs to look. They can leave comments pinned to a spot on the page (see [Feedback on a preview](/docs/feedback)), and you can invite your colleagues to see all your previews (see [Teams](/docs/teams)).",
+      },
+    ],
+  },
+  {
+    slug: "concepts",
+    section: "Get started",
+    title: "Core concepts",
+    summary: "The words Mayfly uses: preview, awake time, size, lifetime and account.",
+    blocks: [
+      { table: { head: ["Term", "What it means"], rows: [
+        ["Preview", "A running copy of one pull request's app, at its own address. One per pull request."],
+        ["Awake / asleep", "A preview is awake while it is running. After a quiet spell it sleeps; asleep previews use no CPU and cost nothing."],
+        ["Awake hours", "What usage is measured in, counted by the second. A Small hour counts as half, a Large hour as two."],
+        ["Size", "How much CPU and memory a preview may use: Small, Standard or Large."],
+        ["Lifetime", "How long a preview is kept before it is removed, even if the pull request is still open. A new commit resets the clock."],
+        ["Account", "Your company's space in Mayfly: repositories, previews, plan, credit and payments. Teammates join it."],
+        ["Credit", "Money paid in advance. On Pay as you go, awake time is taken from it."],
+      ] } },
+    ],
+  },
+
+  // ── Previews ──────────────────────────────────────────────────────────────
+  {
+    slug: "how-previews-work",
+    section: "Previews",
+    title: "How previews work",
+    summary: "What happens from opening a pull request to merging it.",
+    blocks: [
+      { h2: "Building" },
+      {
+        p: "For each pull request Mayfly clones the repository, checks out the exact commit and builds it into a container image (10 minute limit). It then runs that image in a locked-down container: no extra privileges, a read-only filesystem with only `/tmp` writable, and memory and CPU limits from the preview's size.",
+      },
+      { p: "Your app must listen on the port in `$PORT` (3000) and run as an ordinary (non-root) user." },
+      { h2: "New commits" },
+      { p: "Each push rebuilds the preview and swaps the running container. The link doesn't change, and the pull request comment is updated in place." },
+      { h2: "Sleeping and waking" },
+      {
+        p: "After a period with no requests the preview's app is stopped. The next visit gets a **Waking up** page straight away; the app starts and the page reloads itself, usually within a second or two (a Java app can take around 15 seconds). Requests that aren't for a web page, such as API calls, simply wait for the app to wake.",
+      },
+      { h2: "Clean-up" },
+      {
+        ul: [
+          "When the pull request closes or merges, the preview, its container and its image are removed.",
+          "When the preview's lifetime runs out it is removed, even if the pull request is still open. A new commit restarts the lifetime.",
+          "A preview stuck while building or starting is marked failed and cleaned up.",
+        ],
+      },
+      { h2: "When a build fails" },
+      {
+        p: "The preview shows the error and a short **What to try** list for the common causes: out of memory, a missing package, a base image that can't be pulled, an app that never listens on port 3000, or a size limit.",
+      },
+    ],
+  },
+  {
+    slug: "opening-previews",
+    section: "Previews",
+    title: "Opening and sharing previews",
+    summary: "The viewer, full screen links and who can open a preview.",
+    blocks: [
+      { h2: "Two links" },
+      {
+        ul: [
+          "**Open preview** opens it in Mayfly's viewer, with the pull request's details beside it and desktop, tablet and phone widths.",
+          "**Full screen** opens just your app, at `/p/<owner>/<repo>/<number>`.",
+        ],
+      },
+      { p: "Both links are in the pull request comment and on the [Previews](/board) page." },
+      { h2: "Who can see your previews" },
+      {
+        p: "Signed in, you and your team see your account's previews on the Previews page. Other customers never see them, and visitors who aren't signed in see a sign-in prompt instead of the list.",
+      },
+      {
+        p: "The preview links themselves work for anyone who has them, so you can share them with clients. If the Mayfly server has a preview password set, visitors enter it once per browser.",
+      },
+      { h2: "Finding a preview" },
+      { p: "On the Previews page, search by repository, branch or person (`@name` searches people only), or use **Opened by** to see one person's previews." },
+    ],
+  },
+  {
+    slug: "feedback",
+    section: "Previews",
+    title: "Feedback on a preview",
+    summary: "Let reviewers pin comments to a spot on the page.",
+    blocks: [
+      {
+        p: "The pull request comment includes a **Feedback** link: *Mark a spot on the preview and comment*. Anyone with that link can click a point on the page and leave a comment, without a GitHub account.",
+      },
+      {
+        ul: [
+          "Each comment is saved with the preview and posted on the pull request, so developers see it where they work.",
+          "The link contains a key. Share it with the people you want comments from; without it, comments can't be read or added.",
+          "If the Mayfly server posts to a chat channel, new feedback shows up there too (without the key).",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "sizes-and-lifetimes",
+    section: "Previews",
+    title: "Sizes, sleep and lifetimes",
+    summary: "How much a preview can use, when it sleeps and how long it is kept.",
+    blocks: [
+      { h2: "Sizes" },
+      { table: { head: ["Size", "Good for", "Counts as"], rows: [
+        ["Small", "Static sites and light front ends (¼ CPU, 256 MB)", "½ hour per awake hour"],
+        ["Standard", "Most web apps (½ CPU, 256 MB by default)", "1 hour per awake hour"],
+        ["Large", "Heavier apps (1 CPU, 1 GB)", "2 hours per awake hour"],
+      ] } },
+      { p: "Each repository has a size for its previews, set in its preview settings. Large isn't available on Sandbox." },
+      { h2: "Sleep" },
+      { p: "Previews sleep after a quiet spell (set per repository). Asleep time is free. A preview can also be kept awake on chosen days and times, for example before a demo." },
+      { h2: "Lifetime" },
+      {
+        ul: [
+          "Every preview has a lifetime (a default, or one set for the repository). A new commit resets it.",
+          "Mayfly can post a warning on the pull request before a preview expires.",
+          "A label on the pull request (by default `keep-preview`) stops its preview expiring while the pull request is open.",
+          "A preview can be extended, up to a limit if one is set.",
+        ],
+      },
+    ],
+  },
+
+  // ── Your apps ─────────────────────────────────────────────────────────────
+  {
+    slug: "supported-apps",
+    section: "Your apps",
+    title: "Apps Mayfly can build",
+    summary: "Your own Dockerfile, or one Mayfly writes for common frameworks.",
+    blocks: [
+      { h2: "With a Dockerfile" },
+      { p: "If the repository has a `Dockerfile` at the top (or in the app's folder), Mayfly always uses it. Any base image works (Node, Python, nginx, Go and so on) as long as the app listens on `$PORT` and doesn't need root." },
+      { note: "Builds use Docker's classic builder, so BuildKit-only features such as `RUN --mount` and heredocs won't build." },
+      { h2: "Without a Dockerfile" },
+      { p: "Mayfly looks at the repository and writes a Dockerfile just for the build, without changing your code. The build log's first line says what it found." },
+      { table: { head: ["App", "Found by", "How it runs"], rows: [
+        ["Next.js", "`package.json`", "`next build`, then `next start`"],
+        ["Vite, Create React App, Vue, Angular", "`package.json`", "Built, then served as static files"],
+        ["Node.js server (Express, NestJS, TypeScript)", "`package.json`", "`start:prod`, `start`, `main`, or a common entry file"],
+        ["Plain HTML site", "`index.html`", "Served as static files"],
+        ["Flask, FastAPI", "`requirements.txt` (or a `Procfile` `web:` line)", "Started with its server"],
+        ["Django", "`django` in `requirements.txt` and `manage.py`", "gunicorn"],
+        ["Go", "`go.mod` with `main.go` (or one `cmd/<name>/main.go`)", "A small image with just the binary"],
+        ["Spring Boot", "`pom.xml` or `build.gradle`", "Maven or Gradle build, Java 17, 21 or 25"],
+      ] } },
+      { p: "The Node version comes from `engines.node` in `package.json` (18, 20, 22 or 24; default 22)." },
+      { h2: "App in a folder" },
+      {
+        p: "If the top of the repository isn't an app, Mayfly looks one folder down (`frontend/`, `web/`, `backend/` and so on) and builds only that folder. With several apps it prefers the website; if it would have to guess, it asks for a Dockerfile instead. Workspace monorepos are left alone, because their apps need the install at the top.",
+      },
+      { h2: "Backends answer while asleep" },
+      { p: "A backend preview doesn't return the Waking up page to API calls. The request waits until the app is up, then gets its answer." },
+    ],
+  },
+  {
+    slug: "preview-settings",
+    section: "Your apps",
+    title: "Preview settings",
+    summary: "Variables, size, folders, a start-up command and a test database for each repository.",
+    blocks: [
+      { p: "Each repository has its own preview settings. The Mayfly team sets them with you; tell us what your app needs." },
+      { h2: "Variables" },
+      {
+        p: "Values every preview gets, such as a test database URL, test API keys or `NEXT_PUBLIC_` values. They're encrypted before they're saved and never sent back to the browser. Mark a variable **Needed while building** if the build uses it.",
+      },
+      { note: "Every pull request's code can read its preview's variables, so use test values only, never production secrets." },
+      { h2: "App and start" },
+      {
+        ul: [
+          "**Build from folder**: build only one folder, such as `backend` or `apps/web`.",
+          "**Run before start**: a one-line command run once per new commit before the app starts, such as `npx prisma migrate deploy`. If it fails, the preview isn't started and its last lines are shown.",
+          "**Open at**: the page previews open on, such as `/api-docs`.",
+        ],
+      },
+      { h2: "A database for each preview" },
+      { p: "Each preview can get its own empty or seeded Postgres or MongoDB database, so migrations and test data never touch another pull request's." },
+      { h2: "Checks" },
+      {
+        ul: [
+          "**Smoke checks**: pages that must answer with a given status. The result is posted on the pull request as **Mayfly — Smoke test**.",
+          "**Compare with production**: Mayfly screenshots the preview next to your live site and shows the differences.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "full-stack",
+    section: "Your apps",
+    title: "Website and backend together",
+    summary: "One preview address for a front end and its API, built from the same commit.",
+    blocks: [
+      { p: "For a repository with a website and a backend side by side (say `frontend/` and `backend/`), each pull request can get both, behind one address." },
+      {
+        ul: [
+          "Requests under the backend path (default `/api`) go to the backend, with the path unchanged. Everything else goes to the website. So browser code that calls `fetch(\"/api/items\")` talks to that pull request's backend, with no CORS setup.",
+          "The website's server code reaches the backend at `PREVIEW_API_URL`.",
+          "Both apps listen on `PORT` (3000), each in its own container, so a full-stack preview uses twice the memory of one app. They sleep and wake together.",
+          "Both get the repository's variables and test database. **Run before start** runs in the backend.",
+        ],
+      },
+      { p: "If the website has its own `/api` routes, pick a different backend path such as `/backend`." },
+    ],
+  },
+
+  // ── Teams and billing ─────────────────────────────────────────────────────
+  {
+    slug: "teams",
+    section: "Teams and billing",
+    title: "Teams",
+    summary: "Invite colleagues, give them roles and see who changed what.",
+    blocks: [
+      { p: "The person who created the account is its **owner**. On [Team](/team) the owner invites people, and everyone on the team sees the account's previews." },
+      { h2: "Inviting someone" },
+      {
+        ol: [
+          "On Team, enter their email and press **Invite**.",
+          "Mayfly makes a one-time link that works for 7 days. Copy it and send it on WhatsApp, chat or email.",
+          "They open the link and join with a password, or with the account they're already signed in to (if it's empty).",
+        ],
+      },
+      { h2: "Roles" },
+      { table: { head: ["", "Owner", "Admin", "Member"], rows: [
+        ["See the team's previews", "Yes", "Yes", "Yes"],
+        ["Invite people, cancel invites", "Yes", "Yes", "No"],
+        ["Add credit, see payments and invoices", "Yes", "Yes", "No"],
+        ["Change the plan and low-credit warning", "Yes", "No", "No"],
+        ["Change roles, remove people", "Yes", "No", "No"],
+      ] } },
+      { h2: "Activity" },
+      { p: "The owner and team admins see an **Activity** list on Team: invites made and cancelled, people joining, leaving or removed, role changes, payments, plan changes and warning changes, with who did it and when." },
+    ],
+  },
+  {
+    slug: "plans-and-billing",
+    section: "Teams and billing",
+    title: "Plans and billing",
+    summary: "Sandbox, Pay as you go and Enterprise; credit, usage and receipts.",
+    blocks: [
+      { h2: "Plans" },
+      { table: { head: ["Plan", "Price", "Includes"], rows: [
+        ["Sandbox", "Free", "1 repository, 2 previews at a time, 30 awake hours a month, Small or Standard"],
+        ["Pay as you go", "₹1.50 / ₹3 / ₹6 per awake hour (Small / Standard / Large)", "No limits, no seat fees, billed by the second"],
+        ["Enterprise", "Custom", "Volume rates, your own servers, help with setup"],
+      ] } },
+      { p: "Compare them on [Pricing](/pricing). Limits are checked when a new preview would start; running previews are never stopped by a plan change. Over a limit, the pull request gets a note saying why." },
+      { h2: "Prepaid credit" },
+      {
+        p: "Pay as you go is paid from credit you add in advance on [Billing](/billing) (₹500, ₹1,000, ₹2,000 or your own amount), through Razorpay: UPI, cards, net banking or wallets. Each awake second comes off the credit at the size's rate. When credit runs out, new previews wait until more is added; running previews carry on.",
+      },
+      { p: "Set a **low-credit warning** on Billing so you hear before it runs out." },
+      { h2: "Usage" },
+      { p: "Billing shows this month's usage statement. **Download usage (CSV)** gives the last 31 days, per day and repository, for your own records." },
+    ],
+  },
+  {
+    slug: "invoices",
+    section: "Teams and billing",
+    title: "Receipts and GST invoices",
+    summary: "A receipt for every payment, and a tax invoice when invoicing is set up.",
+    blocks: [
+      { p: "Every payment on Billing has a **Receipt**. When the Mayfly team has set up invoicing, each payment also has an **Invoice**: a printable page you can save as PDF, numbered per Indian financial year." },
+      { h2: "Your GST details" },
+      { p: "On Billing, add your business name, address and GSTIN. They're printed on your invoices. A client in another state is charged IGST; in the same state, CGST and SGST." },
+      { note: "Test payments get a sample invoice marked as not a tax invoice." },
+    ],
+  },
+
+  // ── Your account ──────────────────────────────────────────────────────────
+  {
+    slug: "signing-in",
+    section: "Your account",
+    title: "Signing in and staying safe",
+    summary: "Passwords, automatic sign-out and what to do if you forget your password.",
+    blocks: [
+      { h2: "Ways to sign in" },
+      { p: "Sign in with your email and password, or with GitHub if the server has GitHub sign-in turned on." },
+      { h2: "Automatic sign-out" },
+      {
+        ul: [
+          "After **30 minutes** without activity you're signed out.",
+          "Closing the browser, or closing the last Mayfly tab, signs you out. Reloading a page or opening a second tab doesn't.",
+        ],
+      },
+      { h2: "Change your password" },
+      { p: "Open [Password](/password) from the account menu, enter your current password and a new one." },
+      { h2: "Forgot your password" },
+      {
+        p: "[Contact us](/contact). We'll send you a one-time reset link that works for 24 hours. Open it, choose a new password, and you're signed in.",
+      },
+      { h2: "Paused accounts" },
+      { p: "If an account is paused, nobody on it can sign in or start new previews, and running previews are put to sleep. Nothing is deleted. Contact us to resume it." },
+    ],
+  },
+
+  // ── Administration ────────────────────────────────────────────────────────
+  {
+    slug: "admin-overview",
+    section: "Administration",
+    title: "Running Mayfly for clients",
+    summary: "For the person who runs the Mayfly server: accounts, money and housekeeping.",
+    blocks: [
+      { p: "Admins sign in at [Admin sign-in](/admin/login) with the server's admin token (`MAYFLY_ADMIN_TOKEN`). The admin token is separate from client accounts." },
+      { h2: "Accounts" },
+      {
+        ul: [
+          "**Create user**: make an account for a client with their email and a password.",
+          "**Give a repository** to an account, or free it.",
+          "**Set password** or make a **Reset link** (24 hours) to send on WhatsApp.",
+          "**Pause / Resume** a client: they can't sign in or start previews, and running previews are put to sleep.",
+        ],
+      },
+      { h2: "Money" },
+      {
+        ul: [
+          "**Revenue**: money taken, credit used and unused, active clients and top spenders. Test payments are left out unless you include them.",
+          "**Payments**: every payment, with receipts and invoices.",
+          "**GST invoices**: your business details, and a monthly summary for your GST return with a CSV download.",
+        ],
+      },
+      { h2: "Account activity" },
+      { p: "Every client account's invites, joins, role changes, payments and plan changes, newest first, with a filter by account." },
+      { h2: "Keeping things tidy" },
+      {
+        ul: [
+          "**Lifetime rules**: default lifetime and sleep, per-repository rules, the keep label and expiry warnings.",
+          "**Preview settings**: per-repository variables, size, folders, database and checks.",
+          "**Cost**: a monthly budget with a warning at 80% and an optional pause at 100%, cost by repository or team, and awake hours.",
+          "**Health & ops**: server CPU, memory and disk, Docker, and the clean-up loop.",
+          "**Messages**: what people sent on Contact us.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "github",
+    section: "Administration",
+    title: "Connecting GitHub",
+    summary: "A GitHub App, or a webhook and token, so pull requests create previews.",
+    blocks: [
+      { h2: "GitHub App (recommended)" },
+      {
+        p: "Create a GitHub App for your Mayfly server and install it on the repositories that should get previews. A new repository then needs nothing else: install the app on it. Repositories installed by someone without a Mayfly account are kept for them and become theirs when they first sign in with GitHub.",
+      },
+      { p: "The step-by-step guide is in `deploy/aws/README.md`, under **Use the GitHub App**." },
+      { h2: "Webhook and token" },
+      {
+        ol: [
+          "Set `GITHUB_WEBHOOK_SECRET` and `PREVIEW_BASE_URL` (Mayfly's public address).",
+          "Add a webhook on the repository to `<PREVIEW_BASE_URL>/api/webhooks/github`, content type `application/json`, the same secret, and the **Pull requests** event.",
+          "Set `GITHUB_TOKEN` so Mayfly can post the **Mayfly — Preview** check and the pull request comment. It needs commit status write and pull request comments.",
+          "List the repositories in `PREVIEW_REPOS` (`owner/name`, comma-separated).",
+        ],
+      },
+      { p: "A delivery with a missing or wrong signature is refused and creates nothing." },
+    ],
+  },
+  {
+    slug: "payments-setup",
+    section: "Administration",
+    title: "Setting up payments",
+    summary: "Razorpay keys, the webhook, and test mode.",
+    blocks: [
+      {
+        ol: [
+          "In the Razorpay Dashboard, generate API keys (test keys start with `rzp_test_`). Copy the secret straight away; it's shown once.",
+          "On the server, add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to `.env.local` (never in the repository or a chat), then restart Mayfly.",
+          "Recommended: add a Razorpay webhook to `https://<your Mayfly>/api/webhooks/razorpay` with `order.paid` and `payment.captured`, and put its secret in `RAZORPAY_WEBHOOK_SECRET`. Credit is then added even if someone closes the tab mid-payment.",
+        ],
+      },
+      { p: "In test mode, pay with the UPI ID `success@razorpay`. Mayfly checks Razorpay's signature on the server and adds each payment once." },
+      { note: "Live keys (`rzp_live_…`) take real money and are refused unless `RAZORPAY_ALLOW_LIVE=true`." },
+      { h2: "GST invoices" },
+      { p: "In Admin → **GST invoices**, enter your business name, address, GSTIN and SAC code, and choose whether prices include GST. Invoices appear on Billing and Payments once these are saved." },
+    ],
+  },
+
+  // ── Self-hosting ──────────────────────────────────────────────────────────
+  {
+    slug: "self-hosting",
+    section: "Self-hosting",
+    title: "Running your own server",
+    summary: "Install Mayfly on an AWS (or any Linux) server with Docker.",
+    blocks: [
+      { p: "Mayfly runs on one Linux server with Docker. The AWS guide in `deploy/aws/README.md` installs Docker, sets up HTTPS and starts Mayfly." },
+      { h2: "Updating" },
+      { p: "Pull the latest code and run the setup script again. It keeps your `.env.local`." },
+      { code: "cd ~/mayfly && git pull && bash deploy/aws/setup.sh" },
+      { h2: "Backups" },
+      {
+        p: "Once a day Mayfly saves its state to `data/backups` and keeps the newest seven. Admins can take one now and download it from the Admin page. These sit on the same disk, so download one now and then or snapshot the disk.",
+      },
+      { h2: "Alerts" },
+      {
+        p: "Set `ALERT_WEBHOOK_URL` to a Slack, Discord or Google Chat webhook and Mayfly posts when a build fails, disk runs low, Docker stops answering, the server restarts, or a preview is ready.",
+      },
+    ],
+  },
+  {
+    slug: "configuration",
+    section: "Self-hosting",
+    title: "Configuration reference",
+    summary: "The main settings in .env.local.",
+    blocks: [
+      { p: "Settings live in `.env.local` on the server, which stays out of the repository and the Docker image." },
+      { table: { head: ["Setting", "What it does"], rows: [
+        ["`PREVIEW_BASE_URL`", "Mayfly's public address, used in preview links."],
+        ["`MAYFLY_ADMIN_TOKEN`", "The admin token. Generate one with `openssl rand -hex 32`."],
+        ["`MAYFLY_SESSION_SECRET`", "Signs sign-in cookies."],
+        ["`MAYFLY_SECRETS_KEY`", "Encrypts preview variables. Changing it makes saved values unreadable."],
+        ["`PREVIEW_RUNTIME`", "`docker` builds and runs real pull requests."],
+        ["`PREVIEW_REPOS`", "Repositories allowed to build (`owner/name`, comma-separated)."],
+        ["`PREVIEW_TTL_HOURS`", "Default lifetime, in hours. A new commit resets it."],
+        ["`PREVIEW_SLEEP_SECONDS`", "Default quiet time before a preview sleeps."],
+        ["`MAX_CONCURRENT_ENVIRONMENTS`", "Refuse new previews once this many are live."],
+        ["`PREVIEW_MEMORY`, `PREVIEW_CPUS`", "Default limits for each preview container."],
+        ["`PREVIEW_PASSWORD`", "Optional password for every preview link."],
+        ["`MONGODB_URI`", "Store state in MongoDB instead of `data/state.json`."],
+        ["`GITHUB_WEBHOOK_SECRET`, `GITHUB_TOKEN`", "GitHub webhook signature, and posting checks and comments."],
+        ["`GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`", "Turn on Sign in with GitHub."],
+        ["`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`", "Payments."],
+        ["`ALERT_WEBHOOK_URL`", "Chat channel for alerts."],
+        ["`DEMO_PREVIEW`", "Keep one preview (`\"owner/repo#N\"`) for visitors to try."],
+      ] } },
+      { p: "After changing `.env.local`, run the setup script again so Mayfly restarts with the new values." },
+    ],
+  },
+];
+
+export function docHref(page: DocPage) {
+  return page.slug ? `/docs/${page.slug}` : "/docs";
+}
+
+export function findDoc(slug: string) {
+  return DOC_PAGES.find((page) => page.slug === slug) ?? null;
+}
+
+/** The page's h2 headings, with the ids the page uses for them (for "On this page"). */
+export function docHeadings(page: DocPage) {
+  const seen = new Map<string, number>();
+  const out: { id: string; text: string }[] = [];
+  for (const block of page.blocks) {
+    if (!("h2" in block)) continue;
+    out.push({ id: headingId(block.h2, seen), text: block.h2 });
+  }
+  return out;
+}
+
+export function headingId(text: string, seen: Map<string, number>) {
+  const base = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+  const n = seen.get(base) ?? 0;
+  seen.set(base, n + 1);
+  return n ? `${base}-${n + 1}` : base;
+}
+
+/** Plain text of a page, for search. */
+export function docText(page: DocPage) {
+  const parts: string[] = [page.title, page.summary];
+  for (const block of page.blocks) {
+    if ("h2" in block) parts.push(block.h2);
+    else if ("h3" in block) parts.push(block.h3);
+    else if ("p" in block) parts.push(block.p);
+    else if ("note" in block) parts.push(block.note);
+    else if ("code" in block) parts.push(block.code);
+    else if ("ul" in block) parts.push(...block.ul);
+    else if ("ol" in block) parts.push(...block.ol);
+    else if ("table" in block) parts.push(...block.table.head, ...block.table.rows.flat());
+    else if ("cards" in block) parts.push(...block.cards.map((c) => `${c.title} ${c.text}`));
+  }
+  return parts.join(" ").replace(/[*`[\]]/g, "").replace(/\(\/[^)]*\)/g, "");
+}
