@@ -14,6 +14,19 @@ export const X_URL = process.env.NEXT_PUBLIC_SOCIAL_X?.trim() || "";
  */
 const rawEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ?? "";
 export const CONTACT_EMAIL = /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(rawEmail) ? rawEmail : "";
-const rawWhatsapp = (process.env.NEXT_PUBLIC_CONTACT_WHATSAPP ?? "").replace(/[\s()+-]/g, "");
+/** Mayfly's phone number (India), used for both calls and WhatsApp unless a NEXT_PUBLIC_CONTACT_* setting replaces it. */
+const DEFAULT_PHONE = "917070496387";
+function digits(value: string | undefined) {
+  const raw = (value ?? "").replace(/[\s()+-]/g, "");
+  return /^\d{8,15}$/.test(raw) ? raw : "";
+}
 /** Digits only, with the country code (what wa.me links need). */
-export const CONTACT_WHATSAPP = /^\d{8,15}$/.test(rawWhatsapp) ? rawWhatsapp : "";
+export const CONTACT_WHATSAPP = digits(process.env.NEXT_PUBLIC_CONTACT_WHATSAPP) || DEFAULT_PHONE;
+/** Digits only, with the country code (for tel: links). */
+export const CONTACT_PHONE = digits(process.env.NEXT_PUBLIC_CONTACT_PHONE) || DEFAULT_PHONE;
+
+/** "+91 70704 96387" for an Indian number, otherwise "+" and the digits. */
+export function formatPhone(number: string) {
+  const india = /^91(\d{5})(\d{5})$/.exec(number);
+  return india ? `+91 ${india[1]} ${india[2]}` : `+${number}`;
+}
