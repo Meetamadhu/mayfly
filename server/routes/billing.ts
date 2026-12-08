@@ -35,13 +35,14 @@ import { asyncHandler, sendJson } from "../lib/respond";
 import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { checkAdmin } from "@/lib/admin";
 import { creditAlert } from "@/lib/credit-alert";
+import { limitOf, limitStatus, monthLimitProblem, monthSpendOf, refreshLimitedRepos } from "@/lib/spend-limit";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
 
 /**
  * Prepaid credit through Razorpay. A signed-in user manages their own account's plan and credit; an admin without a
  * user session manages the server's own (for repositories nobody owns). The webhook is signed by Razorpay.
  *   GET  /api/billing                credit, payments setup, recent payments, warn threshold, usage statement
- *   PATCH /api/billing               { warnBelow } low-credit warning amount (0 = off)
+ *   PATCH /api/billing               { warnBelow?, monthLimit? } low-credit warning and monthly spending limit (0 = off)
  *   POST /api/billing/orders         credit top-up { amount } or plan start { purpose:"plan", plan:"payg" }
  *   POST /api/billing/verify         Checkout's { razorpay_order_id, razorpay_payment_id, razorpay_signature }
  *   GET  /api/billing/alert          low or used-up credit to show as a banner in the app (null when fine)
@@ -103,6 +104,8 @@ function view(state: State, id: LedgerId) {
     spent: Math.round((billing?.spent ?? 0) * 100) / 100,
     low: isCreditLow(billing),
     warnBelow: warnBelowOf(billing),
+    // The account's monthly spending limit (client accounts only; the server has its budget on Cost).
+    ...(id === null ? {} : { monthLimit: limitOf(ledger), monthSpend: monthSpendOf(state, id), limitReached: Boolean(limitStatus(state, id)?.reached) }),
     topUps: TOP_UPS,
     min: MIN_TOP_UP,
     max: MAX_TOP_UP,
@@ -211,6 +214,7 @@ billingRouter.get(
     const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
     const user = userId ? state.users?.find((item) => item.id === userId) : undefined;
     let account: Record<string, unknown> | null = null;
+    let limit: Record<string, unknown> | null = null;
     if (user) {
       const id = accountIdOf(state.users, user.id);
       const alert = creditAlert(ledgerOf(state, id), paymentsOn);
@@ -219,6 +223,8 @@ billingRouter.get(
         const owner = role === "member" ? (state.users?.find((item) => item.id === id)?.name ?? null) : null;
         account = { ...alert, canAdd: role !== "member", ...(owner ? { owner } : {}) };
       }
+      const status = limitStatus(state, id);
+      if (status?.reached) limit = { ...status, canChange: role === "owner" };
     } else if (admin) {
       // The server's own credit only matters while it's in use (before "Move here", or for repositories nobody owns).
       const server = ledgerOf(state, null);
@@ -229,7 +235,7 @@ billingRouter.get(
       ? (state.users ?? []).filter((item) => !item.teamOwnerId && !item.suspendedAt && creditAlert(ledgerOf(state, item.id), paymentsOn)).length
       : 0;
     res.setHeader("cache-control", "no-store");
-    sendJson(res, { ok: true, account, ...(admin ? { lowClients: clients, repoRequests: (state.repoRequests ?? []).length } : {}) });
+    sendJson(res, { ok: true, account, limit, ...(admin ? { lowClients: clients, repoRequests: (state.repoRequests ?? []).length } : {}) });
   }),
 );
 
@@ -239,21 +245,44 @@ billingRouter.patch(
   asyncHandler(async (req, res) => {
     const who = await ledgerForRequest(req, res);
     if (!who) return;
-    const warnBelow = (req.body as { warnBelow?: unknown } | undefined)?.warnBelow;
-    const problem = warnBelowProblem(warnBelow);
+    const body = (req.body ?? {}) as { warnBelow?: unknown; monthLimit?: unknown };
+    const hasWarn = body.warnBelow !== undefined;
+    const hasLimit = body.monthLimit !== undefined;
+    if (!hasWarn && !hasLimit) {
+      sendJson(res, { ok: false, code: "invalid", error: "Send warnBelow or monthLimit." }, 400);
+      return;
+    }
+    const problem = (hasWarn ? warnBelowProblem(body.warnBelow) : null) ?? (hasLimit ? monthLimitProblem(body.monthLimit) : null);
     if (problem) {
       sendJson(res, { ok: false, code: "invalid", error: problem }, 400);
       return;
     }
+    if (hasLimit && who.id === null) {
+      sendJson(res, { ok: false, code: "invalid", error: "The server's own spending is capped by the monthly budget on the Cost page." }, 400);
+      return;
+    }
     const state = await exclusive(async () => {
       const current = await loadState();
-      const before = warnBelowOf(ledgerOf(current, who.id).billing);
-      setLedger(current, who.id, { billing: setWarnBelow(ledgerOf(current, who.id).billing, warnBelow as number) });
-      if (who.id && before !== warnBelow) {
-        const detail = warnBelow === 0 ? "Low-credit warning turned off" : `Low-credit warning set to ${rupees(warnBelow as number)}`;
-        logAccount(current, { accountId: who.id, actorId: who.userId ?? null, kind: "warning_changed", detail });
+      if (hasWarn) {
+        const warnBelow = body.warnBelow as number;
+        const before = warnBelowOf(ledgerOf(current, who.id).billing);
+        setLedger(current, who.id, { billing: setWarnBelow(ledgerOf(current, who.id).billing, warnBelow) });
+        if (who.id && before !== warnBelow) {
+          const detail = warnBelow === 0 ? "Low-credit warning turned off" : `Low-credit warning set to ${rupees(warnBelow)}`;
+          logAccount(current, { accountId: who.id, actorId: who.userId ?? null, kind: "warning_changed", detail });
+        }
+      }
+      if (hasLimit && who.id) {
+        const monthLimit = body.monthLimit as number;
+        const before = limitOf(ledgerOf(current, who.id));
+        setLedger(current, who.id, { monthLimit: monthLimit > 0 ? monthLimit : undefined });
+        if (before !== monthLimit) {
+          const detail = monthLimit === 0 ? "Monthly spending limit turned off" : `Monthly spending limit set to ${rupees(monthLimit)}`;
+          logAccount(current, { accountId: who.id, actorId: who.userId ?? null, kind: "limit_changed", detail });
+        }
       }
       await saveState(current);
+      refreshLimitedRepos(current);
       return current;
     });
     sendJson(res, view(state, who.id));
