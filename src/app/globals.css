@@ -8583,3 +8583,17 @@ html[data-theme="dark"] .ac-panel .ac-paused { color: #fca5a5; }
 .ac-panel .ac-danger { color: #b91c1c; border-color: rgba(220, 38, 38, 0.4); }
 html[data-theme="dark"] .ac-panel .ac-danger { color: #fca5a5; }
 .ac-panel .ac-ledger { flex-wrap: wrap; justify-content: flex-end; }
+/* Admin → GST invoices: monthly summary. */
+.inv-panel .inv-summary { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.inv-panel .inv-summary-head { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1rem; }
+.inv-panel .inv-summary-head h3 { margin: 0 auto 0 0; font-size: 1rem; align-self: center; }
+.inv-panel .inv-summary-head label { display: grid; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; }
+.inv-panel .inv-summary-head input { height: 2.6rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.inv-panel .inv-summary-head .np-secondary { min-height: 2.6rem; text-decoration: none; }
+.inv-panel .inv-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.inv-panel .inv-table th { text-align: left; font-weight: 600; font-size: 0.8rem; opacity: 0.72; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.inv-panel .inv-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.inv-panel .inv-table td small { display: block; opacity: 0.7; font-size: 0.8rem; }
+.inv-panel .inv-table tfoot th, .inv-panel .inv-table tfoot td { font-weight: 700; opacity: 1; border-bottom: 0; }
+.inv-panel .inv-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inv-panel .inv-table th.inv-num { text-align: right; }
