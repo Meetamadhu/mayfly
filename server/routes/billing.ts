@@ -26,7 +26,7 @@ import { currentPlan, formatRupees, monthBill, planUsage } from "@/lib/plans";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
 import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
-import { asInvoiceSettings, asInvoiceTo, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, numberInvoices } from "@/lib/invoices";
+import { asInvoiceSettings, asInvoiceTo, gstCsv, gstRows, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, istMonth, numberInvoices } from "@/lib/invoices";
 import { usageCsv, usageRows } from "@/lib/usage-export";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
@@ -150,11 +150,12 @@ billingRouter.get(
           paidAt: o.paidAt,
           paymentId: o.paymentId,
           account: id === null ? "Server" : (names.get(id) ?? "Removed account"),
+          ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
           receipt: receiptText(o, creditLeft(billing)),
         })),
     );
     payments.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
-    sendJson(res, { ok: true, payments: payments.slice(0, 200) });
+    sendJson(res, { ok: true, payments: payments.slice(0, 200), invoicesReady: invoicesReady(state.invoiceSettings) });
   }),
 );
 
@@ -504,5 +505,76 @@ billingRouter.get(
     res.setHeader("cache-control", "private, no-store");
     res.setHeader("content-disposition", `attachment; filename="mayfly-usage-${new Date().toISOString().slice(0, 10)}.csv"`);
     res.send(usageCsv(rows));
+  }),
+);
+
+/** Numbers any new live payments, saving only when something changed. */
+async function numberedState(): Promise<State> {
+  const state = await loadState();
+  if (!invoicesReady(state.invoiceSettings) || numberInvoices(structuredClone(state)) === 0) return state;
+  return exclusive(async () => {
+    const current = await loadState();
+    if (numberInvoices(current) > 0) await saveState(current);
+    return current;
+  });
+}
+
+/** Admin: one month's invoices for the GST return, as JSON or (?format=csv) a spreadsheet file. */
+billingRouter.get(
+  "/api/admin/gst-summary",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const month = typeof req.query.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month) ? req.query.month : istMonth(new Date().toISOString());
+    const state = await numberedState();
+    if (!invoicesReady(state.invoiceSettings)) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Save your business details under GST invoices first." }, 409);
+      return;
+    }
+    const rows = gstRows(state, month);
+    if (req.query.format === "csv") {
+      res.status(200);
+      res.setHeader("content-type", "text/csv; charset=utf-8");
+      res.setHeader("cache-control", "private, no-store");
+      res.setHeader("content-disposition", `attachment; filename="mayfly-gst-${month}.csv"`);
+      res.send(gstCsv(rows));
+      return;
+    }
+    const sum = (key: "taxable" | "cgst" | "sgst" | "igst" | "total") => Math.round(rows.reduce((total, row) => total + row[key], 0) * 100) / 100;
+    sendJson(res, {
+      ok: true,
+      month,
+      invoices: rows,
+      totals: { count: rows.length, taxable: sum("taxable"), cgst: sum("cgst"), sgst: sum("sgst"), igst: sum("igst"), total: sum("total") },
+    });
+  }),
+);
+
+/** Admin: any client's invoice (for the Payments page). */
+billingRouter.get(
+  "/api/admin/invoice/:orderId",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const state = await numberedState();
+    if (!invoicesReady(state.invoiceSettings)) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Save your business details under GST invoices first." }, 409);
+      return;
+    }
+    const found = ledgerWithOrder(state, String(req.params.orderId ?? ""));
+    if (!found || found.order.status !== "paid") {
+      sendJson(res, { ok: false, code: "not_found", error: "No paid order with that id." }, 404);
+      return;
+    }
+    const user = found.id ? state.users?.find((item) => item.id === found.id) : undefined;
+    const details = found.id ? state.accounts?.[found.id]?.invoiceTo : undefined;
+    const html = invoiceHtml(found.order, state.invoiceSettings, {
+      name: user?.name ?? (found.id === null ? "Mayfly customer" : "Removed account"),
+      ...(user?.email ? { email: user.email } : {}),
+      ...(details ? { details } : {}),
+    });
+    res.status(200);
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    res.setHeader("cache-control", "private, no-store");
+    res.setHeader("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:");
+    res.send(html);
   }),
 );

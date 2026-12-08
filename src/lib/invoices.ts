@@ -375,3 +375,80 @@ export function invoiceHtml(
 </body>
 </html>`;
 }
+
+/** The month of a time in India's time zone, "YYYY-MM". */
+export function istMonth(iso: string) {
+  return new Date(Date.parse(iso) + 330 * 60 * 1000).toISOString().slice(0, 7);
+}
+
+export type GstRow = {
+  invoiceNo: string;
+  date: string;
+  client: string;
+  clientGstin: string;
+  placeOfSupply: string;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  total: number;
+  paymentId: string;
+  orderId: string;
+};
+
+/**
+ * Every numbered (live, paid) invoice in a month (India time), oldest first, for the accountant's GST return.
+ * Call numberInvoices first so new payments are included.
+ */
+export function gstRows(state: State, month: string): GstRow[] {
+  const settings = state.invoiceSettings;
+  if (!invoicesReady(settings)) return [];
+  const users = new Map((state.users ?? []).map((user) => [user.id, user]));
+  const rows: GstRow[] = [];
+  for (const { id, billing } of allLedgers(state)) {
+    const details = id ? state.accounts?.[id]?.invoiceTo : undefined;
+    const user = id ? users.get(id) : undefined;
+    for (const order of billing?.orders ?? []) {
+      if (order.status !== "paid" || order.mode !== "live" || !order.invoiceNo) continue;
+      const at = order.paidAt ?? order.createdAt;
+      if (istMonth(at) !== month) continue;
+      const amounts = invoiceAmounts(order.amount, settings, details);
+      const place = stateOfGstin(details?.gstin) ?? stateOfGstin(settings.gstin);
+      rows.push({
+        invoiceNo: order.invoiceNo,
+        date: new Date(Date.parse(at) + 330 * 60 * 1000).toISOString().slice(0, 10),
+        client: details?.legalName ?? user?.name ?? (id === null ? "This server (no account)" : "Removed account"),
+        clientGstin: details?.gstin ?? "",
+        placeOfSupply: place ? `${place.code}-${place.name}` : "",
+        taxable: amounts.taxable,
+        cgst: amounts.cgst,
+        sgst: amounts.sgst,
+        igst: amounts.igst,
+        total: amounts.total,
+        paymentId: order.paymentId ?? "",
+        orderId: order.id,
+      });
+    }
+  }
+  return rows.sort((a, b) => a.invoiceNo.localeCompare(b.invoiceNo, "en", { numeric: true }));
+}
+
+function csvCell(value: string | number) {
+  const text = typeof value === "number" ? value.toFixed(2) : value;
+  // Quote everything; a leading = + - @ could be read as a formula by spreadsheets.
+  const safe = /^[=+\-@]/.test(text) && typeof value !== "number" ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/** The month's invoices as CSV, with a totals row. B2B = the client gave a GSTIN; B2C otherwise. */
+export function gstCsv(rows: GstRow[]) {
+  const head = ["Invoice no", "Date", "Client", "Client GSTIN", "Type", "Place of supply", "Taxable value", "CGST", "SGST", "IGST", "Total", "Razorpay payment", "Order"];
+  const lines = rows.map((row) =>
+    [row.invoiceNo, row.date, row.client, row.clientGstin, row.clientGstin ? "B2B" : "B2C", row.placeOfSupply, row.taxable, row.cgst, row.sgst, row.igst, row.total, row.paymentId, row.orderId]
+      .map(csvCell)
+      .join(","),
+  );
+  const sum = (key: "taxable" | "cgst" | "sgst" | "igst" | "total") => Math.round(rows.reduce((total, row) => total + row[key], 0) * 100) / 100;
+  const totals = ["Total", "", `${rows.length} invoices`, "", "", "", sum("taxable"), sum("cgst"), sum("sgst"), sum("igst"), sum("total"), "", ""].map(csvCell).join(",");
+  return `﻿${[head.map(csvCell).join(","), ...lines, totals].join("\r\n")}\r\n`;
+}
