@@ -7,6 +7,7 @@ import { CommandPalette, defaultPaletteCommands } from "@/components/command-pal
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
 import { LandingFooter } from "@/components/landing";
+import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_MS } from "@/lib/tab-session";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
@@ -430,6 +431,37 @@ export function AppShell({
 
   // Sign out after 30 minutes without activity. Opening a page counts as activity; the server also ends
   // sessions nobody has used for 30 minutes (closed tab, sleeping phone).
+  // Sign out when every Mayfly tab was closed and this one opened later (see tab-session.ts).
+  useEffect(() => {
+    if (!user && !signedIn) return;
+    const admin = signedIn;
+    if (reopenedAfterClose()) {
+      void Promise.all([
+        fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined),
+        admin ? fetch("/api/admin/session", { method: "DELETE", credentials: "include" }).catch(() => undefined) : undefined,
+      ]).then(() => window.location.assign(admin && !user ? "/admin/login?closed=1" : "/signin?closed=1"));
+      return;
+    }
+    const ping = () => noteTabOpen();
+    const leave = () => noteTabLeaving();
+    const back = (event: PageTransitionEvent) => {
+      if (event.persisted) noteTabBack();
+    };
+    ping();
+    const timer = window.setInterval(ping, TAB_PING_MS);
+    document.addEventListener("visibilitychange", ping);
+    window.addEventListener("focus", ping);
+    window.addEventListener("pageshow", back);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+      window.removeEventListener("focus", ping);
+      window.removeEventListener("pageshow", back);
+      window.removeEventListener("pagehide", leave);
+    };
+  }, [user, signedIn]);
+
   useEffect(() => {
     if (!user && !signedIn) return;
     const admin = signedIn;
