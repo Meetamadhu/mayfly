@@ -8576,3 +8576,6 @@ html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); 
 .rev-panel .rev-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rev-panel .rev-test > span { white-space: nowrap; }
 .rev-panel .rev-test input { width: auto; height: auto; margin: 0; flex: none; }
+.bl-export { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0.9rem 0 0; }
+.bl-export .np-secondary { min-height: 2.6rem; text-decoration: none; }
+.bl-export .help { margin: 0; }

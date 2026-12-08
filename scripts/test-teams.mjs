@@ -185,6 +185,10 @@ try {
   check((await api("GET", "/api/billing", undefined, tia)).status === 403, "a plain member still can't see billing");
   const adminBilling = await api("GET", "/api/billing", undefined, sam);
   check(adminBilling.status === 200 && adminBilling.json.teamAdmin === true && adminBilling.json.account === "user", "a team admin sees the team's credit on Billing", adminBilling.json);
+  const usageCsv = await fetch(`${BASE}/api/billing/usage.csv`, { headers: { cookie: sam } });
+  check(usageCsv.status === 200 && (usageCsv.headers.get("content-type") ?? "").startsWith("text/csv") && (await usageCsv.text()).includes("Awake hours"), "a team admin downloads the usage CSV");
+  check((await api("GET", "/api/billing/usage.csv", undefined, tia)).status === 403, "a plain member can't download usage");
+  check((await api("GET", "/api/billing/usage.csv")).status === 401, "visitors can't download usage");
   const adminPay = await api("POST", "/api/billing/orders", { amount: 500 }, sam);
   check(adminPay.status === 503 && adminPay.json.code === "not_configured", "a team admin can start a credit payment (Razorpay isn't set up in this test)", adminPay.json);
   const adminPlanPay = await api("POST", "/api/billing/orders", { purpose: "plan", plan: "payg" }, sam);
