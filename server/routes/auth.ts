@@ -1,29 +1,5 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import {
-  cleanName,
-  accountsReady,
-  cleanEmail,
-  cookieFrom,
-  createPasswordUser,
-  passwordProblem,
-  verifyPassword,
-  githubOAuthSettings,
-  githubState,
-  issueUserSession,
-  newLoginLink,
-  publicUser,
-  readGithubState,
-  safeNext,
-  takeLoginLink,
-  upsertEmailUser,
-  upsertGithubUser,
-  USER_COOKIE,
-  USER_SESSION_SECONDS,
-  userCookie,
-  userIdFromSession,
-  type GithubProfile,
-  type User,
-} from "@/lib/accounts";
+import { cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword } from "@/lib/accounts";
 import { checkAdmin } from "@/lib/admin";
 import { accountIdOf } from "@/lib/teams";
 import { claimPending, reposOf } from "@/lib/ownership";
@@ -141,7 +117,57 @@ authRouter.get(
       const ownerId = accountIdOf(state.users, user.id);
       team = ownerId === user.id ? { role: "owner" } : { role: "member", owner: state.users?.find((item) => item.id === ownerId)?.name };
     }
-    sendJson(res, { ok: true, signedIn: Boolean(user), admin, ...(user ? { user: publicUser(user), team } : {}) });
+    sendJson(res, {
+      ok: true,
+      signedIn: Boolean(user),
+      admin,
+      ...(user ? { user: publicUser(user), team, hasPassword: Boolean(user.passwordHash) } : {}),
+    });
+  }),
+);
+
+/**
+ * Change (or, for an account made with GitHub or an email link, set) the signed-in user's password.
+ * { current?, password }: current is required when the account already has a password.
+ */
+authRouter.post(
+  "/api/auth/password/change",
+  withJson,
+  asyncHandler(async (req, res) => {
+    const signedIn = await currentUser(req);
+    if (!signedIn) {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const problem = passwordProblem(body.password);
+    if (problem) {
+      sendJson(res, { ok: false, code: "invalid", field: "password", error: problem }, 400);
+      return;
+    }
+    if (!passwordPerSender(req.ip ?? "unknown")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many tries just now. Wait a few minutes and try again." }, 429);
+      return;
+    }
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const found = state.users?.find((item) => item.id === signedIn.id);
+      if (!found) return "gone" as const;
+      if (found.passwordHash && !verifyPassword(body.current, found.passwordHash)) return "wrong" as const;
+      const updated = { ...found, passwordHash: hashPassword(String(body.password)) };
+      state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
+      await saveState(state);
+      return "ok" as const;
+    });
+    if (result === "gone") {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    if (result === "wrong") {
+      sendJson(res, { ok: false, code: "wrong", field: "current", error: "Your current password isn't right." }, 400);
+      return;
+    }
+    sendJson(res, { ok: true });
   }),
 );
 

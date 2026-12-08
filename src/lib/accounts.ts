@@ -9,7 +9,9 @@ import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafe
  */
 
 export const USER_COOKIE = "mayfly_user";
-export const USER_SESSION_SECONDS = 30 * 24 * 60 * 60;
+/** Signed-in sessions end after this long without use (any page or request renews it; see renewUserSession). */
+export const IDLE_SECONDS = 30 * 60;
+export const USER_SESSION_SECONDS = IDLE_SECONDS;
 /** How long an emailed sign-in link works. */
 export const LOGIN_LINK_SECONDS = 15 * 60;
 const MAX_USERS = 10000;
@@ -145,6 +147,18 @@ export function issueUserSession(userId: string, nowMs = Date.now(), env: Record
   const expiry = String(Math.floor(nowMs / 1000) + USER_SESSION_SECONDS);
   const payload = `${userId}.${expiry}`;
   return `${payload}.${mac(key, payload)}`;
+}
+
+/**
+ * A fresh session value for a valid session cookie that has been in use for over a minute, so the 30-minute idle
+ * limit counts from the latest request. Null when the cookie is missing, invalid, expired or still fresh.
+ */
+export function renewUserSession(value: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const id = userIdFromSession(value, nowMs, env);
+  if (!id) return null;
+  const expiry = Number(value.split(".")[1]);
+  if (expiry * 1000 - nowMs > (USER_SESSION_SECONDS - 60) * 1000) return null;
+  return issueUserSession(id, nowMs, env);
 }
 
 /** The user id in a valid, unexpired session cookie, or null. */
