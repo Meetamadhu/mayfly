@@ -122,6 +122,30 @@ try {
   check((await api("PUT", "/api/billing/invoice-details", { legalName: "X" }, sessionCookie("u-adm"))).status === 403, "team admins can't change the invoice details");
   const igst = await api("GET", "/api/billing/invoice/order_asha01", undefined, asha);
   check(/Asha Labs Pvt Ltd/.test(igst.text) && /IGST @ 18%/.test(igst.text) && /Karnataka/.test(igst.text), "a client in another state gets IGST", igst.text.length);
+
+  // GST summary for the accountant, and admins opening any invoice.
+  check((await api("GET", "/api/admin/gst-summary?month=2026-12", undefined, asha)).status === 401, "clients can't see the GST summary");
+  const summary = await api("GET", "/api/admin/gst-summary?month=2026-12", undefined, undefined, admin);
+  check(
+    summary.status === 200 && summary.json.totals.count === 3 && summary.json.totals.total === 3500 && summary.json.invoices[0].invoiceNo === "MF/2026-27/0001",
+    "the admin sees the month's invoices and totals (live only)",
+    summary.json,
+  );
+  const ashaRow = summary.json.invoices.find((row) => row.orderId === "order_asha01");
+  check(ashaRow.clientGstin === "29ABCDE1234F1Z5" && ashaRow.igst === 152.54 && ashaRow.client === "Asha Labs Pvt Ltd", "summary rows carry the client's GSTIN and tax split", ashaRow);
+  check((await api("GET", "/api/admin/gst-summary?month=2026-11", undefined, undefined, admin)).json.totals.count === 0, "another month is empty");
+  const csv = await api("GET", "/api/admin/gst-summary?month=2026-12&format=csv", undefined, undefined, admin);
+  const csvLines = csv.text.trim().split("\r\n");
+  check(
+    csv.type.startsWith("text/csv") && csv.disposition.includes("mayfly-gst-2026-12.csv") && csvLines.length === 5 && csvLines[1].includes('"B2B"') && csvLines[4].startsWith('"Total"'),
+    "the summary downloads as CSV with a totals row",
+    csvLines,
+  );
+  const adminInvoice = await api("GET", "/api/admin/invoice/order_ravi01", undefined, undefined, admin);
+  check(adminInvoice.status === 200 && /MF\/2026-27\/0002/.test(adminInvoice.text) && /Ravi/.test(adminInvoice.text), "the admin opens any client's invoice");
+  check((await api("GET", "/api/admin/invoice/order_ravi01", undefined, asha)).status === 401, "clients can't use the admin invoice link");
+  const payments = await api("GET", "/api/admin/payments", undefined, undefined, admin);
+  check(payments.json.invoicesReady === true && payments.json.payments.some((p) => p.invoiceNo === "MF/2026-27/0002"), "the Payments page gets invoice numbers");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));
