@@ -5,6 +5,7 @@ import { getConfig } from "@/lib/config";
 import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { cleanEmail, cleanName, hashPassword, passwordProblem, upsertEmailUser } from "@/lib/accounts";
+import { revenueOf } from "@/lib/revenue";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 
@@ -197,5 +198,15 @@ accountsAdminRouter.post(
     }
     console.log(`[accounts] an admin set a new password for account ${userId}`);
     sendJson(res, { ok: true, email: found.email ?? null });
+  }),
+);
+
+/** Revenue for the admin: money taken, credit used, active clients and top spenders. ?test=1 counts test payments too. */
+accountsAdminRouter.get(
+  "/api/admin/revenue",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    sendJson(res, { ok: true, ...revenueOf(state, { includeTest: req.query.test === "1" }) });
   }),
 );
