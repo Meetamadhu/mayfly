@@ -6,6 +6,7 @@ import { AccountsPanel } from "@/components/accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
 import { InvoiceSettingsPanel } from "@/components/invoice-settings-panel";
 import { ResourcesPanel } from "@/components/resources-panel";
+import { TwoStepPanel } from "@/components/two-step-panel";
 import { RevenuePanel } from "@/components/revenue-panel";
 import { AdminActivityPanel } from "@/components/account-log";
 import { Lifespan, OpenedBy, cardState, previewHref, statePillLabel } from "@/components/board-parts";
@@ -805,6 +806,8 @@ export function AdminPanel() {
         <ResourcesPanel environments={rows} />
 
         <InvoiceSettingsPanel />
+
+        <TwoStepPanel />
 
         <BackupsPanel />
       </div>
