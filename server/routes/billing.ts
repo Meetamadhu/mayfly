@@ -27,6 +27,7 @@ import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
 import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
 import { asInvoiceSettings, asInvoiceTo, gstCsv, gstRows, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, istMonth, numberInvoices } from "@/lib/invoices";
+import { usageCsv, usageRows } from "@/lib/usage-export";
 import { logAccount, rupees } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
@@ -507,6 +508,21 @@ billingRouter.put(
       return current;
     });
     sendJson(res, { ok: true, settings: state.invoiceSettings ?? null, ready: invoicesReady(state.invoiceSettings), counters: state.invoiceCounters ?? {} });
+  }),
+);
+
+/** The last 31 days of usage per day and repository, as a CSV file (owner and team admins). */
+billingRouter.get(
+  "/api/billing/usage.csv",
+  asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
+    if (!who) return;
+    const rows = usageRows(await loadState(), who.id);
+    res.status(200);
+    res.setHeader("content-type", "text/csv; charset=utf-8");
+    res.setHeader("cache-control", "private, no-store");
+    res.setHeader("content-disposition", `attachment; filename="mayfly-usage-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send(usageCsv(rows));
   }),
 );
 
