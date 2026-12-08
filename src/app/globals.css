@@ -8763,3 +8763,16 @@ html[data-theme="dark"] .ac-panel .ac-low[data-level="out"] { color: #fca5a5; }
 .ac-filter select { min-height: 38px; max-width: 16rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.92rem; }
 .ac-count { color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
 .ac-panel .link-button { padding: 0; border: 0; background: none; color: var(--brand-text, #0f766e); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Monthly spending limit on Billing. */
+.bl-limitcard { margin-top: 1rem; }
+.bl-limitcard[data-reached="1"] { border-color: rgba(220, 38, 38, 0.45); }
+.bl-limit-meter { height: 8px; margin: 0.75rem 0 0.25rem; border-radius: 999px; background: var(--soft, #eef1f6); overflow: hidden; }
+.bl-limit-meter > span { display: block; height: 100%; border-radius: inherit; background: #3ddbb0; }
+.bl-limitcard[data-reached="1"] .bl-limit-meter > span { background: #dc2626; }
+.credit-banner[data-level="limit"] { border-color: rgba(220, 38, 38, 0.45); background: rgba(220, 38, 38, 0.08); }
+.credit-banner[data-level="limit"] > svg { color: #b91c1c; }
+.ac-panel .ac-limit { background: #e8eefc; color: #27409a; border-color: rgba(39, 64, 154, 0.3); }
+.ac-panel .ac-limit[data-reached="1"] { background: rgba(220, 38, 38, 0.12); color: #b91c1c; border-color: rgba(220, 38, 38, 0.35); }
+html[data-theme="dark"] .ac-panel .ac-limit { background: rgba(80, 120, 230, 0.2); color: #a9bdf5; }
+html[data-theme="dark"] .ac-panel .ac-limit[data-reached="1"] { color: #fca5a5; }

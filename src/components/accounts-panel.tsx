@@ -18,6 +18,10 @@ type AccountRow = {
   suspendedAt?: string;
   /** Set when a Pay as you go account's credit is at or below its warning amount ("low") or used up ("out"). */
   creditAlert?: "low" | "out";
+  /** Monthly spending limit in rupees, this month's spend, and whether it's reached. */
+  monthLimit?: number;
+  monthSpend?: number;
+  limitReached?: boolean;
 };
 
 type ServerLedger = { plan: string; credit: number; payments: number; chosen: boolean };
@@ -107,6 +111,8 @@ export function AccountsPanel() {
   const [newPassword, setNewPassword] = useState("");
   const [pwFor, setPwFor] = useState<string | null>(null);
   const [pwValue, setPwValue] = useState("");
+  const [limitFor, setLimitFor] = useState<string | null>(null);
+  const [limitValue, setLimitValue] = useState("");
   const [resetFor, setResetFor] = useState<{ id: string; name: string; email: string | null; link: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [query, setQuery] = useState("");
@@ -202,6 +208,35 @@ export function AccountsPanel() {
       setPwValue("");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "The password wasn't set.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveLimit(user: AccountRow) {
+    if (busy) return;
+    const amount = Math.round(Number(limitValue) || 0);
+    setBusy(`limit:${user.id}`);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}/limit`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ monthLimit: amount }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "The limit wasn't saved.");
+      setNotice(
+        amount <= 0
+          ? `${user.name} has no monthly spending limit now.`
+          : `${user.name}'s limit is ${rupees(amount)} a month.${body.reached ? " This month's spend has already reached it, so their previews will go to sleep." : ""}`,
+      );
+      setError(null);
+      setLimitFor(null);
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The limit wasn't saved.");
     } finally {
       setBusy(null);
     }
@@ -402,6 +437,26 @@ export function AccountsPanel() {
                     {user.creditAlert === "out" ? "Credit used up" : "Low credit"}
                   </span>
                 ) : null}
+                {user.monthLimit ? (
+                  <span className={`adm-chip ac-limit`} data-reached={user.limitReached ? "1" : undefined} title="Monthly spending limit">
+                    {user.limitReached ? "Limit reached" : `${rupees(user.monthSpend ?? 0)} of ${rupees(user.monthLimit)} limit`}
+                  </span>
+                ) : null}
+                {!user.teamOf ? (
+                  <button
+                    type="button"
+                    className="secondary ac-take"
+                    disabled={Boolean(busy)}
+                    aria-expanded={limitFor === user.id}
+                    title="Set a monthly spending limit for this client"
+                    onClick={() => {
+                      setLimitFor((current) => (current === user.id ? null : user.id));
+                      setLimitValue(user.monthLimit ? String(user.monthLimit) : "");
+                    }}
+                  >
+                    Limit
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="secondary ac-take"
@@ -475,6 +530,33 @@ export function AccountsPanel() {
                     Done
                   </button>
                 </div>
+              ) : null}
+              {limitFor === user.id ? (
+                <form
+                  className="ac-pw"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveLimit(user);
+                  }}
+                >
+                  <label htmlFor={`ac-limit-${user.id}`}>Monthly spending limit for {user.name} (₹, 0 for none)</label>
+                  <input
+                    id={`ac-limit-${user.id}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={100}
+                    placeholder="e.g. 2000"
+                    value={limitValue}
+                    onChange={(event) => setLimitValue(event.target.value)}
+                  />
+                  <button type="submit" className="np-primary" disabled={busy === `limit:${user.id}`}>
+                    {busy === `limit:${user.id}` ? "Saving…" : "Save limit"}
+                  </button>
+                  <button type="button" className="secondary" onClick={() => setLimitFor(null)}>
+                    Cancel
+                  </button>
+                </form>
               ) : null}
               {pwFor === user.id ? (
                 <form

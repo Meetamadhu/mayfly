@@ -12,7 +12,13 @@ import type { Environment, UsageMonth } from "./types";
  * server's own ledger (`state.plan` and `state.billing`, which admins manage as before). `null` names the server's
  * ledger throughout.
  */
-export type AccountLedger = { plan?: StoredPlan; billing?: Billing; invoiceTo?: InvoiceTo };
+export type AccountLedger = {
+  plan?: StoredPlan;
+  billing?: Billing;
+  invoiceTo?: InvoiceTo;
+  /** Monthly spending limit in whole rupees (see spend-limit.ts); missing means none. */
+  monthLimit?: number;
+};
 export type Accounts = Record<string, AccountLedger>;
 export type LedgerId = string | null;
 
@@ -24,7 +30,14 @@ export function asAccounts(value: unknown): Accounts | undefined {
     const plan = asStoredPlan((raw as AccountLedger).plan);
     const billing = asBilling((raw as AccountLedger).billing);
     const invoiceTo = asInvoiceTo((raw as AccountLedger).invoiceTo);
-    out[id] = { ...(plan ? { plan } : {}), ...(billing ? { billing } : {}), ...(invoiceTo ? { invoiceTo } : {}) };
+    const limit = (raw as AccountLedger).monthLimit;
+    const monthLimit = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : undefined;
+    out[id] = {
+      ...(plan ? { plan } : {}),
+      ...(billing ? { billing } : {}),
+      ...(invoiceTo ? { invoiceTo } : {}),
+      ...(monthLimit ? { monthLimit } : {}),
+    };
   }
   return out;
 }

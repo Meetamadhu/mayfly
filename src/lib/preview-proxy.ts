@@ -14,6 +14,7 @@ import {
   previewsHaveOwnPorts,
 } from "./preview-ports";
 import { PAUSED_MESSAGE, previewsPaused } from "./budget";
+import { limitMessage, repoOverLimit } from "./spend-limit";
 
 // Never forwarded in either direction. host is rewritten, x-mayfly-admin is a Mayfly secret.
 const HOP_BY_HOP = new Set([
@@ -398,6 +399,12 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
     noPreview(res, repository, pr, PAUSED_MESSAGE, viewerIsAdmin(req), { status: 503, title: "Previews are paused", word: "Paused" });
     return;
   }
+  // The account that owns it reached its monthly spending limit: a visit must not wake it either.
+  const overLimit = target.demo ? null : repoOverLimit(repository);
+  if (overLimit) {
+    noPreview(res, repository, pr, limitMessage(overLimit), viewerIsAdmin(req), { status: 503, title: "Spending limit reached", word: "Paused" });
+    return;
+  }
 
   const { path, search } = upstreamTarget(req.originalUrl);
   // Previews with their own address: a visit to /p/... goes there, so the app is served at the root of its address.
@@ -446,6 +453,15 @@ export async function proxyPreviewPort(req: Request, res: Response): Promise<voi
     noPreview(res, target.repository, String(target.prNumber), PAUSED_MESSAGE, viewerIsAdmin(req), {
       status: 503,
       title: "Previews are paused",
+      word: "Paused",
+    }, home);
+    return;
+  }
+  const overLimit = target.demo ? null : repoOverLimit(target.repository);
+  if (overLimit) {
+    noPreview(res, target.repository, String(target.prNumber), limitMessage(overLimit), viewerIsAdmin(req), {
+      status: 503,
+      title: "Spending limit reached",
       word: "Paused",
     }, home);
     return;
