@@ -130,8 +130,12 @@ export function SignInPage() {
           <h1 id="si-title">{isNew ? "Create your Mayfly account" : "Sign in to Mayfly"}</h1>
           <p className="si-lede">
             {isNew
-              ? "Use GitHub, or your name, email and a password."
-              : "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."}
+              ? methods?.github
+                ? "Use GitHub, or your name, email and a password."
+                : "Free on the Sandbox plan. No card needed."
+              : methods?.github
+                ? "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."
+                : "See your previews, your costs and your credit."}
           </p>
 
           {closed && !idle && !problem ? (
@@ -168,22 +172,22 @@ export function SignInPage() {
             </div>
           ) : (
             <>
-              <a
-                className="si-github"
-                href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
-                aria-disabled={methods !== null && !methods.github ? true : undefined}
-                onClick={(event) => {
-                  if (methods !== null && !methods.github) event.preventDefault();
-                }}
-              >
-                <GithubMark />
-                {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
-              </a>
-              {methods !== null && !methods.github ? <p className="si-note">GitHub sign-in isn&apos;t set up on this server yet.</p> : null}
+              {/* GitHub only shows once it is set up on this server (a greyed-out button looks broken). */}
+              {methods?.github ? (
+                <>
+                  <a
+                    className="si-github"
+                    href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
+                  >
+                    <GithubMark />
+                    {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
+                  </a>
 
-              <p className="si-or">
-                <span>or</span>
-              </p>
+                  <p className="si-or">
+                    <span>or</span>
+                  </p>
+                </>
+              ) : null}
 
               <form className="si-form" onSubmit={(event) => void submitPassword(event)}>
                 {isNew ? (
