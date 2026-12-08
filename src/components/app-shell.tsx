@@ -12,7 +12,7 @@ import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
@@ -20,6 +20,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "activity", href: "/activity", label: "Activity", group: "workspace" },
   { id: "cost", href: "/cost", label: "Cost", group: "workspace" },
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
+  { id: "docs", href: "/docs", label: "Docs", group: "workspace" },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
   { id: "billing", href: "/billing", label: "Billing", group: "account" },
   { id: "team", href: "/team", label: "Team", group: "account" },
@@ -39,7 +40,7 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "pricing", href: "/pricing", label: "Pricing" },
   { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["home", "activity", "contact", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["home", "activity", "docs", "contact", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   home: "Home",
@@ -60,6 +61,7 @@ const TITLES: Record<AppPage, string> = {
   team: "Team",
   join: "Join a team",
   password: "Password",
+  docs: "Docs",
 };
 
 /** Signed-in browsers are signed out after this long without a click, key press, scroll or touch. */
@@ -154,6 +156,13 @@ function NavIcon({ page }: { page: AppPage }) {
         <svg {...common}>
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
           <path d="M9 8h6M9 12h6M9 16h3" />
+        </svg>
+      );
+    case "docs":
+      return (
+        <svg {...common}>
+          <path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2z" />
+          <path d="M20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z" />
         </svg>
       );
     case "contact":
