@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 
 async function main() {
   const a = await import("../src/lib/accounts");
+  const admin = await import("../src/lib/admin");
   const env = { MAYFLY_SESSION_SECRET: "test-secret-test-secret-test-secret" };
   let passed = 0;
   const check = (name: string, fn: () => void) => {
@@ -38,6 +39,14 @@ async function main() {
     assert.ok(value);
     assert.equal(a.userIdFromSession(value!, now + 1000, env), "user-1");
     assert.equal(a.userIdFromSession(value!, now + (a.USER_SESSION_SECONDS + 1) * 1000, env), null);
+  });
+
+  check("sign-in cookies end when the browser closes; sign-out clears them", () => {
+    const signedIn = a.userCookie("abc", a.USER_SESSION_SECONDS);
+    assert.ok(!/Max-Age|Expires/i.test(signedIn), signedIn);
+    assert.match(a.userCookie("", 0), /Max-Age=0/);
+    assert.ok(!/Max-Age|Expires/i.test(admin.sessionCookie("abc", admin.SESSION_MAX_AGE)));
+    assert.match(admin.sessionCookie("", 0), /Max-Age=0/);
   });
 
   check("a changed or forged session is refused", () => {
