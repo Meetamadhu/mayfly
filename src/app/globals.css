@@ -8500,3 +8500,8 @@ html[data-theme="dark"] .bl-warncard { background: #0b1a3d; border: 2px solid #e
 .bl-credit .btn:hover { background: #fef9c3; border-color: #fef9c3; }
 .board-rail-card.bl-warncard, html[data-theme="dark"] .board-rail-card.bl-warncard { border: 2px solid #ef4444; }
 .board-rail-card.bl-credit, html[data-theme="dark"] .board-rail-card.bl-credit { border: 2px solid #facc15; }
+
+/* Site footer inside the app: fixed width that lines up with the page content above (max 1180px). */
+.board-footer .lp-footer-inner { width: min(1180px, calc(100% - 2rem)); box-sizing: border-box; }
+@media (max-width: 900px) { .board-footer .lp-footer-inner { width: min(100% - 1.25rem, 1180px); } }
+html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); }
