@@ -826,6 +826,9 @@ async function reserve(event: PullRequestEvent): Promise<LifecycleResult> {
     const creatingDemo = isDemo({ repository: normalized.repository, prNumber: normalized.prNumber } as Environment);
     // Checked against the plan and credit of the account that owns the repository (or the server's own).
     const ledgerId = ledgerFor(state, normalized.repository);
+    if (ledgerId && !creatingDemo && state.users?.find((user) => user.id === ledgerId)?.suspendedAt) {
+      return { ok: false, code: "plan_cap", error: "This account is paused by the Mayfly admin, so new previews can't start. Contact us to turn it back on." };
+    }
     const ledger = ledgerOf(state, ledgerId);
     const allowed = creatingDemo
       ? null

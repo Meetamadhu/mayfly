@@ -32,6 +32,8 @@ export interface User {
   teamOwnerId?: string;
   /** "admin": a team member the owner trusts to invite people and add credit. Only with teamOwnerId. */
   teamRole?: "admin";
+  /** Set when the Mayfly admin paused this account (e.g. unpaid): no sign-in, no new previews. Team members too. */
+  suspendedAt?: string;
 }
 
 export interface LoginLink {
@@ -106,6 +108,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(typeof r.passwordHash === "string" && PASSWORD_HASH.test(r.passwordHash) ? { passwordHash: r.passwordHash } : {}),
       ...(typeof r.teamOwnerId === "string" && /^[\w-]{1,64}$/.test(r.teamOwnerId) && r.teamOwnerId !== id ? { teamOwnerId: r.teamOwnerId } : {}),
       ...(typeof r.teamOwnerId === "string" && r.teamRole === "admin" ? { teamRole: "admin" as const } : {}),
+      ...(isoOrUndefined(r.suspendedAt) ? { suspendedAt: isoOrUndefined(r.suspendedAt) } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }
@@ -165,7 +168,32 @@ export function renewUserSession(value: string, nowMs = Date.now(), env: Record<
 }
 
 /** The user id in a valid, unexpired session cookie, or null. */
+/**
+ * Accounts the admin paused, and the members of paused teams. Kept up to date whenever the state is loaded or saved
+ * (see store.ts), so a paused client's sign-in stops working on their next request.
+ */
+let pausedIds = new Set<string>();
+
+export function notePausedAccounts(users: User[] | undefined) {
+  const paused = new Set((users ?? []).filter((user) => user.suspendedAt).map((user) => user.id));
+  for (const user of users ?? []) if (user.teamOwnerId && paused.has(user.teamOwnerId)) paused.add(user.id);
+  pausedIds = paused;
+}
+
+/** True when this account, or the team it belongs to, is paused. */
+export function isPaused(users: User[] | undefined, userId: string) {
+  const user = users?.find((item) => item.id === userId);
+  if (!user) return false;
+  if (user.suspendedAt) return true;
+  return Boolean(user.teamOwnerId && users?.find((item) => item.id === user.teamOwnerId)?.suspendedAt);
+}
+
 export function userIdFromSession(value: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const id = sessionUserId(value, nowMs, env);
+  return id && pausedIds.has(id) ? null : id;
+}
+
+function sessionUserId(value: string, nowMs: number, env: Record<string, string | undefined>) {
   const key = sessionSecret(env);
   if (!key || !value) return null;
   const parts = value.split(".");
