@@ -10,6 +10,7 @@ import { asRepoRequests } from "./repo-requests";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asAccountLog } from "./account-log";
+import { asAdminTwoStep, asAdminTwoStepPending } from "./two-step";
 import { asBudget } from "./budget";
 import { asSchedules } from "./schedule";
 import { asReportState } from "./weekly-report";
@@ -144,6 +145,8 @@ function asState(value: unknown): State {
   const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
   const invoiceCounters = asInvoiceCounters((value as State).invoiceCounters);
   const accountLog = asAccountLog((value as State).accountLog);
+  const adminTwoStep = asAdminTwoStep((value as State).adminTwoStep);
+  const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -165,6 +168,8 @@ function asState(value: unknown): State {
     ...(invoiceSettings ? { invoiceSettings } : {}),
     ...(invoiceCounters ? { invoiceCounters } : {}),
     ...(accountLog && accountLog.length ? { accountLog } : {}),
+    ...(adminTwoStep ? { adminTwoStep } : {}),
+    ...(adminTwoStepPending ? { adminTwoStepPending } : {}),
   };
 }
 

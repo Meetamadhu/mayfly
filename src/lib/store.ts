@@ -10,6 +10,7 @@ import { asRepoRequests } from "./repo-requests";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asAccountLog } from "./account-log";
+import { asAdminTwoStep, asAdminTwoStepPending } from "./two-step";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -82,6 +83,10 @@ export interface State {
   invoiceCounters?: import("./invoices").InvoiceCounters;
   /** Who changed what on each client account (invites, roles, credit, plan). */
   accountLog?: import("./account-log").AccountLogEntry[];
+  /** Two-step sign-in for the admin (authenticator app), once turned on. */
+  adminTwoStep?: import("./two-step").AdminTwoStep;
+  /** A two-step secret made in setup, waiting for its first code. */
+  adminTwoStepPending?: import("./two-step").AdminTwoStepPending;
 }
 
 export function dataDir() {
@@ -173,6 +178,8 @@ export function asState(value: unknown): State {
   const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
   const invoiceCounters = asInvoiceCounters((value as State).invoiceCounters);
   const accountLog = asAccountLog((value as State).accountLog);
+  const adminTwoStep = asAdminTwoStep((value as State).adminTwoStep);
+  const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -194,6 +201,8 @@ export function asState(value: unknown): State {
     ...(invoiceSettings ? { invoiceSettings } : {}),
     ...(invoiceCounters ? { invoiceCounters } : {}),
     ...(accountLog && accountLog.length ? { accountLog } : {}),
+    ...(adminTwoStep ? { adminTwoStep } : {}),
+    ...(adminTwoStepPending ? { adminTwoStepPending } : {}),
   };
 }
 
