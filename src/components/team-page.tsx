@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { TeamActivity } from "@/components/account-log";
 import { SignInNotice } from "@/components/sign-in-notice";
 
 type Person = { id: string; name: string; email?: string; githubLogin?: string; joinedAt: string; lastSignInAt?: string; role?: "admin" | "member" };
@@ -293,6 +294,8 @@ export function TeamPage() {
           ) : null}
         </section>
       ) : null}
+
+      {team && manager ? <TeamActivity version={team} /> : null}
     </AppShell>
   );
 }

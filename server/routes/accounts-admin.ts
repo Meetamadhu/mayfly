@@ -6,6 +6,7 @@ import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { cleanEmail, cleanName, hashPassword, passwordProblem, upsertEmailUser } from "@/lib/accounts";
 import { revenueOf } from "@/lib/revenue";
+import { accountLogAll } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 
@@ -15,6 +16,7 @@ import { asyncHandler, sendJson, softJson } from "../lib/respond";
  *   POST /api/admin/accounts      { name?, email, password? } creates an account; the person signs in with that
  *                                 email and password, or with GitHub or an email link
  *   POST /api/admin/accounts/:id/password  { password } sets a new password for that account (tell the person)
+ *   GET /api/admin/activity       every client account's log: invites, roles, credit, plan changes (?account=id)
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
  */
 export const accountsAdminRouter = Router();
@@ -26,6 +28,27 @@ function ledgerSummary(state: Parameters<typeof ledgerOf>[0], id: string) {
   const credit = ledger.billing ? Math.round((ledger.billing.credited - ledger.billing.spent) * 100) / 100 : 0;
   return { plan: PLANS[planId]?.name ?? planId, credit };
 }
+
+accountsAdminRouter.get(
+  "/api/admin/activity",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    const account = typeof req.query.account === "string" ? req.query.account : "";
+    const entries = accountLogAll(state, 1000)
+      .filter((entry) => !account || entry.accountId === account)
+      .slice(0, 500)
+      .map((entry) => ({
+        at: entry.at,
+        accountId: entry.accountId,
+        account: entry.accountName,
+        kind: entry.kind,
+        detail: entry.detail,
+        by: entry.actorId ? (entry.actorName ?? "Someone") : "Mayfly",
+      }));
+    sendJson(res, { ok: true, entries });
+  }),
+);
 
 accountsAdminRouter.get(
   "/api/admin/accounts",
