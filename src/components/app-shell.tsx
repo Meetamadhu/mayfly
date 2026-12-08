@@ -460,7 +460,7 @@ function CreditBanner({ active }: { active: AppPage }) {
           </a>
         ) : null}
         {clients > 0 && active !== "admin" ? (
-          <a className="credit-banner-link" href="/admin#accounts">
+          <a className="credit-banner-link" href="/admin?accounts=low#accounts">
             See accounts
           </a>
         ) : null}

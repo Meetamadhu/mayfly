@@ -35,6 +35,55 @@ function when(iso: string | undefined) {
   return Number.isNaN(date.getTime()) ? "–" : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
+type AccountFilter = "all" | "clients" | "members" | "low" | "paused" | "payg" | "sandbox" | "unused";
+
+const FILTERS: { id: AccountFilter; label: string }[] = [
+  { id: "all", label: "Everyone" },
+  { id: "clients", label: "Clients (team owners)" },
+  { id: "members", label: "Team members" },
+  { id: "low", label: "Low or no credit" },
+  { id: "paused", label: "Paused" },
+  { id: "payg", label: "Pay as you go" },
+  { id: "sandbox", label: "Sandbox" },
+  { id: "unused", label: "Never signed in" },
+];
+
+function matchesFilter(user: AccountRow, filter: AccountFilter) {
+  switch (filter) {
+    case "clients":
+      return !user.teamOf;
+    case "members":
+      return Boolean(user.teamOf);
+    case "low":
+      return Boolean(user.creditAlert);
+    case "paused":
+      return Boolean(user.suspendedAt);
+    case "payg":
+      return !user.teamOf && user.plan === "Pay as you go";
+    case "sandbox":
+      return !user.teamOf && user.plan === "Sandbox";
+    case "unused":
+      return !user.lastSignInAt;
+    default:
+      return true;
+  }
+}
+
+/** Name, email, GitHub login, team owner or repository, ignoring case. */
+function matchesSearch(user: AccountRow, query: string) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const text = [user.name, user.email, user.githubLogin, user.teamOf, ...user.repositories].filter(Boolean).join(" ").toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
+/** ?accounts=low (from the low-credit banner) opens the list already filtered. */
+function filterFromUrl(): AccountFilter {
+  if (typeof window === "undefined") return "all";
+  const wanted = new URLSearchParams(window.location.search).get("accounts");
+  return FILTERS.some((item) => item.id === wanted) ? (wanted as AccountFilter) : "all";
+}
+
 function rupees(amount: number) {
   const value = Math.abs(amount);
   const digits = Number.isInteger(value) ? 0 : 2;
@@ -60,6 +109,12 @@ export function AccountsPanel() {
   const [pwValue, setPwValue] = useState("");
   const [resetFor, setResetFor] = useState<{ id: string; name: string; email: string | null; link: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<AccountFilter>("all");
+
+  useEffect(() => {
+    setFilter(filterFromUrl());
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -244,6 +299,8 @@ export function AccountsPanel() {
   }
 
   const users = listing?.users ?? [];
+  const shown = users.filter((user) => matchesFilter(user, filter) && matchesSearch(user, query));
+  const filtering = filter !== "all" || query.trim() !== "";
   const server = listing?.server;
   const serverHasSomething = Boolean(server && (server.credit !== 0 || server.payments > 0 || server.chosen));
 
@@ -279,8 +336,52 @@ export function AccountsPanel() {
       ) : users.length === 0 ? (
         <p className="ac-empty">No accounts yet. They appear here when someone signs up, or when you create one below.</p>
       ) : (
+        <>
+        <div className="ac-tools" role="search">
+          <label className="ac-search">
+            <span className="visually-hidden">Search accounts</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m20 20-4.2-4.2" />
+            </svg>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search name, email, GitHub or repository"
+            />
+          </label>
+          <label className="ac-filter">
+            <span className="visually-hidden">Show</span>
+            <select value={filter} onChange={(event) => setFilter(event.target.value as AccountFilter)}>
+              {FILTERS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label} ({users.filter((user) => matchesFilter(user, item.id)).length})
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="ac-count" aria-live="polite">
+            {filtering ? `${shown.length} of ${users.length}` : `${users.length} ${users.length === 1 ? "account" : "accounts"}`}
+          </span>
+        </div>
+        {shown.length === 0 ? (
+          <p className="ac-empty">
+            No accounts match.{" "}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+            >
+              Show everyone
+            </button>
+          </p>
+        ) : null}
         <ul className="ac-list">
-          {users.map((user) => (
+          {shown.map((user) => (
             <li key={user.id}>
               <div className="ac-who">
                 <strong>{user.name}</strong>
@@ -426,6 +527,7 @@ export function AccountsPanel() {
             </li>
           ))}
         </ul>
+        </>
       )}
 
       <form
