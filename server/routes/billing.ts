@@ -26,6 +26,7 @@ import { currentPlan, formatRupees, monthBill, planUsage } from "@/lib/plans";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
 import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { asInvoiceSettings, asInvoiceTo, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, numberInvoices } from "@/lib/invoices";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
 import { asyncHandler, sendJson } from "../lib/respond";
@@ -101,8 +102,11 @@ function view(state: State, id: LedgerId) {
         planId: o.planId ?? null,
         paidAt: o.paidAt,
         paymentId: o.paymentId,
+        ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
         receipt: receiptText(o, left),
       })),
+    invoices: invoicesReady(state.invoiceSettings) ? { ready: true, mode: state.invoiceSettings.mode } : { ready: false },
+    invoiceTo: ledger.invoiceTo ?? null,
     statement: {
       month: new Date().toISOString().slice(0, 7),
       plan: plan.id,
@@ -158,7 +162,16 @@ billingRouter.get(
   asyncHandler(async (req, res) => {
     const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
-    sendJson(res, { ...view(await loadState(), who.id), ...(who.teamAdmin ? { teamAdmin: true } : {}) });
+    let state = await loadState();
+    // Paid live orders get their GST invoice number the first time billing is looked at after payment.
+    if (invoicesReady(state.invoiceSettings) && numberInvoices(structuredClone(state)) > 0) {
+      state = await exclusive(async () => {
+        const current = await loadState();
+        if (numberInvoices(current) > 0) await saveState(current);
+        return current;
+      });
+    }
+    sendJson(res, { ...view(state, who.id), ...(who.teamAdmin ? { teamAdmin: true } : {}) });
   }),
 );
 
@@ -202,6 +215,78 @@ billingRouter.get(
     res.setHeader("content-type", "text/plain; charset=utf-8");
     res.setHeader("content-disposition", `attachment; filename="mayfly-receipt-${order.paymentId ?? order.id}.txt"`);
     res.send(text);
+  }),
+);
+
+/** The GST invoice for a paid order, as a printable page (?download=1 saves it as a file). */
+billingRouter.get(
+  "/api/billing/invoice/:orderId",
+  asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
+    if (!who) return;
+    const orderId = String(req.params.orderId ?? "");
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (!invoicesReady(state.invoiceSettings)) return { code: "not_ready" as const };
+      const order = ledgerOf(state, who.id).billing?.orders.find((o) => o.id === orderId && o.status === "paid");
+      if (!order) return { code: "not_found" as const };
+      if (order.mode === "live" && !order.invoiceNo && numberInvoices(state) > 0) await saveState(state);
+      const numbered = ledgerOf(state, who.id).billing?.orders.find((o) => o.id === orderId) ?? order;
+      const user = who.id ? state.users?.find((item) => item.id === who.id) : undefined;
+      const buyer = {
+        name: user?.name ?? "Mayfly customer",
+        ...(user?.email ? { email: user.email } : {}),
+        ...(ledgerOf(state, who.id).invoiceTo ? { details: ledgerOf(state, who.id).invoiceTo } : {}),
+      };
+      return { code: "ok" as const, html: invoiceHtml(numbered, state.invoiceSettings, buyer), number: numbered.invoiceNo ?? numbered.id };
+    });
+    if (result.code === "not_ready") {
+      sendJson(res, { ok: false, code: "not_ready", error: "Invoices aren't set up yet. The Mayfly admin adds the business details first." }, 409);
+      return;
+    }
+    if (result.code === "not_found") {
+      sendJson(res, { ok: false, code: "not_found", error: "No paid order with that id." }, 404);
+      return;
+    }
+    res.status(200);
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    res.setHeader("cache-control", "private, no-store");
+    res.setHeader("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:");
+    const file = `mayfly-invoice-${result.number.replace(/[^A-Za-z0-9-]+/g, "-")}.html`;
+    res.setHeader("content-disposition", `${req.query.download === "1" ? "attachment" : "inline"}; filename="${file}"`);
+    res.send(result.html);
+  }),
+);
+
+/** The client's details printed on their invoices: legal name, GSTIN, address. Team owners only. */
+billingRouter.put(
+  "/api/billing/invoice-details",
+  withJson,
+  asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res);
+    if (!who) return;
+    if (who.id === null) {
+      sendJson(res, { ok: false, code: "invalid", error: "Sign in to a client account to set invoice details." }, 400);
+      return;
+    }
+    const problem = invoiceToProblem(req.body);
+    if (problem) {
+      sendJson(res, { ok: false, code: "invalid", field: "gstin", error: problem }, 400);
+      return;
+    }
+    const details = asInvoiceTo(req.body);
+    const state = await exclusive(async () => {
+      const current = await loadState();
+      const accounts = { ...(current.accounts ?? {}) };
+      const ledger = { ...(accounts[who.id!] ?? {}) };
+      if (details) ledger.invoiceTo = details;
+      else delete ledger.invoiceTo;
+      accounts[who.id!] = ledger;
+      current.accounts = accounts;
+      await saveState(current);
+      return current;
+    });
+    sendJson(res, view(state, who.id));
   }),
 );
 
@@ -372,5 +457,36 @@ billingRouter.post(
       return result;
     });
     sendJson(res, { ok: true, credited: outcome.credited, known: outcome.known });
+  }),
+);
+
+/** Admin: the business details printed on GST invoices (seller name, address, GSTIN, SAC, numbering). */
+billingRouter.get(
+  "/api/admin/invoice-settings",
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const state = await loadState();
+    sendJson(res, { ok: true, settings: state.invoiceSettings ?? null, ready: invoicesReady(state.invoiceSettings), counters: state.invoiceCounters ?? {} });
+  }),
+);
+
+billingRouter.put(
+  "/api/admin/invoice-settings",
+  requireAdmin,
+  withJson,
+  asyncHandler(async (req, res) => {
+    const problem = invoiceSettingsProblem(req.body);
+    if (problem) {
+      sendJson(res, { ok: false, code: "invalid", error: problem }, 400);
+      return;
+    }
+    const settings = asInvoiceSettings(req.body);
+    const state = await exclusive(async () => {
+      const current = await loadState();
+      current.invoiceSettings = settings;
+      await saveState(current);
+      return current;
+    });
+    sendJson(res, { ok: true, settings: state.invoiceSettings ?? null, ready: invoicesReady(state.invoiceSettings), counters: state.invoiceCounters ?? {} });
   }),
 );

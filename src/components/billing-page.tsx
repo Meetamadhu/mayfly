@@ -31,8 +31,13 @@ export type BillingView = {
     planId: string | null;
     paidAt?: string;
     paymentId?: string;
+    invoiceNo?: string;
     receipt: string;
   }[];
+  /** GST invoices: on once the Mayfly admin has saved their business details. */
+  invoices?: { ready: boolean; mode?: "inclusive" | "unregistered" };
+  /** The client's details printed on invoices. */
+  invoiceTo?: { legalName?: string; gstin?: string; address?: string } | null;
   statement: {
     month: string;
     plan: PlanId;
@@ -67,6 +72,8 @@ export function BillingPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [warnBelow, setWarnBelow] = useState(200);
   const [busy, setBusy] = useState(false);
+  const [invoiceTo, setInvoiceTo] = useState({ legalName: "", gstin: "", address: "" });
+  const [invBusy, setInvBusy] = useState(false);
 
   async function reload() {
     const res = await fetch("/api/billing", { credentials: "include", cache: "no-store" });
@@ -86,6 +93,33 @@ export function BillingPage() {
     setError(null);
     setData(body);
     setWarnBelow(body.warnBelow);
+    setInvoiceTo({ legalName: body.invoiceTo?.legalName ?? "", gstin: body.invoiceTo?.gstin ?? "", address: body.invoiceTo?.address ?? "" });
+  }
+
+  async function saveInvoiceTo(event: React.FormEvent) {
+    event.preventDefault();
+    setInvBusy(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/billing/invoice-details", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(invoiceTo),
+      });
+      const body = (await res.json().catch(() => ({}))) as BillingView & { error?: string };
+      if (!res.ok || !body.ok) {
+        setError(body.error ?? "Couldn't save your invoice details.");
+        return;
+      }
+      setData(body);
+      setNotice("Invoice details saved. They appear on every invoice you download, old ones included.");
+    } catch {
+      setError("Mayfly couldn't be reached.");
+    } finally {
+      setInvBusy(false);
+    }
   }
 
   useEffect(() => {
@@ -284,14 +318,69 @@ export function BillingPage() {
                             {order.paidAt ? ` · ${day(order.paidAt)}` : ""}
                             {order.mode === "test" ? " · test" : ""}
                           </span>
-                          <span className="bl-ref">{order.paymentId ?? order.id}</span>
+                          <span className="bl-ref">
+                            {order.invoiceNo ? `${order.invoiceNo} · ` : ""}
+                            {order.paymentId ?? order.id}
+                          </span>
                         </div>
-                        <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
-                          Receipt
-                        </button>
+                        <div className="bl-docs">
+                          {data.invoices?.ready ? (
+                            <a className="np-secondary" href={`/api/billing/invoice/${encodeURIComponent(order.id)}`} target="_blank" rel="noreferrer">
+                              {order.mode === "test" ? "Sample invoice" : "Invoice"}
+                            </a>
+                          ) : null}
+                          <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
+                            Receipt
+                          </button>
+                        </div>
                       </li>
                     ))}
                 </ul>
+              )}
+            </section>
+          ) : null}
+
+          {data.account === "user" && data.invoices?.ready ? (
+            <section className="board-rail-card bl-card" id="invoice-details" aria-labelledby="bl-inv-title">
+              <div className="bl-head">
+                <h2 id="bl-inv-title">Invoice details</h2>
+              </div>
+              <p>
+                {data.invoices.mode === "inclusive"
+                  ? "Add your business name, GSTIN and address to get GST invoices you can claim input tax credit on. Leave them empty to be billed by your name."
+                  : "Your business name and address for invoices. Leave them empty to be billed by your name."}
+              </p>
+              {data.teamAdmin ? (
+                <p className="help">
+                  {data.invoiceTo?.legalName ?? "No business name yet"}
+                  {data.invoiceTo?.gstin ? ` · GSTIN ${data.invoiceTo.gstin}` : ""}. The team owner changes these.
+                </p>
+              ) : (
+                <form className="bl-inv-form" onSubmit={(event) => void saveInvoiceTo(event)}>
+                  <label>
+                    <span>Business name</span>
+                    <input value={invoiceTo.legalName} maxLength={120} onChange={(e) => setInvoiceTo((old) => ({ ...old, legalName: e.target.value }))} />
+                  </label>
+                  <label>
+                    <span>GSTIN (optional)</span>
+                    <input
+                      value={invoiceTo.gstin}
+                      maxLength={15}
+                      placeholder="15 characters"
+                      autoCapitalize="characters"
+                      onChange={(e) => setInvoiceTo((old) => ({ ...old, gstin: e.target.value }))}
+                    />
+                  </label>
+                  <label className="bl-inv-wide">
+                    <span>Billing address</span>
+                    <textarea rows={2} value={invoiceTo.address} maxLength={400} onChange={(e) => setInvoiceTo((old) => ({ ...old, address: e.target.value }))} />
+                  </label>
+                  <div className="bl-inv-actions">
+                    <button type="submit" className="np-primary" disabled={invBusy}>
+                      {invBusy ? "Saving…" : "Save details"}
+                    </button>
+                  </div>
+                </form>
               )}
             </section>
           ) : null}
