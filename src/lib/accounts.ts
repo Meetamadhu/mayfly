@@ -164,7 +164,10 @@ export function userIdFromSession(value: string, nowMs = Date.now(), env: Record
 
 export function userCookie(value: string, maxAge: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${USER_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+  // No Max-Age on sign-in: a browser-session cookie, so closing the browser signs the user out.
+  // The signed value still carries its own expiry. Max-Age=0 clears it on sign-out.
+  const lifetime = maxAge > 0 ? "" : "; Max-Age=0";
+  return `${USER_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/${lifetime}${secure}`;
 }
 
 export function cookieFrom(header: string | undefined, name: string) {
