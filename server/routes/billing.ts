@@ -156,9 +156,9 @@ billingRouter.get(
 billingRouter.get(
   "/api/billing",
   asyncHandler(async (req, res) => {
-    const who = await ledgerForRequest(req, res);
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
-    sendJson(res, view(await loadState(), who.id));
+    sendJson(res, { ...view(await loadState(), who.id), ...(who.teamAdmin ? { teamAdmin: true } : {}) });
   }),
 );
 
@@ -187,7 +187,7 @@ billingRouter.patch(
 billingRouter.get(
   "/api/billing/receipt/:orderId",
   asyncHandler(async (req, res) => {
-    const who = await ledgerForRequest(req, res);
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
     const orderId = req.params.orderId;
     const state = await loadState();
@@ -209,15 +209,19 @@ billingRouter.post(
   "/api/billing/orders",
   withJson,
   asyncHandler(async (req, res) => {
-    const who = await ledgerForRequest(req, res);
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
+    const body = (req.body ?? {}) as { amount?: unknown; purpose?: unknown; plan?: unknown };
+    const purpose = body.purpose === "plan" ? "plan" : "credit";
+    if (purpose === "plan" && who.teamAdmin) {
+      sendJson(res, { ok: false, code: "team_member", error: "Only the team owner can change the plan. Team admins can add credit." }, 403);
+      return;
+    }
     const settings = razorpaySettings();
     if (!settings.enabled) {
       sendJson(res, { ok: false, code: "not_configured", error: settings.problem ?? "Payments aren't set up. Add Razorpay test keys to .env.local first." }, 503);
       return;
     }
-    const body = (req.body ?? {}) as { amount?: unknown; purpose?: unknown; plan?: unknown };
-    const purpose = body.purpose === "plan" ? "plan" : "credit";
     let amount: number;
     let planId: "payg" | undefined;
     let description: string;
@@ -285,7 +289,7 @@ billingRouter.post(
   "/api/billing/verify",
   withJson,
   asyncHandler(async (req, res) => {
-    const who = await ledgerForRequest(req, res);
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
     const settings = razorpaySettings();
     if (!settings.enabled) {

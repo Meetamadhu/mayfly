@@ -30,6 +30,8 @@ export interface User {
   passwordHash?: string;
   /** Set when this person joined a client's team: the owner's user id, whose previews and billing they use. */
   teamOwnerId?: string;
+  /** "admin": a team member the owner trusts to invite people and add credit. Only with teamOwnerId. */
+  teamRole?: "admin";
 }
 
 export interface LoginLink {
@@ -103,6 +105,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(isoOrUndefined(r.lastSignInAt) ? { lastSignInAt: isoOrUndefined(r.lastSignInAt) } : {}),
       ...(typeof r.passwordHash === "string" && PASSWORD_HASH.test(r.passwordHash) ? { passwordHash: r.passwordHash } : {}),
       ...(typeof r.teamOwnerId === "string" && /^[\w-]{1,64}$/.test(r.teamOwnerId) && r.teamOwnerId !== id ? { teamOwnerId: r.teamOwnerId } : {}),
+      ...(typeof r.teamOwnerId === "string" && r.teamRole === "admin" ? { teamRole: "admin" as const } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }
