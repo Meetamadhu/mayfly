@@ -8514,3 +8514,31 @@ html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); 
 .ac-panel .ac-pw label { flex-basis: 100%; font-size: 0.85rem; font-weight: 600; }
 .ac-panel .ac-pw input { flex: 1 1 14rem; min-width: 0; height: 2.4rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
 .ac-panel .ac-pw button { min-height: 2.4rem; padding: 0 0.9rem; }
+
+/* Admin → Revenue: money taken, credit used, active clients, top spenders. */
+.rev-panel .rev-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.rev-panel .rev-head h2 { margin: 0; }
+.rev-panel .rev-test { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer; }
+.rev-panel h3 { margin: 1.2rem 0 0.5rem; font-size: 1rem; }
+.rev-panel .rev-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; margin-top: 0.75rem; }
+.rev-panel .rev-tile { display: grid; gap: 0.2rem; padding: 0.85rem 1rem; border: 1px solid var(--line, rgba(0,0,0,0.1)); border-radius: 12px; }
+.rev-panel .rev-tile > span { font-size: 0.82rem; opacity: 0.72; }
+.rev-panel .rev-tile > strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.rev-panel .rev-tile > small { font-size: 0.82rem; opacity: 0.72; }
+.rev-panel .rev-tile.rev-main { background: #0f1d3a; color: #fff; border: 2px solid #f2c46d; }
+.rev-panel .rev-tile.rev-main > strong { color: #f2c46d; }
+.rev-panel .rev-note { margin: 0.6rem 0 0; font-size: 0.85rem; opacity: 0.75; }
+.rev-panel .rev-months { list-style: none; margin: 0; padding: 0.5rem 0 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.6rem; height: 170px; }
+.rev-panel .rev-months > li { display: grid; grid-template-rows: auto 1fr auto; align-items: end; justify-items: center; gap: 0.25rem; min-width: 0; }
+.rev-panel .rev-bar { width: min(56px, 80%); align-self: end; background: linear-gradient(180deg, #f2c46d, #e0a93a); border-radius: 6px 6px 2px 2px; }
+.rev-panel .rev-amount { font-size: 0.75rem; font-variant-numeric: tabular-nums; opacity: 0.8; white-space: nowrap; }
+.rev-panel .rev-month { font-size: 0.8rem; opacity: 0.72; border-top: 1px solid var(--line, rgba(0,0,0,0.1)); width: 100%; text-align: center; padding-top: 0.2rem; }
+.rev-panel .rev-months > li { height: 100%; }
+.rev-panel .rev-table-wrap { overflow-x: auto; }
+.rev-panel .rev-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.rev-panel .rev-table th { text-align: left; font-weight: 600; font-size: 0.8rem; opacity: 0.72; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line, rgba(0,0,0,0.1)); white-space: nowrap; }
+.rev-panel .rev-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line, rgba(0,0,0,0.08)); vertical-align: top; }
+.rev-panel .rev-table td small { display: block; opacity: 0.7; font-size: 0.8rem; }
+.rev-panel .rev-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rev-panel .rev-test > span { white-space: nowrap; }
+.rev-panel .rev-test input { width: auto; height: auto; margin: 0; flex: none; }
