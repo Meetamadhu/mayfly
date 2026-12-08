@@ -431,6 +431,7 @@ export function Dashboard() {
       ) : current.length === 0 && !(boardQuery || sizeFilter !== "all" || boardAuthor) ? (
         <EmptyPreviews
           signedIn={signedIn}
+          client={!signedIn && overview?.viewer === "user"}
           setupNeeded={Boolean(config && !setupComplete(buildSetupSteps({ config, previewCount: 0, origin: "" })))}
           onNewPreview={signedIn ? () => setNewOpen(true) : undefined}
         />

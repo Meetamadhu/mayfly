@@ -8,13 +8,43 @@ import { GridIcon } from "@/components/previews-states";
  */
 export function EmptyPreviews({
   signedIn,
+  client = false,
   setupNeeded,
   onNewPreview,
 }: {
   signedIn: boolean;
+  /** A signed-in client (not the admin): their next step is to ask for a repository. */
+  client?: boolean;
   setupNeeded: boolean;
   onNewPreview?: () => void;
 }) {
+  if (client) {
+    return (
+      <section className="pv-state pv-empty-card" aria-labelledby="pv-empty-title">
+        <span className="pv-state-icon" data-tone="brand" aria-hidden="true">
+          <GridIcon />
+        </span>
+        <h2 id="pv-empty-title">Welcome to Mayfly</h2>
+        <p>Your previews show up here. Three steps to the first one:</p>
+        <ol className="pv-empty-steps">
+          <li>Add your GitHub repository on the Repositories page</li>
+          <li>Mayfly connects it, usually the same day</li>
+          <li>Open a pull request: its preview link is posted on the pull request and listed here</li>
+        </ol>
+        <div className="pv-state-actions pv-state-inline">
+          <a className="pv-state-btn pv-state-primary" href="/repositories">
+            Add a repository
+          </a>
+          <button type="button" className="pv-state-btn" onClick={() => window.dispatchEvent(new Event(SHOW_INTRO_EVENT))}>
+            Open the intro
+          </button>
+        </div>
+        <p className="pv-empty-foot">
+          Questions? See the <a href="/docs">docs</a> or <a href="/contact">contact us</a>.
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="pv-state pv-empty-card" aria-labelledby="pv-empty-title">
       <span className="pv-state-icon" data-tone="brand" aria-hidden="true">
