@@ -10,6 +10,7 @@ import { sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
 import { newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountLogAll, logAccount } from "@/lib/account-log";
+import { repoStats } from "@/lib/repo-stats";
 import { accountIdOf } from "@/lib/teams";
 import { razorpaySettings } from "@/lib/billing";
 import { creditAlert } from "@/lib/credit-alert";
@@ -89,7 +90,11 @@ accountsAdminRouter.get(
       payments: serverBilling?.orders.filter((order) => order.status === "paid").length ?? 0,
       chosen: Boolean(state.plan),
     };
-    sendJson(res, { ok: true, users, pending, unowned, server });
+    // Previews and this month's cost for every repository listed (owned or not).
+    const stats = repoStats(state);
+    const listed = new Set([...users.flatMap((user) => user.repositories), ...unowned]);
+    const repos = Object.fromEntries([...listed].map((repository) => [repository, stats[repoKey(repository)] ?? { previews: 0, awakeHours: 0, monthCost: 0 }]));
+    sendJson(res, { ok: true, users, pending, unowned, server, repos });
   }),
 );
 
