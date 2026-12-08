@@ -31,12 +31,14 @@ export function SignInPage() {
   const [next, setNext] = useState("/board");
   // "Sign up" links add ?new=1: the same page, worded for someone new.
   const [isNew, setIsNew] = useState(false);
+  const [idle, setIdle] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const given = params.get("next");
     if (given && given.startsWith("/") && !given.startsWith("//") && !/^\/(signin|admin\/login)(?:[/?#]|$)/.test(given)) setNext(given);
     setIsNew(params.get("new") === "1");
+    setIdle(params.get("idle") === "1");
     const error = params.get("error");
     if (error) setProblem(error.slice(0, 200));
     void fetch("/api/auth/methods", { cache: "no-store" })
@@ -128,6 +130,11 @@ export function SignInPage() {
               : "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."}
           </p>
 
+          {idle && !problem ? (
+            <p className="si-idle" role="status">
+              You were signed out after 30 minutes without activity. Sign in again to continue.
+            </p>
+          ) : null}
           {problem ? (
             <p className="si-problem" role="alert">
               {problem}
