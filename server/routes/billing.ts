@@ -27,6 +27,7 @@ import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
 import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
 import { asInvoiceSettings, asInvoiceTo, gstCsv, gstRows, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, istMonth, numberInvoices } from "@/lib/invoices";
+import { logAccount, rupees } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
 import { asyncHandler, sendJson } from "../lib/respond";
@@ -62,6 +63,16 @@ function applyPlanFromOrder(state: State, id: LedgerId, order: BillingOrder | nu
   if (!order || order.purpose !== "plan" || order.planId !== "payg") return false;
   setLedger(state, id, { plan: { id: "payg", since: order.paidAt ?? new Date().toISOString(), demo: false } });
   return true;
+}
+
+/** Record a paid order in the account's activity log (only for client accounts, not the server's own ledger). */
+function logPaid(state: State, id: LedgerId, actorId: string | null, order: BillingOrder | null | undefined) {
+  if (!id || !order) return;
+  const test = order.mode === "test" ? " (test)" : "";
+  logAccount(state, { accountId: id, actorId, kind: "credit_added", detail: `${rupees(order.amount)} credit added${test}` });
+  if (order.purpose === "plan" && order.planId === "payg") {
+    logAccount(state, { accountId: id, actorId, kind: "plan_changed", detail: "Plan changed to Pay as you go" });
+  }
 }
 
 function view(state: State, id: LedgerId) {
@@ -190,7 +201,12 @@ billingRouter.patch(
     }
     const state = await exclusive(async () => {
       const current = await loadState();
+      const before = warnBelowOf(ledgerOf(current, who.id).billing);
       setLedger(current, who.id, { billing: setWarnBelow(ledgerOf(current, who.id).billing, warnBelow as number) });
+      if (who.id && before !== warnBelow) {
+        const detail = warnBelow === 0 ? "Low-credit warning turned off" : `Low-credit warning set to ${rupees(warnBelow as number)}`;
+        logAccount(current, { accountId: who.id, actorId: who.userId ?? null, kind: "warning_changed", detail });
+      }
       await saveState(current);
       return current;
     });
@@ -402,6 +418,7 @@ billingRouter.post(
       if (paid.credited) {
         setLedger(state, who.id, { billing: paid.billing });
         applyPlanFromOrder(state, who.id, paid.order);
+        logPaid(state, who.id, who.userId ?? null, paid.order);
         await saveState(state);
       }
       return {
@@ -453,6 +470,7 @@ billingRouter.post(
       if (result.credited) {
         setLedger(state, id, { billing: result.billing });
         applyPlanFromOrder(state, id, result.order);
+        logPaid(state, id, null, result.order);
         await saveState(state);
       }
       return result;

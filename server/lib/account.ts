@@ -26,7 +26,7 @@ export async function ledgerForRequest(
   req: Request,
   res: Response,
   options: { teamAdmins?: boolean } = {},
-): Promise<{ id: LedgerId; admin: boolean; teamAdmin?: boolean } | undefined> {
+): Promise<{ id: LedgerId; admin: boolean; teamAdmin?: boolean; userId?: string } | undefined> {
   const admin = checkAdmin({ method: req.method, header: header(req) }) === null;
   const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
   if (userId) {
@@ -37,7 +37,7 @@ export async function ledgerForRequest(
         return undefined;
       }
       if (accountIdOf(state.users, userId) !== userId) {
-        if (options.teamAdmins && teamRoleOf(state.users, userId) === "admin") return { id: accountIdOf(state.users, userId), admin, teamAdmin: true };
+        if (options.teamAdmins && teamRoleOf(state.users, userId) === "admin") return { id: accountIdOf(state.users, userId), admin, teamAdmin: true, userId };
         const owner = state.users.find((user) => user.id === accountIdOf(state.users, userId));
         sendJson(
           res,
@@ -46,7 +46,7 @@ export async function ledgerForRequest(
         );
         return undefined;
       }
-      return { id: userId, admin };
+      return { id: userId, admin, userId };
     }
   }
   if (admin) return { id: null, admin: true };
