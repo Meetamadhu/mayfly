@@ -7,6 +7,7 @@ import { asTeamInvites } from "./teams";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
+import { asAccountLog } from "./account-log";
 import { asBudget } from "./budget";
 import { asSchedules } from "./schedule";
 import { asReportState } from "./weekly-report";
@@ -138,6 +139,7 @@ function asState(value: unknown): State {
   const accounts = asAccounts((value as State).accounts);
   const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
   const invoiceCounters = asInvoiceCounters((value as State).invoiceCounters);
+  const accountLog = asAccountLog((value as State).accountLog);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -156,6 +158,7 @@ function asState(value: unknown): State {
     ...(accounts ? { accounts } : {}),
     ...(invoiceSettings ? { invoiceSettings } : {}),
     ...(invoiceCounters ? { invoiceCounters } : {}),
+    ...(accountLog && accountLog.length ? { accountLog } : {}),
   };
 }
 
