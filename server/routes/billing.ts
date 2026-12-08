@@ -231,7 +231,7 @@ billingRouter.get(
       ? (state.users ?? []).filter((item) => !item.teamOwnerId && !item.suspendedAt && creditAlert(ledgerOf(state, item.id), paymentsOn)).length
       : 0;
     res.setHeader("cache-control", "no-store");
-    sendJson(res, { ok: true, account, ...(admin ? { lowClients: clients } : {}) });
+    sendJson(res, { ok: true, account, ...(admin ? { lowClients: clients, repoRequests: (state.repoRequests ?? []).length } : {}) });
   }),
 );
 
