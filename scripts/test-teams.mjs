@@ -1,7 +1,8 @@
 /**
  * Teams: a client (team owner) makes an invite link; a new person joins with a name and password and then sees the
  * owner's previews and plan, but can't see or change billing; the owner sees and removes members; invites are
- * one-time and owner-only; an account with its own repositories can't join another team.
+ * one-time; the owner can make a member an admin, who can invite people and add credit but not change the plan;
+ * an account with its own repositories can't join another team.
  * Run: npm run build && node scripts/test-teams.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and port 13034.
  */
@@ -164,11 +165,45 @@ try {
   const admin = await fetch(`${BASE}/api/admin/accounts`, { headers: { authorization: `Bearer ${ADMIN}` } }).then((r) => r.json());
   check(admin.users.find((u) => u.email === "sam@client.com")?.teamOf === "Ola Owner", "admins see who is on whose team", admin.users);
 
+  // Roles: the owner makes Sam an admin; admins invite people and add credit, but don't change the plan.
+  check((await api("POST", `/api/team/members/${samRow.id}/role`, { role: "admin" }, sam)).status === 403, "a member can't make themselves an admin");
+  check((await api("POST", `/api/team/members/${samRow.id}/role`, { role: "boss" }, ola)).status === 400, "only admin or member are roles");
+  check((await api("POST", `/api/team/members/${bea.id}/role`, { role: "admin" }, ola)).status === 404, "the owner can't give a role to someone outside the team");
+  const promote = await api("POST", `/api/team/members/${samRow.id}/role`, { role: "admin" }, ola);
+  check(promote.status === 200 && promote.json.role === "admin", "the owner makes a member an admin", promote.json);
+  const asAdmin = await api("GET", "/api/team", undefined, sam);
+  check(asAdmin.json.role === "admin" && asAdmin.json.members.find((m) => m.id === samRow.id)?.role === "admin", "the team page shows the admin role", asAdmin.json);
+  check((await api("GET", "/api/auth/session", undefined, sam)).json.team.role === "admin", "the admin's session says admin");
+  const adminInvite = await api("POST", "/api/team/invites", { email: "tia@client.com" }, sam);
+  check(adminInvite.status === 201 && adminInvite.json.link.includes("/join?token="), "a team admin can invite people", adminInvite.json);
+  check((await api("GET", "/api/team", undefined, ola)).json.invites.some((i) => i.email === "tia@client.com"), "the admin's invite is for the owner's team");
+  check((await api("POST", "/api/team/invites", { email: "ola@client.com" }, sam)).status === 400, "an admin can't invite the owner");
+  const tiaToken = new URL(adminInvite.json.link).searchParams.get("token");
+  const tiaJoin = await api("POST", `/api/team/join/${tiaToken}`, { name: "Tia", password: "correct horse" });
+  check(tiaJoin.status === 200 && tiaJoin.json.owner.name === "Ola Owner", "someone an admin invited joins the owner's team", tiaJoin.json);
+  const tia = tiaJoin.cookies.find((c) => c.startsWith("mayfly_user="));
+  check((await api("GET", "/api/billing", undefined, tia)).status === 403, "a plain member still can't see billing");
+  const adminBilling = await api("GET", "/api/billing", undefined, sam);
+  check(adminBilling.status === 200 && adminBilling.json.teamAdmin === true && adminBilling.json.account === "user", "a team admin sees the team's credit on Billing", adminBilling.json);
+  const adminPay = await api("POST", "/api/billing/orders", { amount: 500 }, sam);
+  check(adminPay.status === 503 && adminPay.json.code === "not_configured", "a team admin can start a credit payment (Razorpay isn't set up in this test)", adminPay.json);
+  const adminPlanPay = await api("POST", "/api/billing/orders", { purpose: "plan", plan: "payg" }, sam);
+  check(adminPlanPay.status === 403, "a team admin can't pay for a plan change", adminPlanPay.json);
+  check((await api("POST", "/api/plan", { plan: "sandbox" }, sam)).status === 403, "a team admin can't change the plan");
+  check((await api("PATCH", "/api/billing", { warnBelow: 100 }, sam)).status === 403, "a team admin can't change the warning amount");
+  const tiaRow = (await api("GET", "/api/team", undefined, ola)).json.members.find((m) => m.email === "tia@client.com");
+  check((await api("DELETE", `/api/team/members/${tiaRow.id}`, undefined, sam)).status === 404, "a team admin can't remove people");
+  const demote = await api("POST", `/api/team/members/${samRow.id}/role`, { role: "member" }, ola);
+  check(demote.status === 200 && (await api("GET", "/api/billing", undefined, sam)).status === 403, "the owner can make an admin a member again");
+  await api("POST", `/api/team/members/${samRow.id}/role`, { role: "admin" }, ola);
+
   const removed = await api("DELETE", `/api/team/members/${samRow.id}`, undefined, ola);
   check(removed.status === 200, "the owner removes a member");
   const after = await api("GET", "/api/environments", undefined, sam);
   check(!after.json.environments.some((e) => e.repository === "client/web"), "a removed member no longer sees the team's previews", after.json.environments);
   check((await api("GET", "/api/team", undefined, sam)).json.role === "owner", "a removed member is back to their own account");
+  const samAdmin = await fetch(`${BASE}/api/admin/accounts`, { headers: { authorization: `Bearer ${ADMIN}` } }).then((r) => r.json());
+  check(!samAdmin.users.find((u) => u.email === "sam@client.com")?.teamOf, "a removed admin loses the team and the role");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));

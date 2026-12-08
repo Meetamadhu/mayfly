@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SignInNotice } from "@/components/sign-in-notice";
 
-type Person = { id: string; name: string; email?: string; githubLogin?: string; joinedAt: string; lastSignInAt?: string };
+type Person = { id: string; name: string; email?: string; githubLogin?: string; joinedAt: string; lastSignInAt?: string; role?: "admin" | "member" };
 type Invite = { id: string; email: string; createdAt: string; expiresAt: string };
-type Team = { ok: boolean; role: "owner" | "member"; you: string; owner: Person; members: Person[]; invites: Invite[] };
+type Team = { ok: boolean; role: "owner" | "admin" | "member"; you: string; owner: Person; members: Person[]; invites: Invite[] };
 
 function day(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -14,7 +14,8 @@ function day(iso: string) {
 
 /**
  * Team (/team): a client invites their team members. The owner types an email and gets an invite link to send
- * (WhatsApp, Slack, email); members see the team's previews, and only the owner handles billing.
+ * (WhatsApp, Slack, email); members see the team's previews, and only the owner handles billing. The owner can make
+ * a member an admin, who can also invite people and add credit.
  */
 export function TeamPage() {
   const [team, setTeam] = useState<Team | null>(null);
@@ -88,6 +89,26 @@ export function TeamPage() {
     }
   }
 
+  async function setRole(member: Person, role: "admin" | "member") {
+    setBusy(member.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/team/members/${encodeURIComponent(member.id)}/role`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !body?.ok) throw new Error(body?.error ?? "The role wasn't changed.");
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The role wasn't changed.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function copy() {
     if (!link) return;
     try {
@@ -111,6 +132,7 @@ export function TeamPage() {
   }
 
   const owner = team?.role === "owner";
+  const manager = team?.role === "owner" || team?.role === "admin";
 
   return (
     <AppShell active="team">
@@ -118,9 +140,11 @@ export function TeamPage() {
         <div>
           <h1 className="title-in-header">Team</h1>
           <p className="lede">
-            {team && !owner
-              ? `You're on ${team.owner.name}'s team. You see the team's previews; ${team.owner.name} handles the plan, credit and payments.`
-              : "Invite the people you work with. They see your previews and use your plan and credit; only you see billing and pay."}
+            {team && team.role === "admin"
+              ? `You're an admin on ${team.owner.name}'s team. You can invite people and add credit on Billing; ${team.owner.name} handles the plan.`
+              : team && !owner
+                ? `You're on ${team.owner.name}'s team. You see the team's previews; ${team.owner.name} handles the plan, credit and payments.`
+                : "Invite the people you work with. They see your previews and use your plan and credit. Make someone an admin to let them invite people and add credit too."}
           </p>
         </div>
       </section>
@@ -132,7 +156,7 @@ export function TeamPage() {
       ) : null}
       {!team && !error ? <p className="help">Loading…</p> : null}
 
-      {team && owner ? (
+      {team && manager ? (
         <section className="board-rail-card tm-card" aria-labelledby="tm-invite-title">
           <h2 id="tm-invite-title">Invite someone</h2>
           <form className="tm-invite" onSubmit={(event) => void invite(event)}>
@@ -203,30 +227,48 @@ export function TeamPage() {
                   </span>
                 </div>
                 {owner ? (
-                  <button
-                    type="button"
-                    className="secondary tm-remove"
-                    disabled={busy === member.id}
-                    onClick={() => void remove(`/api/team/members/${encodeURIComponent(member.id)}`, member.id, `Remove ${member.name} from your team? They keep their sign-in but stop seeing your previews.`)}
-                  >
-                    Remove
-                  </button>
+                  <div className="tm-actions">
+                    <select
+                        className="tm-rolepick"
+                        aria-label={`Role for ${member.name}`}
+                        value={member.role === "admin" ? "admin" : "member"}
+                        disabled={busy === member.id}
+                        onChange={(event) => void setRole(member, event.target.value === "admin" ? "admin" : "member")}
+                      >
+                        <option value="member">Member</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    <button
+                      type="button"
+                      className="secondary tm-remove"
+                      disabled={busy === member.id}
+                      onClick={() => void remove(`/api/team/members/${encodeURIComponent(member.id)}`, member.id, `Remove ${member.name} from your team? They keep their sign-in but stop seeing your previews.`)}
+                    >
+                      Remove
+                    </button>
+                  </div>
                 ) : member.id === team.you ? (
-                  <button
-                    type="button"
-                    className="secondary tm-remove"
-                    disabled={busy === "leave"}
-                    onClick={() => void remove("/api/team/leave", "leave", `Leave ${team.owner.name}'s team? You'll stop seeing the team's previews.`)}
-                  >
-                    Leave team
-                  </button>
+                  <div className="tm-actions">
+                    <span className="tm-role">{member.role === "admin" ? "Admin" : "Member"}</span>
+                    <button
+                      type="button"
+                      className="secondary tm-remove"
+                      disabled={busy === "leave"}
+                      onClick={() => void remove("/api/team/leave", "leave", `Leave ${team.owner.name}'s team? You'll stop seeing the team's previews.`)}
+                    >
+                      Leave team
+                    </button>
+                  </div>
                 ) : (
-                  <span className="tm-role">Member</span>
+                  <span className="tm-role">{member.role === "admin" ? "Admin" : "Member"}</span>
                 )}
               </li>
             ))}
           </ul>
-          {owner && team.invites.length > 0 ? (
+          {owner ? (
+            <p className="help tm-roles-help">Admins can invite people and add credit. Only you change the plan, set the low-credit warning and remove people.</p>
+          ) : null}
+          {manager && team.invites.length > 0 ? (
             <>
               <h3 className="tm-sub">Invited, not joined yet</h3>
               <ul className="tm-list">
