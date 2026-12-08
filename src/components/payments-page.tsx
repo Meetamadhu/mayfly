@@ -9,7 +9,7 @@ import { formatRupees } from "@/lib/plans";
 
 /** Admins only: every payment Razorpay confirmed, for the server and every account, newest first, with receipts. */
 export function PaymentsPage() {
-  const [data, setData] = useState<{ orders: Payment[] } | null>(null);
+  const [data, setData] = useState<{ orders: Payment[]; invoices: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
 
@@ -23,12 +23,12 @@ export function PaymentsPage() {
           setNeedsSignIn(true);
           return;
         }
-        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; payments?: Payment[]; error?: string };
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; payments?: Payment[]; invoicesReady?: boolean; error?: string };
         if (!res.ok || !body.ok) {
           setError(body.error ?? "Payments didn't load.");
           return;
         }
-        setData({ orders: body.payments ?? [] });
+        setData({ orders: body.payments ?? [], invoices: Boolean(body.invoicesReady) });
       } catch {
         if (!cancelled) setError("Mayfly couldn't be reached.");
       }
@@ -96,11 +96,21 @@ export function PaymentsPage() {
                       {order.paidAt ? ` · ${day(order.paidAt)}` : ""}
                       {order.mode === "test" ? " · test" : ""}
                     </span>
-                    <span className="bl-ref">{order.paymentId ?? order.id}</span>
+                    <span className="bl-ref">
+                      {order.invoiceNo ? `${order.invoiceNo} · ` : ""}
+                      {order.paymentId ?? order.id}
+                    </span>
                   </div>
-                  <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
-                    Receipt
-                  </button>
+                  <div className="bl-docs">
+                    {data.invoices ? (
+                      <a className="np-secondary" href={`/api/admin/invoice/${encodeURIComponent(order.id)}`} target="_blank" rel="noreferrer">
+                        {order.mode === "test" ? "Sample invoice" : "Invoice"}
+                      </a>
+                    ) : null}
+                    <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
+                      Receipt
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
