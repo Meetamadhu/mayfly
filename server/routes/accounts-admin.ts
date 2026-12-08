@@ -8,6 +8,7 @@ import { cleanEmail, cleanName, hashPassword, passwordProblem, upsertEmailUser }
 import { revenueOf } from "@/lib/revenue";
 import { sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
+import { newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountLogAll } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
@@ -224,6 +225,38 @@ accountsAdminRouter.post(
     }
     console.log(`[accounts] an admin set a new password for account ${userId}`);
     sendJson(res, { ok: true, email: found.email ?? null });
+  }),
+);
+
+/**
+ * Make a one-time password reset link for an account (24 hours). The admin sends it to the client themselves, since
+ * this server may have no email. A new link replaces the account's older one.
+ */
+accountsAdminRouter.post(
+  "/api/admin/accounts/:id/reset-link",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!/^[\w-]{1,64}$/.test(userId)) {
+      sendJson(res, { ok: false, code: "invalid", error: "That isn't an account id." }, 400);
+      return;
+    }
+    const made = await exclusive(async () => {
+      const state = await loadState();
+      const user = state.users?.find((item) => item.id === userId);
+      if (!user) return null;
+      const { token, link } = newResetLink(user.id);
+      state.resetLinks = withResetLink(state.resetLinks, link);
+      await saveState(state);
+      return { token, link, user };
+    });
+    if (!made) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    const url = `${getConfig().previewBaseUrl.replace(/\/$/, "")}/reset?token=${encodeURIComponent(made.token)}`;
+    console.log(`[accounts] an admin made a password reset link for account ${userId}`);
+    sendJson(res, { ok: true, link: url, expiresAt: made.link.expiresAt, name: made.user.name, email: made.user.email ?? null }, 201);
   }),
 );
 
