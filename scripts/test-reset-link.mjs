@@ -97,6 +97,20 @@ try {
   check((await api("POST", `/api/auth/reset/${token}`, { password: "another one here" })).status === 404, "a link works only once");
   const signin = await api("POST", "/api/auth/password", { email: "asha@client.com", password: "new horse staple" });
   check(signin.status === 200, "the new password signs in");
+
+  // Password changes are recorded in the account's activity log.
+  const setByAdmin = await api("POST", "/api/admin/accounts/u-asha/password", { password: "admin set this one" }, undefined, admin);
+  check(setByAdmin.status === 200, "the admin sets a password");
+  const changed = await api("POST", "/api/auth/password/change", { current: "admin set this one", password: "my own new one" }, sessionCookie("u-asha"));
+  check(changed.status === 200, "Asha changes her own password", changed.json);
+  const entries = (await api("GET", "/api/admin/activity?account=u-asha", undefined, undefined, admin)).json.entries;
+  const lines = entries.map((e) => `${e.kind}|${e.by}|${e.detail}`);
+  check(lines.filter((l) => l === "reset_link_made|Mayfly|Mayfly made a password reset link for Asha").length === 2, "each reset link is logged", lines);
+  check(lines.includes("password_changed|Asha|Asha set a new password with a reset link"), "using the link is logged", lines);
+  check(lines.includes("password_changed|Mayfly|Mayfly set a new password for Asha"), "the admin setting a password is logged", lines);
+  check(lines.includes("password_changed|Asha|Asha changed their password"), "changing your own password is logged", lines);
+  check(entries.every((e) => !/horse|admin set this|my own new/.test(e.detail)), "passwords never appear in the log");
+  check((await api("GET", "/api/admin/activity?account=u-ravi", undefined, undefined, admin)).json.entries.length === 0, "other accounts' logs are untouched");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));

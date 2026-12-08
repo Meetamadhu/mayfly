@@ -8730,6 +8730,11 @@ html:not([data-theme="dark"]) .dc-top .theme-toggle button[aria-pressed="true"] 
   .dc-article .dc-card:hover { transform: none; }
 }
 
+/* Activity log kinds added for password resets and pausing. */
+.al-kind.al-password, .al-kind.al-reset { background: #e9f4f8; color: #1d5a73; }
+.al-kind.al-account { background: #fdecea; color: #9b2c22; }
+[data-theme="dark"] .al-kind.al-password, [data-theme="dark"] .al-kind.al-reset { background: rgba(60, 160, 200, 0.18); color: #9fd6ea; }
+[data-theme="dark"] .al-kind.al-account { background: rgba(220, 80, 60, 0.18); color: #f3a59a; }
 /* Low-credit banner at the top of app pages (CreditBanner in app-shell.tsx). */
 .credit-banner { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; width: min(1180px, calc(100% - 2.5rem)); margin: 1rem auto 0; padding: 0.7rem 0.9rem; border: 1px solid rgba(217, 119, 6, 0.45); border-left-width: 4px; border-radius: 10px; background: rgba(251, 191, 36, 0.12); color: var(--ink); }
 .credit-banner[data-level="out"] { border-color: rgba(220, 38, 38, 0.45); background: rgba(220, 38, 38, 0.08); }
