@@ -31,6 +31,7 @@ import { usageCsv, usageRows } from "@/lib/usage-export";
 import { logAccount, rupees } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
+import { viewingAs } from "../middleware/view-as";
 import { asyncHandler, sendJson } from "../lib/respond";
 import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { checkAdmin } from "@/lib/admin";
@@ -210,7 +211,8 @@ billingRouter.get(
       const value = req.headers[name.toLowerCase()];
       return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
     };
-    const admin = checkAdmin({ method: req.method, header }) === null;
+    // An admin viewing as a client sees exactly the client's banner.
+    const admin = checkAdmin({ method: req.method, header }) === null && !viewingAs(req);
     const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
     const user = userId ? state.users?.find((item) => item.id === userId) : undefined;
     let account: Record<string, unknown> | null = null;

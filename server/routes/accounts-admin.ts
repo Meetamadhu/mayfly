@@ -4,7 +4,7 @@ import { ledgerOf, moveServerLedger } from "@/lib/ledger";
 import { getConfig } from "@/lib/config";
 import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
-import { cleanEmail, cleanName, hashPassword, passwordProblem, upsertEmailUser } from "@/lib/accounts";
+import { cleanEmail, cleanName, hashPassword, issueUserSession, passwordProblem, upsertEmailUser } from "@/lib/accounts";
 import { revenueOf } from "@/lib/revenue";
 import { sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
@@ -17,6 +17,7 @@ import { creditAlert } from "@/lib/credit-alert";
 import { limitOf, limitStatus, monthLimitProblem, refreshLimitedRepos } from "@/lib/spend-limit";
 import { setLedger } from "@/lib/ledger";
 import { requireAdmin } from "../middleware/require-admin";
+import { viewAsCookie } from "../middleware/view-as";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 
 /**
@@ -281,6 +282,46 @@ accountsAdminRouter.post(
     sendJson(res, { ok: true, link: url, expiresAt: made.link.expiresAt, name: made.user.name, email: made.user.email ?? null }, 201);
   }),
 );
+
+/**
+ * View Mayfly as a client, read-only { userId } (see server/middleware/view-as.ts). Lasts 30 minutes or until
+ * DELETE /api/admin/view-as. Team members are viewed as themselves, so the admin sees what that person sees.
+ */
+accountsAdminRouter.post(
+  "/api/admin/view-as",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const userId = (req.body as { userId?: unknown } | undefined)?.userId;
+    if (typeof userId !== "string" || !/^[\w-]{1,64}$/.test(userId)) {
+      sendJson(res, { ok: false, code: "invalid", error: "Say whose view to open." }, 400);
+      return;
+    }
+    const state = await loadState();
+    const user = state.users?.find((item) => item.id === userId);
+    if (!user) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    if (user.suspendedAt) {
+      sendJson(res, { ok: false, code: "paused", error: "This account is paused, so there's nothing to view. Resume it first." }, 409);
+      return;
+    }
+    const token = issueUserSession(user.id);
+    if (!token) {
+      sendJson(res, { ok: false, code: "not_ready", error: "MAYFLY_SESSION_SECRET isn't set on this server." }, 503);
+      return;
+    }
+    res.set("Set-Cookie", viewAsCookie(token, 1));
+    console.log(`[accounts] an admin started viewing as account ${user.id}`);
+    sendJson(res, { ok: true, name: user.name, next: "/board" });
+  }),
+);
+
+accountsAdminRouter.delete("/api/admin/view-as", (_req, res) => {
+  res.set("Set-Cookie", viewAsCookie("", 0));
+  sendJson(res, { ok: true, next: "/admin#accounts" });
+});
 
 /** Set a client's monthly spending limit { monthLimit } in whole rupees (0 turns it off). */
 accountsAdminRouter.post(

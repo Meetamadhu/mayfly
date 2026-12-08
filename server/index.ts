@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { renewSessions } from "./middleware/renew-sessions";
+import { viewAs } from "./middleware/view-as";
 import type { Server } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { adminRouter } from "./routes/admin";
@@ -118,6 +119,8 @@ async function main() {
   server.use(previewPortFirst);
   // API + preview proxy live on Express. Mount before the Next.js catch-all.
   server.use(renewSessions);
+  // After renewSessions, so the admin's own sign-in is what gets renewed, never the client's they're viewing as.
+  server.use(viewAs);
   server.use(wellKnownRouter);
   server.use(healthRouter);
   server.use(opsRouter);
