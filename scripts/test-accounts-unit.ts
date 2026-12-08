@@ -49,6 +49,36 @@ async function main() {
     assert.match(admin.sessionCookie("", 0), /Max-Age=0/);
   });
 
+  check("a session lasts 30 minutes without use and renews with use", () => {
+    const now = Date.parse("2026-12-08T10:00:00Z");
+    const value = a.issueUserSession("user-1", now, env)!;
+    assert.equal(a.USER_SESSION_SECONDS, 30 * 60);
+    assert.equal(a.renewUserSession(value, now + 30 * 1000, env), null, "fresh: no renewal");
+    const renewed = a.renewUserSession(value, now + 10 * 60 * 1000, env);
+    assert.ok(renewed && renewed !== value, "in use after 10 minutes: renewed");
+    assert.equal(a.userIdFromSession(renewed!, now + 35 * 60 * 1000, env), "user-1", "renewed session outlives the first one");
+    assert.equal(a.userIdFromSession(value, now + 31 * 60 * 1000, env), null, "unused for 31 minutes: signed out");
+    assert.equal(a.renewUserSession(value, now + 31 * 60 * 1000, env), null, "an expired session isn't renewed");
+  });
+
+  check("the admin session lasts 30 minutes without use and renews with use", () => {
+    const before = process.env.MAYFLY_ADMIN_TOKEN;
+    process.env.MAYFLY_ADMIN_TOKEN = "admin-token-admin-token-admin-token";
+    try {
+      const now = Date.now();
+      const value = admin.signIn("admin-token-admin-token-admin-token")!;
+      const header = (v: string) => (name: string) => (name === "cookie" ? `${admin.ADMIN_COOKIE}=${v}` : null);
+      assert.equal(admin.renewAdminSession(header(value), now + 30 * 1000), null);
+      const renewed = admin.renewAdminSession(header(value), now + 10 * 60 * 1000);
+      assert.ok(renewed && admin.sessionIsValid(renewed, "admin-token-admin-token-admin-token", now + 35 * 60 * 1000));
+      assert.equal(admin.sessionIsValid(value, "admin-token-admin-token-admin-token", now + 31 * 60 * 1000), false);
+      assert.equal(admin.renewAdminSession(header(value), now + 31 * 60 * 1000), null);
+    } finally {
+      if (before === undefined) delete process.env.MAYFLY_ADMIN_TOKEN;
+      else process.env.MAYFLY_ADMIN_TOKEN = before;
+    }
+  });
+
   check("a changed or forged session is refused", () => {
     const now = Date.now();
     const value = a.issueUserSession("user-1", now, env)!;

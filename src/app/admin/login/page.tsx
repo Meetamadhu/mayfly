@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 
 /** Where to go after signing in: `next` when it is a page on this site, otherwise the Previews dashboard. */
@@ -15,6 +15,10 @@ export default function AdminLoginPage() {
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    setIdle(new URLSearchParams(window.location.search).get("idle") === "1");
+  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -50,6 +54,11 @@ export default function AdminLoginPage() {
       <section className="panel login-card" aria-label="Admin sign in">
         <h1>Admin sign-in</h1>
         <p className="help login-lede">This part is for the people who look after Mayfly. Ask the project owner for the admin token.</p>
+        {idle ? (
+          <p className="si-idle" role="status">
+            You were signed out after 30 minutes without activity. Sign in again to continue.
+          </p>
+        ) : null}
         <form onSubmit={(event) => void onSubmit(event)}>
           <label htmlFor="admin-token">Admin token</label>
           <div className="token-field">

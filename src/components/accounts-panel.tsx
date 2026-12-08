@@ -50,6 +50,8 @@ export function AccountsPanel() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [pwFor, setPwFor] = useState<string | null>(null);
+  const [pwValue, setPwValue] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -110,6 +112,33 @@ export function AccountsPanel() {
       await load();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "That account wasn't created.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Set a new password for a client who forgot theirs; the admin passes it on. */
+  async function setPassword(user: AccountRow) {
+    if (busy) return;
+    setBusy(`pw:${user.id}`);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}/password`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pwValue }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "The password wasn't set.");
+      setNotice(
+        `New password set for ${user.name}${user.email ? ` (${user.email})` : ""}. Send it to them; they can change it from their account menu → Change password.`,
+      );
+      setError(null);
+      setPwFor(null);
+      setPwValue("");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The password wasn't set.");
     } finally {
       setBusy(null);
     }
@@ -203,6 +232,19 @@ export function AccountsPanel() {
               <div className="ac-ledger">
                 <span className="adm-chip">{user.plan}</span>
                 <span className="ac-credit">{rupees(user.credit)} credit</span>
+                <button
+                  type="button"
+                  className="secondary ac-take"
+                  disabled={Boolean(busy)}
+                  aria-expanded={pwFor === user.id}
+                  title="Set a new password for this account, for someone who forgot theirs"
+                  onClick={() => {
+                    setPwFor((current) => (current === user.id ? null : user.id));
+                    setPwValue("");
+                  }}
+                >
+                  Set password
+                </button>
                 {serverHasSomething ? (
                   <button
                     type="button"
@@ -215,6 +257,33 @@ export function AccountsPanel() {
                   </button>
                 ) : null}
               </div>
+              {pwFor === user.id ? (
+                <form
+                  className="ac-pw"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void setPassword(user);
+                  }}
+                >
+                  <label htmlFor={`ac-pw-${user.id}`}>New password for {user.name}</label>
+                  <input
+                    id={`ac-pw-${user.id}`}
+                    type="text"
+                    autoComplete="off"
+                    minLength={8}
+                    required
+                    placeholder="At least 8 characters"
+                    value={pwValue}
+                    onChange={(event) => setPwValue(event.target.value)}
+                  />
+                  <button type="submit" className="np-primary" disabled={busy === `pw:${user.id}`}>
+                    {busy === `pw:${user.id}` ? "Saving…" : "Save password"}
+                  </button>
+                  <button type="button" className="secondary" onClick={() => setPwFor(null)}>
+                    Cancel
+                  </button>
+                </form>
+              ) : null}
               <div className="ac-repos">
                 {user.repositories.length === 0 ? (
                   <span className="ac-meta">No repositories yet</span>

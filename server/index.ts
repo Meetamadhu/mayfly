@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { renewSessions } from "./middleware/renew-sessions";
 import type { Server } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { adminRouter } from "./routes/admin";
@@ -115,6 +116,7 @@ async function main() {
   // A preview's own port (PREVIEW_OWN_PORTS=1) belongs entirely to the preview: checked before anything else.
   server.use(previewPortFirst);
   // API + preview proxy live on Express. Mount before the Next.js catch-all.
+  server.use(renewSessions);
   server.use(wellKnownRouter);
   server.use(healthRouter);
   server.use(opsRouter);
