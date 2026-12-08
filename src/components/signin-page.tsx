@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { noteSignInPage } from "@/lib/tab-session";
 
 type Methods = { ready: boolean; github: boolean; email: boolean; password: boolean };
 
@@ -32,6 +33,7 @@ export function SignInPage() {
   // "Sign up" links add ?new=1: the same page, worded for someone new.
   const [isNew, setIsNew] = useState(false);
   const [idle, setIdle] = useState(false);
+  const [closed, setClosed] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -39,6 +41,8 @@ export function SignInPage() {
     if (given && given.startsWith("/") && !given.startsWith("//") && !/^\/(signin|admin\/login)(?:[/?#]|$)/.test(given)) setNext(given);
     setIsNew(params.get("new") === "1");
     setIdle(params.get("idle") === "1");
+    setClosed(params.get("closed") === "1");
+    noteSignInPage();
     const error = params.get("error");
     if (error) setProblem(error.slice(0, 200));
     void fetch("/api/auth/methods", { cache: "no-store" })
@@ -130,6 +134,11 @@ export function SignInPage() {
               : "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."}
           </p>
 
+          {closed && !idle && !problem ? (
+            <p className="si-idle" role="status">
+              You were signed out because Mayfly was closed. Sign in again to continue.
+            </p>
+          ) : null}
           {idle && !problem ? (
             <p className="si-idle" role="status">
               You were signed out after 30 minutes without activity. Sign in again to continue.
