@@ -14,6 +14,8 @@ import { repoStats } from "@/lib/repo-stats";
 import { accountIdOf } from "@/lib/teams";
 import { razorpaySettings } from "@/lib/billing";
 import { creditAlert } from "@/lib/credit-alert";
+import { limitOf, limitStatus, monthLimitProblem, refreshLimitedRepos } from "@/lib/spend-limit";
+import { setLedger } from "@/lib/ledger";
 import { requireAdmin } from "../middleware/require-admin";
 import { viewAsCookie } from "../middleware/view-as";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
@@ -35,7 +37,14 @@ function ledgerSummary(state: Parameters<typeof ledgerOf>[0], id: string, owner 
   const planId = ledger.plan?.id ?? DEFAULT_PLAN;
   const credit = ledger.billing ? Math.round((ledger.billing.credited - ledger.billing.spent) * 100) / 100 : 0;
   const alert = owner ? creditAlert(ledger, razorpaySettings().enabled) : null;
-  return { plan: PLANS[planId]?.name ?? planId, credit, ...(alert ? { creditAlert: alert.level } : {}) };
+  const limit = owner ? limitStatus(state, id) : null;
+  return {
+    plan: PLANS[planId]?.name ?? planId,
+    credit,
+    ...(alert ? { creditAlert: alert.level } : {}),
+    ...(owner && limitOf(ledger) ? { monthLimit: limitOf(ledger) } : {}),
+    ...(limit ? { monthSpend: limit.spend, limitReached: limit.reached } : {}),
+  };
 }
 
 accountsAdminRouter.get(
@@ -313,6 +322,47 @@ accountsAdminRouter.delete("/api/admin/view-as", (_req, res) => {
   res.set("Set-Cookie", viewAsCookie("", 0));
   sendJson(res, { ok: true, next: "/admin#accounts" });
 });
+
+/** Set a client's monthly spending limit { monthLimit } in whole rupees (0 turns it off). */
+accountsAdminRouter.post(
+  "/api/admin/accounts/:id/limit",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    const monthLimit = (req.body as { monthLimit?: unknown } | undefined)?.monthLimit;
+    const problem = /^[\w-]{1,64}$/.test(userId) ? monthLimitProblem(monthLimit) : "That isn't an account id.";
+    if (problem) {
+      sendJson(res, { ok: false, code: "invalid", error: problem }, 400);
+      return;
+    }
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const user = state.users?.find((item) => item.id === userId);
+      if (!user) return null;
+      if (user.teamOwnerId) return "member" as const;
+      const before = limitOf(ledgerOf(state, userId));
+      const amount = monthLimit as number;
+      setLedger(state, userId, { monthLimit: amount > 0 ? amount : undefined });
+      if (before !== amount) {
+        const detail = amount === 0 ? "Mayfly turned off the monthly spending limit" : `Mayfly set the monthly spending limit to ₹${amount.toLocaleString("en-IN")}`;
+        logAccount(state, { accountId: userId, actorId: null, kind: "limit_changed", detail });
+      }
+      await saveState(state);
+      refreshLimitedRepos(state);
+      return { status: limitStatus(state, userId) };
+    });
+    if (result === null) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    if (result === "member") {
+      sendJson(res, { ok: false, code: "invalid", error: "This person is on a team. Set the limit on the team owner's account." }, 400);
+      return;
+    }
+    sendJson(res, { ok: true, monthLimit, reached: Boolean(result.status?.reached), spend: result.status?.spend ?? null });
+  }),
+);
 
 /** Revenue for the admin: money taken, credit used, active clients and top spenders. ?test=1 counts test payments too. */
 accountsAdminRouter.get(
