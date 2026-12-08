@@ -19,16 +19,19 @@ import { reposOf } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
 import { createLimiter } from "@/lib/contact";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
-import { accountIdOf, findTeamInvite, inviteId, newTeamInvite, teamMembers } from "@/lib/teams";
+import { accountIdOf, canManageTeam, findTeamInvite, inviteId, newTeamInvite, teamMembers, teamRoleOf, withoutTeam } from "@/lib/teams";
 import { asyncHandler, sendJson } from "../lib/respond";
 import { randomUUID } from "node:crypto";
 
 /**
  * Teams (a client invites their team members):
- *   GET    /api/team                          your team: owner, members, pending invites (owner only)
- *   POST   /api/team/invites                  { email } owner makes an invite link to send
- *   DELETE /api/team/invites/:id              owner cancels an invite
+ *   GET    /api/team                          your team: owner, members, pending invites (owner and team admins)
+ *   POST   /api/team/invites                  { email } owner or team admin makes an invite link to send
+ *   DELETE /api/team/invites/:id              owner or team admin cancels an invite
  *   DELETE /api/team/members/:id              owner removes a member
+ *   POST   /api/team/members/:id/role         { role: "admin" | "member" } owner makes a member an admin, or not
+ *
+ * Team admins can also add credit for the team on Billing (see ledgerForRequest); only the owner changes the plan.
  *   POST   /api/team/leave                    a member leaves
  *   GET    /api/team/join/:token              what an invite link is for (no sign-in needed)
  *   POST   /api/team/join/:token              { name, password } joins as a new account, or joins as the signed-in user
@@ -64,7 +67,13 @@ async function signedIn(req: Request, res: Response): Promise<{ user: User; stat
 }
 
 function person(user: User) {
-  return { id: user.id, ...publicUser(user), joinedAt: user.createdAt, ...(user.lastSignInAt ? { lastSignInAt: user.lastSignInAt } : {}) };
+  return {
+    id: user.id,
+    ...publicUser(user),
+    joinedAt: user.createdAt,
+    ...(user.lastSignInAt ? { lastSignInAt: user.lastSignInAt } : {}),
+    ...(user.teamOwnerId ? { role: user.teamRole === "admin" ? ("admin" as const) : ("member" as const) } : {}),
+  };
 }
 
 function inviteLink(token: string) {
@@ -100,13 +109,13 @@ teamsRouter.get(
     const ownerId = accountIdOf(state.users, user.id);
     const owner = state.users?.find((item) => item.id === ownerId) ?? user;
     const members = teamMembers(state.users, ownerId).map(person);
-    const isOwner = ownerId === user.id;
-    const invites = isOwner
+    const role = teamRoleOf(state.users, user.id);
+    const invites = role !== "member"
       ? (state.teamInvites ?? [])
           .filter((invite) => invite.ownerId === ownerId)
           .map((invite) => ({ id: inviteId(invite), email: invite.email, createdAt: invite.createdAt, expiresAt: invite.expiresAt }))
       : [];
-    sendJson(res, { ok: true, role: isOwner ? "owner" : "member", you: user.id, owner: person(owner), members, invites });
+    sendJson(res, { ok: true, role, you: user.id, owner: person(owner), members, invites });
   }),
 );
 
@@ -130,22 +139,24 @@ teamsRouter.post(
       const state = await loadState();
       const me = state.users?.find((item) => item.id === user.id);
       if (!me) return { code: "unauthorized" as const };
-      if (accountIdOf(state.users, me.id) !== me.id) return { code: "not_owner" as const };
-      if (me.email === email) return { code: "self" as const };
+      if (!canManageTeam(state.users, me.id)) return { code: "not_owner" as const };
+      const ownerId = accountIdOf(state.users, me.id);
+      const owner = state.users?.find((item) => item.id === ownerId);
+      if (me.email === email || owner?.email === email) return { code: "self" as const };
       const existing = state.users?.find((item) => item.email === email);
-      if (existing && existing.teamOwnerId === me.id) return { code: "member" as const };
-      const { token, invite } = newTeamInvite(me.id, email);
+      if (existing && existing.teamOwnerId === ownerId) return { code: "member" as const };
+      const { token, invite } = newTeamInvite(ownerId, email);
       // One live invite per address per team: a new one replaces the old.
-      state.teamInvites = [...(state.teamInvites ?? []).filter((item) => !(item.ownerId === me.id && item.email === email)), invite];
+      state.teamInvites = [...(state.teamInvites ?? []).filter((item) => !(item.ownerId === ownerId && item.email === email)), invite];
       await saveState(state);
       return { code: "ok" as const, token, invite };
     });
     if (result.code === "not_owner") {
-      sendJson(res, { ok: false, code: "not_owner", error: "Only the team owner can invite people." }, 403);
+      sendJson(res, { ok: false, code: "not_owner", error: "Only the team owner and team admins can invite people." }, 403);
       return;
     }
     if (result.code === "self") {
-      sendJson(res, { ok: false, code: "invalid", field: "email", error: "That's your own email." }, 400);
+      sendJson(res, { ok: false, code: "invalid", field: "email", error: "That person already owns or is on this team." }, 400);
       return;
     }
     if (result.code === "member") {
@@ -172,8 +183,11 @@ teamsRouter.delete(
     const id = String(req.params.id ?? "");
     const removed = await exclusive(async () => {
       const state = await loadState();
+      const me = state.users?.find((item) => item.id === found.user.id);
+      if (!me || !canManageTeam(state.users, me.id)) return false;
+      const ownerId = accountIdOf(state.users, me.id);
       const before = state.teamInvites ?? [];
-      const after = before.filter((invite) => !(invite.ownerId === found.user.id && inviteId(invite) === id));
+      const after = before.filter((invite) => !(invite.ownerId === ownerId && inviteId(invite) === id));
       if (after.length === before.length) return false;
       state.teamInvites = after;
       await saveState(state);
@@ -198,10 +212,7 @@ teamsRouter.delete(
       const member = state.users?.find((item) => item.id === memberId && item.teamOwnerId === found.user.id);
       if (!member) return false;
       state.users = (state.users ?? []).map((item) => {
-        if (item.id !== memberId) return item;
-        const next = { ...item };
-        delete next.teamOwnerId;
-        return next;
+        return item.id === memberId ? withoutTeam(item) : item;
       });
       await saveState(state);
       return true;
@@ -211,6 +222,45 @@ teamsRouter.delete(
       return;
     }
     sendJson(res, { ok: true });
+  }),
+);
+
+teamsRouter.post(
+  "/api/team/members/:id/role",
+  withJson,
+  asyncHandler(async (req, res) => {
+    const found = await signedIn(req, res);
+    if (!found) return;
+    const role = (req.body as { role?: unknown } | undefined)?.role;
+    if (role !== "admin" && role !== "member") {
+      sendJson(res, { ok: false, code: "invalid", error: "Pick a role: admin or member." }, 400);
+      return;
+    }
+    const memberId = String(req.params.id ?? "");
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (teamRoleOf(state.users, found.user.id) !== "owner") return "not_owner" as const;
+      const member = state.users?.find((item) => item.id === memberId && item.teamOwnerId === found.user.id);
+      if (!member) return "not_found" as const;
+      state.users = (state.users ?? []).map((item) => {
+        if (item.id !== memberId) return item;
+        const next = { ...item };
+        if (role === "admin") next.teamRole = "admin";
+        else delete next.teamRole;
+        return next;
+      });
+      await saveState(state);
+      return "ok" as const;
+    });
+    if (result === "not_owner") {
+      sendJson(res, { ok: false, code: "not_owner", error: "Only the team owner can change roles." }, 403);
+      return;
+    }
+    if (result === "not_found") {
+      sendJson(res, { ok: false, code: "not_found", error: "That person isn't on your team." }, 404);
+      return;
+    }
+    sendJson(res, { ok: true, role });
   }),
 );
 
@@ -226,10 +276,7 @@ teamsRouter.post(
     await exclusive(async () => {
       const state = await loadState();
       state.users = (state.users ?? []).map((item) => {
-        if (item.id !== found.user.id) return item;
-        const next = { ...item };
-        delete next.teamOwnerId;
-        return next;
+        return item.id === found.user.id ? withoutTeam(item) : item;
       });
       await saveState(state);
     });

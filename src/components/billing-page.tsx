@@ -8,6 +8,8 @@ export type BillingView = {
   ok: boolean;
   /** Whose credit this is: the server's (admins) or the signed-in user's own account. */
   account?: "server" | "user";
+  /** True for a team admin looking at their team owner's credit: they can add credit, not change the plan or warning. */
+  teamAdmin?: boolean;
   payments: { enabled: boolean; mode: "test" | "live" | null; keyId?: string; webhook?: boolean; problem?: string | null };
   plan: PlanId;
   planDemo: boolean;
@@ -120,7 +122,9 @@ export function BillingPage() {
         <div>
           <h1 className="title-in-header">Billing</h1>
           <p className="lede">
-            {data?.account === "user" ? (
+            {data?.teamAdmin ? (
+              <>Your team&apos;s credit, usage and payments. As a team admin you can add credit; the team owner changes the plan and the warning amount.</>
+            ) : data?.account === "user" ? (
               <>
                 Your credit, usage, warnings and payments. Add credit below, or start Pay as you go on <a href="/pricing">Pricing</a>.
               </>
@@ -190,13 +194,16 @@ export function BillingPage() {
                     max={data.max}
                     step={1}
                     value={warnBelow}
+                    disabled={data.teamAdmin}
                     onChange={(e) => setWarnBelow(Math.round(Number(e.target.value) || 0))}
                   />
                 </span>
               </label>
-              <button type="button" className="np-primary" disabled={busy} onClick={() => void saveWarn()}>
-                {busy ? "Saving…" : "Save"}
-              </button>
+              {data.teamAdmin ? null : (
+                <button type="button" className="np-primary" disabled={busy} onClick={() => void saveWarn()}>
+                  {busy ? "Saving…" : "Save"}
+                </button>
+              )}
             </div>
             {data.low ? (
               <p className="error" role="status">
@@ -248,15 +255,19 @@ export function BillingPage() {
               {data.planSince ? ` since ${day(data.planSince)}` : ""}
               {data.planDemo ? " · switched without payment" : " · paid through Razorpay"}
             </p>
-            <a className="btn" href="/pricing">
-              Change plan on Pricing
-            </a>
+            {data.teamAdmin ? (
+              <p className="help">Only the team owner can change the plan.</p>
+            ) : (
+              <a className="btn" href="/pricing">
+                Change plan on Pricing
+              </a>
+            )}
           </section>
 
           {data.account === "user" ? (
             <section className="board-rail-card bl-card pm-card" id="payments" aria-labelledby="bl-pay-title">
               <div className="bl-head">
-                <h2 id="bl-pay-title">Your payments</h2>
+                <h2 id="bl-pay-title">{data.teamAdmin ? "Team payments" : "Your payments"}</h2>
               </div>
               {data.orders.length === 0 ? (
                 <p className="bl-empty">No payments yet.</p>

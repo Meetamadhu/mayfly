@@ -1,7 +1,7 @@
 import express, { Router, type Request, type RequestHandler } from "express";
 import { cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword } from "@/lib/accounts";
 import { checkAdmin } from "@/lib/admin";
-import { accountIdOf } from "@/lib/teams";
+import { accountIdOf, teamRoleOf } from "@/lib/teams";
 import { claimPending, reposOf } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
 import { createLimiter } from "@/lib/contact";
@@ -111,11 +111,11 @@ authRouter.get(
   asyncHandler(async (req, res) => {
     const user = await currentUser(req);
     const admin = !checkAdmin({ method: "GET", header: header(req) });
-    let team: { role: "owner" | "member"; owner?: string } | undefined;
+    let team: { role: "owner" | "admin" | "member"; owner?: string } | undefined;
     if (user) {
       const state = await loadState();
       const ownerId = accountIdOf(state.users, user.id);
-      team = ownerId === user.id ? { role: "owner" } : { role: "member", owner: state.users?.find((item) => item.id === ownerId)?.name };
+      team = ownerId === user.id ? { role: "owner" } : { role: teamRoleOf(state.users, user.id), owner: state.users?.find((item) => item.id === ownerId)?.name };
     }
     sendJson(res, {
       ok: true,
