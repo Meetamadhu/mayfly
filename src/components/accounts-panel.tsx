@@ -39,7 +39,13 @@ type Listing = {
   users: AccountRow[];
   pending: { repository: string; githubId: number }[];
   unowned: string[];
+  /** Live previews, awake hours and cost this month for each listed repository. */
+  repos: Record<string, RepoStat>;
 };
+
+type RepoStat = { previews: number; awakeHours: number; monthCost: number };
+
+const NO_STAT: RepoStat = { previews: 0, awakeHours: 0, monthCost: 0 };
 
 function when(iso: string | undefined) {
   if (!iso) return "never";
@@ -134,7 +140,7 @@ export function AccountsPanel() {
       const response = await fetch("/api/admin/accounts", { cache: "no-store", credentials: "include" });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "Couldn't load the accounts.");
-      setListing({ users: body.users, pending: body.pending, unowned: body.unowned, server: body.server });
+      setListing({ users: body.users, pending: body.pending, unowned: body.unowned, server: body.server, repos: body.repos ?? {} });
       setError(null);
       const asked = await fetch("/api/admin/repo-requests", { cache: "no-store", credentials: "include" })
         .then((res) => (res.ok ? res.json() : null))
@@ -586,27 +592,21 @@ export function AccountsPanel() {
                   </button>
                 </form>
               ) : null}
-              <div className="ac-repos">
-                {user.repositories.length === 0 ? (
-                  <span className="ac-meta">No repositories yet</span>
-                ) : (
-                  user.repositories.map((repo) => (
-                    <span key={repo} className="ac-repo mono">
-                      {repo}
-                      <button
-                        type="button"
-                        className="ac-free"
-                        disabled={busy === repo}
-                        aria-label={`Take ${repo} away from ${user.name}`}
-                        title="Take this repository away (it goes back to the server's plan)"
-                        onClick={() => void assign(repo, null)}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))
-                )}
-              </div>
+              <RepoRows
+                repos={user.repositories}
+                stats={listing?.repos ?? {}}
+                busy={busy}
+                owner={user}
+                targets={users.filter((other) => other.id !== user.id && !other.teamOf)}
+                onMove={(repo, target) => {
+                  if (window.confirm(`Move ${repo} to ${target.name}? Its previews and costs will count on ${target.name}'s account from now on.`)) {
+                    void assign(repo, target.id);
+                  }
+                }}
+                onFree={(repo) => {
+                  if (window.confirm(`Take ${repo} away from ${user.name}? It goes back to the server's own plan.`)) void assign(repo, null);
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -692,8 +692,111 @@ export function AccountsPanel() {
         </form>
       ) : null}
       {listing && listing.unowned.length > 0 ? (
-        <p className="help">Not owned by anyone: {listing.unowned.join(", ")}.</p>
+        <div className="ac-unowned-list">
+          <p className="help">Not owned by anyone (these use the server&apos;s own plan):</p>
+          <RepoRows
+            repos={listing.unowned}
+            stats={listing.repos}
+            busy={busy}
+            targets={users.filter((other) => !other.teamOf)}
+            onMove={(repo, target) => {
+              if (window.confirm(`Give ${repo} to ${target.name}?`)) void assign(repo, target.id);
+            }}
+          />
+        </div>
       ) : null}
     </section>
+  );
+}
+
+function RepoRows({
+  repos,
+  stats,
+  busy,
+  owner,
+  targets,
+  onMove,
+  onFree,
+}: {
+  repos: string[];
+  stats: Record<string, RepoStat>;
+  busy: string | null;
+  owner?: AccountRow;
+  targets: AccountRow[];
+  onMove: (repo: string, target: AccountRow) => void;
+  onFree?: (repo: string) => void;
+}) {
+  if (repos.length === 0) {
+    return (
+      <div className="ac-repos">
+        <span className="ac-meta">No repositories yet</span>
+      </div>
+    );
+  }
+  const total = repos.reduce((sum, repo) => sum + (stats[repo] ?? NO_STAT).monthCost, 0);
+  return (
+    <div className="ac-repotable" role="table" aria-label={owner ? `${owner.name}'s repositories` : "Repositories nobody owns"}>
+      <div className="ac-reporow ac-repohead" role="row">
+        <span role="columnheader">Repository</span>
+        <span role="columnheader">Previews</span>
+        <span role="columnheader">This month</span>
+        <span role="columnheader" aria-label="Actions" />
+      </div>
+      {repos.map((repo) => {
+        const stat = stats[repo] ?? NO_STAT;
+        return (
+          <div key={repo} className="ac-reporow" role="row">
+            <span role="cell" className="mono ac-reponame">
+              {repo}
+            </span>
+            <span role="cell" data-label="Previews">
+              {stat.previews} {stat.previews === 1 ? "preview" : "previews"}
+            </span>
+            <span role="cell" data-label="This month" title={`${stat.awakeHours} awake hours this month`}>
+              {rupees(stat.monthCost)} <span className="ac-meta">· {stat.awakeHours} h</span>
+            </span>
+            <span role="cell" className="ac-repoactions">
+              {targets.length > 0 ? (
+                <select
+                  aria-label={`Move ${repo} to another account`}
+                  value=""
+                  disabled={busy === repo}
+                  onChange={(event) => {
+                    const target = targets.find((item) => item.id === event.target.value);
+                    if (target) onMove(repo, target);
+                  }}
+                >
+                  <option value="">{owner ? "Move to…" : "Give to…"}</option>
+                  {targets.map((target) => (
+                    <option key={target.id} value={target.id}>
+                      {target.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              {onFree ? (
+                <button
+                  type="button"
+                  className="secondary ac-freebtn"
+                  disabled={busy === repo}
+                  title="Take this repository away (it goes back to the server's plan)"
+                  onClick={() => onFree(repo)}
+                >
+                  Free
+                </button>
+              ) : null}
+            </span>
+          </div>
+        );
+      })}
+      {repos.length > 1 ? (
+        <div className="ac-reporow ac-repototal" role="row">
+          <span role="cell">Total this month</span>
+          <span role="cell" />
+          <span role="cell">{rupees(Math.round(total * 100) / 100)}</span>
+          <span role="cell" />
+        </div>
+      ) : null}
+    </div>
   );
 }
