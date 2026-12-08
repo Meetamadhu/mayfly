@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { noteSignInPage } from "@/lib/tab-session";
 
 /** Where to go after signing in: `next` when it is a page on this site, otherwise the Previews dashboard. */
 function afterSignIn(next: string | null) {
@@ -16,8 +17,12 @@ export default function AdminLoginPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [idle, setIdle] = useState(false);
+  const [closed, setClosed] = useState(false);
   useEffect(() => {
-    setIdle(new URLSearchParams(window.location.search).get("idle") === "1");
+    const params = new URLSearchParams(window.location.search);
+    setIdle(params.get("idle") === "1");
+    setClosed(params.get("closed") === "1");
+    noteSignInPage();
   }, []);
 
   async function onSubmit(event: FormEvent) {
@@ -54,6 +59,11 @@ export default function AdminLoginPage() {
       <section className="panel login-card" aria-label="Admin sign in">
         <h1>Admin sign-in</h1>
         <p className="help login-lede">This part is for the people who look after Mayfly. Ask the project owner for the admin token.</p>
+        {closed && !idle ? (
+          <p className="si-idle" role="status">
+            You were signed out because Mayfly was closed. Sign in again to continue.
+          </p>
+        ) : null}
         {idle ? (
           <p className="si-idle" role="status">
             You were signed out after 30 minutes without activity. Sign in again to continue.
