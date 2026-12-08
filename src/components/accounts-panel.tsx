@@ -24,6 +24,18 @@ type AccountRow = {
   limitReached?: boolean;
 };
 
+type RepoRequestRow = {
+  id: string;
+  repository: string;
+  at: string;
+  by: string;
+  note?: string;
+  accountId: string;
+  account: string;
+  building: boolean;
+  takenBy: string | null;
+};
+
 type ServerLedger = { plan: string; credit: number; payments: number; chosen: boolean };
 
 type Listing = {
@@ -115,6 +127,7 @@ export function AccountsPanel() {
   const [limitValue, setLimitValue] = useState("");
   const [resetFor, setResetFor] = useState<{ id: string; name: string; email: string | null; link: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [requests, setRequests] = useState<RepoRequestRow[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AccountFilter>("all");
 
@@ -129,6 +142,10 @@ export function AccountsPanel() {
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "Couldn't load the accounts.");
       setListing({ users: body.users, pending: body.pending, unowned: body.unowned, server: body.server });
       setError(null);
+      const asked = await fetch("/api/admin/repo-requests", { cache: "no-store", credentials: "include" })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+      setRequests(Array.isArray(asked?.requests) ? asked.requests : []);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Couldn't load the accounts.");
     }
@@ -137,6 +154,34 @@ export function AccountsPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function answerRequest(request: RepoRequestRow, approve: boolean) {
+    if (busy) return;
+    setBusy(`req:${request.id}`);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/repo-requests/${encodeURIComponent(request.id)}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approve }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That didn't go through.");
+      setNotice(
+        approve
+          ? `${request.repository} now belongs to ${request.account}.` +
+              (body.building ? "" : " It can't build yet: add it to PREVIEW_REPOS or install the Mayfly GitHub app on it, and point its webhook here.")
+          : `Declined ${request.repository}. ${request.account} sees it's gone from their list.`,
+      );
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "That didn't go through.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function assign(repo: string, owner: string | null) {
     setBusy(repo);
@@ -364,6 +409,44 @@ export function AccountsPanel() {
             {server.payments === 1 ? "payment" : "payments"}. Use <b>Move here</b> on your own account to make them yours, along with
             the repositories nobody owns yet.
           </p>
+        </div>
+      ) : null}
+      {requests.length > 0 ? (
+        <div className="ac-requests" role="region" aria-label="Repository requests">
+          <h3>
+            {requests.length} {requests.length === 1 ? "repository request" : "repository requests"}
+          </h3>
+          <ul>
+            {requests.map((request) => (
+              <li key={request.id}>
+                <div>
+                  <strong>{request.repository}</strong>
+                  <span className="ac-meta">
+                    For {request.account} · asked by {request.by} on {when(request.at)}
+                  </span>
+                  {request.note ? <span className="ac-meta">“{request.note}”</span> : null}
+                  {request.takenBy ? (
+                    <span className="ac-req-warn">Already belongs to another account. Move it with the form below if it should change hands.</span>
+                  ) : !request.building ? (
+                    <span className="ac-req-warn">Not set up to build yet (PREVIEW_REPOS or the GitHub app).</span>
+                  ) : null}
+                </div>
+                <span className="ac-req-actions">
+                  <button
+                    type="button"
+                    className="np-primary"
+                    disabled={Boolean(busy) || Boolean(request.takenBy)}
+                    onClick={() => void answerRequest(request, true)}
+                  >
+                    {busy === `req:${request.id}` ? "Saving…" : "Approve"}
+                  </button>
+                  <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => void answerRequest(request, false)}>
+                    Decline
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
       {!listing ? (

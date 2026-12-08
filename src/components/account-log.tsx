@@ -19,6 +19,10 @@ const KIND_LABEL: Record<string, string> = {
   account_paused: "Access",
   account_resumed: "Access",
   limit_changed: "Limit",
+  repo_requested: "Repository",
+  repo_request_cancelled: "Repository",
+  repo_added: "Repository",
+  repo_request_declined: "Repository",
 };
 
 function when(iso: string) {
