@@ -6,6 +6,8 @@ import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { cleanEmail, cleanName, hashPassword, passwordProblem, upsertEmailUser } from "@/lib/accounts";
 import { revenueOf } from "@/lib/revenue";
+import { sleepEnvironment } from "@/lib/lifecycle";
+import { ledgerFor } from "@/lib/ledger";
 import { newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountLogAll } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
@@ -65,6 +67,7 @@ accountsAdminRouter.get(
       createdAt: user.createdAt,
       ...(user.lastSignInAt ? { lastSignInAt: user.lastSignInAt } : {}),
       repositories: [...reposOf(owners, user.id)].sort(),
+      ...(user.suspendedAt ? { suspendedAt: user.suspendedAt } : {}),
       ...(user.teamOwnerId ? { teamOf: state.users?.find((item) => item.id === user.teamOwnerId)?.name ?? user.teamOwnerId } : {}),
       ...ledgerSummary(state, user.id),
     }));
@@ -264,5 +267,53 @@ accountsAdminRouter.get(
   asyncHandler(async (req, res) => {
     const state = await loadState();
     sendJson(res, { ok: true, ...revenueOf(state, { includeTest: req.query.test === "1" }) });
+  }),
+);
+
+/**
+ * Pause or resume a client's account { paused: boolean }. A paused account (and its team) can't sign in or start new
+ * previews, and its running previews are put to sleep. Nothing is deleted; resuming puts everything back.
+ */
+accountsAdminRouter.post(
+  "/api/admin/accounts/:id/pause",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    const paused = (req.body as { paused?: unknown } | undefined)?.paused;
+    if (!/^[\w-]{1,64}$/.test(userId) || typeof paused !== "boolean") {
+      sendJson(res, { ok: false, code: "invalid", error: "Send { paused: true } or { paused: false } for an account." }, 400);
+      return;
+    }
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const user = state.users?.find((item) => item.id === userId);
+      if (!user) return null;
+      if (user.teamOwnerId) return "member" as const;
+      const next = { ...user };
+      if (paused) next.suspendedAt = user.suspendedAt ?? new Date().toISOString();
+      else delete next.suspendedAt;
+      state.users = (state.users ?? []).map((item) => (item.id === userId ? next : item));
+      await saveState(state);
+      const running = paused
+        ? state.environments.filter((env) => (env.status === "ready" || env.status === "updating") && ledgerFor(state, env.repository) === userId).map((env) => env.id)
+        : [];
+      return { user: next, running };
+    });
+    if (result === null) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    if (result === "member") {
+      sendJson(res, { ok: false, code: "invalid", error: "This person is on a team. Pause the team owner's account instead." }, 400);
+      return;
+    }
+    let slept = 0;
+    for (const id of result.running) {
+      const done = await sleepEnvironment(id).catch(() => null);
+      if (done?.ok) slept += 1;
+    }
+    console.log(`[accounts] an admin ${paused ? "paused" : "resumed"} account ${userId}${paused ? ` (${slept} previews put to sleep)` : ""}`);
+    sendJson(res, { ok: true, paused, suspendedAt: result.user.suspendedAt ?? null, slept });
   }),
 );

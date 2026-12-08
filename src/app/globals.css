@@ -8580,6 +8580,12 @@ html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); 
 .bl-export .np-secondary { min-height: 2.6rem; text-decoration: none; }
 .bl-export .help { margin: 0; }
 
+/* Admin → Accounts: paused clients. */
+.ac-panel .ac-paused { background: rgba(220, 38, 38, 0.12); color: #b91c1c; border-color: rgba(220, 38, 38, 0.35); }
+html[data-theme="dark"] .ac-panel .ac-paused { color: #fca5a5; }
+.ac-panel .ac-danger { color: #b91c1c; border-color: rgba(220, 38, 38, 0.4); }
+html[data-theme="dark"] .ac-panel .ac-danger { color: #fca5a5; }
+.ac-panel .ac-ledger { flex-wrap: wrap; justify-content: flex-end; }
 /* Admin → Accounts: a password reset link to send. */
 .ac-panel .ac-reset input { font-family: ui-monospace, monospace; font-size: 0.82rem; }
 .ac-panel .ac-reset .ac-wa { display: inline-flex; align-items: center; min-height: 2.4rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: inherit; }

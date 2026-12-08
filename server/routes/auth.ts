@@ -1,5 +1,5 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import { cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword } from "@/lib/accounts";
+import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword } from "@/lib/accounts";
 import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import { findResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
@@ -307,11 +307,16 @@ authRouter.post(
       const state = await loadState();
       const found = state.users?.find((item) => item.email === email);
       if (!found || !verifyPassword(body.password, found.passwordHash)) return null;
+      if (isPaused(state.users, found.id)) return "paused" as const;
       const updated = { ...found, lastSignInAt: new Date().toISOString() };
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
       await saveState(state);
       return updated;
     });
+    if (user === "paused") {
+      sendJson(res, { ok: false, code: "paused", error: "This account is paused. Contact us to turn it back on." }, 403);
+      return;
+    }
     if (!user) {
       sendJson(
         res,
