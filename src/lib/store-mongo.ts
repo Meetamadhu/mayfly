@@ -2,7 +2,7 @@ import { asStoredSettings } from "./preview-settings-shape";
 import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
-import { asLoginLinks, asUsers } from "./accounts";
+import { asLoginLinks, asUsers, notePausedAccounts } from "./accounts";
 import { asTeamInvites } from "./teams";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
@@ -131,6 +131,7 @@ function asState(value: unknown): State {
   const reports = asReportState((value as State).reports);
   const messages = asMessages((value as State).messages);
   const users = asUsers((value as State).users);
+  notePausedAccounts(users);
   const loginLinks = asLoginLinks((value as State).loginLinks);
   const teamInvites = asTeamInvites((value as State).teamInvites);
   const repoOwners = asRepoOwners((value as State).repoOwners);

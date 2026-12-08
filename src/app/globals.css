@@ -8576,3 +8576,10 @@ html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); 
 .rev-panel .rev-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rev-panel .rev-test > span { white-space: nowrap; }
 .rev-panel .rev-test input { width: auto; height: auto; margin: 0; flex: none; }
+
+/* Admin → Accounts: paused clients. */
+.ac-panel .ac-paused { background: rgba(220, 38, 38, 0.12); color: #b91c1c; border-color: rgba(220, 38, 38, 0.35); }
+html[data-theme="dark"] .ac-panel .ac-paused { color: #fca5a5; }
+.ac-panel .ac-danger { color: #b91c1c; border-color: rgba(220, 38, 38, 0.4); }
+html[data-theme="dark"] .ac-panel .ac-danger { color: #fca5a5; }
+.ac-panel .ac-ledger { flex-wrap: wrap; justify-content: flex-end; }

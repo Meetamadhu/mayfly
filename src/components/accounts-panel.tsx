@@ -14,6 +14,8 @@ type AccountRow = {
   credit: number;
   /** Set for a team member: the team owner's name (their previews and billing are the owner's). */
   teamOf?: string;
+  /** Set when the admin paused this account. */
+  suspendedAt?: string;
 };
 
 type ServerLedger = { plan: string; credit: number; payments: number; chosen: boolean };
@@ -144,6 +146,41 @@ export function AccountsPanel() {
     }
   }
 
+  /** Pause (no sign-in, no new previews, running ones put to sleep) or resume a client's account. */
+  async function setPaused(user: AccountRow, paused: boolean) {
+    if (busy) return;
+    if (
+      paused &&
+      !window.confirm(
+        `Pause ${user.name}${user.email ? ` (${user.email})` : ""}?\n\nThey and their team are signed out and can't sign in or start new previews. Running previews are put to sleep. Nothing is deleted, and you can resume any time.`,
+      )
+    )
+      return;
+    setBusy(`pause:${user.id}`);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}/pause`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paused }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That didn't change.");
+      setNotice(
+        paused
+          ? `${user.name} is paused.${body.slept ? ` ${body.slept} running ${body.slept === 1 ? "preview was" : "previews were"} put to sleep.` : ""}`
+          : `${user.name} is active again and can sign in.`,
+      );
+      setError(null);
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "That didn't change.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function takeServer(user: AccountRow) {
     const server = listing?.server;
     const what = server
@@ -230,6 +267,7 @@ export function AccountsPanel() {
                 {user.teamOf ? <span className="ac-meta">Member of {user.teamOf}&apos;s team</span> : null}
               </div>
               <div className="ac-ledger">
+                {user.suspendedAt ? <span className="adm-chip ac-paused">Paused</span> : null}
                 <span className="adm-chip">{user.plan}</span>
                 <span className="ac-credit">{rupees(user.credit)} credit</span>
                 <button
@@ -245,6 +283,17 @@ export function AccountsPanel() {
                 >
                   Set password
                 </button>
+                {user.teamOf ? null : (
+                  <button
+                    type="button"
+                    className={`secondary ac-take${user.suspendedAt ? "" : " ac-danger"}`}
+                    disabled={Boolean(busy)}
+                    title={user.suspendedAt ? "Let this client sign in and start previews again" : "Stop this client signing in or starting previews (nothing is deleted)"}
+                    onClick={() => void setPaused(user, !user.suspendedAt)}
+                  >
+                    {busy === `pause:${user.id}` ? "Saving…" : user.suspendedAt ? "Resume" : "Pause"}
+                  </button>
+                )}
                 {serverHasSomething ? (
                   <button
                     type="button"
