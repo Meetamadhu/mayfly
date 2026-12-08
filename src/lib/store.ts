@@ -4,6 +4,7 @@ import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers } from "./accounts";
 import { asTeamInvites } from "./teams";
+import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
@@ -66,6 +67,8 @@ export interface State {
   loginLinks?: import("./accounts").LoginLink[];
   /** Pending invites to join a client's team (hashed tokens). */
   teamInvites?: import("./teams").TeamInvite[];
+  /** One-time password reset links an admin made (hashed tokens). */
+  resetLinks?: import("./reset-links").ResetLink[];
   /** Which account owns each repository (lower-case owner/name to user id, or gh:<GitHub id> until they sign in). */
   repoOwners?: import("./ownership").RepoOwners;
   /** Each account's own plan and prepaid credit (the server's are `plan` and `billing`). */
@@ -159,6 +162,7 @@ export function asState(value: unknown): State {
   const users = asUsers((value as State).users);
   const loginLinks = asLoginLinks((value as State).loginLinks);
   const teamInvites = asTeamInvites((value as State).teamInvites);
+  const resetLinks = asResetLinks((value as State).resetLinks);
   const repoOwners = asRepoOwners((value as State).repoOwners);
   const accounts = asAccounts((value as State).accounts);
   const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
@@ -178,6 +182,7 @@ export function asState(value: unknown): State {
     ...(users ? { users } : {}),
     ...(loginLinks ? { loginLinks } : {}),
     ...(teamInvites ? { teamInvites } : {}),
+    ...(resetLinks ? { resetLinks } : {}),
     ...(repoOwners ? { repoOwners } : {}),
     ...(accounts ? { accounts } : {}),
     ...(invoiceSettings ? { invoiceSettings } : {}),
