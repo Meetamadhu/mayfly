@@ -50,6 +50,7 @@ import { withOpenPath } from "./app-source";
 import { repoOpenPath } from "./preview-settings";
 import { checkNewPreview, currentPlan, formatRupees, monthHours } from "./plans";
 import { chargeAwake, creditLeft, lowCreditAlert, razorpaySettings, warnBelowOf } from "./billing";
+import { limitMessage, limitStatus, refreshLimitedRepos, repoOverLimit } from "./spend-limit";
 import { environmentsOf, ledgerFor, ledgerOf, setLedger, usageOf, type LedgerId } from "./ledger";
 import {
   isLiveStatus,
@@ -829,6 +830,9 @@ async function reserve(event: PullRequestEvent): Promise<LifecycleResult> {
     if (ledgerId && !creatingDemo && state.users?.find((user) => user.id === ledgerId)?.suspendedAt) {
       return { ok: false, code: "plan_cap", error: "This account is paused by the Mayfly admin, so new previews can't start. Contact us to turn it back on." };
     }
+    // The account's own monthly spending limit.
+    const overLimit = ledgerId && !creatingDemo ? limitStatus(state, ledgerId) : null;
+    if (overLimit?.reached) return { ok: false, code: "plan_cap", error: limitMessage(overLimit) };
     const ledger = ledgerOf(state, ledgerId);
     const allowed = creatingDemo
       ? null
@@ -1514,6 +1518,8 @@ export async function applyScheduling(now = Date.now()): Promise<{ told: number 
     for (const env of state.environments) {
       if (env.status !== "ready" && env.status !== "updating") continue;
       if (isDemo(env)) continue;
+      // Over its account's monthly spending limit: the schedule doesn't wake it.
+      if (repoOverLimit(env.repository)) continue;
       const decision = scheduleDecision(env, windows, now);
       const hold = decision.holdUntil === null ? null : iso(decision.holdUntil);
       let changed = false;
@@ -2045,6 +2051,8 @@ export async function reap(): Promise<ReapResult> {
       state.budget = { ...budget, notified: budgetAlert.notified };
     }
     setCurrentBudgetStatus(budgetNow);
+    // Accounts over their own monthly spending limit (their previews are put to sleep below).
+    refreshLimitedRepos(state, now);
     if (budgetAlert.alert) budgetNotices.push({ alert: budgetAlert.alert, status: budgetNow });
 
     // Record slept/woke from the gate's own timestamps (not the sample time). Both can land in one tick.
@@ -2166,6 +2174,7 @@ export async function reap(): Promise<ReapResult> {
     ]);
   }
   if (previewsPaused()) await sleepForBudget(sampled, deployments, gateById);
+  else await sleepForBudget(sampled.filter((env) => repoOverLimit(env.repository)), deployments, gateById);
   await syncGateIdle(sampled, deployments, gateById);
 
   const destroyed: Environment[] = [];
