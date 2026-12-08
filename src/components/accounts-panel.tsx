@@ -16,6 +16,8 @@ type AccountRow = {
   teamOf?: string;
   /** Set when the admin paused this account. */
   suspendedAt?: string;
+  /** Set when a Pay as you go account's credit is at or below its warning amount ("low") or used up ("out"). */
+  creditAlert?: "low" | "out";
 };
 
 type ServerLedger = { plan: string; credit: number; payments: number; chosen: boolean };
@@ -34,7 +36,9 @@ function when(iso: string | undefined) {
 }
 
 function rupees(amount: number) {
-  return `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const value = Math.abs(amount);
+  const digits = Number.isInteger(value) ? 0 : 2;
+  return `${amount < 0 ? "-" : ""}₹${value.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 /**
@@ -291,7 +295,12 @@ export function AccountsPanel() {
               <div className="ac-ledger">
                 {user.suspendedAt ? <span className="adm-chip ac-paused">Paused</span> : null}
                 <span className="adm-chip">{user.plan}</span>
-                <span className="ac-credit">{rupees(user.credit)} credit</span>
+                <span className="ac-credit" data-alert={user.creditAlert}>{rupees(user.credit)} credit</span>
+                {user.creditAlert ? (
+                  <span className={`adm-chip ac-low`} data-level={user.creditAlert}>
+                    {user.creditAlert === "out" ? "Credit used up" : "Low credit"}
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   className="secondary ac-take"
