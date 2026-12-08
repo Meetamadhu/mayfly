@@ -8520,3 +8520,32 @@ html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); 
 .tm-rolepick { height: 2.3rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.9rem; }
 .tm-roles-help { margin: 0.6rem 0 0; }
 @media (max-width: 560px) { .tm-list li:has(> .tm-actions) { flex-wrap: wrap; } .tm-list li > .tm-actions { justify-content: flex-start; } }
+
+/* Admin → GST invoices: the seller's details. */
+.inv-panel .inv-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem 1rem; margin-top: 0.75rem; }
+.inv-panel .inv-form > label { display: grid; gap: 0.3rem; font-size: 0.9rem; }
+.inv-panel .inv-form > label > span { font-weight: 600; }
+.inv-panel .inv-form > label small { opacity: 0.7; font-size: 0.8rem; }
+.inv-panel .inv-form input:not([type="radio"]), .inv-panel .inv-form textarea { box-sizing: border-box; width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.inv-panel .inv-form input:not([type="radio"]) { height: 2.6rem; }
+.inv-panel .inv-wide, .inv-panel .inv-mode, .inv-panel .inv-actions { grid-column: 1 / -1; }
+.inv-panel .inv-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0; padding: 0; border: 0; }
+.inv-panel .inv-mode legend { padding: 0; margin-bottom: 0.35rem; font-weight: 600; font-size: 0.9rem; }
+.inv-panel .inv-mode label { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.inv-panel .inv-mode label:has(input:checked) { border-color: #f2c46d; background: rgba(242, 196, 109, 0.12); }
+.inv-panel .inv-mode input { margin-top: 0.25rem; width: auto; height: auto; flex: none; }
+.inv-panel .inv-mode span { display: grid; gap: 0.15rem; }
+.inv-panel .inv-mode small { opacity: 0.75; font-size: 0.82rem; }
+@media (max-width: 640px) { .inv-panel .inv-form, .inv-panel .inv-mode { grid-template-columns: 1fr; } }
+
+/* Billing: the client's invoice details and invoice links. */
+.bl-inv-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem 1rem; margin-top: 0.5rem; }
+.bl-inv-form label { display: grid; gap: 0.3rem; font-size: 0.9rem; }
+.bl-inv-form label > span { font-weight: 600; }
+.bl-inv-form input, .bl-inv-form textarea { box-sizing: border-box; width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.bl-inv-form input { height: 2.6rem; }
+.bl-inv-form .bl-inv-wide { grid-column: 1 / -1; }
+.bl-inv-form .bl-inv-actions { grid-column: 1 / -1; display: flex; gap: 0.6rem; align-items: center; }
+.bl-payments li > .bl-docs, .pm-list li > .bl-docs { display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 0.5rem; justify-content: flex-end; }
+.bl-payments .bl-docs a { display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 640px) { .bl-inv-form { grid-template-columns: 1fr; } }

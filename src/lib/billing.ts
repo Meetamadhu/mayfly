@@ -47,6 +47,8 @@ export type BillingOrder = {
   createdAt: string;
   paidAt?: string;
   paymentId?: string;
+  /** GST invoice number, given to paid live orders once invoices are set up (see invoices.ts). */
+  invoiceNo?: string;
 };
 
 export type Billing = {
@@ -118,6 +120,7 @@ export function asBilling(value: unknown): Billing | undefined {
       createdAt: o.createdAt,
       ...(typeof o.paidAt === "string" ? { paidAt: o.paidAt } : {}),
       ...(typeof o.paymentId === "string" && /^pay_[A-Za-z0-9]{6,40}$/.test(o.paymentId) ? { paymentId: o.paymentId } : {}),
+      ...(typeof o.invoiceNo === "string" && /^[A-Z0-9-]{1,10}\/\d{4}-\d{2}\/\d{4,6}$/.test(o.invoiceNo) ? { invoiceNo: o.invoiceNo } : {}),
     });
   }
   return {
