@@ -6,6 +6,7 @@ import { asLoginLinks, asUsers, notePausedAccounts } from "./accounts";
 import { asTeamInvites } from "./teams";
 import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
+import { asRepoRequests } from "./repo-requests";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asAccountLog } from "./account-log";
@@ -71,6 +72,8 @@ export interface State {
   resetLinks?: import("./reset-links").ResetLink[];
   /** Which account owns each repository (lower-case owner/name to user id, or gh:<GitHub id> until they sign in). */
   repoOwners?: import("./ownership").RepoOwners;
+  /** Repositories clients asked to connect, waiting for the admin. */
+  repoRequests?: import("./repo-requests").RepoRequest[];
   /** Each account's own plan and prepaid credit (the server's are `plan` and `billing`). */
   accounts?: import("./ledger").Accounts;
   /** The seller's details for GST invoices, set in Admin. */
@@ -165,6 +168,7 @@ export function asState(value: unknown): State {
   const teamInvites = asTeamInvites((value as State).teamInvites);
   const resetLinks = asResetLinks((value as State).resetLinks);
   const repoOwners = asRepoOwners((value as State).repoOwners);
+  const repoRequests = asRepoRequests((value as State).repoRequests);
   const accounts = asAccounts((value as State).accounts);
   const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
   const invoiceCounters = asInvoiceCounters((value as State).invoiceCounters);
@@ -185,6 +189,7 @@ export function asState(value: unknown): State {
     ...(teamInvites ? { teamInvites } : {}),
     ...(resetLinks ? { resetLinks } : {}),
     ...(repoOwners ? { repoOwners } : {}),
+    ...(repoRequests ? { repoRequests } : {}),
     ...(accounts ? { accounts } : {}),
     ...(invoiceSettings ? { invoiceSettings } : {}),
     ...(invoiceCounters ? { invoiceCounters } : {}),
