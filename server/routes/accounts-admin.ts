@@ -9,7 +9,8 @@ import { revenueOf } from "@/lib/revenue";
 import { sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
 import { newResetLink, withResetLink } from "@/lib/reset-links";
-import { accountLogAll } from "@/lib/account-log";
+import { accountLogAll, logAccount } from "@/lib/account-log";
+import { accountIdOf } from "@/lib/teams";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 
@@ -216,6 +217,7 @@ accountsAdminRouter.post(
       if (!user) return null;
       const updated = { ...user, passwordHash: hashPassword(String(password)) };
       state.users = (state.users ?? []).map((item) => (item.id === userId ? updated : item));
+      logAccount(state, { accountId: accountIdOf(state.users, userId), actorId: null, kind: "password_changed", detail: `Mayfly set a new password for ${user.name}` });
       await saveState(state);
       return updated;
     });
@@ -247,6 +249,7 @@ accountsAdminRouter.post(
       if (!user) return null;
       const { token, link } = newResetLink(user.id);
       state.resetLinks = withResetLink(state.resetLinks, link);
+      logAccount(state, { accountId: accountIdOf(state.users, user.id), actorId: null, kind: "reset_link_made", detail: `Mayfly made a password reset link for ${user.name}` });
       await saveState(state);
       return { token, link, user };
     });
@@ -294,6 +297,14 @@ accountsAdminRouter.post(
       if (paused) next.suspendedAt = user.suspendedAt ?? new Date().toISOString();
       else delete next.suspendedAt;
       state.users = (state.users ?? []).map((item) => (item.id === userId ? next : item));
+      if (Boolean(user.suspendedAt) !== paused) {
+        logAccount(state, {
+          accountId: userId,
+          actorId: null,
+          kind: paused ? "account_paused" : "account_resumed",
+          detail: paused ? "Mayfly paused this account" : "Mayfly resumed this account",
+        });
+      }
       await saveState(state);
       const running = paused
         ? state.environments.filter((env) => (env.status === "ready" || env.status === "updating") && ledgerFor(state, env.repository) === userId).map((env) => env.id)
