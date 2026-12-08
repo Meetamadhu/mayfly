@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { GstSummary } from "@/components/gst-summary";
 
 type Settings = { sellerName: string; address: string; gstin?: string; sac?: string; mode: "inclusive" | "unregistered"; prefix: string; email?: string };
 
@@ -124,6 +125,7 @@ export function InvoiceSettingsPanel() {
           </button>
         </div>
       </form>
+      <GstSummary ready={Boolean(ready)} />
     </section>
   );
 }
