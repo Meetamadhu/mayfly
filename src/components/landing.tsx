@@ -714,6 +714,7 @@ export const NAV_LINKS = [
   { href: "#how", label: "How it works" },
   { href: "#who", label: "Who it is for" },
   { href: "#plans", label: "Plans" },
+  { href: "/docs", label: "Docs" },
   { href: "/contact", label: "Contact us" },
 ];
 
@@ -731,8 +732,9 @@ export function NavLinks({
     <nav className="lp-menu" aria-label="Home page sections">
       {NAV_LINKS.map((link) => {
         const isContact = link.href === "/contact";
-        const href = (onContactPage || offHome) && !isContact ? `/${link.href}` : link.href;
-        const active = isContact ? onContactPage : !onContactPage && !offHome && current === link.href.slice(1);
+        const isPage = link.href.startsWith("/");
+        const href = (onContactPage || offHome) && !isPage ? `/${link.href}` : link.href;
+        const active = isContact ? onContactPage : !isPage && !onContactPage && !offHome && current === link.href.slice(1);
         return (
           <a
             key={link.href}
@@ -767,7 +769,7 @@ export function LandingFooter(_props: { signedIn?: boolean }) {
                 {link.label}
               </a>
             ) : (
-              <a key={link.href} href={`/${link.href}`}>
+              <a key={link.href} href={link.href.startsWith("/") ? link.href : `/${link.href}`}>
                 {link.label}
               </a>
             ),
