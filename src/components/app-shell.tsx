@@ -801,7 +801,7 @@ export function AppShell({
           ))}
 
           <div className="board-side-foot">
-            {githubConnected ? (
+            {githubConnected && adminShown ? (
               <p className="board-github-note" title="GitHub token is configured">
                 <span aria-hidden="true" /> GitHub connected
               </p>

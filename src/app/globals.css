@@ -8830,3 +8830,14 @@ html[data-theme="dark"] .rp-wait { color: #fcd34d; }
 html[data-theme="dark"] .ac-requests .ac-req-warn { color: #fcd34d; }
 .credit-banner[data-level="requests"] { border-color: rgba(43, 181, 143, 0.5); background: rgba(61, 219, 176, 0.1); }
 .credit-banner[data-level="requests"] > svg { color: #0f766e; }
+
+/* Landing plans: one highlighted plan (Pay as you go), the others neutral */
+.lp-plans > li { position: relative; }
+.lp-plans > li[data-plan="sandbox"], .lp-plans > li[data-plan="enterprise"],
+.lp-band-plans .lp-plans > li[data-plan="sandbox"], .lp-band-plans .lp-plans > li[data-plan="enterprise"] { border-color: var(--line, #c5d5cd); }
+html[data-theme="dark"] .lp-plans > li[data-plan="sandbox"], html[data-theme="dark"] .lp-plans > li[data-plan="enterprise"],
+html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="sandbox"], html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="enterprise"] { border-color: rgba(255,255,255,0.14); }
+.lp-plans > li[data-plan="payg"] { border-width: 2px; }
+.lp-plan-badge { position: absolute; top: -0.75rem; left: 1.4rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: #1aa57f; color: #fff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+html[data-theme="dark"] .lp-plan-badge { background: #3ddbb0; color: #04221a; }
+a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
