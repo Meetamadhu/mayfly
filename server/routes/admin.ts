@@ -1,6 +1,33 @@
 import { Router } from "express";
 import { checkAdmin, delayWrongSignIn, sessionCookie, SESSION_MAX_AGE, signIn } from "@/lib/admin";
+import { exclusive, loadState, saveState } from "@/lib/store";
+import { groupedSecret, matchCode, newSecret, otpauthUrl, PENDING_MS, twoStepSwitchedOff } from "@/lib/two-step";
+import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
+
+/** Wrong two-step codes (after a right token): 5 in 10 minutes locks code sign-in for 10 minutes. */
+const WRONG_CODE_LIMIT = 5;
+const WRONG_CODE_WINDOW_MS = 10 * 60 * 1000;
+let wrongCodes: number[] = [];
+
+function codeLocked(now = Date.now()) {
+  wrongCodes = wrongCodes.filter((at) => now - at < WRONG_CODE_WINDOW_MS);
+  return wrongCodes.length >= WRONG_CODE_LIMIT;
+}
+
+/** Checks a two-step code against the saved secret and remembers its time step so it can't be used again. */
+async function acceptCode(code: unknown): Promise<boolean> {
+  return exclusive(async () => {
+    const state = await loadState();
+    const twoStep = state.adminTwoStep;
+    if (!twoStep) return true;
+    const step = matchCode(twoStep.secret, code, twoStep.lastStep);
+    if (step === null) return false;
+    state.adminTwoStep = { ...twoStep, lastStep: step };
+    await saveState(state);
+    return true;
+  });
+}
 
 export const adminRouter = Router();
 
@@ -18,13 +45,31 @@ adminRouter.post(
   "/api/admin/session",
   softJson("16kb"),
   asyncHandler(async (req, res) => {
-    const raw = req.body && typeof req.body === "object" ? (req.body as { token?: unknown }).token : "";
-    const token = typeof raw === "string" ? raw : "";
+    const body = req.body && typeof req.body === "object" ? (req.body as { token?: unknown; code?: unknown }) : {};
+    const token = typeof body.token === "string" ? body.token : "";
     const value = signIn(token);
     if (!value) {
       await delayWrongSignIn();
       sendJson(res, { ok: false, code: "unauthorized", error: "Wrong token." }, 401);
       return;
+    }
+    // With two-step sign-in on, the right token also needs a code from the authenticator app.
+    if (!twoStepSwitchedOff() && (await loadState()).adminTwoStep) {
+      if (body.code === undefined || body.code === "") {
+        sendJson(res, { ok: false, code: "two_step_required", error: "Enter the 6-digit code from your authenticator app." }, 401);
+        return;
+      }
+      if (codeLocked()) {
+        sendJson(res, { ok: false, code: "two_step_locked", error: "Too many wrong codes. Wait 10 minutes and try again." }, 429);
+        return;
+      }
+      if (!(await acceptCode(body.code))) {
+        wrongCodes.push(Date.now());
+        await delayWrongSignIn();
+        sendJson(res, { ok: false, code: "two_step_wrong", error: "That code didn't work. Codes change every 30 seconds; use the newest one." }, 401);
+        return;
+      }
+      wrongCodes = [];
     }
     res.set("Set-Cookie", sessionCookie(value, SESSION_MAX_AGE));
     sendJson(res, { ok: true });
@@ -35,3 +80,94 @@ adminRouter.delete("/api/admin/session", (_req, res) => {
   res.set("Set-Cookie", sessionCookie("", 0));
   sendJson(res, { ok: true });
 });
+
+/** Whether two-step sign-in is on (admin only). */
+adminRouter.get(
+  "/api/admin/two-step",
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const state = await loadState();
+    sendJson(res, {
+      ok: true,
+      enabled: Boolean(state.adminTwoStep),
+      ...(state.adminTwoStep ? { enabledAt: state.adminTwoStep.enabledAt } : {}),
+      switchedOff: twoStepSwitchedOff(),
+    });
+  }),
+);
+
+/** Step 1 of turning it on: a new secret for the authenticator app (not used until a code confirms it). */
+adminRouter.post(
+  "/api/admin/two-step/setup",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const secret = newSecret();
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (state.adminTwoStep) return false;
+      state.adminTwoStepPending = { secret, at: new Date().toISOString() };
+      await saveState(state);
+      return true;
+    });
+    if (!result) {
+      sendJson(res, { ok: false, code: "already_on", error: "Two-step sign-in is already on." }, 409);
+      return;
+    }
+    const host = (req.headers.host ?? "mayfly").split(":")[0];
+    sendJson(res, { ok: true, secret: groupedSecret(secret), otpauth: otpauthUrl(secret, host) });
+  }),
+);
+
+/** Step 2: a code from the app proves it was added; two-step sign-in is on from now. */
+adminRouter.post(
+  "/api/admin/two-step/confirm",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const code = req.body && typeof req.body === "object" ? (req.body as { code?: unknown }).code : undefined;
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (state.adminTwoStep) return "already_on" as const;
+      const pending = state.adminTwoStepPending;
+      if (!pending || Date.now() - Date.parse(pending.at) > PENDING_MS) return "no_setup" as const;
+      const step = matchCode(pending.secret, code);
+      if (step === null) return "wrong" as const;
+      state.adminTwoStep = { secret: pending.secret, enabledAt: new Date().toISOString(), lastStep: step };
+      delete state.adminTwoStepPending;
+      await saveState(state);
+      return "on" as const;
+    });
+    if (result === "on") sendJson(res, { ok: true, enabled: true });
+    else if (result === "already_on") sendJson(res, { ok: false, code: result, error: "Two-step sign-in is already on." }, 409);
+    else if (result === "no_setup") sendJson(res, { ok: false, code: result, error: "Start the setup again (it expires after 15 minutes)." }, 409);
+    else {
+      await delayWrongSignIn();
+      sendJson(res, { ok: false, code: "two_step_wrong", error: "That code didn't work. Check the app shows Mayfly and use the newest code." }, 400);
+    }
+  }),
+);
+
+/** Turning it off needs a current code too, so a borrowed browser session can't remove it. */
+adminRouter.delete(
+  "/api/admin/two-step",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const code = req.body && typeof req.body === "object" ? (req.body as { code?: unknown }).code : undefined;
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (!state.adminTwoStep) return "off" as const;
+      // MAYFLY_ADMIN_TWO_STEP=off on the server (lost phone): no code needed to turn it off.
+      if (!twoStepSwitchedOff() && matchCode(state.adminTwoStep.secret, code, state.adminTwoStep.lastStep) === null) return "wrong" as const;
+      delete state.adminTwoStep;
+      delete state.adminTwoStepPending;
+      await saveState(state);
+      return "off" as const;
+    });
+    if (result === "off") sendJson(res, { ok: true, enabled: false });
+    else {
+      await delayWrongSignIn();
+      sendJson(res, { ok: false, code: "two_step_wrong", error: "That code didn't work." }, 400);
+    }
+  }),
+);
