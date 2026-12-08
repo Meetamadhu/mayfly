@@ -8,6 +8,7 @@ import { getConfig } from "@/lib/config";
 import { createLimiter } from "@/lib/contact";
 import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
+import { logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
 
 /**
@@ -157,6 +158,7 @@ authRouter.post(
       if (found.passwordHash && !verifyPassword(body.current, found.passwordHash)) return "wrong" as const;
       const updated = { ...found, passwordHash: hashPassword(String(body.password)) };
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
+      logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "password_changed", detail: `${found.name} changed their password` });
       await saveState(state);
       return "ok" as const;
     });
@@ -526,6 +528,7 @@ authRouter.post(
       const updated = { ...found, passwordHash: hashPassword(String(password)), lastSignInAt: new Date().toISOString() };
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
       state.resetLinks = (state.resetLinks ?? []).filter((item) => item.userId !== found.id);
+      logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "password_changed", detail: `${found.name} set a new password with a reset link` });
       await saveState(state);
       return updated;
     });

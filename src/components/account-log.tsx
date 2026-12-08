@@ -14,6 +14,10 @@ const KIND_LABEL: Record<string, string> = {
   credit_added: "Credit",
   plan_changed: "Plan",
   warning_changed: "Warning",
+  password_changed: "Password",
+  reset_link_made: "Password",
+  account_paused: "Access",
+  account_resumed: "Access",
 };
 
 function when(iso: string) {

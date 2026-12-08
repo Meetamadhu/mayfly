@@ -89,6 +89,7 @@ try {
   check((await api("POST", "/api/admin/accounts/u-mem/pause", { paused: true }, undefined, admin)).status === 400, "a team member can't be paused on their own");
   check((await api("POST", "/api/admin/accounts/u-asha/pause", { paused: "yes" }, undefined, admin)).status === 400, "paused must be true or false");
   const paused = await api("POST", "/api/admin/accounts/u-asha/pause", { paused: true }, undefined, admin);
+  await api("POST", "/api/admin/accounts/u-asha/pause", { paused: true }, undefined, admin);
   check(paused.status === 200 && paused.json.paused === true && paused.json.suspendedAt, "the admin pauses Asha", paused.json);
   check((await api("GET", "/api/billing", undefined, asha)).status === 401, "Asha's session stops working");
   check((await api("GET", "/api/auth/session", undefined, asha)).json.signedIn === false, "Asha is shown as signed out");
@@ -103,6 +104,11 @@ try {
   check(resumed.status === 200 && resumed.json.paused === false, "the admin resumes Asha");
   check((await api("POST", "/api/auth/password", { email: "asha@client.com", password: "correct horse" })).status === 200, "Asha can sign in again");
   check((await api("GET", "/api/team", undefined, mem)).status === 200, "and so can her team");
+  const lines = (await api("GET", "/api/admin/activity?account=u-asha", undefined, undefined, admin)).json.entries.map((e) => `${e.kind}|${e.by}|${e.detail}`);
+  check(lines.includes("account_paused|Mayfly|Mayfly paused this account") && lines.includes("account_resumed|Mayfly|Mayfly resumed this account"), "pausing and resuming are logged", lines);
+  check(lines.filter((l) => l.startsWith("account_paused")).length === 1, "pausing twice logs it once", lines);
+  const own = (await api("GET", "/api/team/activity", undefined, asha)).json.entries.map((e) => e.kind);
+  check(own.includes("account_paused") && own.includes("account_resumed"), "Asha sees it on her Team activity", own);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));

@@ -8729,3 +8729,9 @@ html:not([data-theme="dark"]) .dc-top .theme-toggle button[aria-pressed="true"] 
   .dc-side, .dc-article .dc-card { transition: none; }
   .dc-article .dc-card:hover { transform: none; }
 }
+
+/* Activity log kinds added for password resets and pausing. */
+.al-kind.al-password, .al-kind.al-reset { background: #e9f4f8; color: #1d5a73; }
+.al-kind.al-account { background: #fdecea; color: #9b2c22; }
+[data-theme="dark"] .al-kind.al-password, [data-theme="dark"] .al-kind.al-reset { background: rgba(60, 160, 200, 0.18); color: #9fd6ea; }
+[data-theme="dark"] .al-kind.al-account { background: rgba(220, 80, 60, 0.18); color: #f3a59a; }
