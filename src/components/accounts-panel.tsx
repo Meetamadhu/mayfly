@@ -264,6 +264,27 @@ export function AccountsPanel() {
     }
   }
 
+  async function viewAsUser(user: AccountRow) {
+    if (busy) return;
+    setBusy(`view:${user.id}`);
+    setError(null);
+    try {
+      const response = await fetch("/api/admin/view-as", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "Couldn't open their view.");
+      window.location.assign(body.next ?? "/board");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Couldn't open their view.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function saveLimit(user: AccountRow) {
     if (busy) return;
     const amount = Math.round(Number(limitValue) || 0);
@@ -559,6 +580,17 @@ export function AccountsPanel() {
                 >
                   Set password
                 </button>
+                {!user.suspendedAt ? (
+                  <button
+                    type="button"
+                    className="secondary ac-take"
+                    disabled={Boolean(busy)}
+                    title="Open Mayfly as this person sees it, read-only, to help them"
+                    onClick={() => void viewAsUser(user)}
+                  >
+                    View as
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="secondary ac-take"
