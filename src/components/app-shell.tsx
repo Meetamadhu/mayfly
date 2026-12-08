@@ -376,6 +376,8 @@ function AccountMenu({
 type CreditAlertBody = {
   account: { level: "low" | "out"; credit: number; warnBelow: number; canAdd: boolean; owner?: string; server?: boolean } | null;
   lowClients?: number;
+  /** The account reached its monthly spending limit. */
+  limit?: { limit: number; spend: number; resumesOn: string; canChange: boolean } | null;
   /** Admins: repositories clients asked to connect, waiting for approval. */
   repoRequests?: number;
 };
@@ -423,9 +425,10 @@ function CreditBanner({ active }: { active: AppPage }) {
   if (!body || active === "signin" || active === "join") return null;
   const account = body.account;
   const clients = body.lowClients ?? 0;
+  const limit = body.limit ?? null;
   const asked = body.repoRequests ?? 0;
-  if (!account && clients === 0 && asked === 0) return null;
-  const key = `${account ? `${account.level}:${Math.floor(account.credit)}` : "ok"}|${clients}|${asked}`;
+  if (!account && clients === 0 && !limit && asked === 0) return null;
+  const key = `${account ? `${account.level}:${Math.floor(account.credit)}` : "ok"}|${clients}|${limit ? limit.limit : 0}|${asked}`;
   if (hidden === key) return null;
 
   function hide() {
@@ -439,12 +442,19 @@ function CreditBanner({ active }: { active: AppPage }) {
 
   const whose = account?.server ? "The server's" : account && !account.canAdd ? "Your team's" : "Your";
   return (
-    <div className="credit-banner" role="status" data-level={account?.level ?? (clients > 0 ? "clients" : "requests")}>
+    <div className="credit-banner" role="status" data-level={limit ? "limit" : (account?.level ?? (clients > 0 ? "clients" : "requests"))}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3 2 20h20L12 3z" />
         <path d="M12 10v4M12 17h.01" />
       </svg>
       <p>
+        {limit ? (
+          <>
+            <strong>This month&apos;s spending limit of {rupeesShort(limit.limit)} is reached</strong>, so previews are asleep until{" "}
+            {new Date(`${limit.resumesOn}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })}.
+            {limit.canChange ? " Raise the limit on Billing to wake them." : " Your team owner can raise it."}{" "}
+          </>
+        ) : null}
         {account ? (
           account.level === "out" ? (
             <>
@@ -476,6 +486,11 @@ function CreditBanner({ active }: { active: AppPage }) {
         ) : null}
       </p>
       <span className="credit-banner-actions">
+        {limit?.canChange && !account?.canAdd && active !== "billing" ? (
+          <a className="credit-banner-add" href="/billing#bl-limit-title">
+            Change limit
+          </a>
+        ) : null}
         {account?.canAdd && active !== "billing" ? (
           <a className="credit-banner-add" href="/billing">
             Add credit
