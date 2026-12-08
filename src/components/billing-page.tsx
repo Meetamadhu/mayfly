@@ -19,6 +19,10 @@ export type BillingView = {
   spent: number;
   low: boolean;
   warnBelow: number;
+  /** Client accounts: the monthly spending limit (0 = none), this month's spend and whether the limit is reached. */
+  monthLimit?: number;
+  monthSpend?: number;
+  limitReached?: boolean;
   topUps: number[];
   min: number;
   max: number;
@@ -71,6 +75,8 @@ export function BillingPage() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [warnBelow, setWarnBelow] = useState(200);
+  const [monthLimit, setMonthLimit] = useState(0);
+  const [limitBusy, setLimitBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [invoiceTo, setInvoiceTo] = useState({ legalName: "", gstin: "", address: "" });
   const [invBusy, setInvBusy] = useState(false);
@@ -93,6 +99,7 @@ export function BillingPage() {
     setError(null);
     setData(body);
     setWarnBelow(body.warnBelow);
+    setMonthLimit(body.monthLimit ?? 0);
     setInvoiceTo({ legalName: body.invoiceTo?.legalName ?? "", gstin: body.invoiceTo?.gstin ?? "", address: body.invoiceTo?.address ?? "" });
   }
 
@@ -125,6 +132,37 @@ export function BillingPage() {
   useEffect(() => {
     void reload();
   }, []);
+
+  async function saveLimit() {
+    setLimitBusy(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/billing", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ monthLimit }),
+      });
+      const body = (await res.json().catch(() => ({}))) as BillingView & { error?: string };
+      if (!res.ok || !body.ok) {
+        setError(body.error ?? "Couldn't save the limit.");
+        return;
+      }
+      setData(body);
+      setNotice(
+        monthLimit <= 0
+          ? "No monthly limit: previews keep running while you have credit."
+          : body.limitReached
+            ? `Limit set to ${formatRupees(monthLimit)}. This month's spend has already reached it, so your previews will go to sleep.`
+            : `Limit set to ${formatRupees(monthLimit)} a month.`,
+      );
+    } catch {
+      setError("Mayfly couldn't be reached.");
+    } finally {
+      setLimitBusy(false);
+    }
+  }
 
   async function saveWarn() {
     setBusy(true);
@@ -246,6 +284,50 @@ export function BillingPage() {
             ) : null}
           </section>
           </div>
+
+          {data.account === "user" && typeof data.monthSpend === "number" ? (
+            <section className="board-rail-card bl-card bl-limitcard" aria-labelledby="bl-limit-title" data-reached={data.limitReached ? "1" : undefined}>
+              <div className="bl-head">
+                <h2 id="bl-limit-title">Monthly spending limit</h2>
+              </div>
+              <p>
+                Stop spending past a set amount each month. When this month&apos;s awake time reaches it, your previews go to
+                sleep and don&apos;t wake until the 1st, or until you raise it. Use 0 for no limit.
+              </p>
+              <div className="bl-warn-row">
+                <label>
+                  <span>Limit per month</span>
+                  <span className="pc-number">
+                    <span>₹</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      step={100}
+                      value={monthLimit}
+                      disabled={data.teamAdmin}
+                      onChange={(e) => setMonthLimit(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                    />
+                  </span>
+                </label>
+                {data.teamAdmin ? null : (
+                  <button type="button" className="np-primary" disabled={limitBusy} onClick={() => void saveLimit()}>
+                    {limitBusy ? "Saving…" : "Save"}
+                  </button>
+                )}
+              </div>
+              {data.monthLimit ? (
+                <div className="bl-limit-meter" aria-label="This month's spend against the limit">
+                  <span style={{ width: `${Math.min(100, Math.round(((data.monthSpend ?? 0) / data.monthLimit) * 100))}%` }} />
+                </div>
+              ) : null}
+              <p className={data.limitReached ? "error" : "help"} role={data.limitReached ? "status" : undefined}>
+                {formatRupees(data.monthSpend)}
+                {data.monthLimit ? ` of ${formatRupees(data.monthLimit)}` : ""} spent this month.
+                {data.limitReached ? " The limit is reached: your previews are asleep until the 1st. Raise the limit to wake them." : ""}
+              </p>
+            </section>
+          ) : null}
 
           <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
             <div className="bl-head">
