@@ -32,6 +32,10 @@ import { logAccount, rupees } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
+import { checkAdmin } from "@/lib/admin";
+import { creditAlert } from "@/lib/credit-alert";
+import { accountIdOf, teamRoleOf } from "@/lib/teams";
 
 /**
  * Prepaid credit through Razorpay. A signed-in user manages their own account's plan and credit; an admin without a
@@ -40,6 +44,7 @@ import { asyncHandler, sendJson } from "../lib/respond";
  *   PATCH /api/billing               { warnBelow } low-credit warning amount (0 = off)
  *   POST /api/billing/orders         credit top-up { amount } or plan start { purpose:"plan", plan:"payg" }
  *   POST /api/billing/verify         Checkout's { razorpay_order_id, razorpay_payment_id, razorpay_signature }
+ *   GET  /api/billing/alert          low or used-up credit to show as a banner in the app (null when fine)
  *   GET  /api/billing/receipt/:id    plain-text receipt for a paid order
  *   POST /api/webhooks/razorpay      order.paid / payment.captured, signed with RAZORPAY_WEBHOOK_SECRET
  */
@@ -185,6 +190,46 @@ billingRouter.get(
       });
     }
     sendJson(res, { ...view(state, who.id), ...(who.teamAdmin ? { teamAdmin: true } : {}) });
+  }),
+);
+
+/**
+ * The credit banner for whoever is looking: their account's (a team member sees their owner's, without the Add
+ * credit button), or the server's own for an admin without a user session. Admins also get how many client accounts
+ * are low or out. Anyone else gets nothing to show, never a 401, because every app page asks.
+ */
+billingRouter.get(
+  "/api/billing/alert",
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    const paymentsOn = razorpaySettings().enabled;
+    const header = (name: string): string | null => {
+      const value = req.headers[name.toLowerCase()];
+      return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+    };
+    const admin = checkAdmin({ method: req.method, header }) === null;
+    const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
+    const user = userId ? state.users?.find((item) => item.id === userId) : undefined;
+    let account: Record<string, unknown> | null = null;
+    if (user) {
+      const id = accountIdOf(state.users, user.id);
+      const alert = creditAlert(ledgerOf(state, id), paymentsOn);
+      const role = id === user.id ? "owner" : teamRoleOf(state.users, user.id) === "admin" ? "admin" : "member";
+      if (alert) {
+        const owner = role === "member" ? (state.users?.find((item) => item.id === id)?.name ?? null) : null;
+        account = { ...alert, canAdd: role !== "member", ...(owner ? { owner } : {}) };
+      }
+    } else if (admin) {
+      // The server's own credit only matters while it's in use (before "Move here", or for repositories nobody owns).
+      const server = ledgerOf(state, null);
+      const alert = (server.billing?.credited ?? 0) > 0 ? creditAlert(server, paymentsOn) : null;
+      if (alert) account = { ...alert, canAdd: true, server: true };
+    }
+    const clients = admin
+      ? (state.users ?? []).filter((item) => !item.teamOwnerId && !item.suspendedAt && creditAlert(ledgerOf(state, item.id), paymentsOn)).length
+      : 0;
+    res.setHeader("cache-control", "no-store");
+    sendJson(res, { ok: true, account, ...(admin ? { lowClients: clients } : {}) });
   }),
 );
 

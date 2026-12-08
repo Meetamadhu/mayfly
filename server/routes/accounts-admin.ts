@@ -10,6 +10,8 @@ import { sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
 import { newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountLogAll } from "@/lib/account-log";
+import { razorpaySettings } from "@/lib/billing";
+import { creditAlert } from "@/lib/credit-alert";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 
@@ -25,11 +27,12 @@ import { asyncHandler, sendJson, softJson } from "../lib/respond";
 export const accountsAdminRouter = Router();
 
 /** The plan an account is on and the credit it has left, for the admin list. */
-function ledgerSummary(state: Parameters<typeof ledgerOf>[0], id: string) {
+function ledgerSummary(state: Parameters<typeof ledgerOf>[0], id: string, owner = true) {
   const ledger = ledgerOf(state, id);
   const planId = ledger.plan?.id ?? DEFAULT_PLAN;
   const credit = ledger.billing ? Math.round((ledger.billing.credited - ledger.billing.spent) * 100) / 100 : 0;
-  return { plan: PLANS[planId]?.name ?? planId, credit };
+  const alert = owner ? creditAlert(ledger, razorpaySettings().enabled) : null;
+  return { plan: PLANS[planId]?.name ?? planId, credit, ...(alert ? { creditAlert: alert.level } : {}) };
 }
 
 accountsAdminRouter.get(
@@ -69,7 +72,7 @@ accountsAdminRouter.get(
       repositories: [...reposOf(owners, user.id)].sort(),
       ...(user.suspendedAt ? { suspendedAt: user.suspendedAt } : {}),
       ...(user.teamOwnerId ? { teamOf: state.users?.find((item) => item.id === user.teamOwnerId)?.name ?? user.teamOwnerId } : {}),
-      ...ledgerSummary(state, user.id),
+      ...ledgerSummary(state, user.id, !user.teamOwnerId),
     }));
     const known = new Set(state.environments.map((env) => repoKey(env.repository)));
     const pending = Object.entries(owners)
