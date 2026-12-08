@@ -8,6 +8,7 @@ import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
+import { asAccountLog } from "./account-log";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -76,6 +77,8 @@ export interface State {
   invoiceSettings?: import("./invoices").InvoiceSettings;
   /** Invoices numbered so far in each financial year. */
   invoiceCounters?: import("./invoices").InvoiceCounters;
+  /** Who changed what on each client account (invites, roles, credit, plan). */
+  accountLog?: import("./account-log").AccountLogEntry[];
 }
 
 export function dataDir() {
@@ -164,6 +167,7 @@ export function asState(value: unknown): State {
   const accounts = asAccounts((value as State).accounts);
   const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
   const invoiceCounters = asInvoiceCounters((value as State).invoiceCounters);
+  const accountLog = asAccountLog((value as State).accountLog);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -183,6 +187,7 @@ export function asState(value: unknown): State {
     ...(accounts ? { accounts } : {}),
     ...(invoiceSettings ? { invoiceSettings } : {}),
     ...(invoiceCounters ? { invoiceCounters } : {}),
+    ...(accountLog && accountLog.length ? { accountLog } : {}),
   };
 }
 
