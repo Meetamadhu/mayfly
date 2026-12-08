@@ -13,6 +13,7 @@ import { asyncHandler, sendJson, softJson } from "../lib/respond";
  *   GET /api/admin/accounts       every user with their repositories, and repositories nobody owns yet
  *   POST /api/admin/accounts      { name?, email, password? } creates an account; the person signs in with that
  *                                 email and password, or with GitHub or an email link
+ *   POST /api/admin/accounts/:id/password  { password } sets a new password for that account (tell the person)
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
  */
 export const accountsAdminRouter = Router();
@@ -161,5 +162,40 @@ accountsAdminRouter.post(
     }
     console.log(`[accounts] the server's plan, credit and payments moved to account ${userId}`);
     sendJson(res, result);
+  }),
+);
+
+/** Set a new password for an account, for a client who forgot theirs. The admin passes it on to them. */
+accountsAdminRouter.post(
+  "/api/admin/accounts/:id/password",
+  requireAdmin,
+  softJson("4kb"),
+  asyncHandler(async (req, res) => {
+    const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!/^[\w-]{1,64}$/.test(userId)) {
+      sendJson(res, { ok: false, code: "invalid", error: "That isn't an account id." }, 400);
+      return;
+    }
+    const password = (req.body as { password?: unknown } | undefined)?.password;
+    const weak = passwordProblem(password);
+    if (weak) {
+      sendJson(res, { ok: false, code: "invalid", field: "password", error: weak }, 400);
+      return;
+    }
+    const found = await exclusive(async () => {
+      const state = await loadState();
+      const user = state.users?.find((item) => item.id === userId);
+      if (!user) return null;
+      const updated = { ...user, passwordHash: hashPassword(String(password)) };
+      state.users = (state.users ?? []).map((item) => (item.id === userId ? updated : item));
+      await saveState(state);
+      return updated;
+    });
+    if (!found) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    console.log(`[accounts] an admin set a new password for account ${userId}`);
+    sendJson(res, { ok: true, email: found.email ?? null });
   }),
 );

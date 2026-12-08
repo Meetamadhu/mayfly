@@ -11,7 +11,7 @@ import { LandingFooter } from "@/components/landing";
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
@@ -58,7 +58,13 @@ const TITLES: Record<AppPage, string> = {
   signin: "Sign in",
   team: "Team",
   join: "Join a team",
+  password: "Password",
 };
+
+/** Signed-in browsers are signed out after this long without a click, key press, scroll or touch. */
+const IDLE_MS = 30 * 60 * 1000;
+/** Last activity, shared by every Mayfly tab in this browser so working in one tab keeps the others signed in. */
+const ACTIVE_KEY = "mayfly-last-active";
 
 function NavIcon({ page }: { page: AppPage }) {
   const common = {
@@ -298,6 +304,11 @@ function AccountMenu({
             </button>
           ) : null}
           {user ? (
+            <a className="board-account-item" href="/password">
+              Change password
+            </a>
+          ) : null}
+          {user ? (
             <button
               type="button"
               className="board-account-item"
@@ -416,6 +427,57 @@ export function AppShell({
       cancelled = true;
     };
   }, []);
+
+  // Sign out after 30 minutes without activity. Opening a page counts as activity; the server also ends
+  // sessions nobody has used for 30 minutes (closed tab, sleeping phone).
+  useEffect(() => {
+    if (!user && !signedIn) return;
+    const admin = signedIn;
+    let last = Date.now();
+    let leaving = false;
+    function store(value: number) {
+      try {
+        localStorage.setItem(ACTIVE_KEY, String(value));
+      } catch {
+        // Storage can be blocked; this tab still keeps its own time.
+      }
+    }
+    function shared() {
+      try {
+        return Number(localStorage.getItem(ACTIVE_KEY)) || 0;
+      } catch {
+        return 0;
+      }
+    }
+    store(last);
+    function onActivity() {
+      const now = Date.now();
+      if (now - last < 15_000) return;
+      last = now;
+      store(now);
+    }
+    async function check() {
+      if (leaving || Date.now() - Math.max(last, shared()) < IDLE_MS) return;
+      leaving = true;
+      await Promise.all([
+        fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined),
+        admin ? fetch("/api/admin/session", { method: "DELETE", credentials: "include" }).catch(() => undefined) : undefined,
+      ]);
+      window.location.assign(admin && !user ? "/admin/login?idle=1" : "/signin?idle=1");
+    }
+    const events = ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"] as const;
+    events.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(() => void check(), 30_000);
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, onActivity));
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+  }, [user, signedIn]);
 
   async function userSignOut() {
     await fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined);

@@ -1,7 +1,8 @@
 /**
  * Create account: "Sign up with GitHub" for a GitHub account that already has a Mayfly account says so instead of
  * signing in; a first sign-up creates the account; plain GitHub sign-in still works; creating an account by email for
- * an address that already has one is refused; email + password accounts: create, sign in, wrong password, duplicates.
+ * an address that already has one is refused; email + password accounts: create, sign in, wrong password, duplicates;
+ * changing a password when signed in, and an admin setting a new one for a client who forgot theirs.
  * Mock GitHub OAuth (web + API).
  * Run: npm run build && node scripts/test-signup.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and ports 13033/18791.
@@ -19,6 +20,7 @@ const PORT = 13033;
 const GH_PORT = 18791;
 const BASE = `http://127.0.0.1:${PORT}`;
 const GH = `http://127.0.0.1:${GH_PORT}`;
+const ADMIN = randomBytes(32).toString("hex");
 
 let passed = 0;
 function check(cond, message, detail) {
@@ -54,7 +56,7 @@ const mayfly = spawn(process.execPath, ["dist/server.js"], {
     PREVIEW_RUNTIME: "process",
     PREVIEW_BASE_URL: BASE,
     DEMO_PREVIEW: "",
-    MAYFLY_ADMIN_TOKEN: randomBytes(32).toString("hex"),
+    MAYFLY_ADMIN_TOKEN: ADMIN,
     MAYFLY_SESSION_SECRET: randomBytes(24).toString("hex"),
     GITHUB_OAUTH_CLIENT_ID: "client",
     GITHUB_OAUTH_CLIENT_SECRET: "secret",
@@ -125,6 +127,38 @@ try {
   const right = await json("/api/auth/password", { email: "ASHA@example.com", password: "correct horse", next: "/board" });
   const rightBody = await right.json();
   check(right.status === 200 && rightBody.ok && cookies(right).some((c) => c.startsWith("mayfly_user=")), "the right password signs in", rightBody);
+  check(me.hasPassword === true, "the session says the account has a password", me);
+
+  // Change password while signed in.
+  const notSignedIn = await json("/api/auth/password/change", { current: "correct horse", password: "new horse 123" });
+  check(notSignedIn.status === 401, "changing a password needs a signed-in account");
+  const badCurrent = await json("/api/auth/password/change", { current: "nope nope", password: "new horse 123" }, { cookie: madeCookie });
+  check(badCurrent.status === 400 && (await badCurrent.json()).field === "current", "the current password must be right");
+  const shortNew = await json("/api/auth/password/change", { current: "correct horse", password: "short" }, { cookie: madeCookie });
+  check(shortNew.status === 400, "a new password under 8 characters is refused");
+  const changed = await json("/api/auth/password/change", { current: "correct horse", password: "new horse 123" }, { cookie: madeCookie });
+  check(changed.status === 200 && (await changed.json()).ok, "a signed-in user changes their password");
+  check((await json("/api/auth/password", { email: "asha@example.com", password: "correct horse" })).status === 401, "the old password no longer works");
+  check((await json("/api/auth/password", { email: "asha@example.com", password: "new horse 123" })).status === 200, "the new password signs in");
+
+  // An admin sets a new password for a client who forgot theirs.
+  const list = await (await fetch(`${BASE}/api/admin/accounts`, { headers: { authorization: `Bearer ${ADMIN}` } })).json();
+  const asha = list.users.find((u) => u.email === "asha@example.com");
+  check(Boolean(asha), "the admin list has the account", list.users);
+  const noAdmin = await json(`/api/admin/accounts/${asha.id}/password`, { password: "admin set 456" }, { cookie: madeCookie });
+  check(noAdmin.status === 401, "a client can't use the admin password reset");
+  const adminWeak = await json(`/api/admin/accounts/${asha.id}/password`, { password: "short" }, { authorization: `Bearer ${ADMIN}` });
+  check(adminWeak.status === 400, "the admin's new password must be 8+ characters too");
+  const adminSet = await json(`/api/admin/accounts/${asha.id}/password`, { password: "admin set 456" }, { authorization: `Bearer ${ADMIN}` });
+  check(adminSet.status === 200 && (await adminSet.json()).email === "asha@example.com", "an admin sets a new password");
+  check((await json("/api/auth/password", { email: "asha@example.com", password: "admin set 456" })).status === 200, "the client signs in with the password the admin set");
+  const missing = await json(`/api/admin/accounts/nobody-here/password`, { password: "admin set 456" }, { authorization: `Bearer ${ADMIN}` });
+  check(missing.status === 404, "setting a password for an unknown account says so");
+
+  // Sessions renew with use: a request near the end of the 30 minutes gets a fresh cookie; a fresh one doesn't.
+  const fresh = await fetch(`${BASE}/api/auth/session`, { headers: { cookie: madeCookie } });
+  check(cookies(fresh).every((c) => !c.startsWith("mayfly_user=")), "a just-issued session isn't renewed on every request");
+
   const methods = await (await fetch(`${BASE}/api/auth/methods`)).json();
   check(methods.password === true, "the sign-in page is told passwords are available", methods);
 } catch (error) {

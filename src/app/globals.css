@@ -8505,3 +8505,12 @@ html[data-theme="dark"] .bl-warncard { background: #0b1a3d; border: 2px solid #e
 .board-footer .lp-footer-inner { width: min(1180px, calc(100% - 2rem)); box-sizing: border-box; }
 @media (max-width: 900px) { .board-footer .lp-footer-inner { width: min(100% - 1.25rem, 1180px); } }
 html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); }
+
+/* Signed out for inactivity: a calm note on the sign-in pages. */
+.si-idle { margin: 0.75rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--brand-line, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--mint, #3ddbb0) 10%, var(--paper)); color: var(--ink); font-size: 0.9rem; }
+
+/* Admin → Accounts: set a new password for a client. */
+.ac-panel .ac-pw { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; padding: 0.7rem 0.8rem; border: 1px dashed var(--line); border-radius: 10px; }
+.ac-panel .ac-pw label { flex-basis: 100%; font-size: 0.85rem; font-weight: 600; }
+.ac-panel .ac-pw input { flex: 1 1 14rem; min-width: 0; height: 2.4rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+.ac-panel .ac-pw button { min-height: 2.4rem; padding: 0 0.9rem; }
