@@ -154,6 +154,8 @@ accountsAdminRouter.put(
       if (userId) owners[repository] = userId;
       else delete owners[repository];
       state.repoOwners = owners;
+      // Assigning by hand answers any request for it from that account.
+      if (userId) state.repoRequests = (state.repoRequests ?? []).filter((item) => !(item.repository === repository && item.accountId === userId));
       await saveState(state);
       return "ok" as const;
     });

@@ -12,7 +12,7 @@ import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
@@ -23,6 +23,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "docs", href: "/docs", label: "Docs", group: "workspace" },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
   { id: "billing", href: "/billing", label: "Billing", group: "account" },
+  { id: "repos", href: "/repositories", label: "Repositories", group: "account" },
   { id: "team", href: "/team", label: "Team", group: "account" },
   { id: "admin", href: "/admin", label: "Admin", group: "admin" },
   { id: "payments", href: "/payments", label: "Payments", group: "admin" },
@@ -40,7 +41,7 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "pricing", href: "/pricing", label: "Pricing" },
   { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["home", "activity", "docs", "contact", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["home", "activity", "docs", "contact", "repos", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   home: "Home",
@@ -59,6 +60,7 @@ const TITLES: Record<AppPage, string> = {
   contact: "Contact us",
   signin: "Sign in",
   team: "Team",
+  repos: "Repositories",
   join: "Join a team",
   password: "Password",
   docs: "Docs",
@@ -140,6 +142,15 @@ function NavIcon({ page }: { page: AppPage }) {
         <svg {...common}>
           <rect x="3" y="5.5" width="18" height="13" rx="2" />
           <path d="M3 10h18M7 15h4" />
+        </svg>
+      );
+    case "repos":
+      return (
+        <svg {...common}>
+          <path d="M6 3v12" />
+          <circle cx="6" cy="18" r="2.5" />
+          <circle cx="18" cy="6" r="2.5" />
+          <path d="M18 8.5a9 9 0 0 1-9 9" />
         </svg>
       );
     case "team":
@@ -365,6 +376,8 @@ function AccountMenu({
 type CreditAlertBody = {
   account: { level: "low" | "out"; credit: number; warnBelow: number; canAdd: boolean; owner?: string; server?: boolean } | null;
   lowClients?: number;
+  /** Admins: repositories clients asked to connect, waiting for approval. */
+  repoRequests?: number;
 };
 
 const CREDIT_ALERT_HIDDEN = "mayfly-credit-alert-hidden";
@@ -410,8 +423,9 @@ function CreditBanner({ active }: { active: AppPage }) {
   if (!body || active === "signin" || active === "join") return null;
   const account = body.account;
   const clients = body.lowClients ?? 0;
-  if (!account && clients === 0) return null;
-  const key = `${account ? `${account.level}:${Math.floor(account.credit)}` : "ok"}|${clients}`;
+  const asked = body.repoRequests ?? 0;
+  if (!account && clients === 0 && asked === 0) return null;
+  const key = `${account ? `${account.level}:${Math.floor(account.credit)}` : "ok"}|${clients}|${asked}`;
   if (hidden === key) return null;
 
   function hide() {
@@ -425,7 +439,7 @@ function CreditBanner({ active }: { active: AppPage }) {
 
   const whose = account?.server ? "The server's" : account && !account.canAdd ? "Your team's" : "Your";
   return (
-    <div className="credit-banner" role="status" data-level={account?.level ?? "clients"}>
+    <div className="credit-banner" role="status" data-level={account?.level ?? (clients > 0 ? "clients" : "requests")}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3 2 20h20L12 3z" />
         <path d="M12 10v4M12 17h.01" />
@@ -452,11 +466,24 @@ function CreditBanner({ active }: { active: AppPage }) {
             </strong>
           </>
         ) : null}
+        {asked > 0 ? (
+          <>
+            {account || clients > 0 ? " " : null}
+            <strong>
+              {asked} {asked === 1 ? "repository request is" : "repository requests are"} waiting for you.
+            </strong>
+          </>
+        ) : null}
       </p>
       <span className="credit-banner-actions">
         {account?.canAdd && active !== "billing" ? (
           <a className="credit-banner-add" href="/billing">
             Add credit
+          </a>
+        ) : null}
+        {asked > 0 && active !== "admin" ? (
+          <a className="credit-banner-link" href="/admin#accounts">
+            Review
           </a>
         ) : null}
         {clients > 0 && active !== "admin" ? (
@@ -744,7 +771,7 @@ export function AppShell({
                   Admin
                 </p>
               )}
-              {NAV.filter((item) => item.group === group && (item.id !== "team" || Boolean(user))).map((item) => (
+              {NAV.filter((item) => item.group === group && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>
@@ -910,7 +937,7 @@ export function AppShell({
           >
             <span className="app-sheet-handle" aria-hidden="true" />
             <nav aria-label="More pages">
-              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && (item.id !== "team" || Boolean(user))).map((item) => (
+              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>

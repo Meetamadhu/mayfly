@@ -6,6 +6,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { accountsAdminRouter } from "./routes/accounts-admin";
+import { repoRequestsRouter } from "./routes/repo-requests";
 import { teamsRouter } from "./routes/teams";
 import { backupsRouter } from "./routes/backups";
 import { wellKnownRouter } from "./routes/well-known";
@@ -127,6 +128,7 @@ async function main() {
   server.use(authRouter);
   server.use(accountsAdminRouter);
   server.use(teamsRouter);
+  server.use(repoRequestsRouter);
   server.use(backupsRouter);
   server.use(environmentsRouter);
   server.use(webhooksRouter);

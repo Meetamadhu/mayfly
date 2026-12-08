@@ -20,7 +20,11 @@ export type AccountLogKind =
   | "password_changed"
   | "reset_link_made"
   | "account_paused"
-  | "account_resumed";
+  | "account_resumed"
+  | "repo_requested"
+  | "repo_request_cancelled"
+  | "repo_added"
+  | "repo_request_declined";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "invite_made",
@@ -36,6 +40,10 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "reset_link_made",
   "account_paused",
   "account_resumed",
+  "repo_requested",
+  "repo_request_cancelled",
+  "repo_added",
+  "repo_request_declined",
 ];
 
 export interface AccountLogEntry {
