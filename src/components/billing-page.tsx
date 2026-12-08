@@ -274,6 +274,12 @@ export function BillingPage() {
                 <dd>{formatRupees(data.statement.creditSpent)}</dd>
               </div>
             </dl>
+            <p className="bl-export">
+              <a className="np-secondary" href="/api/billing/usage.csv" download>
+                Download usage (CSV)
+              </a>
+              <span className="help">Awake hours and cost per repository per day, for the last 31 days.</span>
+            </p>
           </section>
 
           <section className="board-rail-card bl-card" aria-labelledby="bl-plan-title">
