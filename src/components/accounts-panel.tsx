@@ -52,6 +52,8 @@ export function AccountsPanel() {
   const [newPassword, setNewPassword] = useState("");
   const [pwFor, setPwFor] = useState<string | null>(null);
   const [pwValue, setPwValue] = useState("");
+  const [resetFor, setResetFor] = useState<{ id: string; name: string; email: string | null; link: string; expiresAt: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -139,6 +141,26 @@ export function AccountsPanel() {
       setPwValue("");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "The password wasn't set.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** A one-time link (24 hours) the client opens to pick a new password; the admin sends it on WhatsApp or chat. */
+  async function makeResetLink(user: AccountRow) {
+    if (busy) return;
+    setBusy(`reset:${user.id}`);
+    setNotice(null);
+    setCopied(false);
+    try {
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}/reset-link`, { method: "POST", credentials: "include" });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "The reset link wasn't made.");
+      setResetFor({ id: user.id, name: user.name, email: body.email ?? null, link: body.link, expiresAt: body.expiresAt });
+      setPwFor(null);
+      setError(null);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The reset link wasn't made.");
     } finally {
       setBusy(null);
     }
@@ -245,6 +267,15 @@ export function AccountsPanel() {
                 >
                   Set password
                 </button>
+                <button
+                  type="button"
+                  className="secondary ac-take"
+                  disabled={Boolean(busy)}
+                  title="Make a one-time link the client opens to pick a new password"
+                  onClick={() => void makeResetLink(user)}
+                >
+                  {busy === `reset:${user.id}` ? "Making…" : "Reset link"}
+                </button>
                 {serverHasSomething ? (
                   <button
                     type="button"
@@ -257,6 +288,35 @@ export function AccountsPanel() {
                   </button>
                 ) : null}
               </div>
+              {resetFor?.id === user.id ? (
+                <div className="ac-pw ac-reset" role="status">
+                  <label htmlFor={`ac-reset-${user.id}`}>Reset link for {user.name} (works once, for 24 hours)</label>
+                  <input id={`ac-reset-${user.id}`} readOnly value={resetFor.link} onFocus={(event) => event.currentTarget.select()} />
+                  <button
+                    type="button"
+                    className="np-primary"
+                    onClick={() =>
+                      void navigator.clipboard
+                        .writeText(resetFor.link)
+                        .then(() => setCopied(true))
+                        .catch(() => setCopied(false))
+                    }
+                  >
+                    {copied ? "Copied" : "Copy link"}
+                  </button>
+                  <a
+                    className="secondary ac-wa"
+                    href={`https://wa.me/?text=${encodeURIComponent(`Open this link to set a new Mayfly password: ${resetFor.link}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp
+                  </a>
+                  <button type="button" className="secondary" onClick={() => setResetFor(null)}>
+                    Done
+                  </button>
+                </div>
+              ) : null}
               {pwFor === user.id ? (
                 <form
                   className="ac-pw"

@@ -224,6 +224,11 @@ export function SignInPage() {
                   {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
                 </button>
                 {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
+                {!isNew && !passwordOff ? (
+                  <p className="si-note">
+                    Forgot your password? <a href="/contact">Ask us</a> for a reset link.
+                  </p>
+                ) : null}
                 {!isNew && methods?.email ? (
                   <button
                     type="button"
