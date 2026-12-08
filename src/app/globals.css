@@ -8576,3 +8576,7 @@ html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); 
 .rev-panel .rev-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rev-panel .rev-test > span { white-space: nowrap; }
 .rev-panel .rev-test input { width: auto; height: auto; margin: 0; flex: none; }
+
+/* Admin → Accounts: a password reset link to send. */
+.ac-panel .ac-reset input { font-family: ui-monospace, monospace; font-size: 0.82rem; }
+.ac-panel .ac-reset .ac-wa { display: inline-flex; align-items: center; min-height: 2.4rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: inherit; }

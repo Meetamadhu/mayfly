@@ -4,6 +4,7 @@ import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers } from "./accounts";
 import { asTeamInvites } from "./teams";
+import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
@@ -133,6 +134,7 @@ function asState(value: unknown): State {
   const users = asUsers((value as State).users);
   const loginLinks = asLoginLinks((value as State).loginLinks);
   const teamInvites = asTeamInvites((value as State).teamInvites);
+  const resetLinks = asResetLinks((value as State).resetLinks);
   const repoOwners = asRepoOwners((value as State).repoOwners);
   const accounts = asAccounts((value as State).accounts);
   const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
@@ -151,6 +153,7 @@ function asState(value: unknown): State {
     ...(users ? { users } : {}),
     ...(loginLinks ? { loginLinks } : {}),
     ...(teamInvites ? { teamInvites } : {}),
+    ...(resetLinks ? { resetLinks } : {}),
     ...(repoOwners ? { repoOwners } : {}),
     ...(accounts ? { accounts } : {}),
     ...(invoiceSettings ? { invoiceSettings } : {}),
