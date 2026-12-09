@@ -100,7 +100,7 @@ function Art({ kind }: { kind: Slide["art"] }) {
     <div className="onb-art" aria-hidden="true">
       <div className="onb-card onb-card-front onb-savings">
         <span className="onb-branch">Saved this month</span>
-        <span className="onb-big">$4.19</span>
+        <span className="onb-big">₹184</span>
         <span className="onb-bars">
           <span style={{ height: "92%" }} />
           <span style={{ height: "18%" }} data-tone="mayfly" />
@@ -124,6 +124,9 @@ export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = 
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
+  // The slide a button or key asked for, while the track is still scrolling to it. Without this, the scroll events
+  // on the way set the index back to the slide being left, and a quick second "Next" was lost.
+  const targetRef = useRef<number | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -154,6 +157,7 @@ export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = 
   useEffect(() => {
     if (!open) return;
     document.documentElement.dataset.onboarding = "open";
+    targetRef.current = null;
     trackRef.current?.scrollTo({ left: 0 });
     dialogRef.current?.focus();
     return () => {
@@ -170,6 +174,7 @@ export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = 
     const track = trackRef.current;
     if (!track) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    targetRef.current = reduce ? null : next;
     track.scrollTo({ left: next * track.clientWidth, behavior: reduce ? "auto" : "smooth" });
     setIndex(next);
   }
@@ -188,6 +193,12 @@ export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = 
     const track = trackRef.current;
     if (!track || track.clientWidth === 0) return;
     const current = Math.round(track.scrollLeft / track.clientWidth);
+    const target = targetRef.current;
+    if (target !== null) {
+      // Moving to a slide we asked for: keep the dots and button on it until the track arrives.
+      if (current === target) targetRef.current = null;
+      return;
+    }
     if (current !== index) setIndex(current);
   }
 
@@ -217,7 +228,14 @@ export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = 
           )}
         </div>
 
-        <div className="onb-track" ref={trackRef} onScroll={onScroll}>
+        <div
+          className="onb-track"
+          ref={trackRef}
+          onScroll={onScroll}
+          // A swipe takes over from a button press that is still scrolling.
+          onPointerDown={() => (targetRef.current = null)}
+          onTouchStart={() => (targetRef.current = null)}
+        >
           {SLIDES.map((slide, i) => (
             <section
               key={slide.art}
