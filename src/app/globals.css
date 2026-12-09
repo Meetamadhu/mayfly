@@ -8883,3 +8883,12 @@ a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: cente
 .lp-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 .lp-final .lp-btn-ghost { border-color: rgba(255, 255, 255, 0.22); background: transparent; color: #fff; }
 .lp-final .lp-btn-ghost:hover { border-color: rgba(255, 255, 255, 0.5); }
+/* Phones: theme switch beside the logo, not inside the menu. */
+.lp-nav-start { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.lp-nav-theme-mobile { display: none; }
+@media (max-width: 760px) {
+  .lp-nav-theme-mobile { display: flex; }
+  .lp .lp-nav .lp-nav-theme-mobile .theme-toggle { display: flex !important; height: 44px; }
+  .lp .lp-nav .lp-nav-theme-mobile .theme-toggle button { min-width: 40px; min-height: 36px; padding: 0 0.5rem; }
+  .lp .lp-mobile-menu-row { display: none; }
+}
