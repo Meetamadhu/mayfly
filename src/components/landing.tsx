@@ -376,10 +376,16 @@ export function Landing() {
       </a>
       <header className="lp-nav">
         <div className="lp-nav-inner">
-          <a className="lp-brand" href="/" aria-label="Mayfly home">
-            <MayflyMark className="lp-brand-mark" />
-            <span>mayfly</span>
-          </a>
+          <div className="lp-nav-start">
+            <a className="lp-brand" href="/" aria-label="Mayfly home">
+              <MayflyMark className="lp-brand-mark" />
+              <span>mayfly</span>
+            </a>
+            {/* Phones: the theme switch sits beside the logo (the one with the other buttons is hidden there). */}
+            <div className="lp-nav-theme-mobile">
+              <ThemeToggle theme={theme} onChange={chooseTheme} />
+            </div>
+          </div>
           <NavLinks current={currentSection} />
           <div className="lp-nav-actions">
             <ThemeToggle theme={theme} onChange={chooseTheme} />
