@@ -7319,7 +7319,7 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 .vw-gone-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .vw-top { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); }
 .vw-home { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; }
-.vw-home:focus-visible, .vw-btn:focus-visible, .vw-sizes button:focus-visible { outline: 2px solid var(--asleep); outline-offset: 2px; }
+.vw-home:focus-visible, .vw-btn:focus-visible { outline: 2px solid var(--asleep); outline-offset: 2px; }
 .vw-mark { width: 32px; height: 32px; }
 .vw-heading { display: grid; min-width: 0; line-height: 1.25; }
 .vw-heading strong { font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7328,10 +7328,6 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 .vw-state[data-status="provisioning"], .vw-state[data-status="updating"] { background: var(--building-bg); color: var(--building); }
 .vw-state[data-status="destroying"] { background: var(--dead-bg); color: var(--dead); }
 .vw-tools { display: flex; flex: none; align-items: center; gap: 0.5rem; margin-left: auto; }
-.vw-sizes { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
-.vw-sizes button { min-height: 34px; padding: 0 0.75rem; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
-.vw-sizes button:hover { color: var(--ink); }
-.vw-sizes button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(11, 19, 34, 0.12); }
 .vw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; flex: none; min-height: 40px; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.92rem; font-weight: 600; text-decoration: none; cursor: pointer; }
 .vw-btn:hover { background: var(--surface); color: var(--ink); }
 .vw-icon { width: 40px; padding: 0; }
@@ -7342,8 +7338,6 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 
 .vw-stage { position: relative; flex: 1; display: flex; justify-content: center; min-height: 0; overflow: auto; background: var(--soft); }
 .vw-device { position: relative; flex: none; width: 100%; height: 100%; }
-.vw-stage:not([data-size="desktop"]) { padding: 1rem; }
-.vw-stage:not([data-size="desktop"]) .vw-device { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(11, 19, 34, 0.16); }
 .vw-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
 .vw-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: var(--soft); color: var(--muted); pointer-events: none; }
 .vw-gone { align-self: center; display: grid; justify-items: start; gap: 0.6rem; max-width: 34rem; margin: 1rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--paper); }
@@ -7351,7 +7345,7 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 .vw-gone p { margin: 0 0 0.4rem; color: var(--muted); line-height: 1.5; }
 
 @media (max-width: 820px) {
-  .vw-sizes, .vw-owner { display: none; }
+  .vw-owner { display: none; }
 }
 @media (max-width: 560px) {
   .vw-top { gap: 0.5rem; padding: 0.45rem 0.6rem; }
@@ -8892,3 +8886,48 @@ a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: cente
   .lp .lp-nav .lp-nav-theme-mobile .theme-toggle button { min-width: 40px; min-height: 36px; padding: 0 0.5rem; }
   .lp .lp-mobile-menu-row { display: none; }
 }
+
+/* Preview viewer: a navy top bar in both themes, like the docs bar and the app sidebar. Its own colours are
+   swapped for navy ones here, so the heading, buttons and Home link read light on dark. */
+.vw-top {
+  --paper: #0b1322; --surface: #16233f; --soft: #16233f; --line: #2a3b5e; --ink: #e2eaf6; --muted: #94a3b8;
+  background: #0b1322; border-bottom-color: #1c2a44; color: #e2eaf6;
+}
+html[data-theme="dark"] .vw-top { --paper: #070d1d; background: #070d1d; }
+.vw-top .vw-heading strong { color: #fff; }
+.vw-top .vw-home, .vw-top .vw-home:hover { color: #fff; --mint: #3ddbb0; }
+.vw-top .vw-btn { background: transparent; }
+.vw-top .vw-btn:hover { background: #16233f; color: #fff; }
+.vw-top .vw-back, .vw-top .vw-back:hover { border-color: #3ddbb0; background: #3ddbb0; color: #04130f; }
+.vw-top .vw-back:hover { background: #5fe6c2; border-color: #5fe6c2; }
+.vw-top :is(a, button):focus-visible { outline-color: #3ddbb0; }
+
+/* Docs: a navy sidebar in both themes, to match the navy top bar. The body runs edge to edge so the sidebar
+   reaches the left of the screen and the full height under the bar. */
+.dc-body { width: 100%; grid-template-columns: 280px minmax(0, 1fr); }
+.dc-side {
+  --ink: #c9d6ea; --muted: #8a99b4;
+  height: calc(100vh - 60px); max-height: none; padding: 1.5rem 1rem 2rem;
+  background: #0b1322; border-right: 1px solid #1c2a44; color: #c9d6ea;
+}
+html[data-theme="dark"] .dc-side { background: #070d1d; }
+.dc-side a { color: #c9d6ea; }
+.dc-side a:hover { background: #16233f; color: #fff; }
+.dc-side a[aria-current="page"] { background: rgba(61, 219, 176, 0.14); color: #3ddbb0; box-shadow: inset 3px 0 0 #3ddbb0; }
+.dc-side .dc-group-title { color: #8a99b4; }
+.dc-side :is(a, button):focus-visible { outline-color: #3ddbb0; }
+.dc-main { max-width: 1240px; padding-right: 2rem; }
+
+/* Docs cards (like Next steps) sit in one row on desktop, two by two on tablets and stack on phones. */
+.dc-cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .dc-cards { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dc-body { width: calc(100% - 2rem); }
+  .dc-side { height: auto; padding: 1.25rem; }
+  .dc-main { padding-right: 0; }
+}
+@media (max-width: 560px) {
+  .dc-cards { grid-template-columns: minmax(0, 1fr); }
+}
+.dc-top-inner { width: calc(100% - 2rem); }
+.dc-article .dc-card { align-content: start; }

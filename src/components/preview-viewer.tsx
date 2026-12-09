@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
 
 /**
- * A preview inside Mayfly: Mayfly's bar (which pull request, its state, screen size, reload, full screen, back) and
+ * A preview inside Mayfly: Mayfly's navy bar (which pull request, its state, reload, full screen, back) and
  * the running app in a frame below it. The frame loads the usual /p/... link, so it goes through Mayfly's proxy like
  * any other visit: on a server with PREVIEW_OWN_PORTS=1 that link moves to the preview's own address.
  *
@@ -29,13 +29,6 @@ type Props = {
   /** True when the last build failed (the page shows "gone" with a way to try again). */
   failed: boolean;
 };
-
-const SIZES = [
-  { id: "desktop", label: "Desktop", width: null },
-  { id: "tablet", label: "Tablet", width: 820 },
-  { id: "phone", label: "Phone", width: 390 },
-] as const;
-type SizeId = (typeof SIZES)[number]["id"];
 
 const STATUS_LABEL: Record<string, string> = {
   ready: "Live",
@@ -62,7 +55,6 @@ export function PreviewViewer({
   envId,
   failed,
 }: Props) {
-  const [size, setSize] = useState<SizeId>("desktop");
   const [reloads, setReloads] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [src, setSrc] = useState<string | null>(null);
@@ -149,7 +141,6 @@ export function PreviewViewer({
   }, [framePath, fromAdmin]);
 
   const back = fromAdmin ? { href: "/admin", label: "Back to admin" } : { href: "/board", label: "Back to board" };
-  const width = SIZES.find((item) => item.id === size)?.width ?? null;
   const review = `/review/${encodeURIComponent(repository.split("/")[0])}/${encodeURIComponent(repository.split("/")[1] ?? "")}/${prNumber}`;
 
   return (
@@ -174,13 +165,6 @@ export function PreviewViewer({
 
         {!gone ? (
           <div className="vw-tools">
-            <div className="vw-sizes" role="group" aria-label="Screen size">
-              {SIZES.map((item) => (
-                <button key={item.id} type="button" aria-pressed={size === item.id} onClick={() => setSize(item.id)}>
-                  {item.label}
-                </button>
-              ))}
-            </div>
             <button
               type="button"
               className="vw-btn vw-icon"
@@ -222,7 +206,7 @@ export function PreviewViewer({
         </p>
       ) : null}
 
-      <main className="vw-stage" data-size={size}>
+      <main className="vw-stage">
         {gone ? (
           <div className="vw-gone">
             <h1>{failed ? "The build failed" : "No live preview"}</h1>
@@ -239,7 +223,7 @@ export function PreviewViewer({
             </div>
           </div>
         ) : src ? (
-          <div className="vw-device" style={width ? { width: `min(${width}px, 100%)` } : undefined}>
+          <div className="vw-device">
             <iframe
               key={`${src}#${reloads}`}
               className="vw-frame"
