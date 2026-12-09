@@ -5,8 +5,7 @@ import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { AppOnboarding } from "@/components/app-onboarding";
-import { PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
+import { HOURLY_RATES, PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
 
 /** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
 const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, daysOpen: 4 };
@@ -18,9 +17,9 @@ const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, da
  */
 
 const STATES: { tone: string; glyph: string; title: string; text: string }[] = [
-  { tone: "building", glyph: "building", title: "Opens", text: "A pull request opens. Mayfly builds it and posts one link on the PR." },
+  { tone: "building", glyph: "building", title: "Building", text: "A pull request opens. Mayfly builds it and posts one link on the PR." },
   { tone: "awake", glyph: "awake", title: "Awake", text: "Reviewers click the link and see the change running in seconds." },
-  { tone: "asleep", glyph: "asleep", title: "Sleeps", text: "After a quiet half hour the preview stops. Nothing runs, nothing bills." },
+  { tone: "asleep", glyph: "asleep", title: "Asleep", text: "After a quiet half hour the preview stops. Nothing runs, nothing bills." },
   { tone: "removed", glyph: "failed", title: "Removed", text: "Merge or close the PR and the preview is deleted for you." },
 ];
 
@@ -32,9 +31,14 @@ const LIFE: { state: "build" | "awake" | "asleep"; share: number }[] = [
   { state: "asleep", share: 24 },
 ];
 
+/** Grid columns for the timeline labels: each label starts at its tick, the last one ends at the right edge. */
+function momentColumns() {
+  const starts = MOMENTS.slice(0, -1).map((moment) => moment.at);
+  return starts.map((at, i) => `minmax(0, ${(starts[i + 1] ?? 100) - at}fr)`).join(" ");
+}
+
 const MOMENTS: { at: number; when: string; what: string }[] = [
-  { at: 0, when: "Mon 10:02", what: "Pull request #42 opens" },
-  { at: 3, when: "10:02", what: "Built from its own code in 14\u00a0s" },
+  { at: 0, when: "Mon 10:02", what: "Pull request #42 opens and is built in 14\u00a0s" },
   { at: 15, when: "10:30", what: "Nobody's looking, so it falls asleep" },
   { at: 67, when: "Tue 09:40", what: "A reviewer opens the link and it wakes up" },
   { at: 100, when: "Tue 16:15", what: "Merged, and the preview is gone" },
@@ -197,7 +201,7 @@ function PreviewsPicture() {
             </div>
             <div className="lp-shot-stats">
               {[
-                ["awake", "Awake", "2", "sleeps in 6–18 min"],
+                ["awake", "Awake", "2", "sleep when idle"],
                 ["asleep", "Asleep", "3", "wake on next visit"],
                 ["building", "Building", "1", "about 14 s left"],
                 ["saved", "Saved this month", "₹184", "68% vs always on"],
@@ -271,6 +275,16 @@ function PreviewsPicture() {
 }
 
 type Live = { up: number; awake: number } | null;
+
+/** "3 previews up: 1 awake, 2 asleep", or "all asleep, costing nothing" when none is awake. */
+function liveBadge(live: { up: number; awake: number }) {
+  const awake = Math.min(live.awake, live.up);
+  const asleep = live.up - awake;
+  const up = `${live.up} preview${live.up === 1 ? "" : "s"} up`;
+  if (awake === 0) return `${up}, ${live.up === 1 ? "asleep" : "all asleep"} and costing nothing`;
+  if (asleep === 0) return `${up}, ${live.up === 1 ? "awake" : "all awake"}`;
+  return `${up}: ${awake} awake, ${asleep} asleep`;
+}
 
 export function Landing() {
   const [live, setLive] = useState<Live>(null);
@@ -369,14 +383,6 @@ export function Landing() {
           <NavLinks current={currentSection} />
           <div className="lp-nav-actions">
             <ThemeToggle theme={theme} onChange={chooseTheme} />
-            <a className="lp-nav-contact" href="/contact" target="_blank" rel="noopener" aria-label="Contact us (opens in a new tab)">
-              {/* An envelope, shown alone on phones where the words don't fit. */}
-              <svg className="lp-nav-contact-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="M3.5 6.5 12 13l8.5-6.5" />
-              </svg>
-              <span className="lp-nav-contact-label">Contact us</span>
-            </a>
             {signedIn ? (
               <a className="lp-signin" href="/admin">
                 Admin
@@ -445,9 +451,7 @@ export function Landing() {
       <section className="lp-hero2" aria-labelledby="lp-title">
         <p className="lp-badge">
           <i aria-hidden="true" />
-          {live && live.up > 0
-            ? `${live.up} preview${live.up === 1 ? "" : "s"} up right now, ${live.awake} awake`
-            : "Preview environments for pull requests"}
+          {live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}
         </p>
         <h1 id="lp-title">
           A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
@@ -461,10 +465,15 @@ export function Landing() {
           <a className="lp-btn lp-btn-lg" href={startHref}>
             Start with Sandbox
           </a>
+          <a className="lp-btn-ghost lp-btn-lg" href="#how">
+            See how it works
+          </a>
         </div>
-        <p className="lp-hero-note">
-          Sandbox is free for one project. No card needed. <a href="#how">See how it works</a>
-        </p>
+        <ul className="lp-hero-facts">
+          <li>Free for one project, no card</li>
+          <li>For teams on GitHub</li>
+          <li>Uses your Dockerfile, or writes one</li>
+        </ul>
       </section>
       </div>
 
@@ -505,16 +514,18 @@ export function Landing() {
                 <i key={moment.what} className="lp-tick" style={{ left: `${moment.at}%` }} />
               ))}
             </div>
-            <ol className="lp-moments">
-              {MOMENTS.map((moment) => (
-                <li key={moment.what}>
+            <ol className="lp-moments" style={{ ["--lp-moment-cols" as string]: momentColumns() }}>
+              {MOMENTS.map((moment, index) => (
+                // The last label shares the last column with the one before it, aligned to the right edge.
+                <li key={moment.what} style={{ ["--lp-moment-col" as string]: Math.min(index + 1, MOMENTS.length - 1) }}>
                   <span className="lp-when">{moment.when}</span>
                   <span>{moment.what}</span>
                 </li>
               ))}
             </ol>
             <p className="lp-key">
-              <span data-life="awake" /> awake <span data-life="asleep" /> asleep <span data-life="build" /> building
+              <span data-life="build" /> building <span data-life="awake" /> awake <span data-life="asleep" /> asleep{" "}
+              <span data-life="removed" /> removed
             </p>
           </figure>
         </section>
@@ -563,7 +574,15 @@ export function Landing() {
                   {plan.id === "payg" ? <span className="lp-plan-badge">Most popular</span> : null}
                   <h3>{plan.name}</h3>
                   <p className="lp-plan-price">
-                    <strong>{plan.price}</strong> <span>{plan.per}</span>
+                    {plan.id === "payg" ? (
+                      <>
+                        <span>from</span> <strong>{formatRupees(HOURLY_RATES.small)}</strong> <span>{plan.per}</span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>{plan.price}</strong> <span>{plan.per}</span>
+                      </>
+                    )}
                   </p>
                   <p className="lp-plan-blurb">{plan.blurb}</p>
                   <ul>
@@ -571,6 +590,19 @@ export function Landing() {
                       <li key={line}>{line}</li>
                     ))}
                   </ul>
+                  {plan.id === "enterprise" ? (
+                    <a className="lp-btn-ghost lp-plan-cta" href="/contact" target="_blank" rel="noopener">
+                      Contact sales
+                    </a>
+                  ) : plan.id === "payg" ? (
+                    <a className="lp-btn lp-plan-cta" href={signedIn || userSignedIn ? "/pricing" : "/signin?new=1"}>
+                      {signedIn || userSignedIn ? "Choose this plan" : "Sign up"}
+                    </a>
+                  ) : (
+                    <a className="lp-btn-ghost lp-plan-cta" href={startHref}>
+                      Start free
+                    </a>
+                  )}
                 </li>
               );
             })}
@@ -699,14 +731,18 @@ export function Landing() {
 
       <section className="lp-final" aria-labelledby="lp-final-title">
         <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
-        <a className="lp-btn lp-btn-lg" href={startHref}>
-          Start with Sandbox
-        </a>
+        <div className="lp-final-actions">
+          <a className="lp-btn lp-btn-lg" href={startHref}>
+            Start with Sandbox
+          </a>
+          <a className="lp-btn-ghost lp-btn-lg" href="/docs">
+            Read the docs
+          </a>
+        </div>
       </section>
 
       <LandingFooter signedIn={signedIn} />
-      {/* The intro plays by itself on a browser's first visit (shared with the dashboard), not from a button. */}
-      <AppOnboarding />
+      {/* The intro is not shown here: it plays on the first visit to the dashboard (/board), after sign-up. */}
     </main>
   );
 }
