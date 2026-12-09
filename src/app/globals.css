@@ -8841,3 +8841,45 @@ html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="sandbox"], html
 .lp-plan-badge { position: absolute; top: -0.75rem; left: 1.4rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: #1aa57f; color: #fff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
 html[data-theme="dark"] .lp-plan-badge { background: #3ddbb0; color: #04221a; }
 a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---- Home page UI refresh (Dec 2026) ---- */
+/* Header: Sign up is the one filled button; Contact us is in the menu bar and the phone menu. */
+.lp:not(.ct-page) .lp-nav .lp-signin { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; font-weight: 650; }
+.lp:not(.ct-page) .lp-nav .lp-signin:hover { background: #5fe6c2; border-color: #5fe6c2; color: #04130f; }
+/* Hero: three short facts under the buttons. */
+.lp-hero-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.92rem; }
+.lp-hero-facts li { display: inline-flex; align-items: center; gap: 0.45rem; }
+.lp-hero-facts li::before { content: ""; width: 0.75rem; height: 0.4rem; margin-top: -0.2rem; border-left: 2px solid var(--brand-line); border-bottom: 2px solid var(--brand-line); transform: rotate(-45deg); }
+@media (max-width: 760px) {
+  .lp-cta .lp-btn-ghost.lp-btn-lg { flex: 1 1 100%; }
+  .lp-hero-facts { flex-direction: column; align-items: center; gap: 0.4rem; }
+}
+/* How it works: the bar and legend use the same colours as the state cards, and removal has a key too. */
+.lp-line > [data-life="asleep"], .lp-key [data-life="asleep"] { background: var(--chart-asleep); }
+.lp-key [data-life="removed"] { width: 3px; height: 0.9rem; background: var(--danger); }
+.lp-line .lp-tick:last-of-type { background: var(--danger); }
+/* Timeline labels start under their tick; the last one ends at the right edge. Phones keep the plain list. */
+@media (min-width: 761px) {
+  .lp-moments { grid-template-columns: var(--lp-moment-cols, repeat(4, minmax(0, 1fr))); column-gap: 0; }
+  .lp-moments li { grid-row: 1; grid-column: var(--lp-moment-col, auto); max-width: 15rem; padding-right: 1rem; }
+  .lp-moments li:nth-last-child(-n + 2) { max-width: min(15rem, 50%); }
+  .lp-moments li:last-child { justify-self: end; padding-right: 0; }
+}
+/* Phones: keep each state's coloured icon and top edge instead of plain numbers. */
+@media (max-width: 760px) {
+  .lp .lp-states li .act-icon { display: inline-grid; }
+  .lp .lp-states li > .lp-step-num { display: none; }
+  .lp .lp-states li { grid-template-columns: auto minmax(0, 1fr); border-top-width: 4px !important; border-top-color: var(--building) !important; }
+  .lp .lp-states li[data-tone="awake"] { border-top-color: var(--chart-awake) !important; }
+  .lp .lp-states li[data-tone="asleep"] { border-top-color: var(--chart-asleep) !important; }
+  .lp .lp-states li[data-tone="removed"] { border-top-color: var(--danger) !important; }
+}
+/* Plans: a button at the foot of every card. */
+.lp-plans > li { position: relative; grid-template-rows: auto auto auto 1fr auto; }
+.lp-plan-price > span:first-child { margin-right: 0.15rem; }
+.lp-plan-cta { justify-content: center; width: 100%; margin-top: 0.5rem; text-decoration: none; box-sizing: border-box; }
+/* Closing call to action: centred, with a second button. */
+.lp .lp-final { justify-items: center; text-align: center; }
+.lp-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.lp-final .lp-btn-ghost { border-color: rgba(255, 255, 255, 0.22); background: transparent; color: #fff; }
+.lp-final .lp-btn-ghost:hover { border-color: rgba(255, 255, 255, 0.5); }
