@@ -280,10 +280,23 @@ type Live = { up: number; awake: number } | null;
 function liveBadge(live: { up: number; awake: number }) {
   const awake = Math.min(live.awake, live.up);
   const asleep = live.up - awake;
-  const up = `${live.up} preview${live.up === 1 ? "" : "s"} up`;
-  if (awake === 0) return `${up}, ${live.up === 1 ? "asleep" : "all asleep"} and costing nothing`;
-  if (asleep === 0) return `${up}, ${live.up === 1 ? "awake" : "all awake"}`;
-  return `${up}: ${awake} awake, ${asleep} asleep`;
+  const up = (
+    <>
+      <b>{live.up}</b> preview{live.up === 1 ? "" : "s"} up
+    </>
+  );
+  if (awake === 0) return <>{up}, {live.up === 1 ? "asleep" : "all asleep"} and costing nothing</>;
+  if (asleep === 0)
+    return (
+      <>
+        {up}, <b className="lp-badge-awake">{live.up === 1 ? "awake" : "all awake"}</b>
+      </>
+    );
+  return (
+    <>
+      {up}: <b className="lp-badge-awake">{awake} awake</b>, <b>{asleep}</b> asleep
+    </>
+  );
 }
 
 export function Landing() {
@@ -457,7 +470,7 @@ export function Landing() {
       <section className="lp-hero2" aria-labelledby="lp-title">
         <p className="lp-badge">
           <i aria-hidden="true" />
-          {live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}
+          <span>{live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}</span>
         </p>
         <h1 id="lp-title">
           A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
@@ -736,15 +749,33 @@ export function Landing() {
       </section>
 
       <section className="lp-final" aria-labelledby="lp-final-title">
-        <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
-        <div className="lp-final-actions">
-          <a className="lp-btn lp-btn-lg" href={startHref}>
-            Start with Sandbox
-          </a>
-          <a className="lp-btn-ghost lp-btn-lg" href="/docs">
-            Read the docs
-          </a>
+        <div className="lp-final-copy">
+          <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+          <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
+          <div className="lp-final-actions">
+            <a className="lp-btn lp-btn-lg" href={startHref}>
+              Start with Sandbox
+            </a>
+            <a className="lp-btn-ghost lp-btn-lg" href="/docs">
+              Read the docs
+            </a>
+          </div>
         </div>
+        {/* The same example month as the dashboard picture at the top: ₹184 saved, 68% less than always on. */}
+        <figure className="lp-final-saved" aria-label="Example: ₹184 saved in a month">
+          <figcaption>Saved this month · example</figcaption>
+          <b>₹184</b>
+          <div className="lp-final-bar">
+            <span>Always awake</span>
+            <span>₹270</span>
+            <i style={{ width: "100%" }} data-tone="always" />
+          </div>
+          <div className="lp-final-bar">
+            <span>With Mayfly</span>
+            <span>₹86</span>
+            <i style={{ width: "32%" }} data-tone="mayfly" />
+          </div>
+        </figure>
       </section>
 
       <LandingFooter signedIn={signedIn} />
@@ -798,27 +829,61 @@ export function NavLinks({
  * The site footer (home, Contact us and checkout): only the top bar's links and the social icons. `signedIn` is
  * kept so callers don't change; the footer no longer has a Sign in link.
  */
+const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; newTab?: boolean }[] }[] = [
+  {
+    title: "Product",
+    links: [
+      { href: "/#how", label: "How it works" },
+      { href: "/#who", label: "Who it is for" },
+      { href: "/#plans", label: "Plans" },
+      { href: "/#app", label: "Get the app" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { href: "/docs", label: "Docs" },
+      { href: "/#faq", label: "Questions" },
+      { href: "/#estimate", label: "Estimate your bill" },
+      { href: "/contact", label: "Contact us", newTab: true },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { href: "/signin", label: "Sign in" },
+      { href: "/signin?new=1", label: "Sign up" },
+      { href: "/pricing", label: "Pricing" },
+    ],
+  },
+];
+
 export function LandingFooter(_props: { signedIn?: boolean }) {
   return (
     <footer className="lp-footer">
-      <div className="lp-footer-inner lp-footer-row">
-        <a className="lp-footer-brand" href="/" aria-label="Mayfly home">
-          <MayflyMark className="lp-footer-brand-mark" />
-          <span>mayfly</span>
-        </a>
-        <nav className="lp-footer-links" aria-label="Footer">
-          {NAV_LINKS.map((link) =>
-            link.href === "/contact" ? (
-              <a key={link.href} href="/contact" target="_blank" rel="noopener">
-                {link.label}
-              </a>
-            ) : (
-              <a key={link.href} href={link.href.startsWith("/") ? link.href : `/${link.href}`}>
-                {link.label}
-              </a>
-            ),
-          )}
+      <div className="lp-footer-inner lp-footer-grid">
+        <div className="lp-footer-about">
+          <a className="lp-footer-brand" href="/" aria-label="Mayfly home">
+            <MayflyMark className="lp-footer-brand-mark" />
+            <span>mayfly</span>
+          </a>
+          <p>A preview for every pull request. It sleeps when nobody&apos;s looking.</p>
+        </div>
+        <nav className="lp-footer-cols" aria-label="Footer">
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.title}>
+              <h2>{column.title}</h2>
+              {column.links.map((link) => (
+                <a key={link.href} href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener" } : {})}>
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          ))}
         </nav>
+      </div>
+      <div className="lp-footer-bottom">
+        <span>© {new Date().getFullYear()} Mayfly</span>
         <nav className="lp-footer-social" aria-label="Social">
           {SOCIAL.map((item) =>
             item.href ? (
