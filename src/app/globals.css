@@ -8931,3 +8931,36 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
 }
 .dc-top-inner { width: calc(100% - 2rem); }
 .dc-article .dc-card { align-content: start; }
+/* ---- Home page UI refresh, part 2 (Dec 2026) ---- */
+/* Live badge: the numbers stand out, "awake" in mint. */
+.lp .lp-badge b { color: var(--ink); font-weight: 650; }
+.lp .lp-badge b.lp-badge-awake { color: var(--brand-text); }
+/* Closing call to action: words and buttons on the left, an example month of savings on the right. */
+.lp .lp-final { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); align-items: center; justify-items: stretch; gap: 2.5rem; text-align: left; }
+.lp-final-copy { display: grid; justify-items: start; gap: 1rem; }
+.lp-final-copy p { margin: 0; max-width: 32rem; color: #b9c6d8; font-size: 1.05rem; line-height: 1.6; }
+.lp .lp-final .lp-final-actions { justify-content: flex-start; margin-top: 0.5rem; }
+.lp-final-saved { display: grid; gap: 0.75rem; margin: 0; padding: 1.4rem 1.5rem; border: 1px solid #1d3a3a; border-radius: 16px; background: #0b1324; box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8); }
+.lp-final-saved figcaption { color: #94a3b8; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8rem; }
+.lp-final-saved > b { color: #3dd6a5; font-size: 2.4rem; font-weight: 750; line-height: 1; letter-spacing: -0.02em; }
+.lp-final-bar { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.5rem; color: #c0cbe0; font-size: 0.85rem; }
+.lp-final-bar i { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: #8796ab; }
+.lp-final-bar i[data-tone="mayfly"] { background: #3dd6a5; }
+@media (max-width: 760px) {
+  .lp .lp-final { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .lp-final-copy { justify-items: center; }
+  .lp .lp-final .lp-final-actions { justify-content: center; }
+  .lp-final-saved { width: min(100%, 22rem); text-align: left; }
+}
+/* Footer: brand and tagline, three link columns, then copyright and social links. */
+.lp-footer .lp-footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; padding: 3rem 0 2rem; }
+.lp-footer-about { display: grid; justify-items: start; gap: 0.85rem; }
+.lp-footer-about p { max-width: 22rem; margin: 0; color: #a9b6cb; line-height: 1.6; }
+.lp-footer .lp-footer-cols a { width: fit-content; }
+.lp-footer .lp-footer-bottom { color: #8796ab; }
+@media (max-width: 760px) {
+  .lp-footer .lp-footer-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2.5rem; }
+}
+@media (max-width: 420px) {
+  .lp-footer .lp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
