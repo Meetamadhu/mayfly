@@ -8979,3 +8979,14 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
 
 /* Admin → Accounts: "Joined …" and "last signed in …" each stay on one line. */
 .ac-nowrap { white-space: nowrap; }
+
+/* Admin → Accounts: the Create user / Give to account result sits under its form, and the account just made or
+   given a repository is highlighted for a few seconds. */
+.ac-panel .ac-form-note {
+  margin: 8px 0 0;
+}
+.ac-list > li[data-fresh] {
+  border-color: var(--accent, #2dd4a0);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #2dd4a0) 25%, transparent);
+  transition: box-shadow 0.4s ease, border-color 0.4s ease;
+}
