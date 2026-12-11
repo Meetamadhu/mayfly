@@ -389,7 +389,7 @@ export const DOC_PAGES: DocPage[] = [
       { h2: "Accounts" },
       {
         ul: [
-          "**Create user**: make an account for a client with their email and a password.",
+          "**Add client** (top of Accounts): make an account for a client with their email and a password.",
           "**Give a repository** to an account, or free it.",
           "**Set password** or make a **Reset link** (24 hours) to send on WhatsApp.",
           "**Pause / Resume** a client: they can't sign in or start previews, and running previews are put to sleep.",
