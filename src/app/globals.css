@@ -8656,8 +8656,15 @@ html:not([data-theme="dark"]) .dc-top .theme-toggle button[aria-pressed="true"] 
 .dc-empty { color: var(--muted); font-size: 0.92rem; }
 .dc-scrim { display: none; }
 
-.dc-main { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 2.5rem; padding: 2.25rem 0 3rem 2.75rem; }
-.dc-article { min-width: 0; max-width: 780px; line-height: 1.7; font-size: 1rem; }
+.dc-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2.5rem;
+  padding: 2.25rem 1.5rem 3rem;
+}
+.dc-article { flex: 0 1 46rem; width: 100%; min-width: 0; max-width: 46rem; line-height: 1.7; font-size: 1rem; }
 .dc-crumb { margin: 0 0 0.35rem; color: var(--brand-text); font-size: 0.85rem; font-weight: 650; }
 .dc-article h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.35rem); line-height: 1.2; letter-spacing: -0.02em; }
 .dc-lede { margin: 0.6rem 0 1.75rem; color: var(--muted); font-size: 1.1rem; }
@@ -8702,7 +8709,6 @@ html:not([data-theme="dark"]) .dc-top .theme-toggle button[aria-pressed="true"] 
 .dc .lp-footer { margin-top: 0; }
 
 @media (max-width: 1200px) {
-  .dc-main { grid-template-columns: minmax(0, 1fr); }
   .dc-toc { display: none; }
 }
 @media (max-width: 900px) {
@@ -8927,7 +8933,8 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
   letter-spacing: 0.07em;
 }
 .dc-side :is(a, button):focus-visible { outline-color: #3ddbb0; }
-.dc-main { max-width: 1240px; padding-right: 2rem; }
+.dc-main { width: 100%; max-width: none; padding-right: 1.5rem; padding-left: 1.5rem; }
+.dc-toc { flex: 0 0 220px; width: 220px; }
 
 /* Docs cards (like Next steps) sit in one row on desktop, two by two on tablets and stack on phones. */
 .dc-cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -9108,8 +9115,17 @@ html[data-theme="dark"] .dc {
   gap: 2rem 2.75rem;
   padding-top: 1.75rem;
 }
-.dc-article {
-  max-width: 46rem;
+.dc-hero,
+.dc-lede {
+  text-align: center;
+}
+.dc-crumb {
+  margin-left: auto;
+  margin-right: auto;
+}
+.dc-lede {
+  margin-left: auto;
+  margin-right: auto;
 }
 .dc-hero {
   position: relative;
