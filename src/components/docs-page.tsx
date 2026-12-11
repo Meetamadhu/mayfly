@@ -367,16 +367,16 @@ export function DocsPage({ slug }: { slug: string }) {
             <nav className="dc-pager" aria-label="Previous and next page">
               {prev ? (
                 <a className="dc-prev" href={docHref(prev)}>
-                  <span>← Previous</span>
-                  <strong>{prev.slug === "" ? "Introduction" : prev.title}</strong>
+                  <span className="dc-pager-dir">← Previous</span>
+                  <strong className="dc-pager-title">{prev.slug === "" ? "Introduction" : prev.title}</strong>
                 </a>
               ) : (
-                <span />
+                <span className="dc-pager-empty" aria-hidden="true" />
               )}
               {next ? (
                 <a className="dc-next" href={docHref(next)}>
-                  <span>Next →</span>
-                  <strong>{next.title}</strong>
+                  <span className="dc-pager-dir">Next →</span>
+                  <strong className="dc-pager-title">{next.title}</strong>
                 </a>
               ) : null}
             </nav>
