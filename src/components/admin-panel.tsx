@@ -117,24 +117,6 @@ export function AdminPanel() {
   const [activityOpen, setActivityOpen] = useState(false);
   const [readMs, setReadMs] = useState(() => Date.now());
   const [listTab, setListTab] = useState<ListTab>("all");
-  const [refreshing, setRefreshing] = useState(false);
-  const [plan, setPlan] = useState<{ name: string; used: number; limit: number | null } | null>(null);
-
-  // The plan and how many previews it allows, for the Plan button in the toolbar.
-  useEffect(() => {
-    if (refreshing) return;
-    let cancelled = false;
-    void fetch("/api/plan", { cache: "no-store" })
-      .then((res) => res.json() as Promise<{ ok?: boolean; current?: { id: string }; plans?: { id: string; name: string; maxPreviews: number | null }[]; usage?: { previews: number } }>)
-      .then((body) => {
-        const current = body.ok ? body.plans?.find((item) => item.id === body.current?.id) : undefined;
-        if (!cancelled && current) setPlan({ name: current.name, used: body.usage?.previews ?? 0, limit: current.maxPreviews });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshing]);
   const [now, setNow] = useState(() => Date.now());
   const defaultTtlLabel = overview ? formatLifetime(overview.config.ttlHours) : "server default";
 
@@ -194,17 +176,6 @@ export function AdminPanel() {
       // Not remembered after a reload, but cleared for now.
     }
     setReadMs(Date.parse(at));
-  }
-
-  async function refresh() {
-    setRefreshing(true);
-    try {
-      await reload();
-    } catch (caught) {
-      setLoadError(caught instanceof Error ? caught.message : "Could not load environments.");
-    } finally {
-      setRefreshing(false);
-    }
   }
 
   async function readBody(response: Response) {
@@ -416,23 +387,37 @@ export function AdminPanel() {
             </span>
           ) : null}
         </button>
-        <button type="button" className="adm-tool" disabled={refreshing} onClick={() => void refresh()}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" data-spin={refreshing ? "1" : undefined}>
-            <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-            <path d="M20 4v5h-5" />
+        <a className="adm-tool" href="#setup-check">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 12l2 2 4-4" />
+            <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />
           </svg>
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
-        {plan ? (
-          <a className="adm-tool adm-plan" href="/pricing">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l8 8a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-8-8a1 1 0 0 1-.3-.7z" />
-              <circle cx="8" cy="8" r="1.6" />
-            </svg>
-            {plan.name} plan
-            <span className="adm-plan-use">{plan.limit === null ? `${plan.used} previews` : `${plan.used} of ${plan.limit} previews`}</span>
-          </a>
-        ) : null}
+          Setup check
+          {setupIssues > 0 ? (
+            <span className="adm-badge">
+              {setupIssues}
+              <span className="visually-hidden"> to fix</span>
+            </span>
+          ) : null}
+        </a>
+        <a className="adm-tool" href="#revenue">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 20V10" />
+            <path d="M10 20V4" />
+            <path d="M16 20v-7" />
+            <path d="M21 20H3" />
+          </svg>
+          Revenue
+        </a>
+        <a className="adm-tool" href="#accounts">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3 20a6 6 0 0 1 12 0" />
+            <path d="M16 5.2a3 3 0 0 1 0 5.6" />
+            <path d="M18 14.5a6 6 0 0 1 3 5.5" />
+          </svg>
+          Accounts
+        </a>
       </div>
 
       {setupIssues > 0 ? (
