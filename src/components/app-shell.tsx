@@ -12,7 +12,7 @@ import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "notfound" | "error";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
@@ -64,6 +64,8 @@ const TITLES: Record<AppPage, string> = {
   join: "Join a team",
   password: "Password",
   docs: "Docs",
+  notfound: "Page not found",
+  error: "Something went wrong",
 };
 
 /** Signed-in browsers are signed out after this long without a click, key press, scroll or touch. */
