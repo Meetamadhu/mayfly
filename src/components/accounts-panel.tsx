@@ -124,7 +124,9 @@ export function AccountsPanel() {
   const [repository, setRepository] = useState("");
   const [userId, setUserId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  // Result of the Create user / Give to account forms, shown right under the form (the top of the panel can be
+  /** The Add client form, opened from the button next to the heading. */
+  const [addOpen, setAddOpen] = useState(false);
+  // Result of the Add client / Give to account forms, shown right under the form (the top of the panel can be
   // off screen when there are many accounts), and the account just made, highlighted for a few seconds.
   const [formNote, setFormNote] = useState<{ form: "create" | "assign"; ok: boolean; text: string } | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -247,13 +249,16 @@ export function AccountsPanel() {
         ok: true,
         text:
           `Created ${body.user.name} (${body.user.email}). ` +
-          (newPassword ? "They sign in at /signin with that email and the password you set." : "They sign in at /signin with GitHub or an email link."),
+          (newPassword
+            ? "They sign in at /signin with that email and the password you set."
+            : "They can't sign in until they have a password: click Reset link on their row and send them the link."),
       });
       setFresh(body.user.id);
       setError(null);
       setNewName("");
       setNewEmail("");
       setNewPassword("");
+      setAddOpen(false);
       await load();
     } catch (problem) {
       if (problem instanceof DOMException && problem.name === "TimeoutError") {
@@ -442,11 +447,59 @@ export function AccountsPanel() {
 
   return (
     <section className="panel config-check ac-panel" id="accounts" aria-label="Accounts">
-      <h2>Accounts</h2>
+      <div className="ac-head">
+        <h2>Accounts</h2>
+        {!addOpen ? (
+          <button type="button" className="np-primary" onClick={() => setAddOpen(true)}>
+            + Add client
+          </button>
+        ) : null}
+      </div>
       <p className="help">
-        People who have signed in, and the repositories billed to each of them. Repositories nobody owns use the
-        server&apos;s own plan and credit, as before.
+        Your clients, and the repositories billed to each of them. Clients can sign up themselves, or you can add one
+        here. Repositories nobody owns use the server&apos;s own plan and credit, as before.
       </p>
+      {addOpen ? (
+        <>
+        <form
+          className="ac-assign ac-create"
+          aria-label="Add client"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (newEmail.trim()) void createUser();
+          }}
+        >
+          <label>
+            <span>Name</span>
+            <input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Asha Rao" maxLength={80} />
+          </label>
+          <label>
+            <span>Email</span>
+            <input type="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="asha@example.com" required />
+          </label>
+          <label>
+            <span>Password</span>
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="Optional, 8+ characters"
+            />
+          </label>
+          <button type="submit" className="np-primary" disabled={Boolean(busy)}>
+            {busy === "create" ? "Adding…" : "Add client"}
+          </button>
+          <button type="button" className="secondary" onClick={() => setAddOpen(false)}>
+            Cancel
+          </button>
+        </form>
+        <FormNote note={formNote?.form === "create" ? formNote : null} />
+        </>
+      ) : (
+        <FormNote note={formNote?.form === "create" ? formNote : null} />
+      )}
       {error ? (
         <p className="error" role="alert">
           {error}
@@ -508,7 +561,7 @@ export function AccountsPanel() {
       {!listing ? (
         <p className="help">Loading…</p>
       ) : users.length === 0 ? (
-        <p className="ac-empty">No accounts yet. They appear here when someone signs up, or when you create one below.</p>
+        <p className="ac-empty">No accounts yet. They appear here when someone signs up, or when you add one with Add client.</p>
       ) : (
         <>
         <div className="ac-tools" role="search">
@@ -758,38 +811,6 @@ export function AccountsPanel() {
         </>
       )}
 
-      <form
-        className="ac-assign ac-create"
-        aria-label="Create user"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (newEmail.trim()) void createUser();
-        }}
-      >
-        <label>
-          <span>Name</span>
-          <input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Asha Rao" maxLength={80} />
-        </label>
-        <label>
-          <span>Email</span>
-          <input type="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="asha@example.com" required />
-        </label>
-        <label>
-          <span>Password</span>
-          <input
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            placeholder="Optional, 8+ characters"
-          />
-        </label>
-        <button type="submit" className="secondary" disabled={Boolean(busy)}>
-          {busy === "create" ? "Creating…" : "Create user"}
-        </button>
-      </form>
-      <FormNote note={formNote?.form === "create" ? formNote : null} />
 
       {listing && listing.pending.length > 0 ? (
         <p className="help">
