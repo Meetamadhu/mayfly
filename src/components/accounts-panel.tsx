@@ -124,6 +124,10 @@ export function AccountsPanel() {
   const [repository, setRepository] = useState("");
   const [userId, setUserId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  // Result of the Create user / Give to account forms, shown right under the form (the top of the panel can be
+  // off screen when there are many accounts), and the account just made, highlighted for a few seconds.
+  const [formNote, setFormNote] = useState<{ form: "create" | "assign"; ok: boolean; text: string } | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -136,6 +140,12 @@ export function AccountsPanel() {
   const [requests, setRequests] = useState<RepoRequestRow[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AccountFilter>("all");
+
+  useEffect(() => {
+    if (!fresh) return;
+    const timer = window.setTimeout(() => setFresh(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [fresh]);
 
   useEffect(() => {
     setFilter(filterFromUrl());
@@ -189,8 +199,9 @@ export function AccountsPanel() {
     }
   }
 
-  async function assign(repo: string, owner: string | null) {
+  async function assign(repo: string, owner: string | null, fromForm = false) {
     setBusy(repo);
+    if (fromForm) setFormNote(null);
     try {
       const response = await fetch("/api/admin/repo-owners", {
         method: "PUT",
@@ -201,9 +212,16 @@ export function AccountsPanel() {
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That didn't save.");
       setRepository("");
+      if (fromForm) {
+        const to = users.find((user) => user.id === owner);
+        setFormNote({ form: "assign", ok: true, text: `Gave ${repo} to ${to?.name ?? "that account"}.` });
+        if (owner) setFresh(owner);
+      }
       await load();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "That didn't save.");
+      const text = problem instanceof Error ? problem.message : "That didn't save.";
+      if (fromForm) setFormNote({ form: "assign", ok: false, text });
+      else setError(text);
     } finally {
       setBusy(null);
     }
@@ -212,6 +230,7 @@ export function AccountsPanel() {
   async function createUser() {
     setBusy("create");
     setNotice(null);
+    setFormNote(null);
     try {
       // Give up after 20 seconds with a clear message, rather than a button that seems to do nothing.
       const response = await fetch("/api/admin/accounts", {
@@ -223,10 +242,14 @@ export function AccountsPanel() {
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That account wasn't created.");
-      setNotice(
-        `Created ${body.user.name} (${body.user.email}). ` +
+      setFormNote({
+        form: "create",
+        ok: true,
+        text:
+          `Created ${body.user.name} (${body.user.email}). ` +
           (newPassword ? "They sign in at /signin with that email and the password you set." : "They sign in at /signin with GitHub or an email link."),
-      );
+      });
+      setFresh(body.user.id);
       setError(null);
       setNewName("");
       setNewEmail("");
@@ -234,10 +257,10 @@ export function AccountsPanel() {
       await load();
     } catch (problem) {
       if (problem instanceof DOMException && problem.name === "TimeoutError") {
-        setError("Mayfly took too long to answer, so the account may not have been made. Reload the page to check before trying again.");
+        setFormNote({ form: "create", ok: false, text: "Mayfly took too long to answer, so the account may not have been made. Reload the page to check before trying again." });
         return;
       }
-      setError(problem instanceof Error ? problem.message : "That account wasn't created.");
+      setFormNote({ form: "create", ok: false, text: problem instanceof Error ? problem.message : "That account wasn't created." });
     } finally {
       setBusy(null);
     }
@@ -533,7 +556,7 @@ export function AccountsPanel() {
         ) : null}
         <ul className="ac-list">
           {shown.map((user) => (
-            <li key={user.id}>
+            <li key={user.id} data-fresh={fresh === user.id ? "1" : undefined}>
               <div className="ac-who">
                 <strong>{user.name}</strong>
                 <span className="ac-meta">
@@ -766,6 +789,7 @@ export function AccountsPanel() {
           {busy === "create" ? "Creating…" : "Create user"}
         </button>
       </form>
+      <FormNote note={formNote?.form === "create" ? formNote : null} />
 
       {listing && listing.pending.length > 0 ? (
         <p className="help">
@@ -778,7 +802,7 @@ export function AccountsPanel() {
           className="ac-assign"
           onSubmit={(event) => {
             event.preventDefault();
-            if (repository.trim() && userId) void assign(repository.trim(), userId);
+            if (repository.trim() && userId) void assign(repository.trim(), userId, true);
           }}
         >
           <label>
@@ -813,6 +837,7 @@ export function AccountsPanel() {
           </button>
         </form>
       ) : null}
+      <FormNote note={formNote?.form === "assign" ? formNote : null} />
       {listing && listing.unowned.length > 0 ? (
         <div className="ac-unowned-list">
           <p className="help">Not owned by anyone (these use the server&apos;s own plan):</p>
@@ -920,5 +945,19 @@ function RepoRows({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The result of a form at the bottom of the panel, shown just under it. */
+function FormNote({ note }: { note: { ok: boolean; text: string } | null }) {
+  if (!note) return null;
+  return note.ok ? (
+    <p className="notice ac-form-note" role="status">
+      {note.text}
+    </p>
+  ) : (
+    <p className="error ac-form-note" role="alert">
+      {note.text}
+    </p>
   );
 }
