@@ -181,35 +181,44 @@ const NOT_FOUND_STYLE = `
       @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/IBMPlexSans-Bold.woff2") format("woff2"); }
       :root {
         color-scheme: light;
-        --bg: #efece4; --surface: #f7f5ef; --ink: #1c1915; --muted: #6f685e; --line: #ddd6c8; --soft: #e7e1d4;
-        --on-ink: #f7f5ef; --accent: #ef6b42; --dead: #5f594f; --radius: 6px; --radius-lg: 14px; --btn-height: 44px;
+        --bg: #f3f5f8; --surface: #ffffff; --ink: #0c1a2e; --muted: #536173; --line: #dbe2ea; --soft: #e9eef4;
+        --on-ink: #ffffff; --accent: #3ddbb0; --dead: #5b6676; --navy: #0b1633; --navy-ink: #e8eef8; --navy-muted: #a9b6cc;
+        --radius: 10px; --radius-lg: 16px; --btn-height: 44px;
       }
       html[data-theme="dark"] {
         color-scheme: dark;
-        --bg: #0f1c19; --surface: #17302b; --ink: #e8f0ea; --muted: #9bb0a8; --line: #2a4540; --soft: #2a4a42;
-        --on-ink: #0f1c19; --accent: #ef6b42; --dead: #b7c7c1;
+        --bg: #020618; --surface: #0f172b; --ink: #e8f0ec; --muted: #9fb2ab; --line: #24324a; --soft: #1b2740;
+        --on-ink: #020618; --dead: #8796ab; --navy: #070d1d;
       }
       @media (prefers-color-scheme: dark) {
         html:not([data-theme="light"]) {
-          --bg: #0f1c19; --surface: #17302b; --ink: #e8f0ea; --muted: #9bb0a8; --line: #2a4540; --soft: #2a4a42;
-          --on-ink: #0f1c19; --accent: #ef6b42; --dead: #b7c7c1;
+          color-scheme: dark;
+          --bg: #020618; --surface: #0f172b; --ink: #e8f0ec; --muted: #9fb2ab; --line: #24324a; --soft: #1b2740;
+          --on-ink: #020618; --dead: #8796ab; --navy: #070d1d;
         }
       }
       * { box-sizing: border-box; }
       body {
-        margin: 0; min-height: 100vh; display: grid; justify-items: center; align-content: start; gap: 1rem;
-        padding: 1.25rem 1rem 2rem; background: var(--bg); color: var(--ink);
+        margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
         font-family: "IBM Plex Sans", "Segoe UI", sans-serif; font-size: 16px; line-height: 1.45;
       }
-      .mayfly-strip {
-        width: min(36rem, 100%); display: inline-flex; align-items: center; gap: 0.5rem;
-        padding: 0.65rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius-lg);
-        background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -0.03em;
+      a { color: inherit; }
+      /* Mayfly's site header and footer, so this page looks like the rest of the site. */
+      .site-head, .site-foot { background: var(--navy); color: var(--navy-ink); }
+      .site-head-inner, .site-foot-inner {
+        width: min(1180px, calc(100% - 2rem)); margin: 0 auto; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
       }
-      .mayfly-mark { width: 1.35rem; height: 1.2rem; color: var(--accent); flex: none; }
+      .site-head-inner { min-height: 64px; padding: 0.6rem 0; justify-content: space-between; }
+      .mayfly-strip { display: inline-flex; align-items: center; gap: 0.5rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.02em; }
+      .mayfly-mark { width: 2rem; height: 2rem; flex: none; }
+      .site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; }
+      .site-nav a { color: var(--navy-muted); text-decoration: none; font-weight: 500; }
+      .site-nav a:hover { color: #fff; }
+      .site-main { flex: 1; display: grid; justify-items: center; align-content: start; padding: clamp(1.5rem, 8vh, 5rem) 1rem; }
+      .site-foot-inner { justify-content: space-between; padding: 1.5rem 0; font-size: 0.92rem; color: var(--navy-muted); }
       .card { width: min(36rem, 100%); overflow: hidden; border: 2px solid var(--dead); border-radius: var(--radius-lg); background: var(--surface); }
       .band { display: flex; align-items: center; gap: 0.7rem; padding: 0.9rem 1.1rem; background: var(--dead); color: #fff; }
-      html[data-theme="dark"] .band { background: #3d4a46; color: var(--dead); }
+      html[data-theme="dark"] .band { background: #24324a; color: var(--navy-ink); }
       .band svg { flex: none; }
       .word { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
       .body { padding: 1.15rem 1.15rem 1.25rem; }
@@ -274,13 +283,22 @@ function noPreview(
     </script>
   </head>
   <body>
-    <a class="mayfly-strip" href="${at}/">
-      <svg class="mayfly-mark" viewBox="0 0 40 36" aria-hidden="true">
-        <path d="M19 30V13M20 18C-1 13 1-5 16 9l4 9C41-3 43 12 21 20M20 20C1 15 6 31 18 25M22 20c19-8 13 12 0 5M17 7l-3-5m8 5 4-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-      </svg>
-      Mayfly
-    </a>
-    <main class="card">
+    <header class="site-head">
+      <div class="site-head-inner">
+        <a class="mayfly-strip" href="${at}/" aria-label="Mayfly home">
+          <svg class="mayfly-mark" viewBox="84 64 364 364" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M305 103 H207 A100 100 0 0 0 107 203 V310 A100 100 0 0 0 207 410 H313 A100 100 0 0 0 413 310 V205" stroke-width="34"/><path d="M178 218 V296 M178 257 A40 40 0 0 1 258 257 V296 M258 257 A40 40 0 0 1 338 257 V296" stroke-width="40"/></g><g fill="#3ddbb0"><circle cx="347.5" cy="164" r="25"/><circle cx="385" cy="130" r="14.5"/><circle cx="414" cy="104.5" r="11"/><circle cx="437.5" cy="85" r="7.5"/></g></svg>
+          mayfly
+        </a>
+        <nav class="site-nav" aria-label="Mayfly">
+          <a href="${at}/board">Previews</a>
+          <a href="${at}/pricing">Pricing</a>
+          <a href="${at}/docs">Docs</a>
+          <a href="${at}/contact">Contact us</a>
+        </nav>
+      </div>
+    </header>
+    <main class="site-main">
+    <section class="card">
       <header class="band">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
@@ -297,7 +315,19 @@ function noPreview(
         <p class="line">${escapeHtml(line)}</p>
         <a class="back" id="back" href="${at}${back.href}">${back.label}</a>
       </div>
+    </section>
     </main>
+    <footer class="site-foot">
+      <div class="site-foot-inner">
+        <span>© ${new Date().getFullYear()} Mayfly</span>
+        <nav class="site-nav" aria-label="Footer">
+          <a href="${at}/docs">Docs</a>
+          <a href="${at}/pricing">Pricing</a>
+          <a href="${at}/contact">Contact us</a>
+          <a href="${at}/signin">Sign in</a>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>`;
   res

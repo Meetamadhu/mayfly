@@ -8964,3 +8964,18 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
 @media (max-width: 420px) {
   .lp-footer .lp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Message pages (404, error, no live preview) inside the app shell: site header above, site footer below. */
+.site-message { display: grid; justify-items: start; gap: 0.75rem; width: min(34rem, 100%); margin: clamp(1.5rem, 8vh, 5rem) auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-sizing: border-box; }
+.site-message-mark { width: 40px; height: 40px; }
+.site-message h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+.site-message-body { display: grid; gap: 0.6rem; }
+.site-message-body p { margin: 0; color: var(--muted); line-height: 1.5; }
+.site-message-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.site-message-notice { padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--building-bg); color: var(--ink) !important; }
+.site-message-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem; }
+.site-message-actions a, .site-message-actions button { text-decoration: none; }
+.site-message-actions .np-primary { margin-left: 0; }
+
+/* Admin → Accounts: "Joined …" and "last signed in …" each stay on one line. */
+.ac-nowrap { white-space: nowrap; }

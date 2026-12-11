@@ -534,7 +534,9 @@ export function AccountsPanel() {
                   {[user.email, user.githubLogin ? `@${user.githubLogin}` : null].filter(Boolean).join(" · ")}
                 </span>
                 <span className="ac-meta">
-                  Joined {when(user.createdAt)} · last signed in {when(user.lastSignInAt)}
+                  {/* Each date stays on one line; the break, if any, falls between the two. */}
+                  <span className="ac-nowrap">Joined {when(user.createdAt)}</span> ·{" "}
+                  <span className="ac-nowrap">last signed in {when(user.lastSignInAt)}</span>
                 </span>
                 {user.teamOf ? <span className="ac-meta">Member of {user.teamOf}&apos;s team</span> : null}
               </div>
