@@ -8991,6 +8991,10 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
   transition: box-shadow 0.4s ease, border-color 0.4s ease;
 }
 
+/* Admin → Accounts: heading with the Add client button */
+.ac-panel .ac-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.ac-panel .ac-head h2 { margin: 0; }
+.ac-panel .ac-create { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; margin: 0.5rem 0 0.75rem; }
 /* Admin toolbar: jump links to Setup check, Revenue and Accounts. */
 a.adm-tool { text-decoration: none; }
 #setup-check, #revenue, #accounts { scroll-margin-top: 5.5rem; }
