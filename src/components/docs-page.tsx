@@ -52,13 +52,16 @@ function Block({ block, id }: { block: DocBlock; id?: string }) {
   if ("note" in block)
     return (
       <aside className="dc-note">
-        <Inline text={block.note} />
+        <span className="dc-note-label">Note</span>
+        <p>
+          <Inline text={block.note} />
+        </p>
       </aside>
     );
   if ("code" in block) return <CodeBlock code={block.code} />;
   if ("ul" in block)
     return (
-      <ul>
+      <ul className="dc-ul">
         {block.ul.map((item) => (
           <li key={item}>
             <Inline text={item} />
@@ -68,10 +71,15 @@ function Block({ block, id }: { block: DocBlock; id?: string }) {
     );
   if ("ol" in block)
     return (
-      <ol>
-        {block.ol.map((item) => (
+      <ol className="dc-steps">
+        {block.ol.map((item, i) => (
           <li key={item}>
-            <Inline text={item} />
+            <span className="dc-step-num" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span className="dc-step-body">
+              <Inline text={item} />
+            </span>
           </li>
         ))}
       </ol>
@@ -109,6 +117,9 @@ function Block({ block, id }: { block: DocBlock; id?: string }) {
         <a key={card.href} className="dc-card" href={card.href}>
           <strong>{card.title}</strong>
           <span>{card.text}</span>
+          <span className="dc-card-go" aria-hidden="true">
+            →
+          </span>
         </a>
       ))}
     </div>
@@ -149,6 +160,7 @@ function Sidebar({ current, query, onNavigate }: { current: string; query: strin
   if (!shown.length) return <p className="dc-empty">Nothing matches “{query.trim()}”.</p>;
   return (
     <>
+      <p className="dc-side-label">Browse</p>
       {shown.map((group) => (
         <div className="dc-group" key={group.section}>
           <p className="dc-group-title">{group.section}</p>
@@ -184,6 +196,7 @@ export function DocsPage({ slug }: { slug: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -207,6 +220,36 @@ export function DocsPage({ slug }: { slug: string }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || (event.target as HTMLElement | null)?.isContentEditable) return;
+      event.preventDefault();
+      document.getElementById("dc-search")?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const main = document.getElementById("dc-main");
+      if (!main) return;
+      const top = main.getBoundingClientRect().top + window.scrollY;
+      const height = main.scrollHeight - window.innerHeight;
+      const value = height > 0 ? Math.min(1, Math.max(0, (window.scrollY - top + 80) / height)) : 0;
+      setProgress(value);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [page.slug]);
 
   // Highlight the heading being read in "On this page".
   useEffect(() => {
@@ -238,6 +281,9 @@ export function DocsPage({ slug }: { slug: string }) {
       <a className="lp-skip" href="#dc-main">
         Skip to content
       </a>
+      <div className="dc-progress" aria-hidden="true">
+        <span style={{ transform: `scaleX(${progress})` }} />
+      </div>
       <header className="dc-top">
         <div className="dc-top-inner">
           <button
@@ -265,8 +311,9 @@ export function DocsPage({ slug }: { slug: string }) {
               <path d="m20 20-3.5-3.5" />
             </svg>
             <input
+              id="dc-search"
               type="search"
-              placeholder="Search"
+              placeholder="Search docs"
               aria-label="Search docs"
               value={query}
               onChange={(event) => {
@@ -274,6 +321,7 @@ export function DocsPage({ slug }: { slug: string }) {
                 if (event.target.value && window.matchMedia("(max-width: 900px)").matches) setMenuOpen(true);
               }}
             />
+            <kbd className="dc-search-kbd">/</kbd>
           </label>
           <nav className="dc-top-links" aria-label="Site">
             <a href="/pricing">Pricing</a>
@@ -304,18 +352,22 @@ export function DocsPage({ slug }: { slug: string }) {
 
         <main id="dc-main" className="dc-main">
           <article className="dc-article">
-            <p className="dc-crumb">{page.section}</p>
-            <h1>{page.title}</h1>
-            <p className="dc-lede">{page.summary}</p>
-            {page.blocks.map((block, i) => (
-              <Fragment key={i}>
-                <Block block={block} id={ids[i]} />
-              </Fragment>
-            ))}
+            <header className="dc-hero">
+              <p className="dc-crumb">{page.section}</p>
+              <h1>{page.title}</h1>
+              <p className="dc-lede">{page.summary}</p>
+            </header>
+            <div className="dc-content">
+              {page.blocks.map((block, i) => (
+                <Fragment key={i}>
+                  <Block block={block} id={ids[i]} />
+                </Fragment>
+              ))}
+            </div>
             <nav className="dc-pager" aria-label="Previous and next page">
               {prev ? (
                 <a className="dc-prev" href={docHref(prev)}>
-                  <span>Previous</span>
+                  <span>← Previous</span>
                   <strong>{prev.slug === "" ? "Introduction" : prev.title}</strong>
                 </a>
               ) : (
@@ -323,7 +375,7 @@ export function DocsPage({ slug }: { slug: string }) {
               )}
               {next ? (
                 <a className="dc-next" href={docHref(next)}>
-                  <span>Next</span>
+                  <span>Next →</span>
                   <strong>{next.title}</strong>
                 </a>
               ) : null}
