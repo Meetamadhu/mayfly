@@ -213,9 +213,11 @@ export function AccountsPanel() {
     setBusy("create");
     setNotice(null);
     try {
+      // Give up after 20 seconds with a clear message, rather than a button that seems to do nothing.
       const response = await fetch("/api/admin/accounts", {
         method: "POST",
         credentials: "include",
+        signal: AbortSignal.timeout(20_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: newName.trim(), email: newEmail.trim(), ...(newPassword ? { password: newPassword } : {}) }),
       });
@@ -231,6 +233,10 @@ export function AccountsPanel() {
       setNewPassword("");
       await load();
     } catch (problem) {
+      if (problem instanceof DOMException && problem.name === "TimeoutError") {
+        setError("Mayfly took too long to answer, so the account may not have been made. Reload the page to check before trying again.");
+        return;
+      }
       setError(problem instanceof Error ? problem.message : "That account wasn't created.");
     } finally {
       setBusy(null);
@@ -757,7 +763,7 @@ export function AccountsPanel() {
           />
         </label>
         <button type="submit" className="secondary" disabled={Boolean(busy)}>
-          Create user
+          {busy === "create" ? "Creating…" : "Create user"}
         </button>
       </form>
 
