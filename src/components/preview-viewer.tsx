@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
+import { AppShell } from "@/components/app-shell";
+import { SiteMessage } from "@/components/site-message";
 
 /**
  * A preview inside Mayfly: Mayfly's navy bar (which pull request, its state, reload, full screen, back) and
@@ -143,6 +145,41 @@ export function PreviewViewer({
   const back = fromAdmin ? { href: "/admin", label: "Back to admin" } : { href: "/board", label: "Back to board" };
   const review = `/review/${encodeURIComponent(repository.split("/")[0])}/${encodeURIComponent(repository.split("/")[1] ?? "")}/${prNumber}`;
 
+  // Nothing to show in the frame: an ordinary page with the site header, sidebar and footer.
+  // (A live preview keeps the full-screen frame below, with only the navy bar on top.)
+  if (gone) {
+    return (
+      <AppShell active="dashboard">
+        <SiteMessage
+          title={failed ? "The build failed" : "No live preview"}
+          actions={
+            <>
+              {failed && canRebuild ? (
+                <button type="button" className="np-primary" onClick={() => void rebuild()}>
+                  Try the build again
+                </button>
+              ) : null}
+              <Link className="np-secondary" href={back.href}>
+                {back.label}
+              </Link>
+            </>
+          }
+        >
+          <p className="site-message-chips">
+            <span className="chip">{repository}</span>
+            <span className="chip">PR #{prNumber}</span>
+          </p>
+          <p>{gone}</p>
+          {notice ? (
+            <p className="site-message-notice" role="status">
+              {notice}
+            </p>
+          ) : null}
+        </SiteMessage>
+      </AppShell>
+    );
+  }
+
   return (
     <div className="vw">
       <header className="vw-top">
@@ -207,22 +244,7 @@ export function PreviewViewer({
       ) : null}
 
       <main className="vw-stage">
-        {gone ? (
-          <div className="vw-gone">
-            <h1>{failed ? "The build failed" : "No live preview"}</h1>
-            <p>{gone}</p>
-            <div className="vw-gone-actions">
-              {failed && canRebuild ? (
-                <button type="button" className="vw-btn vw-primary" onClick={() => void rebuild()}>
-                  Try the build again
-                </button>
-              ) : null}
-              <Link className="vw-btn" href={back.href}>
-                {back.label}
-              </Link>
-            </div>
-          </div>
-        ) : src ? (
+        {src ? (
           <div className="vw-device">
             <iframe
               key={`${src}#${reloads}`}

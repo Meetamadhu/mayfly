@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
+import { AppShell } from "@/components/app-shell";
+import { SiteMessage } from "@/components/site-message";
 import type { FeedbackItem } from "@/lib/feedback";
 import { commentNotes, frameAddress, numbered, pinsFor, samePage } from "@/lib/review";
 import { formatAgoRounded } from "@/lib/timeline";
@@ -319,24 +321,24 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
   if (failure) {
     const signIn = failure.status === 401;
     return (
-      <main className="rv-message">
-        <div className="rv-message-card">
-          <Link href="/" className="rv-message-home" title="Mayfly home" aria-label="Mayfly home">
-            <MayflyMark className="rv-message-mark" />
-          </Link>
-          <h1>{failure.status === 404 ? "No live preview" : signIn ? "This feedback link doesn't work" : "Something went wrong"}</h1>
+      <AppShell active="dashboard">
+        <SiteMessage
+          title={failure.status === 404 ? "No live preview" : signIn ? "This feedback link doesn't work" : "Something went wrong"}
+          actions={
+            signIn ? (
+              <Link className="np-primary" href={`/admin/login?next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
+                Sign in as an admin
+              </Link>
+            ) : (
+              <Link className="np-secondary" href="/board">
+                Back to Previews
+              </Link>
+            )
+          }
+        >
           <p>{failure.message}</p>
-          {signIn ? (
-            <Link className="np-primary" href={`/admin/login?next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
-              Sign in as an admin
-            </Link>
-          ) : (
-            <Link className="np-secondary" href="/board">
-              Back to Previews
-            </Link>
-          )}
-        </div>
-      </main>
+        </SiteMessage>
+      </AppShell>
     );
   }
 
