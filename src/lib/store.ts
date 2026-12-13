@@ -216,10 +216,26 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
   }
 }
 
+/**
+ * Writes the whole file, then swaps it in with one rename, so a reader always sees either the old file or the new
+ * one. (Deleting the old file first left a moment with no file at all: a request reading then saw empty state, so
+ * a signed-in user looked signed out and the previews vanished.) Windows can refuse to rename over an existing
+ * file; only then is the old one removed first.
+ */
 export async function writeJson(file: string, value: unknown): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
+  const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  try {
+    await rename(tmp, file);
+    return;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "EEXIST" && code !== "EPERM" && code !== "EACCES") {
+      await unlink(tmp).catch(() => {});
+      throw error;
+    }
+  }
   try {
     await unlink(file);
   } catch (error) {
