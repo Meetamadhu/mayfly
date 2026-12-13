@@ -123,6 +123,15 @@ const page = `<!doctype html>
         <a class="back" id="back" href="__BACK_HREF__">__BACK_LABEL__</a>
       </div>
     </main>
+    <script>
+      // Inside Mayfly's preview viewer, its top bar already has Back to board; a second one here only confuses.
+      try {
+        if (window.top !== window.self) {
+          var back = document.getElementById("back");
+          if (back) back.remove();
+        }
+      } catch (e) {}
+    </script>
   </body>
 </html>`;
 
