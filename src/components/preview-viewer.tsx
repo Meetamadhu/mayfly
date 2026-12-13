@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { AppShell } from "@/components/app-shell";
 import { SiteMessage } from "@/components/site-message";
@@ -59,6 +59,7 @@ export function PreviewViewer({
 }: Props) {
   const [reloads, setReloads] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState(status);
   const [rebuilding, setRebuilding] = useState<string | null>(null);
@@ -180,6 +181,33 @@ export function PreviewViewer({
     );
   }
 
+  /**
+   * The preview's own pages are sandboxed, so reading the frame's address throws. A page the frame can read is one of
+   * Mayfly's own (a link in the app such as "Back to board", or the app sending visitors to "/"). Showing it here
+   * would put a second Mayfly header inside this one, so the whole tab goes there instead. On a server with
+   * PREVIEW_OWN_PORTS=1 the app has its own origin, so this never reads it.
+   */
+  function leaveIfOutsidePreview() {
+    const frame = frameRef.current;
+    if (!frame) return;
+    let href: string;
+    try {
+      const at = frame.contentWindow?.location;
+      if (!at || at.origin !== window.location.origin || !/^https?:$/.test(at.protocol)) return;
+      const prefix = framePath.split(/[?#]/)[0].replace(/\/$/, "");
+      if (at.pathname === prefix || at.pathname.startsWith(`${prefix}/`)) return;
+      href = at.href;
+      // Inside the frame the sign-in cookie may not be sent, so an admin page lands on sign-in. Go where it was headed.
+      if (at.pathname === "/admin/login") {
+        const next = new URLSearchParams(at.search).get("next");
+        href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
+      }
+    } catch {
+      return;
+    }
+    window.location.assign(href);
+  }
+
   return (
     <div className="vw">
       <header className="vw-top">
@@ -253,7 +281,11 @@ export function PreviewViewer({
               title={`Preview of ${repository} #${prNumber}`}
               sandbox={SANDBOX}
               allow="clipboard-write; fullscreen"
-              onLoad={() => setLoaded(true)}
+              ref={frameRef}
+              onLoad={() => {
+                setLoaded(true);
+                leaveIfOutsidePreview();
+              }}
             />
             {!loaded ? (
               <p className="vw-loading" role="status">
