@@ -6,7 +6,7 @@ import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
-import { FooterSignedInContext, LandingFooter } from "@/components/landing";
+import { AppFooter, FooterSignedInContext } from "@/components/landing";
 import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_MS } from "@/lib/tab-session";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
@@ -224,7 +224,10 @@ function PersonIcon() {
   );
 }
 
-/** Top bar, right: who you are and signing in or out, behind the avatar. The intro and light/dark sit beside it. */
+/**
+ * Top bar, right: one avatar button. Its menu has who you are, light/dark, the intro, and signing in or out, so the
+ * top bar keeps its space for search and the page.
+ */
 function iosInstallHint() {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
@@ -245,11 +248,15 @@ function AccountMenu({
   onSignOut,
   user,
   onUserSignOut,
+  theme,
+  onTheme,
 }: {
   signedIn: boolean;
   onSignOut: () => void;
   user: SignedInUser | null;
   onUserSignOut: () => void;
+  theme: "light" | "dark";
+  onTheme: (next: "light" | "dark") => void;
 }) {
   const [open, setOpen] = useState(false);
   const [showIosTip, setShowIosTip] = useState(false);
@@ -309,6 +316,20 @@ function AccountMenu({
               <span>{sub}</span>
             </span>
           </div>
+          <div className="board-account-row">
+            <span>Appearance</span>
+            <ThemeToggle theme={theme} onChange={onTheme} />
+          </div>
+          <button
+            type="button"
+            className="board-account-item"
+            onClick={() => {
+              setOpen(false);
+              window.dispatchEvent(new Event(SHOW_INTRO_EVENT));
+            }}
+          >
+            How Mayfly works
+          </button>
           {showIosTip ? (
             <p className="board-account-tip">
               Add Mayfly to your iPhone home screen: tap Share, then <strong>Add to Home Screen</strong>. It opens full screen like an app.
@@ -527,7 +548,7 @@ export function AppShell({
   footer,
 }: {
   active: AppPage;
-  /** Shown under the page, beside the sidebar. Every page gets the site footer unless it passes its own (or null). */
+  /** Shown under the page, beside the sidebar. Every page gets the slim app footer unless it passes its own (or null). */
   footer?: ReactNode;
   children: ReactNode;
   githubConnected?: boolean;
@@ -873,31 +894,13 @@ export function AppShell({
             </form>
           )}
           <div className="board-topbar-actions">
-            <button
-              type="button"
-              className="board-help"
-              aria-label="Intro: how Mayfly works"
-              title="How Mayfly works"
-              onClick={() => window.dispatchEvent(new Event(SHOW_INTRO_EVENT))}
-            >
-              <span className="board-help-mark" aria-hidden="true">
-                {/* An open book: the intro is a short guide to how Mayfly works. */}
-                <svg viewBox="0 0 24 24">
-                  <path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v13c-3-1.2-6-1-9 1-3-2-6-2.2-9-1z" />
-                  <path d="M12 6.5v13" />
-                </svg>
-              </span>
-              <span className="board-help-label">Intro</span>
-            </button>
-            <div className="board-appearance" title="Appearance">
-              <span className="visually-hidden">Appearance</span>
-              <ThemeToggle theme={theme} onChange={chooseTheme} />
-            </div>
             <AccountMenu
               signedIn={adminShown}
               onSignOut={() => void signOut()}
               user={user}
               onUserSignOut={() => void (viewAs ? stopViewing() : userSignOut())}
+              theme={theme}
+              onTheme={chooseTheme}
             />
           </div>
         </header>
@@ -918,7 +921,7 @@ export function AppShell({
         {footer !== null ? (
           <div className="board-footer">
             <FooterSignedInContext.Provider value={signedIn || Boolean(user)}>
-              {footer ?? <LandingFooter />}
+              {footer ?? <AppFooter />}
             </FooterSignedInContext.Provider>
           </div>
         ) : null}

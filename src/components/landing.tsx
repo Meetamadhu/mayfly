@@ -920,3 +920,23 @@ export function LandingFooter(props: { signedIn?: boolean }) {
     </footer>
   );
 }
+
+/**
+ * The footer inside the app: one quiet line. The full site footer (How it works, Who it is for, Get the app…) is for
+ * the website; inside the app it only pushed the page down.
+ */
+export function AppFooter() {
+  return (
+    <footer className="app-footer">
+      <span>© {new Date().getFullYear()} Mayfly</span>
+      <nav aria-label="Footer">
+        <a href="/docs">Docs</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/contact">Contact us</a>
+        <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+          LinkedIn
+        </a>
+      </nav>
+    </footer>
+  );
+}

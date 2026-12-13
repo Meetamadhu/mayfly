@@ -9,7 +9,7 @@ export const ONBOARDED_KEY = "mayfly-onboarded";
 /**
  * Whether this browser has seen the intro. Kept in localStorage as well as sessionStorage, so it shows once per
  * browser rather than once per tab: previews open in their own tab, and an app's own "Back" link (which Mayfly
- * doesn't control) would otherwise bring up the intro again. The Intro button in the top bar still shows it.
+ * doesn't control) would otherwise bring up the intro again. "How Mayfly works" in the account menu still shows it.
  */
 function introSeen() {
   for (const store of [() => window.sessionStorage, () => window.localStorage]) {

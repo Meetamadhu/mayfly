@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { MayflyMark } from "@/components/admin-header";
 import { formatRupees } from "@/lib/plans";
 import { AppShell } from "@/components/app-shell";
-import { LandingFooter } from "@/components/landing";
 
 /**
  * Add credit: a focused checkout page. Pick an amount, see the order summary, then pay in Razorpay Checkout.
@@ -133,21 +132,8 @@ function ResultIcon({ tone }: { tone: "ok" | "pending" | "failed" | "cancelled" 
   );
 }
 
-/** The checkout page inside Mayfly's dashboard: its top bar and sidebar, like Pricing and Billing, and the site footer. */
+/** The checkout page inside Mayfly's dashboard: its top bar and sidebar, like Pricing and Billing. */
 function CheckoutFrame({ children }: { children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
-      .then((response) => response.json())
-      .then((body: { signedIn?: boolean }) => {
-        if (!cancelled) setSignedIn(Boolean(body.signedIn));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
@@ -155,7 +141,7 @@ function CheckoutFrame({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AppShell active="billing" onSignOut={signOut} footer={<LandingFooter signedIn={signedIn} />}>
+    <AppShell active="billing" onSignOut={signOut}>
       <div className="ck-site ck-in-shell">
         <div className="ck-page">
           <div className="ck-main">
