@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
-import { LandingFooter } from "@/components/landing";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP, LINKEDIN_URL, formatPhone } from "@/lib/social";
 
 type Field = "name" | "email" | "message";
@@ -175,24 +174,10 @@ export function ContactForm() {
  * dashboard). Linked from the home page's top bar and footer.
  */
 export function ContactPage() {
-  const [signedIn, setSignedIn] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
-      .then((response) => response.json())
-      .then((body: { signedIn?: boolean }) => {
-        if (!cancelled) setSignedIn(Boolean(body.signedIn));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Inside the app shell (sidebar + top bar), like every other Mayfly page.
   return (
-    <AppShell active="contact" footer={<LandingFooter signedIn={signedIn} />}>
+    <AppShell active="contact">
     <div className="lp ct-page ct-in-shell">
       <section className="ct-hero" aria-labelledby="ct-title">
         <div className="ct-hero-inner">
