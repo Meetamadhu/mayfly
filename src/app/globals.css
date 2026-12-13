@@ -1677,22 +1677,16 @@ button.destroy:disabled,
 
 .admin-panel > .panel { margin-bottom: 1rem; }
 
+/* As many columns as fit the panel (not the window: the sidebar takes part of it), each card at least 17rem wide,
+   so titles like "Demo preview" never break mid-word. */
 .preview-list {
   list-style: none;
   margin: 0.85rem 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
   gap: 0.85rem;
   align-items: stretch;
-}
-
-@media (max-width: 960px) {
-  .preview-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 720px) {
-  .preview-list { grid-template-columns: minmax(0, 1fr); }
 }
 
 .preview-list > .env {
@@ -5146,8 +5140,11 @@ html[data-theme="dark"] .board-sidebar { --sidebar: #070d1d; }
   .pv-cell-pr { min-width: 0; }
 }
 .pv-menu-list button { display: flex; align-items: center; justify-content: flex-start; width: 100%; }
-@media (max-width: 900px) and (min-width: 761px) {
+/* Laptops and tablets beside the sidebar: the table has about 750px, so Size goes (it is in each preview's details)
+   and the cells get narrower, which keeps the Open / Wake button in view. */
+@media (max-width: 1240px) and (min-width: 761px) {
   .pv-table thead th:nth-child(3), .pv-cell-size { display: none; }
+  .pv-table thead th, .pv-table td { padding-left: 0.85rem; padding-right: 0.85rem; }
 }
 @media (max-width: 760px) {
   .pv-stat[data-tone="saved"] .pv-stat-label { white-space: nowrap; }
@@ -7598,7 +7595,8 @@ html[data-theme="dark"] .pv-toolbar2 .pv-tab[aria-selected="true"] { border-colo
 .pv-cell-size, .pv-cell-awake { white-space: nowrap; }
 .pv-awake-word { display: none; }
 .pv-sub-branch { overflow-wrap: anywhere; }
-.pv-table-wrap { overflow: hidden; }
+/* Scroll sideways rather than hide anything if a long name still makes the table too wide. */
+.pv-table-wrap { overflow-x: auto; overflow-y: hidden; }
 .pv-table thead th { background: var(--surface); }
 
 /* States */
