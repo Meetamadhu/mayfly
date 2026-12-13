@@ -171,6 +171,7 @@ export function CostPage() {
         costPerHour={costPerHour}
         currency={currency}
         running={overview ? overview.environments.filter((env) => !isDemo(env) && env.status !== "destroyed").length : null}
+        demo={Boolean(overview?.environments.some((env) => isDemo(env) && env.status !== "destroyed"))}
         creditUsed={creditUsed}
         loaded={Boolean(overview)}
         now={now}

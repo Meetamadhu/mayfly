@@ -56,6 +56,8 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
 }
 
 export function CostSummary(props: {
+  /** A demo preview is running. It's free for visitors, so it's never in these numbers. */
+  demo?: boolean;
   range: CostRange;
   onRange: (range: CostRange) => void;
   custom: { from: string; to: string };
@@ -69,7 +71,7 @@ export function CostSummary(props: {
   loaded: boolean;
   now: number;
 }) {
-  const { range, onRange, custom, onCustom, usage, environments, costPerHour, currency, running, creditUsed, loaded, now } = props;
+  const { range, onRange, custom, onCustom, usage, environments, costPerHour, currency, running, creditUsed, loaded, now, demo } = props;
   const totals = rangeAwake(usage, range, now, custom);
   const today = dayKey(now);
   const shownTo = totals.to > today ? today : totals.to;
@@ -156,7 +158,10 @@ export function CostSummary(props: {
               </svg>
             </span>
             <h2 id="cs-empty-title">No awake time in this range</h2>
-            <p>Previews are free while asleep, so a quiet range costs nothing. Costs appear here once a preview is awake.</p>
+            <p>
+              Previews are free while asleep, so a quiet range costs nothing. Costs appear here once a preview is awake.
+              {demo ? " The demo preview isn't counted: it's free for visitors." : null}
+            </p>
             <div className="cs-empty-actions">
               <a className="cs-btn" href="/board">
                 View previews
