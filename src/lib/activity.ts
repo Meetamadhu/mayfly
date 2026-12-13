@@ -202,6 +202,15 @@ export function describeRow(row: ActivityRow, options: { demoKey: string | null;
       return { subject, before: "", after: " expiry warning posted", sub: join(repo, "on the pull request") };
     case "feedback":
       return { subject, before: "Feedback on ", after: title, sub: join(repo, detail ? `from ${detail}` : "") };
+    case "checks": {
+      // Stored as "passed: GET / answered 200" or "failed: GET /: answered 500, expected 200". Say it plainly; keep the
+      // technical part only when something went wrong, where it helps.
+      const failed = detail.startsWith("failed");
+      const why = detail.replace(/^(passed|failed):\s*/, "");
+      return failed
+        ? { subject, before: "", after: " failed its quick check", sub: join(repo, why) }
+        : { subject, before: "", after: " is up and answering", sub: join(repo, "Quick check passed") };
+    }
     default:
       return { subject, before: "", after: `: ${timelineLabel({ at: row.at, type: row.type, detail: row.detail ?? undefined }).toLowerCase()}`, sub: repo };
   }
