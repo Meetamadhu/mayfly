@@ -908,7 +908,9 @@ function RepoRows({
         <span role="columnheader">Repository</span>
         <span role="columnheader">Previews</span>
         <span role="columnheader">This month</span>
-        <span role="columnheader" aria-label="Actions" />
+        <span role="columnheader">
+          <span className="visually-hidden">Actions</span>
+        </span>
       </div>
       {repos.map((repo) => {
         const stat = stats[repo] ?? NO_STAT;

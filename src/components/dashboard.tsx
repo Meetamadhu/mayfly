@@ -248,84 +248,6 @@ export function Dashboard() {
               <span aria-hidden="true">+</span> New preview
             </button>
           ) : null}
-          <Popover
-            label={
-              <>
-                Filters{filtersOn > 0 ? <span className="pv-badge">{filtersOn}</span> : null}
-              </>
-            }
-          >
-            {() => (
-              <div className="pv-filters">
-                <label className="pv-field">
-                  <span>Opened by</span>
-                  <select value={boardAuthor ?? ""} onChange={(event) => pickAuthor(event.target.value || null)}>
-                    <option value="">Everyone</option>
-                    {authors.map(([login, count]) => (
-                      <option key={login} value={login}>
-                        @{login} ({count})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="pv-field pv-size-pop">
-                  <span>Size</span>
-                  <select value={sizeFilter} onChange={(event) => setSizeFilter(event.target.value as PreviewSize | "all")}>
-                    <option value="all">All sizes</option>
-                    {PREVIEW_SIZES.map((size) => (
-                      <option key={size} value={size}>
-                        {SIZE_INFO[size].label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <fieldset className="pv-field">
-                  <legend>Show as</legend>
-                  <div className="pv-seg" role="group">
-                    <button type="button" aria-pressed={view === "table"} onClick={() => chooseView("table")}>
-                      Table
-                    </button>
-                    <button type="button" aria-pressed={view === "cards"} onClick={() => chooseView("cards")}>
-                      Cards
-                    </button>
-                  </div>
-                </fieldset>
-                {filtersOn > 0 ? (
-                  <button
-                    type="button"
-                    className="pv-link"
-                    onClick={() => {
-                      pickAuthor(null);
-                      chooseView("table");
-                      setSizeFilter("all");
-                    }}
-                  >
-                    Reset
-                  </button>
-                ) : null}
-              </div>
-            )}
-          </Popover>
-          <Popover label={<>Sort: {SORT_LABELS[sort]}</>}>
-            {(close) => (
-              <div className="pv-sort" role="menu">
-                {(Object.keys(SORT_LABELS) as PreviewSort[]).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={sort === id}
-                    onClick={() => {
-                      chooseSort(id);
-                      close();
-                    }}
-                  >
-                    {SORT_LABELS[id]}
-                  </button>
-                ))}
-              </div>
-            )}
-          </Popover>
         </div>
       </header>
 
@@ -344,14 +266,6 @@ export function Dashboard() {
 
       {overview && hasAny ? (
         <div className="pv-toolbar2">
-          <label className="pv-search">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m20 20-4.2-4.2" />
-            </svg>
-            <span className="visually-hidden">Search previews</span>
-            <input type="search" value={boardQuery} onChange={(event) => setBoardQuery(event.target.value)} placeholder="Search repo, branch or person" />
-          </label>
           <PreviewTabs
             value={boardFilter}
             counts={tabCounts}
@@ -376,17 +290,86 @@ export function Dashboard() {
               ) : null
             }
           />
-          <label className="pv-size">
-            <span className="visually-hidden">Preview size</span>
-            <select value={sizeFilter} onChange={(event) => setSizeFilter(event.target.value as PreviewSize | "all")}>
-              <option value="all">Size: All</option>
-              {PREVIEW_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  Size: {SIZE_INFO[size].label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="pv-toolbar-actions">
+            <Popover
+              label={
+                <>
+                  Filters{filtersOn > 0 ? <span className="pv-badge">{filtersOn}</span> : null}
+                </>
+              }
+            >
+              {() => (
+                <div className="pv-filters">
+                  <label className="pv-field">
+                    <span>Opened by</span>
+                    <select value={boardAuthor ?? ""} onChange={(event) => pickAuthor(event.target.value || null)}>
+                      <option value="">Everyone</option>
+                      {authors.map(([login, count]) => (
+                        <option key={login} value={login}>
+                          @{login} ({count})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="pv-field pv-size-pop">
+                    <span>Size</span>
+                    <select value={sizeFilter} onChange={(event) => setSizeFilter(event.target.value as PreviewSize | "all")}>
+                      <option value="all">All sizes</option>
+                      {PREVIEW_SIZES.map((size) => (
+                        <option key={size} value={size}>
+                          {SIZE_INFO[size].label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <fieldset className="pv-field">
+                    <legend>Show as</legend>
+                    <div className="pv-seg" role="group">
+                      <button type="button" aria-pressed={view === "table"} onClick={() => chooseView("table")}>
+                        Table
+                      </button>
+                      <button type="button" aria-pressed={view === "cards"} onClick={() => chooseView("cards")}>
+                        Cards
+                      </button>
+                    </div>
+                  </fieldset>
+                  {filtersOn > 0 ? (
+                    <button
+                      type="button"
+                      className="pv-link"
+                      onClick={() => {
+                        pickAuthor(null);
+                        chooseView("table");
+                        setSizeFilter("all");
+                      }}
+                    >
+                      Reset
+                    </button>
+                  ) : null}
+                </div>
+              )}
+            </Popover>
+            <Popover label={<>Sort: {SORT_LABELS[sort]}</>}>
+              {(close) => (
+                <div className="pv-sort" role="menu">
+                  {(Object.keys(SORT_LABELS) as PreviewSort[]).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={sort === id}
+                      onClick={() => {
+                        chooseSort(id);
+                        close();
+                      }}
+                    >
+                      {SORT_LABELS[id]}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Popover>
+          </div>
         </div>
       ) : null}
       {boardAuthor ? (

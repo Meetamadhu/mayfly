@@ -342,36 +342,36 @@ export function CostPage() {
                   {formatEstMoney(fleet.burnPerHour, currency)}
                   <span className="fleet-unit">an hour (est.)</span>
                 </dd>
-                <p className="fleet-sub">
+                <dd className="fleet-sub">
                   {fleet.awakeNow} awake, {fleet.asleepNow} asleep. Sleeping previews cost nothing.
-                </p>
+                </dd>
               </div>
               <div>
                 <dt>How long previews last</dt>
                 <dd>{fleet.averageLifespanMs === null ? "–" : formatLifespan(fleet.averageLifespanMs)}</dd>
-                <p className="fleet-sub">
+                <dd className="fleet-sub">
                   {fleet.lifespanCount === 0
                     ? "No preview has been removed yet."
                     : `On average. Half last under ${formatLifespan(fleet.medianLifespanMs ?? 0)}.`}
-                </p>
+                </dd>
               </div>
               <div>
                 <dt>Previews opened</dt>
                 <dd>{fleet.created}</dd>
-                <p className="fleet-sub">
+                <dd className="fleet-sub">
                   {fleet.peak > 0 && fleet.peakAt
                     ? `Busiest: ${fleet.peak} at once, on ${new Date(fleet.peakAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
                     : "None in the last 30 days."}
-                </p>
+                </dd>
               </div>
               <div>
                 <dt>Cleaned up on their own</dt>
                 <dd>{fleet.automaticShare === null ? "–" : `${Math.round(fleet.automaticShare * 100)}%`}</dd>
-                <p className="fleet-sub">
+                <dd className="fleet-sub">
                   {fleet.removed === 0
                     ? "Nothing removed in the last 30 days."
                     : `${fleet.removed - (fleet.reasons.manual ?? 0)} of ${fleet.removed} removed without anyone lifting a finger`}
-                </p>
+                </dd>
               </div>
             </dl>
             {removalRows.length > 0 ? (
