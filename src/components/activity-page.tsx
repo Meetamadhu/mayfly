@@ -211,7 +211,7 @@ export function ActivityPage() {
             <div className="act-card-head">
               <div>
                 <h2 id="act-hours-title">Preview hours per day</h2>
-                <p>Awake vs asleep, last 7 days</p>
+                <p>Awake vs asleep, last 7 days{demoKey ? " · the demo isn't counted" : ""}</p>
               </div>
               <ChartLegend series={HOURS_SERIES} />
             </div>

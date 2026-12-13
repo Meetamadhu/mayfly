@@ -88,11 +88,30 @@ async function main() {
   });
 
   check("on Render, settings go to the Render dashboard and a restart is automatic", () => {
-    const steps = buildSetupSteps({ config: { ...fresh, onRender: true }, previewCount: 0, origin });
-    assert.ok(steps[0].detail.includes("Render dashboard"));
-    assert.ok(!steps[0].detail.includes(".env.local"));
-    assert.ok(steps[0].detail.includes("Render restarts Mayfly"));
-    assert.ok(!steps[0].detail.includes("Then restart Mayfly."));
+    const steps = byId(buildSetupSteps({ config: { ...fresh, onRender: true }, previewCount: 0, origin }));
+    assert.ok(steps.github.detail.includes("Render dashboard"));
+    assert.ok(!steps.github.detail.includes(".env.local"));
+    assert.ok(steps.github.detail.includes("Render restarts Mayfly"));
+    assert.ok(!steps.github.detail.includes("Then restart Mayfly."));
+  });
+
+  check("on Render, real previews are explained as not possible there, not asked for", () => {
+    const list = buildSetupSteps({ config: { ...fresh, onRender: true }, previewCount: 0, origin });
+    const steps = byId(list);
+    assert.equal(steps.runtime.optional, true);
+    assert.equal(steps.runtime.label, "Not on Render");
+    assert.equal(steps.runtime.code, undefined);
+    assert.match(steps.runtime.detail, /can't run Docker/);
+    assert.equal(steps.repositories, undefined, "the repository list only applies to Docker mode");
+    assert.match(steps.first.detail, /placeholder/);
+    assert.notEqual(currentStep(list)?.id, "runtime");
+    // Everything else done: the guide closes, even though Render can't do real previews.
+    const done = buildSetupSteps({
+      config: { ...fresh, onRender: true, previewBaseUrl: "https://mayfly.onrender.com", webhookVerification: "signed" },
+      previewCount: 1,
+      origin,
+    });
+    assert.equal(setupComplete(done), true);
   });
 
   check("the hosted demo has no setup to do", () => {

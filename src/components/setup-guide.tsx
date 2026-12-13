@@ -72,7 +72,7 @@ export function SetupGuide({ config, previewCount }: { config: OrchestratorConfi
             <div className="setup-body">
               <strong>
                 {step.title}
-                {step.optional ? <span className="setup-optional">Optional</span> : null}
+                {step.label || step.optional ? <span className="setup-optional">{step.label ?? "Optional"}</span> : null}
                 <span className="visually-hidden">{step.done ? " (done)" : " (not done yet)"}</span>
               </strong>
               <p>{step.detail}</p>

@@ -11,6 +11,8 @@ export interface SetupStep {
   done: boolean;
   /** Nothing breaks without it, so it doesn't hold the guide open. */
   optional?: boolean;
+  /** Shown beside the title in place of "Optional", e.g. "Not on Render". */
+  label?: string;
 }
 
 export function isLocalAddress(url: string) {
@@ -57,8 +59,22 @@ export function buildSetupSteps(input: {
   const localAddress = isLocalAddress(config.previewBaseUrl);
   const signed = config.webhookVerification === "signed";
 
+  // Render can't run Docker, so there Mayfly only ever starts placeholder apps. Say so instead of asking for a
+  // setting that can't work, and leave out the repository list, which only Docker mode uses.
+  const renderOnly = config.onRender && !docker;
+
   const steps: SetupStep[] = [
-    {
+    renderOnly
+      ? {
+          id: "runtime",
+          title: "Real previews need a server with Docker",
+          optional: true,
+          label: "Not on Render",
+          done: false,
+          detail:
+            "Render can't run Docker, so here Mayfly starts a placeholder app for each pull request instead of its code. That's fine for trying Mayfly out. For real previews, run Mayfly on a server with Docker, such as the AWS setup in deploy/aws.",
+        }
+      : {
       id: "runtime",
       title: "Turn on real previews",
       done: docker,
@@ -67,8 +83,8 @@ export function buildSetupSteps(input: {
         : `Right now Mayfly only starts placeholder apps. To run your pull requests' code, add this to ${where}. Docker has to be installed on the server. ${restart}`,
       code: docker ? undefined : "PREVIEW_RUNTIME=docker",
     },
-    {
-      id: "repositories",
+    ...(renderOnly ? [] : [{
+      id: "repositories" as const,
       title: "Choose which repositories get previews",
       done: repositories.length > 0,
       detail:
@@ -76,7 +92,7 @@ export function buildSetupSteps(input: {
           ? `Allowed: ${listRepositories(repositories)}.`
           : `List the repositories Mayfly may build, as owner/name separated by commas. Pull requests from any other repository are refused. ${docker ? restart : "This needs the step above first."}`,
       code: repositories.length > 0 ? undefined : "PREVIEW_REPOS=owner/name",
-    },
+    }]),
     {
       id: "address",
       title: "Set the public address",
@@ -112,7 +128,9 @@ export function buildSetupSteps(input: {
       detail:
         previewCount > 0
           ? "Mayfly has made its first preview."
-          : "Open a pull request, or push to one, in an allowed repository. Its preview appears below within a few minutes. If the repository has no Dockerfile, Mayfly writes one when it can. You can also use New preview to start one by hand.",
+          : renderOnly
+            ? "Open a pull request, or push to one, in a repository whose webhook points here. Its placeholder preview appears below within a minute. You can also use New preview to start one by hand."
+            : "Open a pull request, or push to one, in an allowed repository. Its preview appears below within a few minutes. If the repository has no Dockerfile, Mayfly writes one when it can. You can also use New preview to start one by hand.",
     },
   ];
   return steps;

@@ -201,10 +201,17 @@ export function DocsPage({ slug }: { slug: string }) {
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     let cancelled = false;
+    // Signed in either way counts: a client account, or the admin token.
     fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { user?: unknown } | null) => {
-        if (!cancelled) setSignedIn(Boolean(body?.user));
+        if (!cancelled && body?.user) setSignedIn(true);
+      })
+      .catch(() => {});
+    fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { signedIn?: unknown } | null) => {
+        if (!cancelled && body?.signedIn === true) setSignedIn(true);
       })
       .catch(() => {});
     return () => {
@@ -405,7 +412,7 @@ export function DocsPage({ slug }: { slug: string }) {
           ) : null}
         </main>
       </div>
-      <LandingFooter />
+      <LandingFooter signedIn={signedIn} />
     </div>
   );
 }

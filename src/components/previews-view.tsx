@@ -80,6 +80,9 @@ export function PreviewStats({ overview, current, now }: { overview: Overview | 
   const total = (usage?.awakeSeconds ?? 0) + (usage?.asleepSeconds ?? 0);
   const percent = total > 0 ? Math.round(((usage?.asleepSeconds ?? 0) / total) * 100) : null;
   const saved = overview?.savedEstimate ?? 0;
+  // The demo is free for visitors, so it never adds to awake or saved time. Say so when it's all there is.
+  const demoKey = overview?.config.demo ?? null;
+  const onlyDemo = Boolean(demoKey) && current.length > 0 && current.every((env) => `${env.repository}#${env.prNumber}` === demoKey);
 
   const cards: { id: string; icon: "running" | "sleeping" | "building" | "savings"; label: string; value: string; hint: string | null }[] = [
     {
@@ -96,7 +99,7 @@ export function PreviewStats({ overview, current, now }: { overview: Overview | 
       icon: "savings",
       label: "Saved this month",
       value: overview ? formatEstMoney(saved, currency) : "…",
-      hint: percent !== null && percent > 0 ? `${percent}% vs always on` : null,
+      hint: percent !== null && percent > 0 ? `${percent}% vs always on` : onlyDemo ? "the demo isn't counted" : null,
     },
   ];
 
