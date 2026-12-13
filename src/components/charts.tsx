@@ -60,6 +60,7 @@ export function BarChart({
               key={column.title}
               className="chart-col"
               tabIndex={0}
+              role="img"
               aria-label={`${column.title}: ${series.map((s) => `${s.label} ${format(column.values[s.key] ?? 0)}`).join(", ")}`}
               data-active={active === index ? "1" : undefined}
               onMouseEnter={() => setActive(index)}

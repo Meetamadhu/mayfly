@@ -13,8 +13,8 @@
   --field: #ffffff;
   --on-ink: #f5faf7;
   --glow: rgba(255, 255, 255, 0.65);
-  --accent: #0f8f6b;
-  --mint: #0f8f6b;
+  --accent: #0c7a5c;
+  --mint: #0c7a5c;
   --mint-bg: #d8f3e8;
   /* Brand: mint for primary actions and selected states (dark text on it, about 11:1), with a deeper green edge
      so the button stands off a white page. Text in the brand colour uses --brand-text. */
@@ -3738,6 +3738,9 @@ html:not([data-theme="dark"]) .board-topbar {
 }
 .fleet-unit { margin-left: 0.2rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .fleet-sub { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.cost-report-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The note under each figure is a second <dd> (a <p> isn't allowed inside <dl>), so undo the figure styling. */
+.fleet-grid dd.fleet-sub { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.8rem; font-weight: 400; line-height: 1.4; letter-spacing: normal; }
 .fleet-reasons { margin-top: 1rem; }
 .fleet-reasons-title { margin: 0 0 0.45rem; font-size: 0.85rem; font-weight: 600; }
 .fleet-bar { display: flex; gap: 2px; height: 0.7rem; border-radius: 999px; overflow: hidden; }
@@ -4469,7 +4472,7 @@ html[data-onboarding="open"] body { overflow: hidden; }
 .onb-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .onb-pr { font-weight: 700; font-size: 1rem; }
 .onb-branch { font-family: var(--font-mono), monospace; font-size: 0.8rem; color: #3d524a; }
-.onb-link { font-size: 0.85rem; font-weight: 600; color: #0f8f6b; }
+.onb-link { font-size: 0.85rem; font-weight: 600; color: #0c7a5c; }
 .onb-pill {
   justify-self: start;
   padding: 0.15rem 0.6rem;
@@ -7074,6 +7077,18 @@ html:not([data-theme="dark"]) .lp-nav .theme-toggle button:hover:not([aria-press
 .setup-guide { margin: 0 0 1.25rem; padding: 1.1rem 1.25rem 1.2rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
 .setup-guide-head { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; }
 .setup-guide-head h2 { margin: 0; font-size: 1.1rem; }
+/* Once previews exist: one line with progress, the next step, and a way to open the steps. */
+.setup-guide-compact { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; padding: 0.7rem 1rem; }
+.setup-guide-compact p { margin: 0; flex: 1 1 16rem; min-width: 0; font-size: 0.92rem; }
+.setup-guide-compact .setup-next { color: var(--muted); }
+.setup-bar { flex: none; width: 4.5rem; height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.setup-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.setup-guide-actions { display: flex; align-items: center; gap: 0.75rem; }
+.setup-open {
+  min-height: 36px; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper);
+  color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 650; cursor: pointer;
+}
+.setup-open:hover { background: var(--soft); }
 .setup-guide-head p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .setup-steps { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.15rem; }
 .setup-steps li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.75rem; padding: 0.65rem 0.6rem; border-radius: 10px; }
@@ -7567,6 +7582,9 @@ html[data-theme="dark"] .cs-seg button[aria-pressed="true"] { background: var(--
 
 /* ---------- Previews page: toolbar chips, status chips, states (loading, error, offline, empty, no match) ---------- */
 .pv-toolbar2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0.5rem 0 1.25rem; }
+/* Filters and Sort sit at the end of the one toolbar above the list (search is in the top bar). */
+.pv-toolbar-actions { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+.pv-toolbar-actions .pv-pop-panel { right: 0; left: auto; }
 .pv-search { position: relative; display: flex; align-items: center; flex: 1 1 18rem; max-width: 22.5rem; }
 .pv-search svg { position: absolute; left: 0.85rem; color: var(--muted); pointer-events: none; }
 .pv-search input { width: 100%; min-height: 44px; padding: 0 0.9rem 0 2.4rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
@@ -8086,7 +8104,7 @@ html[data-theme="dark"] .lp .lp-hero-band::before {
 /* Section labels: bolder, with a short line in front. */
 .lp .lp-kicker { font-weight: 700; letter-spacing: 0.09em; }
 .lp .lp-kicker::before { content: ""; display: inline-block; vertical-align: middle; width: 18px; height: 2px; margin: -2px 10px 0 0; border-radius: 2px; background: currentColor; opacity: 0.8; }
-html:not([data-theme="dark"]) .lp #how .lp-kicker { color: #1aa57f; }
+html:not([data-theme="dark"]) .lp #how .lp-kicker { color: var(--brand-text); }
 
 /* Cards lift on hover with a teal edge (the How it works cards keep their coloured top). */
 .lp :is(.lp-states > li, .lp-uses > li, .lp-plans > li, .lp-includes > li) { transition: transform 0.25s var(--lp-ease), box-shadow 0.25s var(--lp-ease), border-color 0.25s; }
@@ -8842,7 +8860,7 @@ html[data-theme="dark"] .ac-requests .ac-req-warn { color: #fcd34d; }
 html[data-theme="dark"] .lp-plans > li[data-plan="sandbox"], html[data-theme="dark"] .lp-plans > li[data-plan="enterprise"],
 html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="sandbox"], html[data-theme="dark"] .lp-band-plans .lp-plans > li[data-plan="enterprise"] { border-color: rgba(255,255,255,0.14); }
 .lp-plans > li[data-plan="payg"] { border-width: 2px; }
-.lp-plan-badge { position: absolute; top: -0.75rem; left: 1.4rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: #1aa57f; color: #fff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+.lp-plan-badge { position: absolute; top: -0.75rem; left: 1.4rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: #12805f; color: #fff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
 html[data-theme="dark"] .lp-plan-badge { background: #3ddbb0; color: #04221a; }
 a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 
@@ -9410,4 +9428,32 @@ html[data-theme="dark"] .dc-article .dc-card {
   .dc-article .dc-card:hover,
   .dc-pager a:hover { transform: none; }
   .dc-article .dc-card:hover .dc-card-go { transform: none; }
+}
+
+/* Columns that would read the same on every row are left out (see PreviewTable). */
+.pv-table[data-hide-size] .pv-th-size, .pv-table[data-hide-size] .pv-cell-size,
+.pv-table[data-hide-awake] .pv-th-awake, .pv-table[data-hide-awake] .pv-cell-awake,
+.pv-table[data-hide-awake] .pv-th-cost, .pv-table[data-hide-awake] .pv-cell-cost { display: none; }
+
+/* Contrast (WCAG AA, 4.5:1 for small text) on the light theme's tinted pills. */
+html:not([data-theme="dark"]) .fact-pill[data-fact="visit"], html:not([data-theme="dark"]) .fact-pill[data-fact="visit"] .fact-label { color: #166b52; }
+.fact-pill[data-fact="visit"] .fact-label, .fact-pill[data-fact="expires"] .fact-label { opacity: 1; }
+html:not([data-theme="dark"]) .adm-chip[data-tone="bad"] { color: #b91c1c; }
+html:not([data-theme="dark"]) .fact-pill[data-fact="expires"] { color: #7a5520; }
+html:not([data-theme="dark"]) .lp-shot-url { color: #4f5e72; }
+
+/* Phones: every control is at least 44 × 44 px to tap (Apple and WCAG target size). Text links inside rows keep
+   their look; padding with a matching negative margin makes the tappable area bigger without moving anything. */
+@media (max-width: 760px) {
+  button.board-avatar, .board-help, .pv-menu-btn { min-width: 44px; min-height: 44px; }
+  .theme-toggle button, .board-appearance .theme-toggle button { min-width: 44px; min-height: 44px; }
+  .setup-hide { min-width: 44px; text-align: center; }
+  .lp-footer-cols a { display: flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .lp-footer-social a { width: 44px; height: 44px; }
+  .pv-btn, .pv-pop-btn, .pv-act, .setup-open { min-height: 44px; }
+  .pv-toolbar2 .pv-tab { min-height: 44px; }
+  .board-search input, .board-topbar input[type="search"] { min-height: 44px; }
+  .board-brand, a[aria-label="Mayfly home"] { min-height: 44px; display: inline-flex; align-items: center; }
+  .pv-title, .pv-author, .setup-hide, .pv-link { padding-block: 0.7rem; margin-block: -0.7rem; }
+  .pv-title { display: inline-block; }
 }
