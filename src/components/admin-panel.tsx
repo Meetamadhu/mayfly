@@ -47,9 +47,9 @@ function stateNote(env: Environment) {
   }
   if (env.status === "destroying") return "Removing this preview.";
   if (env.status === "failed") return "This preview couldn't be built. Open History to see why.";
-  if (env.sleep === "asleep") return "Saving money while nobody's looking. Opening it wakes it up in a second or two.";
   if (env.sleep === "waking") return "Starting up…";
-  return "Ready to look at.";
+  // Awake or asleep: the status pill already says so, so the card adds nothing.
+  return "";
 }
 
 function formatAgo(iso: string, now: number) {
@@ -483,10 +483,12 @@ export function AdminPanel() {
                     </span>
                   </header>
                   {demo ? null : <p className="adm-branch mono">{env.branch}</p>}
-                  <p className="adm-note">
-                    {stateNote(env)}
-                    {awakeUntil ? ` Kept awake until ${formatAwakeUntil(awakeUntil)}.` : ""}
-                  </p>
+                  {stateNote(env) || awakeUntil ? (
+                    <p className="adm-note">
+                      {stateNote(env)}
+                      {awakeUntil ? `${stateNote(env) ? " " : ""}Kept awake until ${formatAwakeUntil(awakeUntil)}.` : ""}
+                    </p>
+                  ) : null}
                   <Lifespan env={env} now={now} demo={demo} />
                   <p className="adm-facts">
                     <span>
@@ -510,54 +512,60 @@ export function AdminPanel() {
                         Open preview
                       </button>
                     )}
-                    {canSleep ? (
-                      <button type="button" className="adm-btn" disabled={busy} onClick={() => void sleepNow(env.id)}>
-                        Put to sleep
-                      </button>
-                    ) : null}
-                    {awakeUntil ? (
-                      <button type="button" className="adm-btn" disabled={busy} onClick={() => void keepAwakeOff(env)}>
-                        Stop keeping awake
-                      </button>
-                    ) : (
-                      <span className="adm-split">
-                        <button
-                          type="button"
-                          className="adm-btn"
-                          disabled={busy || !canKeepAwake}
-                          onClick={() => void keepAwake(env, keepAwakeHours)}
-                        >
-                          Keep awake
-                        </button>
-                        <select
-                          aria-label="Keep awake for"
-                          value={keepAwakeHours}
-                          disabled={busy || !canKeepAwake}
-                          onChange={(event) => setKeepAwakeHours(Number(event.target.value) as 1 | 2 | 4 | 8)}
-                        >
-                          <option value={1}>1h</option>
-                          <option value={2}>2h</option>
-                          <option value={4}>4h</option>
-                          <option value={8}>8h</option>
-                        </select>
-                      </span>
-                    )}
-                    <span className="adm-split">
-                      <button type="button" className="adm-btn" disabled={busy || demo} onClick={() => void extend(env)}>
-                        Extend
-                      </button>
-                      <select
-                        aria-label="Extend by"
-                        value={extendHours}
-                        disabled={busy || demo}
-                        onChange={(event) => setExtendHours(event.target.value)}
-                      >
-                        <option value="2">2h</option>
-                        <option value="4">4h</option>
-                        <option value="12">12h</option>
-                        <option value="24">24h</option>
-                      </select>
-                    </span>
+                    {/* Open preview is the one thing people usually want; the rest waits behind More. */}
+                    <details className="adm-more">
+                      <summary className="adm-btn">More</summary>
+                      <div className="adm-more-panel">
+                        {canSleep ? (
+                          <button type="button" className="adm-btn" disabled={busy} onClick={() => void sleepNow(env.id)}>
+                            Put to sleep
+                          </button>
+                        ) : null}
+                        {awakeUntil ? (
+                          <button type="button" className="adm-btn" disabled={busy} onClick={() => void keepAwakeOff(env)}>
+                            Stop keeping awake
+                          </button>
+                        ) : (
+                          <span className="adm-split">
+                            <button
+                              type="button"
+                              className="adm-btn"
+                              disabled={busy || !canKeepAwake}
+                              onClick={() => void keepAwake(env, keepAwakeHours)}
+                            >
+                              Keep awake
+                            </button>
+                            <select
+                              aria-label="Keep awake for"
+                              value={keepAwakeHours}
+                              disabled={busy || !canKeepAwake}
+                              onChange={(event) => setKeepAwakeHours(Number(event.target.value) as 1 | 2 | 4 | 8)}
+                            >
+                              <option value={1}>1h</option>
+                              <option value={2}>2h</option>
+                              <option value={4}>4h</option>
+                              <option value={8}>8h</option>
+                            </select>
+                          </span>
+                        )}
+                        <span className="adm-split">
+                          <button type="button" className="adm-btn" disabled={busy || demo} onClick={() => void extend(env)}>
+                            Extend
+                          </button>
+                          <select
+                            aria-label="Extend by"
+                            value={extendHours}
+                            disabled={busy || demo}
+                            onChange={(event) => setExtendHours(event.target.value)}
+                          >
+                            <option value="2">2h</option>
+                            <option value="4">4h</option>
+                            <option value="12">12h</option>
+                            <option value="24">24h</option>
+                          </select>
+                        </span>
+                      </div>
+                    </details>
                   </div>
                   <footer className="adm-card-foot">
                     <details className="adm-history">

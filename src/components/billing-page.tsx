@@ -232,7 +232,7 @@ export function BillingPage() {
       ) : (
         <>
           <div className="bl-pair">
-          <section className="bl-credit board-rail-card" aria-labelledby="bl-credit-title" data-low={data.low ? "1" : undefined}>
+          <section className="bl-credit board-rail-card" aria-labelledby="bl-credit-title" data-low={data.low && data.payments.enabled ? "1" : undefined}>
             <div>
               <h2 id="bl-credit-title">Credit</h2>
               {data.payments.mode ? (
@@ -262,7 +262,12 @@ export function BillingPage() {
               Add credit
             </a>
           </section>
-          <section className="board-rail-card bl-card bl-warncard" aria-labelledby="bl-warn-title">
+          {/* The warning only counts once payments are on: before that there is no credit to run low. */}
+          <section
+            className="board-rail-card bl-card bl-warncard"
+            aria-labelledby="bl-warn-title"
+            data-alert={data.low && data.payments.enabled ? "1" : undefined}
+          >
             <div className="bl-head">
               <h2 id="bl-warn-title">Low-credit warning</h2>
             </div>
@@ -290,7 +295,7 @@ export function BillingPage() {
                 </button>
               )}
             </div>
-            {data.low ? (
+            {data.low && data.payments.enabled ? (
               <p className="error" role="status">
                 Credit is at or below the warning amount. <a href="/checkout">Add credit</a> before new Pay as you go previews are blocked.
               </p>
@@ -353,7 +358,7 @@ export function BillingPage() {
                 <dt>Plan</dt>
                 <dd>
                   {data.statement.planName}
-                  {data.planDemo ? " (demo switch)" : " (paid)"}
+                  {data.planDemo ? " (nothing charged yet)" : " (paid)"}
                 </dd>
               </div>
               <div>

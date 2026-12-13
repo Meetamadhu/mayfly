@@ -10,7 +10,6 @@ import { CostControl } from "@/components/cost-control";
 import { CostSummary } from "@/components/cost-summary";
 import { StateGlyph, repoAvatar } from "@/components/previews-view";
 import {
-  estimateMonthly,
   isCostRange,
   periodForRange,
   formatHours,
@@ -60,8 +59,6 @@ export function CostPage() {
   const [creditUsed, setCreditUsed] = useState<number | null>(null);
   const period = periodForRange(range);
   const [showAll, setShowAll] = useState(false);
-  const [perWeek, setPerWeek] = useState(12);
-  const [hoursAwake, setHoursAwake] = useState(3);
 
   useEffect(() => {
     try {
@@ -116,8 +113,6 @@ export function CostPage() {
   const bars = spendBars(overview?.usage, period, costPerHour, now);
 
   const fleet = overview ? fleetStats(overview.environments, { now, costPerHour, isDemo }) : null;
-  const lifespanDays = fleet?.averageLifespanMs ? Math.max(0.25, fleet.averageLifespanMs / 86_400_000) : 2;
-  const estimate = estimateMonthly({ perWeek, hoursAwake, lifespanDays, costPerHour });
   const removalRows = fleet
     ? REMOVAL_ORDER.filter((reason) => (fleet.reasons[reason] ?? 0) > 0).map((reason) => ({ reason, count: fleet.reasons[reason] ?? 0 }))
     : [];
@@ -152,8 +147,8 @@ export function CostPage() {
         <div className="pv-head-text">
           <h1 className="title-in-header">Cost</h1>
           <p className="pv-lede">
-            Estimated from the hours each preview spent asleep. An awake preview counts as{" "}
-            {formatEstMoney(costPerHour, currency)} an hour; a sleeping one costs nothing.
+            Cost comes from the hours previews are awake, at {formatEstMoney(costPerHour, currency)} an hour. Asleep
+            previews cost nothing.
           </p>
         </div>
       </header>
@@ -183,8 +178,6 @@ export function CostPage() {
           {range === "week" ? "The last 7 days." : range === "month" ? "This month." : "This month. Last month and custom ranges apply to the summary above."}
         </p>
       </div>
-
-      {signedIn ? <CostControl period={period} currency={currency} /> : null}
 
       <section className="cost-cards" aria-label="Savings totals">
         <div className="cost-hero">
@@ -223,7 +216,7 @@ export function CostPage() {
         </div>
       </section>
 
-      <div className="cost-middle">
+      <div className="cost-middle cost-middle-single">
         <section className="act-card" aria-labelledby="cost-spend-title">
           <div className="act-card-head">
             <div>
@@ -232,6 +225,9 @@ export function CostPage() {
             </div>
             <ChartLegend series={SPEND_SERIES} />
           </div>
+          {bars.every((bar) => bar.always === 0 && bar.mayfly === 0) ? (
+            <p className="act-empty chart-empty">Nothing to chart yet: no preview has been awake {periodWords}.</p>
+          ) : (
           <BarChart
             caption={`Estimated spend ${periodWords}: always on vs with Mayfly`}
             series={SPEND_SERIES}
@@ -240,40 +236,9 @@ export function CostPage() {
             minTop={1}
             axisFormat={(value) => `${currency}${value > 0 && value < 10 && !Number.isInteger(value) ? value.toFixed(2) : Math.round(value)}`}
           />
+          )}
         </section>
 
-        <section className="act-card cost-estimate" aria-labelledby="cost-estimate-title">
-          <div>
-            <h2 id="cost-estimate-title">Estimate your own</h2>
-            <p className="cost-muted">Move the sliders to match your team.</p>
-          </div>
-          <label className="cost-slider">
-            <span>
-              Previews opened per week <strong>{perWeek}</strong>
-            </span>
-            <input type="range" min={1} max={60} value={perWeek} onChange={(event) => setPerWeek(Number(event.target.value))} />
-          </label>
-          <label className="cost-slider">
-            <span>
-              Hours awake per day <strong>{hoursAwake}</strong>
-            </span>
-            <input type="range" min={1} max={24} value={hoursAwake} onChange={(event) => setHoursAwake(Number(event.target.value))} />
-          </label>
-          <div className="cost-compare" aria-live="polite">
-            <div>
-              <span>Always on</span>
-              <strong>{formatMoneyShort(estimate.always, currency)}</strong>
-            </div>
-            <div data-tone="mayfly">
-              <span>With Mayfly</span>
-              <strong>{formatMoneyShort(estimate.mayfly, currency)}</strong>
-            </div>
-          </div>
-          <p className="cost-muted cost-small">
-            A month, with each preview open about {formatLifespan(lifespanDays * 86_400_000)}
-            {fleet?.averageLifespanMs ? " (your average)" : ""}.
-          </p>
-        </section>
       </div>
 
       <section className="act-card cost-savings" aria-labelledby="cost-savings-title">
@@ -397,6 +362,16 @@ export function CostPage() {
           <p className="act-empty">Loading…</p>
         )}
       </section>
+
+      {signedIn ? (
+        <>
+          <div className="cs-section-head">
+            <h2>Budget and reports</h2>
+            <p className="cost-muted">A monthly limit, cost by repository, and hours to keep previews awake.</p>
+          </div>
+          <CostControl period={period} currency={currency} />
+        </>
+      ) : null}
 
       <p className="cost-foot">
         Assumes {formatEstMoney(costPerHour, currency)} an hour per running preview. These are estimates to compare

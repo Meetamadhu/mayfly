@@ -215,6 +215,9 @@ export function ActivityPage() {
               </div>
               <ChartLegend series={HOURS_SERIES} />
             </div>
+            {days.every((day) => day.awake === 0 && day.asleep === 0) ? (
+              <p className="act-empty chart-empty">No preview hours in the last 7 days yet.</p>
+            ) : (
             <BarChart
               stacked
               minTop={4}
@@ -233,6 +236,7 @@ export function ActivityPage() {
               format={formatHoursValue}
               axisFormat={(value) => String(Math.round(value * 10) / 10)}
             />
+            )}
           </section>
 
           <section className="act-card" aria-labelledby="act-today-title">

@@ -96,6 +96,9 @@ export function RevenuePanel() {
           ) : null}
 
           <h3>Last six months</h3>
+          {revenue.months.every((month) => month.amount === 0) ? (
+            <p className="act-empty chart-empty">No payments in the last six months, so there's nothing to chart yet.</p>
+          ) : (
           <ol className="rev-months" aria-label="Money taken per month">
             {revenue.months.map((month) => (
               <li key={month.month} title={`${month.payments} ${month.payments === 1 ? "payment" : "payments"}`}>
@@ -105,6 +108,7 @@ export function RevenuePanel() {
               </li>
             ))}
           </ol>
+          )}
 
           <h3>Top spenders</h3>
           {revenue.topSpenders.length === 0 ? (

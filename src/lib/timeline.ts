@@ -79,8 +79,11 @@ export function timelineLabel(event: EnvironmentEvent): string {
       return "Expiry warning posted on the PR";
     case "feedback":
       return event.detail ? `Feedback from ${event.detail}` : "Feedback left on the preview";
-    case "checks":
-      return event.detail ? `Smoke check ${event.detail}` : "Smoke check finished";
+    case "checks": {
+      if (!event.detail) return "Quick check finished";
+      if (event.detail.startsWith("failed")) return `Quick check failed: ${event.detail.replace(/^failed:\s*/, "")}`;
+      return "Quick check passed: the app is up and answering";
+    }
     case "visual":
       return event.detail ? `Compared with production: ${event.detail}` : "Compared with production";
     case "scheduled_wake":
