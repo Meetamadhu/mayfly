@@ -151,126 +151,29 @@ const ROLES: { who: string; text: string; feature: string; icon: string[] }[] = 
   },
 ];
 
-const PILL = { awake: "Awake", asleep: "Asleep", building: "Building" } as const;
 
+/**
+ * The Previews page as it really looks: a screenshot of Mayfly with sample pull requests on its own sample repos
+ * (public/screens, light and dark to match the site's theme). It replaces a hand-drawn mock-up whose address, people
+ * and numbers didn't exist.
+ */
 function PreviewsPicture() {
+  const alt =
+    "Mayfly's Previews page: five pull requests across three repositories, three awake and two asleep, each with its status, last visit, cost and an Open or Wake button.";
   return (
-    <div className="lp-shot" role="img" aria-label="The Previews page: six pull requests, two awake, three asleep and one building, with ₹184 saved this month.">
+    <figure className="lp-shot lp-shot-real">
       <div className="lp-shot-bar" aria-hidden="true">
         <span className="lp-shot-dots">
           <i />
           <i />
           <i />
         </span>
-        <span className="lp-shot-url">mayfly.app/previews</span>
       </div>
-      <div className="lp-shot-body" aria-hidden="true">
-        <div className="lp-shot-side">
-          <div className="lp-shot-brand">
-            <MayflyMark className="lp-shot-mark" />
-            mayfly
-          </div>
-          <p className="lp-shot-heading">Workspace</p>
-          <p className="lp-shot-nav" data-on="1">
-            Previews <b>6</b>
-          </p>
-          <p className="lp-shot-nav">Activity</p>
-          <p className="lp-shot-nav">Cost</p>
-          <p className="lp-shot-heading">Admin</p>
-          <p className="lp-shot-nav">Admin</p>
-          <p className="lp-shot-nav">Lifetime rules</p>
-          <p className="lp-shot-nav">PR comments</p>
-        </div>
-        <div className="lp-shot-main">
-          <div className="lp-shot-top">
-            <span>
-              acme / <b>Previews</b>
-            </span>
-            <span className="lp-shot-search">Search repo, branch or person</span>
-          </div>
-          <div className="lp-shot-content">
-            <div className="lp-shot-head">
-              <div>
-                <b className="lp-shot-h1">Previews</b>
-                <span>6 pull requests across 2 repos. Idle previews are asleep and cost nothing.</span>
-              </div>
-              <span className="lp-shot-btns">
-                <i>Filters</i>
-                <i>Sort: Last visit</i>
-              </span>
-            </div>
-            <div className="lp-shot-stats">
-              {[
-                ["awake", "Awake", "2", "sleep when idle"],
-                ["asleep", "Asleep", "3", "wake on next visit"],
-                ["building", "Building", "1", "about 14 s left"],
-                ["saved", "Saved this month", "₹184", "68% vs always on"],
-              ].map(([tone, label, value, hint]) => (
-                <div key={tone} className="lp-shot-stat">
-                  <span>
-                    <i className="act-icon" data-tone={tone === "saved" ? "saved" : tone}>
-                      <StateGlyph tone={tone} />
-                    </i>
-                    {label}
-                  </span>
-                  <span>
-                    <b>{value}</b>
-                    <small>{hint}</small>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="lp-shot-tabs">
-              <b>All</b>
-              <span>Awake</span>
-              <span>Asleep</span>
-              <span>Building</span>
-            </div>
-            <div className="lp-shot-table">
-              <div className="lp-shot-row lp-shot-thead">
-                <span>Pull request</span>
-                <span className="lp-shot-wide">Branch</span>
-                <span>Status</span>
-                <span className="lp-shot-wide">Last visit</span>
-                <span className="lp-shot-wide">Cost</span>
-                <span />
-              </div>
-              {SAMPLE.map((row) => (
-                <div key={row.pr} className="lp-shot-row">
-                  <span className="lp-shot-pr">
-                    <i className="pv-avatar" data-tone={row.tone}>
-                      {row.repo}
-                    </i>
-                    <span>
-                      <b>{row.title}</b>
-                      <small>
-                        #{row.pr} · @{row.who}
-                      </small>
-                    </span>
-                  </span>
-                  <span className="lp-shot-wide">
-                    <code>{row.branch}</code>
-                  </span>
-                  <span>
-                    <i className="lp-shot-pill" data-state={row.state}>
-                      {PILL[row.state]}
-                    </i>
-                  </span>
-                  <span className="lp-shot-wide">
-                    {row.visit}
-                    {row.note ? <small className="lp-shot-warn">{row.note}</small> : null}
-                  </span>
-                  <span className="lp-shot-wide">{row.cost}</span>
-                  <span className="lp-shot-act">
-                    <i data-state={row.state}>{ACTION[row.state]}</i>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="lp-shot-img lp-shot-img-light" src="/screens/board-light.webp" width={1920} height={1140} alt={alt} fetchPriority="high" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="lp-shot-img lp-shot-img-dark" src="/screens/board-dark.webp" width={1920} height={1140} alt={alt} loading="lazy" />
+    </figure>
   );
 }
 

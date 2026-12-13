@@ -9516,3 +9516,10 @@ html:not([data-theme="dark"]) .lp-shot-url { color: #4f5e72; }
   color: #8a99b4; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
 }
 .dc-side .dc-group + .dc-group { margin-top: 1.1rem; }
+
+/* Home page: a real screenshot of the Previews page, light or dark to match the site. */
+.lp-shot-real { margin: 0; }
+.lp-shot-img { display: block; width: 100%; height: auto; }
+.lp-shot-img-dark { display: none; }
+html[data-theme="dark"] .lp-shot-img-light { display: none; }
+html[data-theme="dark"] .lp-shot-img-dark { display: block; }
