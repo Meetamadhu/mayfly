@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
@@ -778,7 +778,7 @@ export function Landing() {
         </figure>
       </section>
 
-      <LandingFooter signedIn={signedIn} />
+      <LandingFooter signedIn={signedIn || userSignedIn} />
       {/* The intro is not shown here: it plays on the first visit to the dashboard (/board), after sign-up. */}
     </main>
   );
@@ -826,8 +826,8 @@ export function NavLinks({
 }
 
 /**
- * The site footer (home, Contact us and checkout): only the top bar's links and the social icons. `signedIn` is
- * kept so callers don't change; the footer no longer has a Sign in link.
+ * The site footer, under every page. Signed out, the Account column offers Sign in and Sign up; signed in (as a
+ * client or as the admin) it links to your previews and billing instead.
  */
 const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; newTab?: boolean }[] }[] = [
   {
@@ -858,7 +858,21 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
   },
 ];
 
-export function LandingFooter(_props: { signedIn?: boolean }) {
+const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }[] = [
+  { href: "/board", label: "Your previews" },
+  { href: "/billing", label: "Billing" },
+  { href: "/pricing", label: "Pricing" },
+];
+
+/** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
+export const FooterSignedInContext = createContext(false);
+
+export function LandingFooter(props: { signedIn?: boolean }) {
+  const shellSignedIn = useContext(FooterSignedInContext);
+  const signedIn = Boolean(props.signedIn) || shellSignedIn;
+  const columns = signedIn
+    ? FOOTER_COLUMNS.map((column) => (column.title === "Account" ? { ...column, links: SIGNED_IN_ACCOUNT_LINKS } : column))
+    : FOOTER_COLUMNS;
   return (
     <footer className="lp-footer">
       <div className="lp-footer-inner lp-footer-grid">
@@ -870,7 +884,7 @@ export function LandingFooter(_props: { signedIn?: boolean }) {
           <p>A preview for every pull request. It sleeps when nobody&apos;s looking.</p>
         </div>
         <nav className="lp-footer-cols" aria-label="Footer">
-          {FOOTER_COLUMNS.map((column) => (
+          {columns.map((column) => (
             <div key={column.title}>
               <h2>{column.title}</h2>
               {column.links.map((link) => (
