@@ -6,12 +6,13 @@ import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
-import { LandingFooter } from "@/components/landing";
+import { FooterSignedInContext, LandingFooter } from "@/components/landing";
+import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_MS } from "@/lib/tab-session";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "notfound" | "error";
 
 const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
@@ -19,8 +20,10 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "activity", href: "/activity", label: "Activity", group: "workspace" },
   { id: "cost", href: "/cost", label: "Cost", group: "workspace" },
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
+  { id: "docs", href: "/docs", label: "Docs", group: "workspace" },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
   { id: "billing", href: "/billing", label: "Billing", group: "account" },
+  { id: "repos", href: "/repositories", label: "Repositories", group: "account" },
   { id: "team", href: "/team", label: "Team", group: "account" },
   { id: "admin", href: "/admin", label: "Admin", group: "admin" },
   { id: "payments", href: "/payments", label: "Payments", group: "admin" },
@@ -38,7 +41,7 @@ const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "pricing", href: "/pricing", label: "Pricing" },
   { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["home", "activity", "contact", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
+const MORE: AppPage[] = ["home", "activity", "docs", "contact", "repos", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
 
 const TITLES: Record<AppPage, string> = {
   home: "Home",
@@ -57,8 +60,18 @@ const TITLES: Record<AppPage, string> = {
   contact: "Contact us",
   signin: "Sign in",
   team: "Team",
+  repos: "Repositories",
   join: "Join a team",
+  password: "Password",
+  docs: "Docs",
+  notfound: "Page not found",
+  error: "Something went wrong",
 };
+
+/** Signed-in browsers are signed out after this long without a click, key press, scroll or touch. */
+const IDLE_MS = 30 * 60 * 1000;
+/** Last activity, shared by every Mayfly tab in this browser so working in one tab keeps the others signed in. */
+const ACTIVE_KEY = "mayfly-last-active";
 
 function NavIcon({ page }: { page: AppPage }) {
   const common = {
@@ -133,6 +146,15 @@ function NavIcon({ page }: { page: AppPage }) {
           <path d="M3 10h18M7 15h4" />
         </svg>
       );
+    case "repos":
+      return (
+        <svg {...common}>
+          <path d="M6 3v12" />
+          <circle cx="6" cy="18" r="2.5" />
+          <circle cx="18" cy="6" r="2.5" />
+          <path d="M18 8.5a9 9 0 0 1-9 9" />
+        </svg>
+      );
     case "team":
       return (
         <svg {...common}>
@@ -147,6 +169,13 @@ function NavIcon({ page }: { page: AppPage }) {
         <svg {...common}>
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
           <path d="M9 8h6M9 12h6M9 16h3" />
+        </svg>
+      );
+    case "docs":
+      return (
+        <svg {...common}>
+          <path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2z" />
+          <path d="M20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z" />
         </svg>
       );
     case "contact":
@@ -298,6 +327,11 @@ function AccountMenu({
             </button>
           ) : null}
           {user ? (
+            <a className="board-account-item" href="/password">
+              Change password
+            </a>
+          ) : null}
+          {user ? (
             <button
               type="button"
               className="board-account-item"
@@ -341,6 +375,147 @@ function AccountMenu({
  * `search`: pages that can filter pass a controlled search; elsewhere the box searches the Dashboard
  * (submitting goes to /board?q=…).
  */
+type CreditAlertBody = {
+  account: { level: "low" | "out"; credit: number; warnBelow: number; canAdd: boolean; owner?: string; server?: boolean } | null;
+  lowClients?: number;
+  /** The account reached its monthly spending limit. */
+  limit?: { limit: number; spend: number; resumesOn: string; canChange: boolean } | null;
+  /** Admins: repositories clients asked to connect, waiting for approval. */
+  repoRequests?: number;
+};
+
+const CREDIT_ALERT_HIDDEN = "mayfly-credit-alert-hidden";
+
+function rupeesShort(amount: number) {
+  const sign = amount < 0 ? "-" : "";
+  const value = Math.abs(amount);
+  const digits = Number.isInteger(value) ? 0 : 2;
+  return `${sign}₹${value.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
+/**
+ * Low or used-up credit, shown at the top of every app page (the email warning needs SMTP, which many servers lack).
+ * "Hide" lasts for this tab until the credit changes.
+ */
+function CreditBanner({ active }: { active: AppPage }) {
+  const [body, setBody] = useState<CreditAlertBody | null>(null);
+  const [hidden, setHidden] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      setHidden(sessionStorage.getItem(CREDIT_ALERT_HIDDEN));
+    } catch {
+      // Storage can be blocked; the banner just can't stay hidden.
+    }
+    function load() {
+      void fetch("/api/billing/alert", { credentials: "include", cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((next: CreditAlertBody | null) => {
+          if (!cancelled && next) setBody(next);
+        })
+        .catch(() => undefined);
+    }
+    load();
+    const timer = window.setInterval(load, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (!body || active === "signin" || active === "join") return null;
+  const account = body.account;
+  const clients = body.lowClients ?? 0;
+  const limit = body.limit ?? null;
+  const asked = body.repoRequests ?? 0;
+  if (!account && clients === 0 && !limit && asked === 0) return null;
+  const key = `${account ? `${account.level}:${Math.floor(account.credit)}` : "ok"}|${clients}|${limit ? limit.limit : 0}|${asked}`;
+  if (hidden === key) return null;
+
+  function hide() {
+    setHidden(key);
+    try {
+      sessionStorage.setItem(CREDIT_ALERT_HIDDEN, key);
+    } catch {
+      // Hidden for this page view only.
+    }
+  }
+
+  const whose = account?.server ? "The server's" : account && !account.canAdd ? "Your team's" : "Your";
+  return (
+    <div className="credit-banner" role="status" data-level={limit ? "limit" : (account?.level ?? (clients > 0 ? "clients" : "requests"))}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3 2 20h20L12 3z" />
+        <path d="M12 10v4M12 17h.01" />
+      </svg>
+      <p>
+        {limit ? (
+          <>
+            <strong>This month&apos;s spending limit of {rupeesShort(limit.limit)} is reached</strong>, so previews are asleep until{" "}
+            {new Date(`${limit.resumesOn}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })}.
+            {limit.canChange ? " Raise the limit on Billing to wake them." : " Your team owner can raise it."}{" "}
+          </>
+        ) : null}
+        {account ? (
+          account.level === "out" ? (
+            <>
+              <strong>{whose} credit has run out</strong> ({rupeesShort(account.credit)} left), so new Pay as you go previews can&apos;t
+              start. Running previews carry on.
+            </>
+          ) : (
+            <>
+              <strong>{whose} credit is low:</strong> {rupeesShort(account.credit)} left (warning at {rupeesShort(account.warnBelow)}).
+            </>
+          )
+        ) : null}
+        {account && !account.canAdd ? <> Ask {account.owner ?? "your team owner"} to add credit.</> : null}
+        {clients > 0 ? (
+          <>
+            {account ? " " : null}
+            <strong>
+              {clients} {clients === 1 ? "client is" : "clients are"} low on credit.
+            </strong>
+          </>
+        ) : null}
+        {asked > 0 ? (
+          <>
+            {account || clients > 0 ? " " : null}
+            <strong>
+              {asked} {asked === 1 ? "repository request is" : "repository requests are"} waiting for you.
+            </strong>
+          </>
+        ) : null}
+      </p>
+      <span className="credit-banner-actions">
+        {limit?.canChange && !account?.canAdd && active !== "billing" ? (
+          <a className="credit-banner-add" href="/billing#bl-limit-title">
+            Change limit
+          </a>
+        ) : null}
+        {account?.canAdd && active !== "billing" ? (
+          <a className="credit-banner-add" href="/billing">
+            Add credit
+          </a>
+        ) : null}
+        {asked > 0 && active !== "admin" ? (
+          <a className="credit-banner-link" href="/admin#accounts">
+            Review
+          </a>
+        ) : null}
+        {clients > 0 && active !== "admin" ? (
+          <a className="credit-banner-link" href="/admin?accounts=low#accounts">
+            See accounts
+          </a>
+        ) : null}
+        <button type="button" className="credit-banner-hide" onClick={hide} aria-label="Hide this warning">
+          Hide
+        </button>
+      </span>
+    </div>
+  );
+}
+
 export function AppShell({
   active,
   children,
@@ -349,7 +524,7 @@ export function AppShell({
   onSignOut,
   crumb,
   previewCount,
-  footer = <LandingFooter />,
+  footer,
 }: {
   active: AppPage;
   /** Shown under the page, beside the sidebar. Every page gets the site footer unless it passes its own (or null). */
@@ -366,6 +541,8 @@ export function AppShell({
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
   const [user, setUser] = useState<SignedInUser | null>(null);
+  /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
+  const [viewAs, setViewAs] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -408,14 +585,98 @@ export function AppShell({
     let cancelled = false;
     void fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((body: { user?: SignedInUser } | null) => {
-        if (!cancelled) setUser(body?.user ?? null);
+      .then((body: { user?: SignedInUser; viewAs?: boolean } | null) => {
+        if (cancelled) return;
+        setUser(body?.user ?? null);
+        setViewAs(body?.viewAs === true);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Sign out after 30 minutes without activity. Opening a page counts as activity; the server also ends
+  // sessions nobody has used for 30 minutes (closed tab, sleeping phone).
+  // Sign out when every Mayfly tab was closed and this one opened later (see tab-session.ts).
+  useEffect(() => {
+    if (!user && !signedIn) return;
+    const admin = signedIn;
+    if (reopenedAfterClose()) {
+      void Promise.all([
+        fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined),
+        admin ? fetch("/api/admin/session", { method: "DELETE", credentials: "include" }).catch(() => undefined) : undefined,
+      ]).then(() => window.location.assign(admin && !user ? "/admin/login?closed=1" : "/signin?closed=1"));
+      return;
+    }
+    const ping = () => noteTabOpen();
+    const leave = () => noteTabLeaving();
+    const back = (event: PageTransitionEvent) => {
+      if (event.persisted) noteTabBack();
+    };
+    ping();
+    const timer = window.setInterval(ping, TAB_PING_MS);
+    document.addEventListener("visibilitychange", ping);
+    window.addEventListener("focus", ping);
+    window.addEventListener("pageshow", back);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+      window.removeEventListener("focus", ping);
+      window.removeEventListener("pageshow", back);
+      window.removeEventListener("pagehide", leave);
+    };
+  }, [user, signedIn]);
+
+  useEffect(() => {
+    if (!user && !signedIn) return;
+    const admin = signedIn;
+    let last = Date.now();
+    let leaving = false;
+    function store(value: number) {
+      try {
+        localStorage.setItem(ACTIVE_KEY, String(value));
+      } catch {
+        // Storage can be blocked; this tab still keeps its own time.
+      }
+    }
+    function shared() {
+      try {
+        return Number(localStorage.getItem(ACTIVE_KEY)) || 0;
+      } catch {
+        return 0;
+      }
+    }
+    store(last);
+    function onActivity() {
+      const now = Date.now();
+      if (now - last < 15_000) return;
+      last = now;
+      store(now);
+    }
+    async function check() {
+      if (leaving || Date.now() - Math.max(last, shared()) < IDLE_MS) return;
+      leaving = true;
+      await Promise.all([
+        fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined),
+        admin ? fetch("/api/admin/session", { method: "DELETE", credentials: "include" }).catch(() => undefined) : undefined,
+      ]);
+      window.location.assign(admin && !user ? "/admin/login?idle=1" : "/signin?idle=1");
+    }
+    const events = ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"] as const;
+    events.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(() => void check(), 30_000);
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, onActivity));
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+  }, [user, signedIn]);
 
   async function userSignOut() {
     await fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined);
@@ -473,9 +734,15 @@ export function AppShell({
   }, [moreOpen]);
 
   // Billing shows once someone is signed in (a user or an admin); the Admin pages, Payments included, only for admins.
+  const adminShown = signedIn && !viewAs;
   const visibleGroups = (["workspace", "account", "admin"] as const).filter(
-    (group) => group === "workspace" || (group === "account" ? Boolean(user) || signedIn : signedIn),
+    (group) => group === "workspace" || (group === "account" ? Boolean(user) || adminShown : adminShown),
   );
+
+  async function stopViewing() {
+    await fetch("/api/admin/view-as", { method: "DELETE", credentials: "include" }).catch(() => undefined);
+    window.location.assign("/admin#accounts");
+  }
 
   async function signOut() {
     if (onSignOut) {
@@ -521,7 +788,7 @@ export function AppShell({
                   Admin
                 </p>
               )}
-              {NAV.filter((item) => item.group === group && (item.id !== "team" || Boolean(user))).map((item) => (
+              {NAV.filter((item) => item.group === group && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>
@@ -536,7 +803,7 @@ export function AppShell({
           ))}
 
           <div className="board-side-foot">
-            {githubConnected ? (
+            {githubConnected && adminShown ? (
               <p className="board-github-note" title="GitHub token is configured">
                 <span aria-hidden="true" /> GitHub connected
               </p>
@@ -626,12 +893,35 @@ export function AppShell({
               <span className="visually-hidden">Appearance</span>
               <ThemeToggle theme={theme} onChange={chooseTheme} />
             </div>
-            <AccountMenu signedIn={signedIn} onSignOut={() => void signOut()} user={user} onUserSignOut={() => void userSignOut()} />
+            <AccountMenu
+              signedIn={adminShown}
+              onSignOut={() => void signOut()}
+              user={user}
+              onUserSignOut={() => void (viewAs ? stopViewing() : userSignOut())}
+            />
           </div>
         </header>
 
+        {viewAs && user ? (
+          <div className="view-as-bar" role="status">
+            <span>
+              You&apos;re viewing Mayfly as <strong>{user.name}</strong>
+              {user.email ? ` (${user.email})` : ""}. Read-only: nothing you click changes their account.
+            </span>
+            <button type="button" onClick={() => void stopViewing()}>
+              Stop viewing
+            </button>
+          </div>
+        ) : null}
+        <CreditBanner active={active} />
         <main className="board-content">{children}</main>
-        {footer ? <div className="board-footer">{footer}</div> : null}
+        {footer !== null ? (
+          <div className="board-footer">
+            <FooterSignedInContext.Provider value={signedIn || Boolean(user)}>
+              {footer ?? <LandingFooter />}
+            </FooterSignedInContext.Provider>
+          </div>
+        ) : null}
       </div>
 
       {/* App only (hidden on the website): bottom tabs and the More sheet. */}
@@ -670,7 +960,7 @@ export function AppShell({
           >
             <span className="app-sheet-handle" aria-hidden="true" />
             <nav aria-label="More pages">
-              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && (item.id !== "team" || Boolean(user))).map((item) => (
+              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>

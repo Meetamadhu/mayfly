@@ -9,10 +9,14 @@ const DISMISS_KEY = "mayfly-setup-guide-hidden";
 /**
  * For the person who installed Mayfly: the steps from "running" to "a pull request gets a preview", each ticked
  * off from what the server reports. It goes away by itself once the steps that matter are done.
+ *
+ * Before the first preview it is the page's main task, so it shows in full. Once previews exist, the list of
+ * previews is what people come for, so the guide shrinks to one line that opens the steps on request.
  */
 export function SetupGuide({ config, previewCount }: { config: OrchestratorConfigView; previewCount: number }) {
   const [origin, setOrigin] = useState("");
   const [hidden, setHidden] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,6 +54,31 @@ export function SetupGuide({ config, previewCount }: { config: OrchestratorConfi
     }
   }
 
+  const compact = previewCount > 0 && !expanded;
+  const percent = required.length > 0 ? Math.round((doneCount / required.length) * 100) : 0;
+
+  if (compact) {
+    return (
+      <section className="setup-guide setup-guide-compact" aria-label="Setup">
+        <span className="setup-bar" aria-hidden="true">
+          <span style={{ width: `${percent}%` }} />
+        </span>
+        <p>
+          <strong>
+            Setup: {doneCount} of {required.length} steps done
+          </strong>
+          {current ? <span className="setup-next"> · Next: {current.title}</span> : null}
+        </p>
+        <button type="button" className="setup-open" aria-expanded="false" onClick={() => setExpanded(true)}>
+          Show steps
+        </button>
+        <button type="button" className="pv-link setup-hide" onClick={hide}>
+          Hide
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section className="setup-guide" aria-labelledby="setup-guide-title">
       <div className="setup-guide-head">
@@ -59,9 +88,16 @@ export function SetupGuide({ config, previewCount }: { config: OrchestratorConfi
             {doneCount} of {required.length} steps done. Mayfly ticks them off as it sees them.
           </p>
         </div>
-        <button type="button" className="pv-link" onClick={hide}>
-          Hide
-        </button>
+        <div className="setup-guide-actions">
+          {previewCount > 0 ? (
+            <button type="button" className="setup-open" aria-expanded="true" onClick={() => setExpanded(false)}>
+              Show less
+            </button>
+          ) : null}
+          <button type="button" className="pv-link setup-hide" onClick={hide}>
+            Hide
+          </button>
+        </div>
       </div>
       <ol className="setup-steps">
         {steps.map((step) => (
@@ -72,7 +108,7 @@ export function SetupGuide({ config, previewCount }: { config: OrchestratorConfi
             <div className="setup-body">
               <strong>
                 {step.title}
-                {step.optional ? <span className="setup-optional">Optional</span> : null}
+                {step.label || step.optional ? <span className="setup-optional">{step.label ?? "Optional"}</span> : null}
                 <span className="visually-hidden">{step.done ? " (done)" : " (not done yet)"}</span>
               </strong>
               <p>{step.detail}</p>

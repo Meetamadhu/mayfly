@@ -26,17 +26,27 @@ import { currentPlan, formatRupees, monthBill, planUsage } from "@/lib/plans";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
 import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { asInvoiceSettings, asInvoiceTo, gstCsv, gstRows, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, istMonth, numberInvoices } from "@/lib/invoices";
+import { usageCsv, usageRows } from "@/lib/usage-export";
+import { logAccount, rupees } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
+import { viewingAs } from "../middleware/view-as";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
+import { checkAdmin } from "@/lib/admin";
+import { creditAlert } from "@/lib/credit-alert";
+import { limitOf, limitStatus, monthLimitProblem, monthSpendOf, refreshLimitedRepos } from "@/lib/spend-limit";
+import { accountIdOf, teamRoleOf } from "@/lib/teams";
 
 /**
  * Prepaid credit through Razorpay. A signed-in user manages their own account's plan and credit; an admin without a
  * user session manages the server's own (for repositories nobody owns). The webhook is signed by Razorpay.
  *   GET  /api/billing                credit, payments setup, recent payments, warn threshold, usage statement
- *   PATCH /api/billing               { warnBelow } low-credit warning amount (0 = off)
+ *   PATCH /api/billing               { warnBelow?, monthLimit? } low-credit warning and monthly spending limit (0 = off)
  *   POST /api/billing/orders         credit top-up { amount } or plan start { purpose:"plan", plan:"payg" }
  *   POST /api/billing/verify         Checkout's { razorpay_order_id, razorpay_payment_id, razorpay_signature }
+ *   GET  /api/billing/alert          low or used-up credit to show as a banner in the app (null when fine)
  *   GET  /api/billing/receipt/:id    plain-text receipt for a paid order
  *   POST /api/webhooks/razorpay      order.paid / payment.captured, signed with RAZORPAY_WEBHOOK_SECRET
  */
@@ -63,6 +73,16 @@ function applyPlanFromOrder(state: State, id: LedgerId, order: BillingOrder | nu
   return true;
 }
 
+/** Record a paid order in the account's activity log (only for client accounts, not the server's own ledger). */
+function logPaid(state: State, id: LedgerId, actorId: string | null, order: BillingOrder | null | undefined) {
+  if (!id || !order) return;
+  const test = order.mode === "test" ? " (test)" : "";
+  logAccount(state, { accountId: id, actorId, kind: "credit_added", detail: `${rupees(order.amount)} credit added${test}` });
+  if (order.purpose === "plan" && order.planId === "payg") {
+    logAccount(state, { accountId: id, actorId, kind: "plan_changed", detail: "Plan changed to Pay as you go" });
+  }
+}
+
 function view(state: State, id: LedgerId) {
   const settings = razorpaySettings();
   const ledger = ledgerOf(state, id);
@@ -85,6 +105,8 @@ function view(state: State, id: LedgerId) {
     spent: Math.round((billing?.spent ?? 0) * 100) / 100,
     low: isCreditLow(billing),
     warnBelow: warnBelowOf(billing),
+    // The account's monthly spending limit (client accounts only; the server has its budget on Cost).
+    ...(id === null ? {} : { monthLimit: limitOf(ledger), monthSpend: monthSpendOf(state, id), limitReached: Boolean(limitStatus(state, id)?.reached) }),
     topUps: TOP_UPS,
     min: MIN_TOP_UP,
     max: MAX_TOP_UP,
@@ -101,8 +123,11 @@ function view(state: State, id: LedgerId) {
         planId: o.planId ?? null,
         paidAt: o.paidAt,
         paymentId: o.paymentId,
+        ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
         receipt: receiptText(o, left),
       })),
+    invoices: invoicesReady(state.invoiceSettings) ? { ready: true, mode: state.invoiceSettings.mode } : { ready: false },
+    invoiceTo: ledger.invoiceTo ?? null,
     statement: {
       month: new Date().toISOString().slice(0, 7),
       plan: plan.id,
@@ -145,20 +170,74 @@ billingRouter.get(
           paidAt: o.paidAt,
           paymentId: o.paymentId,
           account: id === null ? "Server" : (names.get(id) ?? "Removed account"),
+          ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
           receipt: receiptText(o, creditLeft(billing)),
         })),
     );
     payments.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
-    sendJson(res, { ok: true, payments: payments.slice(0, 200) });
+    sendJson(res, { ok: true, payments: payments.slice(0, 200), invoicesReady: invoicesReady(state.invoiceSettings) });
   }),
 );
 
 billingRouter.get(
   "/api/billing",
   asyncHandler(async (req, res) => {
-    const who = await ledgerForRequest(req, res);
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
-    sendJson(res, view(await loadState(), who.id));
+    let state = await loadState();
+    // Paid live orders get their GST invoice number the first time billing is looked at after payment.
+    if (invoicesReady(state.invoiceSettings) && numberInvoices(structuredClone(state)) > 0) {
+      state = await exclusive(async () => {
+        const current = await loadState();
+        if (numberInvoices(current) > 0) await saveState(current);
+        return current;
+      });
+    }
+    sendJson(res, { ...view(state, who.id), ...(who.teamAdmin ? { teamAdmin: true } : {}) });
+  }),
+);
+
+/**
+ * The credit banner for whoever is looking: their account's (a team member sees their owner's, without the Add
+ * credit button), or the server's own for an admin without a user session. Admins also get how many client accounts
+ * are low or out. Anyone else gets nothing to show, never a 401, because every app page asks.
+ */
+billingRouter.get(
+  "/api/billing/alert",
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    const paymentsOn = razorpaySettings().enabled;
+    const header = (name: string): string | null => {
+      const value = req.headers[name.toLowerCase()];
+      return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+    };
+    // An admin viewing as a client sees exactly the client's banner.
+    const admin = checkAdmin({ method: req.method, header }) === null && !viewingAs(req);
+    const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
+    const user = userId ? state.users?.find((item) => item.id === userId) : undefined;
+    let account: Record<string, unknown> | null = null;
+    let limit: Record<string, unknown> | null = null;
+    if (user) {
+      const id = accountIdOf(state.users, user.id);
+      const alert = creditAlert(ledgerOf(state, id), paymentsOn);
+      const role = id === user.id ? "owner" : teamRoleOf(state.users, user.id) === "admin" ? "admin" : "member";
+      if (alert) {
+        const owner = role === "member" ? (state.users?.find((item) => item.id === id)?.name ?? null) : null;
+        account = { ...alert, canAdd: role !== "member", ...(owner ? { owner } : {}) };
+      }
+      const status = limitStatus(state, id);
+      if (status?.reached) limit = { ...status, canChange: role === "owner" };
+    } else if (admin) {
+      // The server's own credit only matters while it's in use (before "Move here", or for repositories nobody owns).
+      const server = ledgerOf(state, null);
+      const alert = (server.billing?.credited ?? 0) > 0 ? creditAlert(server, paymentsOn) : null;
+      if (alert) account = { ...alert, canAdd: true, server: true };
+    }
+    const clients = admin
+      ? (state.users ?? []).filter((item) => !item.teamOwnerId && !item.suspendedAt && creditAlert(ledgerOf(state, item.id), paymentsOn)).length
+      : 0;
+    res.setHeader("cache-control", "no-store");
+    sendJson(res, { ok: true, account, limit, ...(admin ? { lowClients: clients, repoRequests: (state.repoRequests ?? []).length } : {}) });
   }),
 );
 
@@ -168,16 +247,44 @@ billingRouter.patch(
   asyncHandler(async (req, res) => {
     const who = await ledgerForRequest(req, res);
     if (!who) return;
-    const warnBelow = (req.body as { warnBelow?: unknown } | undefined)?.warnBelow;
-    const problem = warnBelowProblem(warnBelow);
+    const body = (req.body ?? {}) as { warnBelow?: unknown; monthLimit?: unknown };
+    const hasWarn = body.warnBelow !== undefined;
+    const hasLimit = body.monthLimit !== undefined;
+    if (!hasWarn && !hasLimit) {
+      sendJson(res, { ok: false, code: "invalid", error: "Send warnBelow or monthLimit." }, 400);
+      return;
+    }
+    const problem = (hasWarn ? warnBelowProblem(body.warnBelow) : null) ?? (hasLimit ? monthLimitProblem(body.monthLimit) : null);
     if (problem) {
       sendJson(res, { ok: false, code: "invalid", error: problem }, 400);
       return;
     }
+    if (hasLimit && who.id === null) {
+      sendJson(res, { ok: false, code: "invalid", error: "The server's own spending is capped by the monthly budget on the Cost page." }, 400);
+      return;
+    }
     const state = await exclusive(async () => {
       const current = await loadState();
-      setLedger(current, who.id, { billing: setWarnBelow(ledgerOf(current, who.id).billing, warnBelow as number) });
+      if (hasWarn) {
+        const warnBelow = body.warnBelow as number;
+        const before = warnBelowOf(ledgerOf(current, who.id).billing);
+        setLedger(current, who.id, { billing: setWarnBelow(ledgerOf(current, who.id).billing, warnBelow) });
+        if (who.id && before !== warnBelow) {
+          const detail = warnBelow === 0 ? "Low-credit warning turned off" : `Low-credit warning set to ${rupees(warnBelow)}`;
+          logAccount(current, { accountId: who.id, actorId: who.userId ?? null, kind: "warning_changed", detail });
+        }
+      }
+      if (hasLimit && who.id) {
+        const monthLimit = body.monthLimit as number;
+        const before = limitOf(ledgerOf(current, who.id));
+        setLedger(current, who.id, { monthLimit: monthLimit > 0 ? monthLimit : undefined });
+        if (before !== monthLimit) {
+          const detail = monthLimit === 0 ? "Monthly spending limit turned off" : `Monthly spending limit set to ${rupees(monthLimit)}`;
+          logAccount(current, { accountId: who.id, actorId: who.userId ?? null, kind: "limit_changed", detail });
+        }
+      }
       await saveState(current);
+      refreshLimitedRepos(current);
       return current;
     });
     sendJson(res, view(state, who.id));
@@ -187,7 +294,7 @@ billingRouter.patch(
 billingRouter.get(
   "/api/billing/receipt/:orderId",
   asyncHandler(async (req, res) => {
-    const who = await ledgerForRequest(req, res);
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
     const orderId = req.params.orderId;
     const state = await loadState();
@@ -205,19 +312,95 @@ billingRouter.get(
   }),
 );
 
-billingRouter.post(
-  "/api/billing/orders",
+/** The GST invoice for a paid order, as a printable page (?download=1 saves it as a file). */
+billingRouter.get(
+  "/api/billing/invoice/:orderId",
+  asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
+    if (!who) return;
+    const orderId = String(req.params.orderId ?? "");
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (!invoicesReady(state.invoiceSettings)) return { code: "not_ready" as const };
+      const order = ledgerOf(state, who.id).billing?.orders.find((o) => o.id === orderId && o.status === "paid");
+      if (!order) return { code: "not_found" as const };
+      if (order.mode === "live" && !order.invoiceNo && numberInvoices(state) > 0) await saveState(state);
+      const numbered = ledgerOf(state, who.id).billing?.orders.find((o) => o.id === orderId) ?? order;
+      const user = who.id ? state.users?.find((item) => item.id === who.id) : undefined;
+      const buyer = {
+        name: user?.name ?? "Mayfly customer",
+        ...(user?.email ? { email: user.email } : {}),
+        ...(ledgerOf(state, who.id).invoiceTo ? { details: ledgerOf(state, who.id).invoiceTo } : {}),
+      };
+      return { code: "ok" as const, html: invoiceHtml(numbered, state.invoiceSettings, buyer), number: numbered.invoiceNo ?? numbered.id };
+    });
+    if (result.code === "not_ready") {
+      sendJson(res, { ok: false, code: "not_ready", error: "Invoices aren't set up yet. The Mayfly admin adds the business details first." }, 409);
+      return;
+    }
+    if (result.code === "not_found") {
+      sendJson(res, { ok: false, code: "not_found", error: "No paid order with that id." }, 404);
+      return;
+    }
+    res.status(200);
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    res.setHeader("cache-control", "private, no-store");
+    res.setHeader("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:");
+    const file = `mayfly-invoice-${result.number.replace(/[^A-Za-z0-9-]+/g, "-")}.html`;
+    res.setHeader("content-disposition", `${req.query.download === "1" ? "attachment" : "inline"}; filename="${file}"`);
+    res.send(result.html);
+  }),
+);
+
+/** The client's details printed on their invoices: legal name, GSTIN, address. Team owners only. */
+billingRouter.put(
+  "/api/billing/invoice-details",
   withJson,
   asyncHandler(async (req, res) => {
     const who = await ledgerForRequest(req, res);
     if (!who) return;
+    if (who.id === null) {
+      sendJson(res, { ok: false, code: "invalid", error: "Sign in to a client account to set invoice details." }, 400);
+      return;
+    }
+    const problem = invoiceToProblem(req.body);
+    if (problem) {
+      sendJson(res, { ok: false, code: "invalid", field: "gstin", error: problem }, 400);
+      return;
+    }
+    const details = asInvoiceTo(req.body);
+    const state = await exclusive(async () => {
+      const current = await loadState();
+      const accounts = { ...(current.accounts ?? {}) };
+      const ledger = { ...(accounts[who.id!] ?? {}) };
+      if (details) ledger.invoiceTo = details;
+      else delete ledger.invoiceTo;
+      accounts[who.id!] = ledger;
+      current.accounts = accounts;
+      await saveState(current);
+      return current;
+    });
+    sendJson(res, view(state, who.id));
+  }),
+);
+
+billingRouter.post(
+  "/api/billing/orders",
+  withJson,
+  asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
+    if (!who) return;
+    const body = (req.body ?? {}) as { amount?: unknown; purpose?: unknown; plan?: unknown };
+    const purpose = body.purpose === "plan" ? "plan" : "credit";
+    if (purpose === "plan" && who.teamAdmin) {
+      sendJson(res, { ok: false, code: "team_member", error: "Only the team owner can change the plan. Team admins can add credit." }, 403);
+      return;
+    }
     const settings = razorpaySettings();
     if (!settings.enabled) {
       sendJson(res, { ok: false, code: "not_configured", error: settings.problem ?? "Payments aren't set up. Add Razorpay test keys to .env.local first." }, 503);
       return;
     }
-    const body = (req.body ?? {}) as { amount?: unknown; purpose?: unknown; plan?: unknown };
-    const purpose = body.purpose === "plan" ? "plan" : "credit";
     let amount: number;
     let planId: "payg" | undefined;
     let description: string;
@@ -285,7 +468,7 @@ billingRouter.post(
   "/api/billing/verify",
   withJson,
   asyncHandler(async (req, res) => {
-    const who = await ledgerForRequest(req, res);
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
     const settings = razorpaySettings();
     if (!settings.enabled) {
@@ -312,6 +495,7 @@ billingRouter.post(
       if (paid.credited) {
         setLedger(state, who.id, { billing: paid.billing });
         applyPlanFromOrder(state, who.id, paid.order);
+        logPaid(state, who.id, who.userId ?? null, paid.order);
         await saveState(state);
       }
       return {
@@ -363,10 +547,128 @@ billingRouter.post(
       if (result.credited) {
         setLedger(state, id, { billing: result.billing });
         applyPlanFromOrder(state, id, result.order);
+        logPaid(state, id, null, result.order);
         await saveState(state);
       }
       return result;
     });
     sendJson(res, { ok: true, credited: outcome.credited, known: outcome.known });
+  }),
+);
+
+/** Admin: the business details printed on GST invoices (seller name, address, GSTIN, SAC, numbering). */
+billingRouter.get(
+  "/api/admin/invoice-settings",
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const state = await loadState();
+    sendJson(res, { ok: true, settings: state.invoiceSettings ?? null, ready: invoicesReady(state.invoiceSettings), counters: state.invoiceCounters ?? {} });
+  }),
+);
+
+billingRouter.put(
+  "/api/admin/invoice-settings",
+  requireAdmin,
+  withJson,
+  asyncHandler(async (req, res) => {
+    const problem = invoiceSettingsProblem(req.body);
+    if (problem) {
+      sendJson(res, { ok: false, code: "invalid", error: problem }, 400);
+      return;
+    }
+    const settings = asInvoiceSettings(req.body);
+    const state = await exclusive(async () => {
+      const current = await loadState();
+      current.invoiceSettings = settings;
+      await saveState(current);
+      return current;
+    });
+    sendJson(res, { ok: true, settings: state.invoiceSettings ?? null, ready: invoicesReady(state.invoiceSettings), counters: state.invoiceCounters ?? {} });
+  }),
+);
+
+/** The last 31 days of usage per day and repository, as a CSV file (owner and team admins). */
+billingRouter.get(
+  "/api/billing/usage.csv",
+  asyncHandler(async (req, res) => {
+    const who = await ledgerForRequest(req, res, { teamAdmins: true });
+    if (!who) return;
+    const rows = usageRows(await loadState(), who.id);
+    res.status(200);
+    res.setHeader("content-type", "text/csv; charset=utf-8");
+    res.setHeader("cache-control", "private, no-store");
+    res.setHeader("content-disposition", `attachment; filename="mayfly-usage-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send(usageCsv(rows));
+  }),
+);
+
+/** Numbers any new live payments, saving only when something changed. */
+async function numberedState(): Promise<State> {
+  const state = await loadState();
+  if (!invoicesReady(state.invoiceSettings) || numberInvoices(structuredClone(state)) === 0) return state;
+  return exclusive(async () => {
+    const current = await loadState();
+    if (numberInvoices(current) > 0) await saveState(current);
+    return current;
+  });
+}
+
+/** Admin: one month's invoices for the GST return, as JSON or (?format=csv) a spreadsheet file. */
+billingRouter.get(
+  "/api/admin/gst-summary",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const month = typeof req.query.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month) ? req.query.month : istMonth(new Date().toISOString());
+    const state = await numberedState();
+    if (!invoicesReady(state.invoiceSettings)) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Save your business details under GST invoices first." }, 409);
+      return;
+    }
+    const rows = gstRows(state, month);
+    if (req.query.format === "csv") {
+      res.status(200);
+      res.setHeader("content-type", "text/csv; charset=utf-8");
+      res.setHeader("cache-control", "private, no-store");
+      res.setHeader("content-disposition", `attachment; filename="mayfly-gst-${month}.csv"`);
+      res.send(gstCsv(rows));
+      return;
+    }
+    const sum = (key: "taxable" | "cgst" | "sgst" | "igst" | "total") => Math.round(rows.reduce((total, row) => total + row[key], 0) * 100) / 100;
+    sendJson(res, {
+      ok: true,
+      month,
+      invoices: rows,
+      totals: { count: rows.length, taxable: sum("taxable"), cgst: sum("cgst"), sgst: sum("sgst"), igst: sum("igst"), total: sum("total") },
+    });
+  }),
+);
+
+/** Admin: any client's invoice (for the Payments page). */
+billingRouter.get(
+  "/api/admin/invoice/:orderId",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const state = await numberedState();
+    if (!invoicesReady(state.invoiceSettings)) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Save your business details under GST invoices first." }, 409);
+      return;
+    }
+    const found = ledgerWithOrder(state, String(req.params.orderId ?? ""));
+    if (!found || found.order.status !== "paid") {
+      sendJson(res, { ok: false, code: "not_found", error: "No paid order with that id." }, 404);
+      return;
+    }
+    const user = found.id ? state.users?.find((item) => item.id === found.id) : undefined;
+    const details = found.id ? state.accounts?.[found.id]?.invoiceTo : undefined;
+    const html = invoiceHtml(found.order, state.invoiceSettings, {
+      name: user?.name ?? (found.id === null ? "Mayfly customer" : "Removed account"),
+      ...(user?.email ? { email: user.email } : {}),
+      ...(details ? { details } : {}),
+    });
+    res.status(200);
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    res.setHeader("cache-control", "private, no-store");
+    res.setHeader("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:");
+    res.send(html);
   }),
 );

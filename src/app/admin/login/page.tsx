@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { noteSignInPage } from "@/lib/tab-session";
 
 /** Where to go after signing in: `next` when it is a page on this site, otherwise the Previews dashboard. */
 function afterSignIn(next: string | null) {
@@ -15,6 +16,17 @@ export default function AdminLoginPage() {
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Set once the token was right and two-step sign-in wants a code. */
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [idle, setIdle] = useState(false);
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setIdle(params.get("idle") === "1");
+    setClosed(params.get("closed") === "1");
+    noteSignInPage();
+  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -25,11 +37,21 @@ export default function AdminLoginPage() {
       const response = await fetch("/api/admin/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify(needCode ? { token, code } : { token }),
       });
       if (response.ok) {
         // Back to the page they came from (only a page on this site), otherwise the Previews dashboard.
         window.location.assign(afterSignIn(new URLSearchParams(window.location.search).get("next")));
+        return;
+      }
+      const body = await response.json().catch(() => null);
+      if (body?.code === "two_step_required") {
+        setNeedCode(true);
+        return;
+      }
+      if (body?.code === "two_step_wrong" || body?.code === "two_step_locked") {
+        setCode("");
+        setProblem(body.error);
         return;
       }
       setProblem(
@@ -50,6 +72,16 @@ export default function AdminLoginPage() {
       <section className="panel login-card" aria-label="Admin sign in">
         <h1>Admin sign-in</h1>
         <p className="help login-lede">This part is for the people who look after Mayfly. Ask the project owner for the admin token.</p>
+        {closed && !idle ? (
+          <p className="si-idle" role="status">
+            You were signed out because Mayfly was closed. Sign in again to continue.
+          </p>
+        ) : null}
+        {idle ? (
+          <p className="si-idle" role="status">
+            You were signed out after 30 minutes without activity. Sign in again to continue.
+          </p>
+        ) : null}
         <form onSubmit={(event) => void onSubmit(event)}>
           <label htmlFor="admin-token">Admin token</label>
           <div className="token-field">
@@ -72,8 +104,26 @@ export default function AdminLoginPage() {
               {show ? "Hide" : "Show"}
             </button>
           </div>
+          {needCode ? (
+            <div className="ts-login">
+              <label htmlFor="admin-code">Code from your authenticator app</label>
+              <input
+                id="admin-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9 ]{6,7}"
+                maxLength={7}
+                required
+                autoFocus
+                placeholder="123456"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+              />
+              <p className="help">Two-step sign-in is on. Open the app and type the 6-digit code shown for Mayfly.</p>
+            </div>
+          ) : null}
           <button type="submit" className="login-submit" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
+            {busy ? "Signing in…" : needCode ? "Check code" : "Sign in"}
           </button>
         </form>
         {problem ? <p className="error" role="alert">{problem}</p> : null}

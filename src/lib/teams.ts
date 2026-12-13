@@ -60,6 +60,30 @@ export function isTeamMember(users: User[] | undefined, userId: string) {
   return accountIdOf(users, userId) !== userId;
 }
 
+export type TeamRole = "owner" | "admin" | "member";
+
+/**
+ * A user's role on the team whose account they use: "owner" for their own account, "admin" for a member the owner
+ * made an admin (can invite people and add credit), otherwise "member".
+ */
+export function teamRoleOf(users: User[] | undefined, userId: string): TeamRole {
+  if (!isTeamMember(users, userId)) return "owner";
+  return users?.find((item) => item.id === userId)?.teamRole === "admin" ? "admin" : "member";
+}
+
+/** True for the owner and for team admins: they may invite people and add credit for the team. */
+export function canManageTeam(users: User[] | undefined, userId: string) {
+  return teamRoleOf(users, userId) !== "member";
+}
+
+/** A copy of the user without team membership (after leaving or being removed). */
+export function withoutTeam(user: User): User {
+  const next = { ...user };
+  delete next.teamOwnerId;
+  delete next.teamRole;
+  return next;
+}
+
 export function teamMembers(users: User[] | undefined, ownerId: string) {
   return (users ?? []).filter((user) => user.teamOwnerId === ownerId && user.id !== ownerId);
 }

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MayflyMark } from "@/components/admin-header";
+import { AppShell } from "@/components/app-shell";
+import { SiteMessage } from "@/components/site-message";
 
 /**
- * A preview inside Mayfly: Mayfly's bar (which pull request, its state, screen size, reload, full screen, back) and
+ * A preview inside Mayfly: Mayfly's navy bar (which pull request, its state, reload, full screen, back) and
  * the running app in a frame below it. The frame loads the usual /p/... link, so it goes through Mayfly's proxy like
  * any other visit: on a server with PREVIEW_OWN_PORTS=1 that link moves to the preview's own address.
  *
@@ -29,13 +31,6 @@ type Props = {
   /** True when the last build failed (the page shows "gone" with a way to try again). */
   failed: boolean;
 };
-
-const SIZES = [
-  { id: "desktop", label: "Desktop", width: null },
-  { id: "tablet", label: "Tablet", width: 820 },
-  { id: "phone", label: "Phone", width: 390 },
-] as const;
-type SizeId = (typeof SIZES)[number]["id"];
 
 const STATUS_LABEL: Record<string, string> = {
   ready: "Live",
@@ -62,7 +57,6 @@ export function PreviewViewer({
   envId,
   failed,
 }: Props) {
-  const [size, setSize] = useState<SizeId>("desktop");
   const [reloads, setReloads] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [src, setSrc] = useState<string | null>(null);
@@ -149,8 +143,42 @@ export function PreviewViewer({
   }, [framePath, fromAdmin]);
 
   const back = fromAdmin ? { href: "/admin", label: "Back to admin" } : { href: "/board", label: "Back to board" };
-  const width = SIZES.find((item) => item.id === size)?.width ?? null;
   const review = `/review/${encodeURIComponent(repository.split("/")[0])}/${encodeURIComponent(repository.split("/")[1] ?? "")}/${prNumber}`;
+
+  // Nothing to show in the frame: an ordinary page with the site header, sidebar and footer.
+  // (A live preview keeps the full-screen frame below, with only the navy bar on top.)
+  if (gone) {
+    return (
+      <AppShell active="dashboard">
+        <SiteMessage
+          title={failed ? "The build failed" : "No live preview"}
+          actions={
+            <>
+              {failed && canRebuild ? (
+                <button type="button" className="np-primary" onClick={() => void rebuild()}>
+                  Try the build again
+                </button>
+              ) : null}
+              <Link className="np-secondary" href={back.href}>
+                {back.label}
+              </Link>
+            </>
+          }
+        >
+          <p className="site-message-chips">
+            <span className="chip">{repository}</span>
+            <span className="chip">PR #{prNumber}</span>
+          </p>
+          <p>{gone}</p>
+          {notice ? (
+            <p className="site-message-notice" role="status">
+              {notice}
+            </p>
+          ) : null}
+        </SiteMessage>
+      </AppShell>
+    );
+  }
 
   return (
     <div className="vw">
@@ -174,13 +202,6 @@ export function PreviewViewer({
 
         {!gone ? (
           <div className="vw-tools">
-            <div className="vw-sizes" role="group" aria-label="Screen size">
-              {SIZES.map((item) => (
-                <button key={item.id} type="button" aria-pressed={size === item.id} onClick={() => setSize(item.id)}>
-                  {item.label}
-                </button>
-              ))}
-            </div>
             <button
               type="button"
               className="vw-btn vw-icon"
@@ -222,24 +243,9 @@ export function PreviewViewer({
         </p>
       ) : null}
 
-      <main className="vw-stage" data-size={size}>
-        {gone ? (
-          <div className="vw-gone">
-            <h1>{failed ? "The build failed" : "No live preview"}</h1>
-            <p>{gone}</p>
-            <div className="vw-gone-actions">
-              {failed && canRebuild ? (
-                <button type="button" className="vw-btn vw-primary" onClick={() => void rebuild()}>
-                  Try the build again
-                </button>
-              ) : null}
-              <Link className="vw-btn" href={back.href}>
-                {back.label}
-              </Link>
-            </div>
-          </div>
-        ) : src ? (
-          <div className="vw-device" style={width ? { width: `min(${width}px, 100%)` } : undefined}>
+      <main className="vw-stage">
+        {src ? (
+          <div className="vw-device">
             <iframe
               key={`${src}#${reloads}`}
               className="vw-frame"

@@ -2,10 +2,15 @@ import { asStoredSettings } from "./preview-settings-shape";
 import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
-import { asLoginLinks, asUsers } from "./accounts";
+import { asLoginLinks, asUsers, notePausedAccounts } from "./accounts";
 import { asTeamInvites } from "./teams";
+import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
+import { asRepoRequests } from "./repo-requests";
 import { asAccounts } from "./ledger";
+import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
+import { asAccountLog } from "./account-log";
+import { asAdminTwoStep, asAdminTwoStepPending } from "./two-step";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -64,10 +69,24 @@ export interface State {
   loginLinks?: import("./accounts").LoginLink[];
   /** Pending invites to join a client's team (hashed tokens). */
   teamInvites?: import("./teams").TeamInvite[];
+  /** One-time password reset links an admin made (hashed tokens). */
+  resetLinks?: import("./reset-links").ResetLink[];
   /** Which account owns each repository (lower-case owner/name to user id, or gh:<GitHub id> until they sign in). */
   repoOwners?: import("./ownership").RepoOwners;
+  /** Repositories clients asked to connect, waiting for the admin. */
+  repoRequests?: import("./repo-requests").RepoRequest[];
   /** Each account's own plan and prepaid credit (the server's are `plan` and `billing`). */
   accounts?: import("./ledger").Accounts;
+  /** The seller's details for GST invoices, set in Admin. */
+  invoiceSettings?: import("./invoices").InvoiceSettings;
+  /** Invoices numbered so far in each financial year. */
+  invoiceCounters?: import("./invoices").InvoiceCounters;
+  /** Who changed what on each client account (invites, roles, credit, plan). */
+  accountLog?: import("./account-log").AccountLogEntry[];
+  /** Two-step sign-in for the admin (authenticator app), once turned on. */
+  adminTwoStep?: import("./two-step").AdminTwoStep;
+  /** A two-step secret made in setup, waiting for its first code. */
+  adminTwoStepPending?: import("./two-step").AdminTwoStepPending;
 }
 
 export function dataDir() {
@@ -149,10 +168,18 @@ export function asState(value: unknown): State {
   const reports = asReportState((value as State).reports);
   const messages = asMessages((value as State).messages);
   const users = asUsers((value as State).users);
+  notePausedAccounts(users);
   const loginLinks = asLoginLinks((value as State).loginLinks);
   const teamInvites = asTeamInvites((value as State).teamInvites);
+  const resetLinks = asResetLinks((value as State).resetLinks);
   const repoOwners = asRepoOwners((value as State).repoOwners);
+  const repoRequests = asRepoRequests((value as State).repoRequests);
   const accounts = asAccounts((value as State).accounts);
+  const invoiceSettings = asInvoiceSettings((value as State).invoiceSettings);
+  const invoiceCounters = asInvoiceCounters((value as State).invoiceCounters);
+  const accountLog = asAccountLog((value as State).accountLog);
+  const adminTwoStep = asAdminTwoStep((value as State).adminTwoStep);
+  const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -167,8 +194,15 @@ export function asState(value: unknown): State {
     ...(users ? { users } : {}),
     ...(loginLinks ? { loginLinks } : {}),
     ...(teamInvites ? { teamInvites } : {}),
+    ...(resetLinks ? { resetLinks } : {}),
     ...(repoOwners ? { repoOwners } : {}),
+    ...(repoRequests ? { repoRequests } : {}),
     ...(accounts ? { accounts } : {}),
+    ...(invoiceSettings ? { invoiceSettings } : {}),
+    ...(invoiceCounters ? { invoiceCounters } : {}),
+    ...(accountLog && accountLog.length ? { accountLog } : {}),
+    ...(adminTwoStep ? { adminTwoStep } : {}),
+    ...(adminTwoStepPending ? { adminTwoStepPending } : {}),
   };
 }
 

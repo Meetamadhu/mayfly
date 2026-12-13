@@ -9,7 +9,9 @@ import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafe
  */
 
 export const USER_COOKIE = "mayfly_user";
-export const USER_SESSION_SECONDS = 30 * 24 * 60 * 60;
+/** Signed-in sessions end after this long without use (any page or request renews it; see renewUserSession). */
+export const IDLE_SECONDS = 30 * 60;
+export const USER_SESSION_SECONDS = IDLE_SECONDS;
 /** How long an emailed sign-in link works. */
 export const LOGIN_LINK_SECONDS = 15 * 60;
 const MAX_USERS = 10000;
@@ -28,6 +30,10 @@ export interface User {
   passwordHash?: string;
   /** Set when this person joined a client's team: the owner's user id, whose previews and billing they use. */
   teamOwnerId?: string;
+  /** "admin": a team member the owner trusts to invite people and add credit. Only with teamOwnerId. */
+  teamRole?: "admin";
+  /** Set when the Mayfly admin paused this account (e.g. unpaid): no sign-in, no new previews. Team members too. */
+  suspendedAt?: string;
 }
 
 export interface LoginLink {
@@ -101,6 +107,8 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(isoOrUndefined(r.lastSignInAt) ? { lastSignInAt: isoOrUndefined(r.lastSignInAt) } : {}),
       ...(typeof r.passwordHash === "string" && PASSWORD_HASH.test(r.passwordHash) ? { passwordHash: r.passwordHash } : {}),
       ...(typeof r.teamOwnerId === "string" && /^[\w-]{1,64}$/.test(r.teamOwnerId) && r.teamOwnerId !== id ? { teamOwnerId: r.teamOwnerId } : {}),
+      ...(typeof r.teamOwnerId === "string" && r.teamRole === "admin" ? { teamRole: "admin" as const } : {}),
+      ...(isoOrUndefined(r.suspendedAt) ? { suspendedAt: isoOrUndefined(r.suspendedAt) } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }
@@ -147,8 +155,45 @@ export function issueUserSession(userId: string, nowMs = Date.now(), env: Record
   return `${payload}.${mac(key, payload)}`;
 }
 
+/**
+ * A fresh session value for a valid session cookie that has been in use for over a minute, so the 30-minute idle
+ * limit counts from the latest request. Null when the cookie is missing, invalid, expired or still fresh.
+ */
+export function renewUserSession(value: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const id = userIdFromSession(value, nowMs, env);
+  if (!id) return null;
+  const expiry = Number(value.split(".")[1]);
+  if (expiry * 1000 - nowMs > (USER_SESSION_SECONDS - 60) * 1000) return null;
+  return issueUserSession(id, nowMs, env);
+}
+
 /** The user id in a valid, unexpired session cookie, or null. */
+/**
+ * Accounts the admin paused, and the members of paused teams. Kept up to date whenever the state is loaded or saved
+ * (see store.ts), so a paused client's sign-in stops working on their next request.
+ */
+let pausedIds = new Set<string>();
+
+export function notePausedAccounts(users: User[] | undefined) {
+  const paused = new Set((users ?? []).filter((user) => user.suspendedAt).map((user) => user.id));
+  for (const user of users ?? []) if (user.teamOwnerId && paused.has(user.teamOwnerId)) paused.add(user.id);
+  pausedIds = paused;
+}
+
+/** True when this account, or the team it belongs to, is paused. */
+export function isPaused(users: User[] | undefined, userId: string) {
+  const user = users?.find((item) => item.id === userId);
+  if (!user) return false;
+  if (user.suspendedAt) return true;
+  return Boolean(user.teamOwnerId && users?.find((item) => item.id === user.teamOwnerId)?.suspendedAt);
+}
+
 export function userIdFromSession(value: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const id = sessionUserId(value, nowMs, env);
+  return id && pausedIds.has(id) ? null : id;
+}
+
+function sessionUserId(value: string, nowMs: number, env: Record<string, string | undefined>) {
   const key = sessionSecret(env);
   if (!key || !value) return null;
   const parts = value.split(".");
@@ -164,7 +209,10 @@ export function userIdFromSession(value: string, nowMs = Date.now(), env: Record
 
 export function userCookie(value: string, maxAge: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${USER_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+  // No Max-Age on sign-in: a browser-session cookie, so closing the browser signs the user out.
+  // The signed value still carries its own expiry. Max-Age=0 clears it on sign-out.
+  const lifetime = maxAge > 0 ? "" : "; Max-Age=0";
+  return `${USER_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/${lifetime}${secure}`;
 }
 
 export function cookieFrom(header: string | undefined, name: string) {

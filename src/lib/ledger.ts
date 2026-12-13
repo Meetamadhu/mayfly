@@ -1,6 +1,7 @@
 import { asBilling, type Billing, type BillingOrder } from "./billing";
 import { repoKey, usageWhere } from "./ownership";
 import { asStoredPlan, DEFAULT_PLAN, type StoredPlan } from "./plans";
+import { asInvoiceTo, type InvoiceTo } from "./invoices";
 import type { State } from "./store";
 import type { Environment, UsageMonth } from "./types";
 
@@ -11,7 +12,13 @@ import type { Environment, UsageMonth } from "./types";
  * server's own ledger (`state.plan` and `state.billing`, which admins manage as before). `null` names the server's
  * ledger throughout.
  */
-export type AccountLedger = { plan?: StoredPlan; billing?: Billing };
+export type AccountLedger = {
+  plan?: StoredPlan;
+  billing?: Billing;
+  invoiceTo?: InvoiceTo;
+  /** Monthly spending limit in whole rupees (see spend-limit.ts); missing means none. */
+  monthLimit?: number;
+};
 export type Accounts = Record<string, AccountLedger>;
 export type LedgerId = string | null;
 
@@ -22,7 +29,15 @@ export function asAccounts(value: unknown): Accounts | undefined {
     if (!/^[\w-]{1,64}$/.test(id) || !raw || typeof raw !== "object") continue;
     const plan = asStoredPlan((raw as AccountLedger).plan);
     const billing = asBilling((raw as AccountLedger).billing);
-    out[id] = { ...(plan ? { plan } : {}), ...(billing ? { billing } : {}) };
+    const invoiceTo = asInvoiceTo((raw as AccountLedger).invoiceTo);
+    const limit = (raw as AccountLedger).monthLimit;
+    const monthLimit = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : undefined;
+    out[id] = {
+      ...(plan ? { plan } : {}),
+      ...(billing ? { billing } : {}),
+      ...(invoiceTo ? { invoiceTo } : {}),
+      ...(monthLimit ? { monthLimit } : {}),
+    };
   }
   return out;
 }

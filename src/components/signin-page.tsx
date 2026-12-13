@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { noteSignInPage } from "@/lib/tab-session";
 
 type Methods = { ready: boolean; github: boolean; email: boolean; password: boolean };
 
@@ -31,12 +32,17 @@ export function SignInPage() {
   const [next, setNext] = useState("/board");
   // "Sign up" links add ?new=1: the same page, worded for someone new.
   const [isNew, setIsNew] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [closed, setClosed] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const given = params.get("next");
     if (given && given.startsWith("/") && !given.startsWith("//") && !/^\/(signin|admin\/login)(?:[/?#]|$)/.test(given)) setNext(given);
     setIsNew(params.get("new") === "1");
+    setIdle(params.get("idle") === "1");
+    setClosed(params.get("closed") === "1");
+    noteSignInPage();
     const error = params.get("error");
     if (error) setProblem(error.slice(0, 200));
     void fetch("/api/auth/methods", { cache: "no-store" })
@@ -124,10 +130,24 @@ export function SignInPage() {
           <h1 id="si-title">{isNew ? "Create your Mayfly account" : "Sign in to Mayfly"}</h1>
           <p className="si-lede">
             {isNew
-              ? "Use GitHub, or your name, email and a password."
-              : "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."}
+              ? methods?.github
+                ? "Use GitHub, or your name, email and a password."
+                : "Free on the Sandbox plan. No card needed."
+              : methods?.github
+                ? "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."
+                : "See your previews, your costs and your credit."}
           </p>
 
+          {closed && !idle && !problem ? (
+            <p className="si-idle" role="status">
+              You were signed out because Mayfly was closed. Sign in again to continue.
+            </p>
+          ) : null}
+          {idle && !problem ? (
+            <p className="si-idle" role="status">
+              You were signed out after 30 minutes without activity. Sign in again to continue.
+            </p>
+          ) : null}
           {problem ? (
             <p className="si-problem" role="alert">
               {problem}
@@ -152,22 +172,22 @@ export function SignInPage() {
             </div>
           ) : (
             <>
-              <a
-                className="si-github"
-                href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
-                aria-disabled={methods !== null && !methods.github ? true : undefined}
-                onClick={(event) => {
-                  if (methods !== null && !methods.github) event.preventDefault();
-                }}
-              >
-                <GithubMark />
-                {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
-              </a>
-              {methods !== null && !methods.github ? <p className="si-note">GitHub sign-in isn&apos;t set up on this server yet.</p> : null}
+              {/* GitHub only shows once it is set up on this server (a greyed-out button looks broken). */}
+              {methods?.github ? (
+                <>
+                  <a
+                    className="si-github"
+                    href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
+                  >
+                    <GithubMark />
+                    {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
+                  </a>
 
-              <p className="si-or">
-                <span>or</span>
-              </p>
+                  <p className="si-or">
+                    <span>or</span>
+                  </p>
+                </>
+              ) : null}
 
               <form className="si-form" onSubmit={(event) => void submitPassword(event)}>
                 {isNew ? (
@@ -217,6 +237,11 @@ export function SignInPage() {
                   {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
                 </button>
                 {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
+                {!isNew && !passwordOff ? (
+                  <p className="si-note">
+                    Forgot your password? <a href="/contact">Ask us</a> for a reset link.
+                  </p>
+                ) : null}
                 {!isNew && methods?.email ? (
                   <button
                     type="button"

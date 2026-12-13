@@ -1,9 +1,13 @@
 import { execFileSync } from "node:child_process";
+import { renewSessions } from "./middleware/renew-sessions";
+import { viewAs } from "./middleware/view-as";
+import { apiNotFound, freshPages, siteHeaders } from "./middleware/site-headers";
 import type { Server } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { accountsAdminRouter } from "./routes/accounts-admin";
+import { repoRequestsRouter } from "./routes/repo-requests";
 import { teamsRouter } from "./routes/teams";
 import { backupsRouter } from "./routes/backups";
 import { wellKnownRouter } from "./routes/well-known";
@@ -114,7 +118,12 @@ async function main() {
 
   // A preview's own port (PREVIEW_OWN_PORTS=1) belongs entirely to the preview: checked before anything else.
   server.use(previewPortFirst);
+  // Browser protections on Mayfly's own pages and API (preview apps under /p/ are left alone).
+  server.use(siteHeaders);
   // API + preview proxy live on Express. Mount before the Next.js catch-all.
+  server.use(renewSessions);
+  // After renewSessions, so the admin's own sign-in is what gets renewed, never the client's they're viewing as.
+  server.use(viewAs);
   server.use(wellKnownRouter);
   server.use(healthRouter);
   server.use(opsRouter);
@@ -122,6 +131,7 @@ async function main() {
   server.use(authRouter);
   server.use(accountsAdminRouter);
   server.use(teamsRouter);
+  server.use(repoRequestsRouter);
   server.use(backupsRouter);
   server.use(environmentsRouter);
   server.use(webhooksRouter);
@@ -138,6 +148,8 @@ async function main() {
   server.use(resourcesRouter);
   server.use(previewAccessRouter);
   server.use(previewRouter);
+  // Every API route is above: anything else under /api is an address that doesn't exist.
+  server.use("/api", apiNotFound);
   server.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) {
       next(err);
@@ -164,6 +176,7 @@ async function main() {
   });
 
   // Pages stay in the App Router for now.
+  server.use(freshPages);
   server.use((req, res) => {
     void handle(req, res);
   });

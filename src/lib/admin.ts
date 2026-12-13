@@ -1,7 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const ADMIN_COOKIE = "mayfly_admin";
-const SESSION_SECONDS = 8 * 60 * 60;
+/** Admin sign-in ends after 30 minutes without use; every request renews it (renewAdminSession). */
+const SESSION_SECONDS = 30 * 60;
 
 /** Read at runtime. A static process.env.MAYFLY_ADMIN_TOKEN access is inlined at build, so a restart would keep the old key. */
 function configuredToken() {
@@ -82,7 +83,9 @@ export function sessionCookie(value: string, maxAge: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   // Lax so a top-level click from a sandboxed preview (opaque origin) still sends the cookie
   // and lands on /admin, not /admin/login. Non-GET admin actions still require a matching Origin.
-  return `${ADMIN_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+  // Browser-session cookie: closing the browser signs the admin out (Max-Age=0 still clears it).
+  const lifetime = maxAge > 0 ? "" : "; Max-Age=0";
+  return `${ADMIN_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/${lifetime}${secure}`;
 }
 
 export const SESSION_MAX_AGE = SESSION_SECONDS;
@@ -130,4 +133,14 @@ export function signIn(raw: string) {
   // Exact match first; then the same with spaces and invisible characters ignored on both sides.
   if (!sameToken(raw.trim(), expected) && !sameToken(cleanToken(raw), cleanToken(expected))) return null;
   return issueSessionValue(expected);
+}
+
+/** A fresh admin session value for a valid admin cookie that has been in use for over a minute, else null. */
+export function renewAdminSession(header: AdminRequestView["header"], nowMs = Date.now()) {
+  const token = configuredToken();
+  const value = cookieValue(header, ADMIN_COOKIE);
+  if (!token || !value || !sessionIsValid(value, token, nowMs)) return null;
+  const expiry = Number(value.slice(0, value.indexOf(".")));
+  if (expiry * 1000 - nowMs > (SESSION_SECONDS - 60) * 1000) return null;
+  return issueSessionValue(token, nowMs);
 }

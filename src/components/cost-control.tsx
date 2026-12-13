@@ -270,7 +270,7 @@ function ReportPanel({ period, currency }: { period: CostPeriod; currency: strin
 
       {report && report.rows.length === 0 ? <p className="act-empty">Nothing to report for this period yet.</p> : null}
       {report && report.rows.length > 0 ? (
-        <div className="cost-report-table-wrap">
+        <div className="cost-report-table-wrap" role="region" aria-label="Cost by repository, scrollable table" tabIndex={0}>
           <table className="cost-report-table">
             <thead>
               <tr>

@@ -80,6 +80,9 @@ export function PreviewStats({ overview, current, now }: { overview: Overview | 
   const total = (usage?.awakeSeconds ?? 0) + (usage?.asleepSeconds ?? 0);
   const percent = total > 0 ? Math.round(((usage?.asleepSeconds ?? 0) / total) * 100) : null;
   const saved = overview?.savedEstimate ?? 0;
+  // The demo is free for visitors, so it never adds to awake or saved time. Say so when it's all there is.
+  const demoKey = overview?.config.demo ?? null;
+  const onlyDemo = Boolean(demoKey) && current.length > 0 && current.every((env) => `${env.repository}#${env.prNumber}` === demoKey);
 
   const cards: { id: string; icon: "running" | "sleeping" | "building" | "savings"; label: string; value: string; hint: string | null }[] = [
     {
@@ -96,7 +99,7 @@ export function PreviewStats({ overview, current, now }: { overview: Overview | 
       icon: "savings",
       label: "Saved this month",
       value: overview ? formatEstMoney(saved, currency) : "…",
-      hint: percent !== null && percent > 0 ? `${percent}% vs always on` : null,
+      hint: percent !== null && percent > 0 ? `${percent}% vs always on` : onlyDemo ? "the demo isn't counted" : null,
     },
   ];
 
@@ -268,7 +271,8 @@ function PreviewRow(props: RowProps) {
   const href = previewHref(env.url);
   const ends = expiresSoon(env, now, demo);
   const cost = env.usage ? estimatedCost(env.usage.awakeSeconds, hourlyRate(env, costPerHour)) : null;
-  const title = env.title?.trim() || `PR #${env.prNumber}`;
+  // People know a pull request by its title and who opened it; the number comes after.
+  const title = demo ? "Demo preview" : env.title?.trim() || `PR #${env.prNumber}`;
 
   let action: ReactNode;
   if (state === "failed") {
@@ -319,15 +323,15 @@ function PreviewRow(props: RowProps) {
               {title}
             </button>
             <span className="pv-sub">
-              {env.repository} · <span className="pv-sub-branch" title={env.branch}>{env.branch}</span> · #{env.prNumber}
               {env.author ? (
                 <>
-                  {" · "}
                   <button type="button" className="pv-author" onClick={() => onPickAuthor(env.author!.toLowerCase())} title={`Only @${env.author}'s previews`}>
                     @{env.author}
                   </button>
+                  {" · "}
                 </>
               ) : null}
+              {env.repository} · <span className="pv-sub-branch" title={env.branch}>{env.branch}</span> · #{env.prNumber}
             </span>
           </span>
           <span className="pv-pill pv-pill-mobile" data-state={state} aria-hidden="true">
@@ -348,8 +352,6 @@ function PreviewRow(props: RowProps) {
             </span>
           ) : state === "running" && measured ? (
             <span className="pv-usage">Measuring…</span>
-          ) : state === "sleeping" && measured ? (
-            <span className="pv-usage">No CPU or memory</span>
           ) : null}
         </td>
         <td className="pv-cell-size">{SIZE_INFO[env.size ?? "standard"]?.label ?? "Standard"}</td>
@@ -422,17 +424,21 @@ export function PreviewsTable(
   },
 ) {
   const { previews, demoKey, resourcesFor, ...rest } = props;
+  // A column that says the same thing on every row ("Standard", or "—" before anything has been awake) only adds
+  // noise, so it's left out until the rows differ.
+  const hideSize = new Set(previews.map((env) => env.size ?? "standard")).size <= 1;
+  const hideAwake = previews.every((env) => !(env.usage && env.usage.awakeSeconds > 0));
   return (
     <div className="pv-table-wrap">
-      <table className="pv-table">
+      <table className="pv-table" data-hide-size={hideSize || undefined} data-hide-awake={hideAwake || undefined}>
         <thead>
           <tr>
             <th scope="col">Preview</th>
             <th scope="col">Status</th>
-            <th scope="col">Size</th>
-            <th scope="col">Awake time</th>
+            <th scope="col" className="pv-th-size">Size</th>
+            <th scope="col" className="pv-th-awake">Awake time</th>
             <th scope="col">Last visit</th>
-            <th scope="col">Cost</th>
+            <th scope="col" className="pv-th-cost">Cost</th>
             <th scope="col">
               <span className="visually-hidden">Actions</span>
             </th>
