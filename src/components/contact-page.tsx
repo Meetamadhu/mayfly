@@ -212,7 +212,7 @@ export function ContactPage() {
           <ContactWay
             href={CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : null}
             title="Email"
-            text={CONTACT_EMAIL || "Write to us directly. Our email address is coming soon."}
+            text={CONTACT_EMAIL}
             icon={
               <span className="ct-way-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
@@ -237,7 +237,7 @@ export function ContactPage() {
           <ContactWay
             href={CONTACT_WHATSAPP ? `https://wa.me/${CONTACT_WHATSAPP}` : null}
             title="WhatsApp"
-            text={CONTACT_WHATSAPP ? formatPhone(CONTACT_WHATSAPP) : "Chat with us on WhatsApp. Our number is coming soon."}
+            text={formatPhone(CONTACT_WHATSAPP)}
             external
             icon={
               <span className="ct-way-icon ct-way-whatsapp" aria-hidden="true">
@@ -279,23 +279,22 @@ export function ContactPage() {
 }
 
 /**
- * One way to reach the team. With an address it is a link; without one it is a placeholder card marked
- * "Coming soon", so the page shows the channel before its address or number is ready.
+ * One way to reach the team, shown only once its address or number is set: a live site shouldn't show
+ * "Coming soon" cards.
  */
 function ContactWay({ href, title, text, icon, external = false }: { href: string | null; title: string; text: string; icon: ReactNode; external?: boolean }) {
+  if (!href) return null;
   const body = (
     <>
       {icon}
       <span>
         <strong>
           {title}
-          {href ? null : <em className="ct-soon">Coming soon</em>}
         </strong>
         <small>{text}</small>
       </span>
     </>
   );
-  if (!href) return <div className="ct-way ct-way-soon">{body}</div>;
   return external ? (
     <a className="ct-way" href={href} target="_blank" rel="noopener noreferrer">
       {body}
