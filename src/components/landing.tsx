@@ -897,10 +897,8 @@ export function LandingFooter(_props: { signedIn?: boolean }) {
                 <SocialIcon id={item.id} />
               </a>
             ) : (
-              // A placeholder: the icon without a link, until the profile's address is set.
-              <span key={item.id} className="lp-social-soon" aria-hidden="true">
-                <SocialIcon id={item.id} />
-              </span>
+              // No address set yet (such as the email): leave the icon out rather than show one that goes nowhere.
+              null
             ),
           )}
         </nav>
