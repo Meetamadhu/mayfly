@@ -53,6 +53,28 @@ function formatHoursValue(value: number) {
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} h`;
 }
 
+/**
+ * The same kind of event on the same preview within a day (it was pushed to three times, so it was built three
+ * times) reads as one line with a count, at the time of the latest one, so a busy preview doesn't fill the page.
+ */
+function collapseRepeats<T extends { type: string; envs: { id: string }[] }>(rows: T[]) {
+  const out: { row: T; count: number }[] = [];
+  const seen = new Map<string, { row: T; count: number }>();
+  for (const row of rows) {
+    const id = row.envs.length === 1 ? row.envs[0].id : null;
+    const key = id ? `${row.type}\u0000${id}` : null;
+    const earlier = key ? seen.get(key) : undefined;
+    if (earlier) {
+      earlier.count += 1;
+      continue;
+    }
+    const item = { row, count: 1 };
+    out.push(item);
+    if (key) seen.set(key, item);
+  }
+  return out;
+}
+
 export function ActivityPage() {
   const { overview, loadError, now, reload } = useOverview();
   const { signedIn, busy, error, run } = usePreviewActions(reload);
@@ -117,7 +139,6 @@ export function ActivityPage() {
       <header className="pv-head">
         <div className="pv-head-text">
           <h1 className="title-in-header">Activity</h1>
-          <p className="pv-lede">Builds, wake-ups, naps and clean-ups across your repos.</p>
         </div>
       </header>
 
@@ -155,7 +176,7 @@ export function ActivityPage() {
             <section key={group.heading} className="act-day" aria-label={group.heading}>
               <h2 className="act-day-title">{group.heading}</h2>
               <ol className="act-list">
-                {group.rows.map((row, index) => {
+                {collapseRepeats(group.rows).map(({ row, count }, index) => {
                   const single = row.envs.length === 1 ? row.envs[0] : null;
                   const text = describeRow(row, describeOptions);
                   return (
@@ -179,6 +200,7 @@ export function ActivityPage() {
                             text.subject
                           )}
                           {text.after}
+                          {count > 1 ? <span className="act-count"> · {count} times</span> : null}
                         </span>
                         <span className="act-sub">{text.sub}</span>
                       </span>
@@ -198,12 +220,6 @@ export function ActivityPage() {
             </button>
           ) : null}
 
-          {overview && rows.length > 0 ? (
-            <p className="act-note">
-              Mayfly keeps the last 50 events for each preview, even after it&apos;s removed. Click a PR number to see
-              its details and whole history.
-            </p>
-          ) : null}
         </section>
 
         <aside className="act-side" aria-label="Summary">
@@ -239,7 +255,7 @@ export function ActivityPage() {
             )}
           </section>
 
-          <section className="act-card" aria-labelledby="act-today-title">
+          <section className="act-card act-flat" aria-labelledby="act-today-title">
             <h2 id="act-today-title" className="act-card-title">
               Today so far
             </h2>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, adminTabFrom } from "@/components/app-shell";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
 import { InvoiceSettingsPanel } from "@/components/invoice-settings-panel";
@@ -115,6 +115,11 @@ export function AdminPanel() {
   const [extendHours, setExtendHours] = useState("4");
   const [keepAwakeHours, setKeepAwakeHours] = useState<1 | 2 | 4 | 8>(1);
   const [activityOpen, setActivityOpen] = useState(false);
+  // Which Admin tab is open (from ?tab=, or an old #section link): each shows only its own sections.
+  const [tab, setTab] = useState<ReturnType<typeof adminTabFrom>>("previews");
+  useEffect(() => {
+    setTab(adminTabFrom(window.location.search, window.location.hash));
+  }, []);
   const [readMs, setReadMs] = useState(() => Date.now());
   const [listTab, setListTab] = useState<ListTab>("all");
   const [now, setNow] = useState(() => Date.now());
@@ -369,7 +374,6 @@ export function AdminPanel() {
       <section className="board-welcome page-head-inline">
         <div>
           <h1 className="title-in-header">Admin</h1>
-          <p className="lede">Look after every preview by hand, and try out pull requests without going to GitHub.</p>
         </div>
       </section>
 
@@ -387,61 +391,16 @@ export function AdminPanel() {
             </span>
           ) : null}
         </button>
-        <a className="adm-tool" href="#setup-check">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 12l2 2 4-4" />
-            <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />
-          </svg>
-          Setup check
-          {setupIssues > 0 ? (
-            <span className="adm-badge">
-              {setupIssues}
-              <span className="visually-hidden"> to fix</span>
-            </span>
-          ) : null}
-        </a>
-        <a className="adm-tool" href="#revenue">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 20V10" />
-            <path d="M10 20V4" />
-            <path d="M16 20v-7" />
-            <path d="M21 20H3" />
-          </svg>
-          Revenue
-        </a>
-        <a className="adm-tool" href="#accounts">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="9" cy="8" r="3.2" />
-            <path d="M3 20a6 6 0 0 1 12 0" />
-            <path d="M16 5.2a3 3 0 0 1 0 5.6" />
-            <path d="M18 14.5a6 6 0 0 1 3 5.5" />
-          </svg>
-          Accounts
-        </a>
       </div>
 
-      {setupIssues > 0 ? (
-        <a className="adm-banner" href="#setup-check">
-          <span className="adm-banner-icon" aria-hidden="true">
-            !
-          </span>
-          <span className="adm-banner-text">
-            <strong>Setup needs attention</strong>
-            <span>
-              {setupIssues} setting{setupIssues === 1 ? "" : "s"} to fix
-            </span>
-          </span>
-          <span className="adm-banner-go">Review ›</span>
-        </a>
-      ) : null}
 
+      {tab === "previews" ? (
       <section className="panel" aria-label="Previews">
         <div className="ledger-head">
           <div>
             <h2>
               Previews {overview ? <span className="adm-count">{rows.length}</span> : null}
             </h2>
-            <p className="help">Everything running now, plus any that failed to build. You&apos;ll always be asked before a preview is removed.</p>
           </div>
         </div>
         {rows.length > 0 ? (
@@ -595,14 +554,16 @@ export function AdminPanel() {
         {error ? <p className="error" role="alert">{error}</p> : null}
         {notice ? <p className="notice" role="status">{notice}</p> : null}
       </section>
+      ) : null}
 
       <div className="workspace">
+        {tab === "previews" ? (
         <details id="simulator" className="panel simulator" open>
           <summary>
             Try a pull request <span className="adm-chip" data-tone="ok">Practice mode</span>
           </summary>
           <p className="help">
-            Pretend to be GitHub: open, update, close or merge a pull request and watch what Mayfly does. Real pull requests arrive at <span className="mono">/api/webhooks/github</span>.
+            Pretend to be GitHub: open, update, close or merge a pull request and see what Mayfly does.
           </p>
           <article className="sim-pr-card" aria-label="Pull request draft">
             <header className="sim-pr-band">
@@ -726,7 +687,17 @@ export function AdminPanel() {
             </div>
           </article>
         </details>
+        ) : null}
 
+        {tab === "previews" ? <ResourcesPanel environments={rows} /> : null}
+
+        {tab === "settings" ? (
+          <>
+        <nav className="adm-sublinks" aria-label="More settings">
+          <a href="/preview-settings">Preview settings</a>
+          <a href="/policies">Lifetime rules</a>
+          <a href="/pr-comments">PR comments</a>
+        </nav>
         <section className="panel config-check adm-setup" id="setup-check" aria-label="Setup check">
           <div className="adm-setup-head">
             <h2>Setup check</h2>
@@ -736,7 +707,6 @@ export function AdminPanel() {
               </span>
             ) : null}
           </div>
-          <p className="help">Two settings worth checking before real pull requests arrive.</p>
           {config ? (
             <ul className="adm-checks">
               <li data-tone={config.webhookVerification === "signed" ? "ok" : "bad"}>
@@ -789,20 +759,24 @@ export function AdminPanel() {
             </div>
           ) : null}
         </section>
-
-        <RevenuePanel />
-
-        <AccountsPanel />
-
-        <AdminActivityPanel />
-
-        <ResourcesPanel environments={rows} />
-
-        <InvoiceSettingsPanel />
-
         <TwoStepPanel />
-
         <BackupsPanel />
+          </>
+        ) : null}
+
+        {tab === "people" ? (
+          <>
+            <nav className="adm-sublinks" aria-label="More on people and money">
+              <a href="/payments">Payments</a>
+              <a href="/messages">Messages</a>
+            </nav>
+            <RevenuePanel />
+            <AccountsPanel />
+            <AdminActivityPanel />
+            <InvoiceSettingsPanel />
+          </>
+        ) : null}
+
       </div>
 
       <RecentActivitySheet

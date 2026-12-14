@@ -8,7 +8,7 @@ import { cardState, estimatedCost, formatEstMoney, statePillLabel } from "@/comp
 import { BarChart, ChartLegend, type ChartSeries } from "@/components/charts";
 import { CostControl } from "@/components/cost-control";
 import { CostSummary } from "@/components/cost-summary";
-import { StateGlyph, repoAvatar } from "@/components/previews-view";
+import { repoAvatar } from "@/components/previews-view";
 import {
   isCostRange,
   periodForRange,
@@ -174,9 +174,7 @@ export function CostPage() {
 
       <div className="cs-section-head">
         <h2>Savings and previews</h2>
-        <p className="cost-muted">
-          {range === "week" ? "The last 7 days." : range === "month" ? "This month." : "This month. Last month and custom ranges apply to the summary above."}
-        </p>
+        {range !== "week" && range !== "month" ? <p className="cost-muted">This month; the range above applies to the totals.</p> : null}
       </div>
 
       <section className="cost-cards" aria-label="Savings totals">
@@ -186,9 +184,6 @@ export function CostPage() {
           {savedShare > 0 ? <span className="cost-hero-pill">↓ {savedShare}% vs always on</span> : null}
         </div>
         <div className="cost-card" data-tone="awake">
-          <span className="act-icon" data-tone="awake" aria-hidden="true">
-            <StateGlyph tone="awake" />
-          </span>
           <strong>{overview ? formatHours(seconds.awake) : "…"}</strong>
           <span className="cost-card-label">Awake hours</span>
           <span className="cost-card-sub">
@@ -196,17 +191,11 @@ export function CostPage() {
           </span>
         </div>
         <div className="cost-card" data-tone="asleep">
-          <span className="act-icon" data-tone="asleep" aria-hidden="true">
-            <StateGlyph tone="asleep" />
-          </span>
           <strong>{overview ? formatHours(seconds.asleep) : "…"}</strong>
           <span className="cost-card-label">Asleep hours</span>
           <span className="cost-card-sub">no cost while asleep</span>
         </div>
         <div className="cost-card" data-tone="removed">
-          <span className="act-icon" data-tone="failed" aria-hidden="true">
-            <StateGlyph tone="failed" />
-          </span>
           <strong>{overview ? removals.merged : "…"}</strong>
           <span className="cost-card-label">Removed after merge</span>
           <span className="cost-card-sub">
@@ -291,7 +280,7 @@ export function CostPage() {
         ) : null}
       </section>
 
-      <section className="act-card fleet-card fleet-panel" aria-labelledby="fleet-title">
+      <section className="act-card fleet-card fleet-panel act-flat" aria-labelledby="fleet-title">
         <div className="act-card-head">
           <h2 className="act-card-title" id="fleet-title">
             All previews
@@ -367,15 +356,13 @@ export function CostPage() {
         <>
           <div className="cs-section-head">
             <h2>Budget and reports</h2>
-            <p className="cost-muted">A monthly limit, cost by repository, and hours to keep previews awake.</p>
           </div>
           <CostControl period={period} currency={currency} />
         </>
       ) : null}
 
       <p className="cost-foot">
-        Assumes {formatEstMoney(costPerHour, currency)} an hour per running preview. These are estimates to compare
-        with, not a bill.
+        Estimates, not a bill.
       </p>
 
       <PreviewDetails

@@ -14,18 +14,23 @@ export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
 export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "notfound" | "error";
 
-const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin" }[] = [
+/**
+ * Every page, for the phone menu and the command palette. The desktop sidebar shows only the app's own pages
+ * (`side`): Home, Pricing and Contact us are the website's (logo, footer and Billing link to them), and the admin
+ * pages are tabs under one Admin link (see AdminTabs).
+ */
+const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "account" | "admin"; side?: boolean }[] = [
   { id: "home", href: "/", label: "Home", group: "workspace" },
-  { id: "dashboard", href: "/board", label: "Previews", group: "workspace" },
-  { id: "activity", href: "/activity", label: "Activity", group: "workspace" },
-  { id: "cost", href: "/cost", label: "Cost", group: "workspace" },
+  { id: "dashboard", href: "/board", label: "Previews", group: "workspace", side: true },
+  { id: "activity", href: "/activity", label: "Activity", group: "workspace", side: true },
+  { id: "cost", href: "/cost", label: "Cost", group: "workspace", side: true },
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
-  { id: "docs", href: "/docs", label: "Docs", group: "workspace" },
+  { id: "docs", href: "/docs", label: "Docs", group: "workspace", side: true },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
-  { id: "billing", href: "/billing", label: "Billing", group: "account" },
-  { id: "repos", href: "/repositories", label: "Repositories", group: "account" },
-  { id: "team", href: "/team", label: "Team", group: "account" },
-  { id: "admin", href: "/admin", label: "Admin", group: "admin" },
+  { id: "billing", href: "/billing", label: "Billing", group: "account", side: true },
+  { id: "repos", href: "/repositories", label: "Repositories", group: "account", side: true },
+  { id: "team", href: "/team", label: "Team", group: "account", side: true },
+  { id: "admin", href: "/admin", label: "Admin", group: "admin", side: true },
   { id: "payments", href: "/payments", label: "Payments", group: "admin" },
   { id: "ops", href: "/ops", label: "Health & ops", group: "admin" },
   { id: "policies", href: "/policies", label: "Lifetime rules", group: "admin" },
@@ -34,14 +39,53 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "messages", href: "/messages", label: "Messages", group: "admin" },
 ];
 
+/** Pages that are part of Admin: the sidebar's Admin link is current on all of them, and they show AdminTabs. */
+const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "settings", "comments", "messages"];
+
+type AdminTab = "previews" | "people" | "health" | "settings";
+const ADMIN_TABS: { id: AdminTab; label: string; href: string; pages: AppPage[] }[] = [
+  { id: "previews", label: "Previews", href: "/admin", pages: [] },
+  { id: "people", label: "People & money", href: "/admin?tab=people", pages: ["payments", "messages"] },
+  { id: "health", label: "Health", href: "/ops", pages: ["ops"] },
+  { id: "settings", label: "Settings", href: "/admin?tab=settings", pages: ["settings", "policies", "comments"] },
+];
+
+/** Which Admin tab an address belongs to: ?tab=…, or an old link to a section (#accounts, #setup-check). */
+export function adminTabFrom(search: string, hash: string): AdminTab {
+  const tab = new URLSearchParams(search).get("tab");
+  if (tab === "people" || tab === "settings") return tab;
+  if (/^#(revenue|accounts|account-activity|invoices)/.test(hash)) return "people";
+  if (/^#(setup-check|two-step|backups)/.test(hash)) return "settings";
+  return "previews";
+}
+
+/** The tabs across the top of every admin page: four groups instead of seven sidebar links. */
+function AdminTabs({ active }: { active: AppPage }) {
+  const [tab, setTab] = useState<AdminTab>("previews");
+  useEffect(() => {
+    setTab(adminTabFrom(window.location.search, window.location.hash));
+  }, []);
+  const current = active === "admin" ? tab : ADMIN_TABS.find((item) => item.pages.includes(active))?.id ?? "previews";
+  return (
+    <nav className="adm-tabs-nav" aria-label="Admin">
+      {ADMIN_TABS.map((item) => (
+        <a key={item.id} href={item.href} aria-current={item.id === current ? "page" : undefined}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 /** The app's bottom tabs. Everything else sits in the More sheet. */
 const TABS: { id: AppPage; href: string; label: string }[] = [
   { id: "dashboard", href: "/board", label: "Previews" },
   { id: "cost", href: "/cost", label: "Cost" },
-  { id: "pricing", href: "/pricing", label: "Pricing" },
+  { id: "activity", href: "/activity", label: "Activity" },
   { id: "billing", href: "/billing", label: "Billing" },
 ];
-const MORE: AppPage[] = ["home", "activity", "docs", "contact", "repos", "team", "payments", "admin", "ops", "policies", "settings", "comments", "messages"];
+/** The same places as the sidebar: admin pages are tabs under Admin, and Home, Pricing and Contact are the website's. */
+const MORE: AppPage[] = ["docs", "repos", "team", "admin"];
 
 const TITLES: Record<AppPage, string> = {
   home: "Home",
@@ -520,7 +564,7 @@ function CreditBanner({ active }: { active: AppPage }) {
           </a>
         ) : null}
         {asked > 0 && active !== "admin" ? (
-          <a className="credit-banner-link" href="/admin#accounts">
+          <a className="credit-banner-link" href="/admin?tab=people#accounts">
             Review
           </a>
         ) : null}
@@ -762,7 +806,7 @@ export function AppShell({
 
   async function stopViewing() {
     await fetch("/api/admin/view-as", { method: "DELETE", credentials: "include" }).catch(() => undefined);
-    window.location.assign("/admin#accounts");
+    window.location.assign("/admin?tab=people#accounts");
   }
 
   async function signOut() {
@@ -809,8 +853,12 @@ export function AppShell({
                   Admin
                 </p>
               )}
-              {NAV.filter((item) => item.group === group && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
-                <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
+              {NAV.filter((item) => item.side && item.group === group && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  aria-current={item.id === active || (item.id === "admin" && ADMIN_PAGES.includes(active)) ? "page" : undefined}
+                >
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>
                   {item.id === "dashboard" && typeof previewCount === "number" ? (
@@ -917,7 +965,10 @@ export function AppShell({
           </div>
         ) : null}
         <CreditBanner active={active} />
-        <main className="board-content">{children}</main>
+        <main className="board-content">
+          {ADMIN_PAGES.includes(active) ? <AdminTabs active={active} /> : null}
+          {children}
+        </main>
         {footer !== null ? (
           <div className="board-footer">
             <FooterSignedInContext.Provider value={signedIn || Boolean(user)}>
@@ -939,7 +990,7 @@ export function AppShell({
           type="button"
           aria-expanded={moreOpen}
           aria-controls="app-more"
-          data-current={MORE.includes(active) ? "true" : undefined}
+          data-current={MORE.includes(active) || ADMIN_PAGES.includes(active) ? "true" : undefined}
           onClick={() => setMoreOpen((open) => !open)}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
