@@ -172,7 +172,7 @@ export const runPsql: PsqlRunner = (call) =>
     const { target } = call;
     const args = ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", ...(call.sql ? ["-c", call.sql] : [])];
     const child = execFile(
-      process.env.PREVIEW_PSQL_PATH?.trim() || "psql",
+      /*turbopackIgnore: true*/ process.env.PREVIEW_PSQL_PATH?.trim() || "psql",
       args,
       {
         timeout: 60_000,

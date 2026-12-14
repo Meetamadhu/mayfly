@@ -201,7 +201,8 @@ const DUPLICATE_KEY = 11000;
 
 /** The file Mayfly used before MongoDB (same place as store.ts's dataDir, without importing it). */
 export function fileStatePath() {
-  return path.join(process.cwd(), "data", "state.json");
+  // The comment stops Next from tracing the whole project because of process.cwd() (build warning).
+  return path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "state.json");
 }
 
 /**
