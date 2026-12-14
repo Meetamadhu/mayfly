@@ -52,7 +52,7 @@ export function RevenuePanel() {
         </label>
       </div>
       <p className="help">
-        Credit and plans paid through Razorpay, across every account. {includeTest ? "Test payments are included." : "Live payments only."}
+        {includeTest ? "Including test payments." : "Live Razorpay payments."}
       </p>
       {error ? (
         <p className="error" role="alert">

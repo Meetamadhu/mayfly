@@ -67,8 +67,8 @@ const page = `<!doctype html>
       .mono { font-family: ui-monospace, monospace; }
       .back {
         display: inline-flex; align-items: center; justify-content: center; min-height: var(--btn-height);
-        margin-top: 1rem; padding: 0.5rem 0.85rem; border: 1px solid var(--ink); border-radius: var(--radius);
-        background: var(--ink); color: var(--on-ink); font-weight: 600; text-decoration: none;
+        margin-top: 1rem; padding: 0.5rem 0.85rem; border: 1px solid #3ddbb0; border-radius: var(--radius);
+        background: #3ddbb0; color: #0b1633; font-weight: 600; text-decoration: none;
       }
     </style>
     <script>

@@ -103,21 +103,16 @@ export function PreviewStats({ overview, current, now }: { overview: Overview | 
     },
   ];
 
+  // One quiet line of figures rather than four icon cards: the numbers are what matter, and a row of identical
+  // stat tiles is the most generic dashboard pattern there is.
   return (
-    <section className="pv-stats" aria-label="Summary">
+    <section className="pv-summary" aria-label="Summary">
       {cards.map((card) => (
-        <div key={card.id} className="pv-stat" data-tone={card.id}>
-          <div className="pv-stat-head">
-            <span className="pv-stat-icon" aria-hidden="true">
-              <StateGlyph tone={card.id} />
-            </span>
-            <span className="pv-stat-label">{card.label}</span>
-          </div>
-          <div className="pv-stat-foot">
-            <strong className="pv-stat-value">{overview ? card.value : "…"}</strong>
-            {card.hint ? <span className="pv-stat-hint">{card.hint}</span> : null}
-          </div>
-        </div>
+        <p key={card.id} className="pv-sum" data-tone={card.id}>
+          <strong className="pv-sum-value">{overview ? card.value : "…"}</strong>{" "}
+          <span className="pv-sum-label">{card.id === "saved" ? "saved this month" : card.label.toLowerCase()}</span>
+          {card.hint ? <span className="pv-sum-hint">{card.hint}</span> : null}
+        </p>
       ))}
     </section>
   );

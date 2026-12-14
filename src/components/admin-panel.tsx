@@ -369,7 +369,6 @@ export function AdminPanel() {
       <section className="board-welcome page-head-inline">
         <div>
           <h1 className="title-in-header">Admin</h1>
-          <p className="lede">Look after every preview by hand, and try out pull requests without going to GitHub.</p>
         </div>
       </section>
 
@@ -441,7 +440,6 @@ export function AdminPanel() {
             <h2>
               Previews {overview ? <span className="adm-count">{rows.length}</span> : null}
             </h2>
-            <p className="help">Everything running now, plus any that failed to build. You&apos;ll always be asked before a preview is removed.</p>
           </div>
         </div>
         {rows.length > 0 ? (
@@ -602,7 +600,7 @@ export function AdminPanel() {
             Try a pull request <span className="adm-chip" data-tone="ok">Practice mode</span>
           </summary>
           <p className="help">
-            Pretend to be GitHub: open, update, close or merge a pull request and watch what Mayfly does. Real pull requests arrive at <span className="mono">/api/webhooks/github</span>.
+            Pretend to be GitHub: open, update, close or merge a pull request and see what Mayfly does.
           </p>
           <article className="sim-pr-card" aria-label="Pull request draft">
             <header className="sim-pr-band">
@@ -736,7 +734,6 @@ export function AdminPanel() {
               </span>
             ) : null}
           </div>
-          <p className="help">Two settings worth checking before real pull requests arrive.</p>
           {config ? (
             <ul className="adm-checks">
               <li data-tone={config.webhookVerification === "signed" ? "ok" : "bad"}>

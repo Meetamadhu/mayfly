@@ -9523,3 +9523,48 @@ html:not([data-theme="dark"]) .lp-shot-url { color: #4f5e72; }
 .lp-shot-img-dark { display: none; }
 html[data-theme="dark"] .lp-shot-img-light { display: none; }
 html[data-theme="dark"] .lp-shot-img-dark { display: block; }
+
+/* Board summary: one line of figures with a coloured rule per state, instead of four icon cards. */
+.pv-summary { display: flex; flex-wrap: wrap; gap: 0.5rem 2.25rem; margin: 0 0 1.5rem; padding: 0.2rem 0 0.9rem; border-bottom: 1px solid var(--line); }
+.pv-sum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.15rem 0.4rem; margin: 0; padding-left: 0.7rem; border-left: 3px solid var(--line); line-height: 1.3; }
+.pv-sum[data-tone="awake"] { border-left-color: var(--awake, #16a34a); }
+.pv-sum[data-tone="asleep"] { border-left-color: #94a3b8; }
+.pv-sum[data-tone="building"] { border-left-color: var(--warn, #d97706); }
+.pv-sum[data-tone="saved"] { border-left-color: var(--accent); }
+.pv-sum-value { font-size: 1.35rem; font-weight: 750; letter-spacing: -0.01em; color: var(--ink); }
+.pv-sum-label { color: var(--ink); font-weight: 550; }
+.pv-sum-hint { flex-basis: 100%; color: var(--muted); font-size: 0.82rem; }
+@media (max-width: 760px) {
+  .pv-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; }
+}
+
+/* Cost: the saved figure keeps its card; the three supporting figures are plain, with a coloured rule, so the page
+   isn't a grid of identical tiles. */
+.cost-cards { align-items: stretch; }
+.cost-cards .cost-card { justify-content: center; padding: 0.35rem 0 0.35rem 1rem; border: 0; border-left: 3px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.cost-cards .cost-card[data-tone="awake"] { border-left-color: var(--awake, #16a34a); }
+.cost-cards .cost-card[data-tone="asleep"] { border-left-color: #94a3b8; }
+.cost-cards .cost-card[data-tone="removed"] { border-left-color: var(--danger, #dc2626); }
+html[data-theme="dark"] .cost-cards .cost-card { background: none; border-top: 0; border-right: 0; border-bottom: 0; }
+
+/* Secondary blocks sit on the page with a rule above them instead of in another white card, so not every block
+   is the same rounded box. */
+.act-card.act-flat, html[data-theme="dark"] .act-card.act-flat {
+  padding: 1rem 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none;
+}
+.act-count { color: var(--muted); font-weight: 500; white-space: nowrap; }
+
+/* Docs top bar on the light theme: white like the app's top bar (it was the website's navy, so Docs felt like a
+   different product). Dark theme unchanged. */
+html:not([data-theme="dark"]) .dc-top { background: var(--paper); border-bottom-color: var(--line); color: var(--ink); }
+html:not([data-theme="dark"]) .dc-brand { color: #0b1633; --ink: #0b1633; }
+html:not([data-theme="dark"]) .dc-brand-docs { color: var(--brand-text); border-left-color: var(--line); }
+html:not([data-theme="dark"]) .dc-search { border-color: var(--line); background: var(--paper); color: var(--muted); }
+html:not([data-theme="dark"]) .dc-search input { color: var(--ink); }
+html:not([data-theme="dark"]) .dc-search input::placeholder { color: var(--muted); }
+html:not([data-theme="dark"]) .dc-top-links a { color: var(--muted); }
+html:not([data-theme="dark"]) .dc-top-links a:hover { color: var(--ink); }
+html:not([data-theme="dark"]) .dc-top .theme-toggle { --paper: #ffffff; --line: #e3e8ef; --border: #e3e8ef; --soft: #f1f5f9; --ink: #0b1633; --muted: #5b6b80; }
+html:not([data-theme="dark"]) .dc-menu-btn { border-color: var(--line); color: var(--ink); }
+html:not([data-theme="dark"]) .dc :is(a, button, input):focus-visible { outline-color: var(--accent); }
+@media (max-width: 760px) { .pv-author { padding-block: 0.85rem; margin-block: -0.85rem; } }

@@ -237,9 +237,9 @@ export function Dashboard() {
           <p className="pv-lede" aria-live="polite">
             {overview ? `${countLine(current)} ` : loadError || !online ? "" : "Loading previews… "}
             {config
-              ? `Idle previews fall asleep after ${formatSleep(config.sleepSeconds)} and cost nothing; each lasts up to ${formatLifetime(config.ttlHours)}.`
+              ? `Sleeps after ${formatSleep(config.sleepSeconds)} idle · kept up to ${formatLifetime(config.ttlHours)}.`
               : ""}
-            {config?.privatePreviews ? " Preview links ask for the team password." : ""}
+            {config?.privatePreviews ? " · Links need the team password." : ""}
           </p>
         </div>
         <div className="pv-head-actions">
