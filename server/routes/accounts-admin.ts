@@ -27,6 +27,7 @@ import { asyncHandler, sendJson, softJson } from "../lib/respond";
  *                                 email and password, or with GitHub or an email link
  *   POST /api/admin/accounts/:id/password  { password } sets a new password for that account (tell the person)
  *   GET /api/admin/activity       every client account's log: invites, roles, credit, plan changes (?account=id)
+ *   DELETE /api/admin/accounts/:id  deletes a client (repositories freed, previews put to sleep, payments kept)
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
  */
 export const accountsAdminRouter = Router();
@@ -427,5 +428,85 @@ accountsAdminRouter.post(
     }
     console.log(`[accounts] an admin ${paused ? "paused" : "resumed"} account ${userId}${paused ? ` (${slept} previews put to sleep)` : ""}`);
     sendJson(res, { ok: true, paused, suspendedAt: result.user.suspendedAt ?? null, slept });
+  }),
+);
+
+/**
+ * Delete a client's account for good. They can't sign in again (they can sign up afresh as a new account). Their
+ * repositories go back to the server's own plan and their running previews are put to sleep. Paid orders stay, with
+ * the client's name, so revenue, receipts and GST invoices still add up. A team owner's members must be deleted
+ * (or removed from the team) first.
+ */
+accountsAdminRouter.delete(
+  "/api/admin/accounts/:id",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!/^[\w-]{1,64}$/.test(userId)) {
+      sendJson(res, { ok: false, code: "invalid", error: "That isn't an account id." }, 400);
+      return;
+    }
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const user = state.users?.find((item) => item.id === userId);
+      if (!user) return null;
+      const members = (state.users ?? []).filter((item) => item.teamOwnerId === userId).length;
+      if (members > 0) return { members };
+      const running = state.environments
+        .filter((env) => (env.status === "ready" || env.status === "updating") && ledgerFor(state, env.repository) === userId)
+        .map((env) => env.id);
+      const freed: string[] = [];
+      if (state.repoOwners) {
+        for (const [repo, owner] of Object.entries(state.repoOwners)) {
+          if (owner === userId) {
+            delete state.repoOwners[repo];
+            freed.push(repo);
+          }
+        }
+      }
+      state.users = (state.users ?? []).filter((item) => item.id !== userId);
+      state.teamInvites = state.teamInvites?.filter((invite) => invite.ownerId !== userId);
+      state.resetLinks = state.resetLinks?.filter((link) => link.userId !== userId);
+      if (user.email) state.loginLinks = state.loginLinks?.filter((link) => link.email !== user.email);
+      state.repoRequests = state.repoRequests?.filter((request) => request.accountId !== userId);
+      const ledger = state.accounts?.[userId];
+      if (ledger && state.accounts) {
+        if (ledger.billing?.orders?.length) {
+          state.accounts[userId] = {
+            ...ledger,
+            removed: { name: user.name, ...(user.email ? { email: user.email } : {}), at: new Date().toISOString() },
+          };
+        } else {
+          delete state.accounts[userId];
+        }
+      }
+      logAccount(state, {
+        accountId: user.teamOwnerId ?? userId,
+        actorId: null,
+        kind: "account_deleted",
+        detail: user.teamOwnerId ? `Mayfly deleted ${user.name}'s account` : `Mayfly deleted this account (${user.name})`,
+      });
+      await saveState(state);
+      return { user, freed, running };
+    });
+    if (result === null) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    if ("members" in result) {
+      sendJson(
+        res,
+        { ok: false, code: "has_team", members: result.members, error: `This client has ${result.members} team member${result.members === 1 ? "" : "s"}. Delete them first.` },
+        409,
+      );
+      return;
+    }
+    let slept = 0;
+    for (const id of result.running) {
+      const done = await sleepEnvironment(id).catch(() => null);
+      if (done?.ok) slept += 1;
+    }
+    console.log(`[accounts] an admin deleted account ${userId} (${result.freed.length} repositories freed, ${slept} previews put to sleep)`);
+    sendJson(res, { ok: true, name: result.user.name, freed: result.freed, slept });
   }),
 );

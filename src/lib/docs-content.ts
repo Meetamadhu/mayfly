@@ -393,6 +393,7 @@ export const DOC_PAGES: DocPage[] = [
           "**Give a repository** to an account, or free it.",
           "**Set password** or make a **Reset link** (24 hours) to send on WhatsApp.",
           "**Pause / Resume** a client: they can't sign in or start previews, and running previews are put to sleep.",
+          "**Delete** a client for good (type DELETE to confirm): they can't sign in, their repositories go back to the server and running previews sleep. Their payments stay in Revenue and GST invoices. Delete a client's team members first.",
         ],
       },
       { h2: "Money" },
