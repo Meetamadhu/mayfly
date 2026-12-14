@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
@@ -293,6 +293,14 @@ export function Landing() {
             See how it works
           </a>
         </div>
+        <a className="lp-watch-link" href="#video">
+          <span className="lp-watch-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+              <path d="M8 5.5v13l10.5-6.5z" />
+            </svg>
+          </span>
+          Watch Mayfly in 3 minutes
+        </a>
         <ul className="lp-hero-facts">
           <li>Free for one project, no card</li>
           <li>For teams on GitHub</li>
@@ -304,6 +312,12 @@ export function Landing() {
       <div className="lp-shot-wrap">
         <PreviewsPicture />
       </div>
+
+      <section className="lp-section lp-video" id="video" aria-labelledby="lp-video-title">
+        <p className="lp-kicker">Watch</p>
+        <h2 id="lp-video-title">Mayfly in 3 minutes</h2>
+        <IntroVideo />
+      </section>
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
@@ -842,6 +856,46 @@ const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }
 
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
 export const FooterSignedInContext = createContext(false);
+
+/** The 3-minute intro. Nothing downloads until someone presses play; it never plays by itself. */
+function IntroVideo() {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+  return (
+    <div className="lp-video-frame" data-started={started ? "1" : undefined}>
+      <video
+        ref={ref}
+        src="/media/mayfly-intro.mp4"
+        poster="/media/mayfly-intro-poster.jpg"
+        preload="none"
+        playsInline
+        controls={started}
+        onPlay={() => setStarted(true)}
+        aria-label="Mayfly in 3 minutes, a narrated video"
+      />
+      {started ? null : (
+        <button
+          type="button"
+          className="lp-video-play"
+          onClick={() => {
+            setStarted(true);
+            void ref.current?.play().catch(() => {});
+          }}
+        >
+          <span className="lp-video-play-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+              <path d="M8 5.5v13l10.5-6.5z" />
+            </svg>
+          </span>
+          <span className="lp-video-play-text">
+            Play video
+            <small>3:02 · with sound</small>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function LandingFooter(props: { signedIn?: boolean }) {
   const shellSignedIn = useContext(FooterSignedInContext);
