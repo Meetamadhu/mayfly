@@ -394,13 +394,6 @@ export function DocsPage({ slug }: { slug: string }) {
                 </a>
               ) : null}
             </nav>
-            <p className="dc-help">
-              Something missing or unclear?{" "}
-              <a href="/contact" target="_blank" rel="noopener">
-                Tell us
-              </a>
-              .
-            </p>
           </article>
 
           {headings.length > 1 ? (
