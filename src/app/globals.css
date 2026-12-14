@@ -9678,3 +9678,37 @@ html[data-theme="dark"] .bl-mode { color: #fde68a; }
 html[data-theme="dark"] .bl-mode[data-mode="live"] { color: #a7f3d0; }
 .bl-warncard .error { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
 .bl-warncard .error a { color: inherit; }
+
+/* Docs polish (Dec 14): phone layout uses the full width, plain left-aligned page titles,
+   sidebar navy runs the full height, steps line up with the text. */
+.dc-side-label { display: none; }
+.dc .dc-hero,
+.dc .dc-lede { text-align: left; }
+.dc .dc-crumb,
+.dc .dc-lede { margin-left: 0; margin-right: 0; }
+.dc .dc-hero {
+  margin: 0 0 1.5rem;
+  padding: 0.25rem 0 1.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.dc .dc-hero::after { display: none; }
+html[data-theme="dark"] .dc .dc-hero { background: none; border-color: #1c2a44; }
+.dc .dc-crumb { padding: 0; background: none; letter-spacing: 0.06em; font-size: 0.75rem; }
+html[data-theme="dark"] .dc .dc-crumb { background: none; }
+.dc .dc-lede { max-width: 60ch; margin-top: 0.5rem; }
+.dc .dc-content .dc-steps { margin-left: 0; padding-left: 0; }
+@media (min-width: 901px) {
+  .dc-body { background: linear-gradient(to right, var(--dc-navy) 280px, transparent 280px); }
+  html[data-theme="dark"] .dc-body { background: linear-gradient(to right, var(--dc-navy-deep) 280px, transparent 280px); }
+}
+@media (max-width: 900px) {
+  .dc-body { grid-template-columns: minmax(0, 1fr); }
+  .dc-main { padding-left: 0; padding-right: 0; }
+  .dc .dc-hero h1 { font-size: 1.75rem; }
+}
+.dc .dc-content > :first-child,
+.dc .dc-content > :first-child > :first-child { margin-top: 0; }

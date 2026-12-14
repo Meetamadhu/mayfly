@@ -195,6 +195,8 @@ export function DocsPage({ slug }: { slug: string }) {
   const [active, setActive] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [progress, setProgress] = useState(0);
+  // On phones the page list slides in just under the docs bar, which sits lower when the site header is in view.
+  const [sideTop, setSideTop] = useState<number | null>(null);
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -219,11 +221,20 @@ export function DocsPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!menuOpen) return;
+    const bar = document.querySelector(".dc-top");
+    const place = () => setSideTop(bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : null);
+    place();
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
   }, [menuOpen]);
 
   useEffect(() => {
@@ -329,10 +340,21 @@ export function DocsPage({ slug }: { slug: string }) {
       </div>
 
       <div className="dc-body">
-        <nav id="dc-side" className={`dc-side${menuOpen ? " dc-side-open" : ""}`} aria-label="Docs pages">
+        <nav
+          id="dc-side"
+          className={`dc-side${menuOpen ? " dc-side-open" : ""}`}
+          aria-label="Docs pages"
+          style={menuOpen && sideTop !== null ? { top: sideTop } : undefined}
+        >
           <Sidebar current={page.slug} query={query} onNavigate={() => setMenuOpen(false)} />
         </nav>
-        {menuOpen ? <button type="button" className="dc-scrim" aria-label="Close pages" onClick={() => setMenuOpen(false)} /> : null}
+        {menuOpen ? <button
+            type="button"
+            className="dc-scrim"
+            aria-label="Close pages"
+            style={sideTop !== null ? { top: sideTop } : undefined}
+            onClick={() => setMenuOpen(false)}
+          /> : null}
 
         <main id="dc-main" className="dc-main">
           <article className="dc-article">
