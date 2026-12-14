@@ -383,6 +383,41 @@ export function AccountsPanel() {
     }
   }
 
+  /** Delete a client for good: repositories go back to the server, previews sleep, paid orders are kept. */
+  async function deleteUser(user: AccountRow) {
+    if (busy) return;
+    const typed = window.prompt(
+      `Delete ${user.name}${user.email ? ` (${user.email})` : ""} for good?\n\n` +
+        "They can't sign in any more. Their repositories go back to the server's own plan and running previews are put to sleep. " +
+        "Their payments stay in Revenue and GST invoices.\n\nThis can't be undone. Type DELETE to confirm.",
+    );
+    if (typed === null) return;
+    if (typed.trim().toUpperCase() !== "DELETE") {
+      setError(`${user.name} wasn't deleted. Type DELETE to confirm.`);
+      return;
+    }
+    setBusy(`delete:${user.id}`);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}`, { method: "DELETE", credentials: "include" });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? `${user.name} wasn't deleted.`);
+      const freed = Array.isArray(body.freed) ? body.freed.length : 0;
+      setNotice(
+        `${user.name} is deleted.` +
+          (freed ? ` ${freed} ${freed === 1 ? "repository went" : "repositories went"} back to the server.` : "") +
+          (body.slept ? ` ${body.slept} running ${body.slept === 1 ? "preview was" : "previews were"} put to sleep.` : ""),
+      );
+      setError(null);
+      if (resetFor?.id === user.id) setResetFor(null);
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : `${user.name} wasn't deleted.`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   /** A one-time link (24 hours) the client opens to pick a new password; the admin sends it on WhatsApp or chat. */
   async function makeResetLink(user: AccountRow) {
     if (busy) return;
@@ -706,6 +741,15 @@ export function AccountsPanel() {
                     {busy === `take:${user.id}` ? "Moving…" : "Move here"}
                   </button>
                 ) : null}
+                <button
+                  type="button"
+                  className="secondary ac-take ac-danger"
+                  disabled={Boolean(busy)}
+                  title="Delete this account for good (payments are kept for your records)"
+                  onClick={() => void deleteUser(user)}
+                >
+                  {busy === `delete:${user.id}` ? "Deleting…" : "Delete"}
+                </button>
               </div>
               {resetFor?.id === user.id ? (
                 <div className="ac-pw ac-reset" role="status">

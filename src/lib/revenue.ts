@@ -1,5 +1,5 @@
 import type { BillingOrder } from "./billing";
-import { allLedgers, ledgerOf } from "./ledger";
+import { allLedgers, ledgerOf, removedName } from "./ledger";
 import { PLANS, DEFAULT_PLAN } from "./plans";
 import type { State } from "./store";
 
@@ -110,7 +110,7 @@ export function revenueOf(state: State, options: { includeTest?: boolean; nowMs?
       const planId = ledger.plan?.id ?? DEFAULT_PLAN;
       spenders.push({
         id,
-        name: id === null ? "This server (no account)" : (user?.name ?? "Removed account"),
+        name: id === null ? "This server (no account)" : (user?.name ?? removedName(state, id)),
         ...(user?.email ? { email: user.email } : {}),
         paid: round2(ledgerPaid),
         payments: ledgerPayments,

@@ -1,5 +1,5 @@
 import type { BillingOrder } from "./billing";
-import { allLedgers } from "./ledger";
+import { allLedgers, removedName } from "./ledger";
 import type { State } from "./store";
 
 /**
@@ -417,7 +417,7 @@ export function gstRows(state: State, month: string): GstRow[] {
       rows.push({
         invoiceNo: order.invoiceNo,
         date: new Date(Date.parse(at) + 330 * 60 * 1000).toISOString().slice(0, 10),
-        client: details?.legalName ?? user?.name ?? (id === null ? "This server (no account)" : "Removed account"),
+        client: details?.legalName ?? user?.name ?? (id === null ? "This server (no account)" : removedName(state, id)),
         clientGstin: details?.gstin ?? "",
         placeOfSupply: place ? `${place.code}-${place.name}` : "",
         taxable: amounts.taxable,

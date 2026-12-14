@@ -18,6 +18,8 @@ export type AccountLedger = {
   invoiceTo?: InvoiceTo;
   /** Monthly spending limit in whole rupees (see spend-limit.ts); missing means none. */
   monthLimit?: number;
+  /** Set when the admin deleted this client; the ledger stays for payment records and GST invoices. */
+  removed?: { name: string; email?: string; at: string };
 };
 export type Accounts = Record<string, AccountLedger>;
 export type LedgerId = string | null;
@@ -32,14 +34,33 @@ export function asAccounts(value: unknown): Accounts | undefined {
     const invoiceTo = asInvoiceTo((raw as AccountLedger).invoiceTo);
     const limit = (raw as AccountLedger).monthLimit;
     const monthLimit = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : undefined;
+    const removed = asRemoved((raw as AccountLedger).removed);
     out[id] = {
       ...(plan ? { plan } : {}),
       ...(billing ? { billing } : {}),
       ...(invoiceTo ? { invoiceTo } : {}),
       ...(monthLimit ? { monthLimit } : {}),
+      ...(removed ? { removed } : {}),
     };
   }
   return out;
+}
+
+function asRemoved(value: unknown): AccountLedger["removed"] {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as { name?: unknown; email?: unknown; at?: unknown };
+  if (typeof raw.name !== "string" || !raw.name.trim() || typeof raw.at !== "string" || !Number.isFinite(Date.parse(raw.at))) return undefined;
+  return {
+    name: raw.name.trim().slice(0, 120),
+    ...(typeof raw.email === "string" && raw.email.length <= 254 ? { email: raw.email } : {}),
+    at: raw.at,
+  };
+}
+
+/** The name to show for a deleted client's payments and invoices. */
+export function removedName(state: Pick<State, "accounts">, id: string | null) {
+  const removed = id ? state.accounts?.[id]?.removed : undefined;
+  return removed ? `${removed.name} (deleted)` : "Removed account";
 }
 
 /** The account a repository is billed to, or null for the server's ledger. Only real accounts count. */

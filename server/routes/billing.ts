@@ -25,7 +25,7 @@ import { getConfig } from "@/lib/config";
 import { currentPlan, formatRupees, monthBill, planUsage } from "@/lib/plans";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
-import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
+import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, removedName, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
 import { asInvoiceSettings, asInvoiceTo, gstCsv, gstRows, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, istMonth, numberInvoices } from "@/lib/invoices";
 import { usageCsv, usageRows } from "@/lib/usage-export";
 import { logAccount, rupees } from "@/lib/account-log";
@@ -172,7 +172,7 @@ billingRouter.get(
           planId: o.planId ?? null,
           paidAt: o.paidAt,
           paymentId: o.paymentId,
-          account: id === null ? "Server" : (names.get(id) ?? "Removed account"),
+          account: id === null ? "Server" : (names.get(id) ?? removedName(state, id)),
           ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
           receipt: receiptText(o, creditLeft(billing)),
         })),
@@ -664,8 +664,8 @@ billingRouter.get(
     const user = found.id ? state.users?.find((item) => item.id === found.id) : undefined;
     const details = found.id ? state.accounts?.[found.id]?.invoiceTo : undefined;
     const html = invoiceHtml(found.order, state.invoiceSettings, {
-      name: user?.name ?? (found.id === null ? "Mayfly customer" : "Removed account"),
-      ...(user?.email ? { email: user.email } : {}),
+      name: user?.name ?? (found.id === null ? "Mayfly customer" : removedName(state, found.id)),
+      ...(user?.email ? { email: user.email } : found.id && state.accounts?.[found.id]?.removed?.email ? { email: state.accounts[found.id].removed!.email } : {}),
       ...(details ? { details } : {}),
     });
     res.status(200);
