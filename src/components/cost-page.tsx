@@ -222,7 +222,7 @@ export function CostPage() {
             series={SPEND_SERIES}
             columns={bars.map((bar) => ({ label: bar.label, title: bar.title, values: { always: bar.always, mayfly: bar.mayfly } }))}
             format={(value) => formatEstMoney(value, currency)}
-            minTop={1}
+            minTop={0.04}
             axisFormat={(value) => `${currency}${value > 0 && value < 10 && !Number.isInteger(value) ? value.toFixed(2) : Math.round(value)}`}
           />
           )}
@@ -250,7 +250,8 @@ export function CostPage() {
                   {avatar.letter}
                 </span>
                 <button type="button" className="cost-list-name" onClick={() => panel.open(env.id)}>
-                  {env.title ?? env.branch}
+                  {/* Branch names repeat ("main", "main"…); the title or repository tells the rows apart. */}
+                  {env.title?.trim() || env.repository}
                 </button>
                 <span className="cost-list-num">#{env.prNumber}</span>
                 <span className="cost-list-state">
