@@ -241,15 +241,6 @@ export function CostSummary(props: {
             ) : null}
           </section>
 
-          <aside className="cs-card cs-explain">
-            <InfoIcon />
-            <div>
-              <strong>What “awake” means</strong>
-              <p>
-                A preview is awake while it is running because someone visited it. Time is billed by the second; asleep time is free.
-              </p>
-            </div>
-          </aside>
         </>
       )}
     </div>

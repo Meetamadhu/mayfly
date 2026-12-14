@@ -57,11 +57,13 @@ function formatHoursValue(value: number) {
  * The same kind of event on the same preview within a day (it was pushed to three times, so it was built three
  * times) reads as one line with a count, at the time of the latest one, so a busy preview doesn't fill the page.
  */
-function collapseRepeats<T extends { type: string; envs: { id: string }[] }>(rows: T[]) {
+function collapseRepeats<T extends { type: string; envs: { id: string; repository?: string; prNumber?: number }[] }>(rows: T[]) {
   const out: { row: T; count: number }[] = [];
   const seen = new Map<string, { row: T; count: number }>();
   for (const row of rows) {
-    const id = row.envs.length === 1 ? row.envs[0].id : null;
+    // Keyed by pull request, not by preview record: a PR closed and opened again gets a new record but is the same "#42".
+    const env = row.envs.length === 1 ? row.envs[0] : null;
+    const id = env ? (env.repository && env.prNumber !== undefined ? `${env.repository}#${env.prNumber}` : env.id) : null;
     const key = id ? `${row.type}\u0000${id}` : null;
     const earlier = key ? seen.get(key) : undefined;
     if (earlier) {
