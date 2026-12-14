@@ -9712,3 +9712,32 @@ html[data-theme="dark"] .dc .dc-crumb { background: none; }
 }
 .dc .dc-content > :first-child,
 .dc .dc-content > :first-child > :first-child { margin-top: 0; }
+
+/* Docs Previous / Next: arrow buttons with the page name, no "Previous"/"Next" labels. */
+.dc .dc-pager { grid-template-columns: auto auto; justify-content: space-between; gap: 0.75rem; }
+.dc .dc-pager a {
+  display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.75rem;
+  max-width: 100%; padding: 0.55rem 1.1rem 0.55rem 0.55rem;
+  border: 1px solid var(--dc-navy, #0b1322); border-radius: 999px;
+  background: var(--dc-navy, #0b1322); color: #fff;
+  box-shadow: 0 6px 16px rgba(11, 19, 34, 0.14);
+}
+.dc .dc-pager .dc-next { grid-column: 2; padding: 0.55rem 0.55rem 0.55rem 1.1rem; justify-self: end; text-align: right; }
+.dc .dc-pager-title { color: inherit; font-size: 0.98rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc .dc-pager-arrow {
+  display: inline-grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem;
+  border-radius: 999px; background: #3ddbb0; color: #06281f; transition: transform 0.2s ease;
+}
+.dc .dc-pager a:hover { background: #16233f; border-color: #3ddbb0; transform: none; }
+.dc .dc-pager .dc-prev:hover .dc-pager-arrow { transform: translateX(-3px); }
+.dc .dc-pager .dc-next:hover .dc-pager-arrow { transform: translateX(3px); }
+.dc .dc-pager a:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 3px; }
+html[data-theme="dark"] .dc .dc-pager a { background: #16233f; border-color: #24365a; box-shadow: none; }
+html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
+@media (max-width: 600px) {
+  .dc .dc-pager { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dc .dc-pager a { min-width: 0; width: 100%; border-radius: 18px; gap: 0.6rem; }
+  .dc .dc-pager .dc-next { justify-content: flex-end; }
+  .dc .dc-pager-title { white-space: normal; overflow: visible; font-size: 0.9rem; line-height: 1.3; }
+}
+@media (prefers-reduced-motion: reduce) { .dc .dc-pager-arrow { transition: none; } }
