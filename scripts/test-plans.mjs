@@ -160,6 +160,9 @@ try {
   check(first.json.plans.map((p) => `${p.id}:${p.price}`).join() === "sandbox:₹0,payg:₹3,enterprise:Custom", "Sandbox, Pay as you go and Enterprise, priced in rupees", first.json.plans);
   check(first.json.rates.standard === 3 && first.json.rates.small === 1.5 && first.json.rates.large === 6, "rates per awake hour by size", first.json.rates);
   check(first.json.demo === true && first.json.usage.previews === 0 && first.json.bill.amount === 0, "it says it's a demo, nothing is running and nothing is owed", first.json.bill);
+  check(first.json.payments.enabled === false && !("problem" in first.json.payments), "a visitor isn't told which server settings payments need", first.json.payments);
+  const asAdmin = await api("GET", "/api/plan");
+  check("problem" in asAdmin.json.payments, "the admin is told why payments are off", asAdmin.json.payments);
   const page = await fetch(`${BASE}/pricing`);
   check(page.status === 200 && (await page.text()).includes("Estimate your bill"), "the Pricing page loads, with the calculator");
 

@@ -95,7 +95,8 @@ function view(state: State, id: LedgerId) {
     ok: true,
     payments: settings.enabled
       ? { enabled: true, mode: settings.mode, keyId: settings.keyId, webhook: Boolean(settings.webhookSecret) }
-      : { enabled: false, mode: settings.mode, problem: settings.problem },
+      : // Why payments are off names server settings: only the admin (the server's own ledger) is told.
+        { enabled: false, mode: settings.mode, ...(id === null ? { problem: settings.problem } : {}) },
     account: id === null ? "server" : "user",
     plan: plan.id,
     planDemo: ledger.plan?.demo !== false,
@@ -140,7 +141,9 @@ function view(state: State, id: LedgerId) {
       note: plan.billed
         ? settings.enabled
           ? `Pay as you go: ${formatRupees(bill.amount ?? 0)} so far this month comes off prepaid credit.`
-          : "Pay as you go is on demo pricing until Razorpay keys are set."
+          : id === null
+            ? "Pay as you go is on demo pricing until Razorpay keys are set."
+            : "Payments aren't open yet, so Pay as you go is free for now. Nothing is charged."
         : plan.freeHours !== null
           ? `Sandbox: ${Math.round(usage.standardHours * 10) / 10} of ${plan.freeHours} free awake hours used this month.`
           : "Enterprise: custom rates; this statement shows awake hours only.",

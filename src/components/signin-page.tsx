@@ -116,7 +116,7 @@ export function SignInPage() {
   const passwordOff = methods !== null && !methods.password;
 
   return (
-    <AppShell active="signin">
+    <AppShell active="signin" bare>
       <div className="si-page">
         <section className="si-card" aria-labelledby="si-title">
           <div className="si-tabs" role="tablist" aria-label="Sign in or create an account">

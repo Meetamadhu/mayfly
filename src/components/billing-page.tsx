@@ -255,7 +255,11 @@ export function BillingPage() {
                 </div>
               </dl>
               {!data.payments.enabled ? (
-                <p className="help">{data.payments.problem ?? "Add Razorpay keys to enable payments."}</p>
+                <p className="help">
+                  {data.account === "server"
+                    ? data.payments.problem ?? "Add Razorpay keys to enable payments."
+                    : "Payments aren't open yet, so nothing is charged for now."}
+                </p>
               ) : null}
             </div>
             <a className="btn" href="/checkout">
@@ -391,9 +395,9 @@ export function BillingPage() {
               payment that also adds the same amount as prepaid credit.
             </p>
             <p className="help">
-              Current plan: <strong>{data.plan}</strong>
+              Current plan: <strong>{data.statement.planName}</strong>
               {data.planSince ? ` since ${day(data.planSince)}` : ""}
-              {data.planDemo ? " · switched without payment" : " · paid through Razorpay"}
+              {data.plan === "payg" ? (data.planDemo ? " · nothing charged yet" : " · paid through Razorpay") : ""}
             </p>
             {data.teamAdmin ? (
               <p className="help">Only the team owner can change the plan.</p>

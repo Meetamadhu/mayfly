@@ -377,7 +377,9 @@ export function PricingPage() {
               You pay for the hours a preview is awake, billed by the second. Asleep previews are free.
               {data?.payments?.enabled
                 ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
-                : " Without Razorpay keys, plan changes are a demo checkout and nothing is charged."}
+                : signedIn && !isUser
+                  ? " Without Razorpay keys, plan changes are a demo checkout and nothing is charged."
+                  : " Payments aren't open yet, so changing plan is free for now and nothing is charged."}
             </p>
           </div>
         </section>
@@ -482,7 +484,7 @@ export function PricingPage() {
             <section className="board-rail-card pr-rates" aria-labelledby="pr-rates-title">
               <h2 id="pr-rates-title">Pay as you go rates</h2>
               <p className="help">Billed by the second while a preview is awake, and added up at the end of the month. The Sandbox counts its free hours the same way: a Small hour uses half an hour of them, a Large hour two.</p>
-              <div className="pr-table-wrap">
+              <div className="pr-table-wrap" tabIndex={0} role="region" aria-label="Pay as you go rates, scrollable table">
                 <table className="pr-table">
                   <thead>
                     <tr>

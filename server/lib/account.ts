@@ -6,6 +6,11 @@ import { loadState } from "@/lib/store";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
 import { sendJson } from "./respond";
 
+/** True when the request comes from the signed-in Mayfly admin (token header or admin session cookie). */
+export function isAdminRequest(req: Request): boolean {
+  return checkAdmin({ method: req.method, header: header(req) }) === null;
+}
+
 function header(req: Request) {
   return (name: string): string | null => {
     const value = req.headers[name.toLowerCase()];

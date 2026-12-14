@@ -7,7 +7,7 @@ import type { Environment } from "@/lib/types";
 import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { chosenSince, environmentsOf, ledgerOf, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
 import { logAccount } from "@/lib/account-log";
-import { ledgerForRequest } from "../lib/account";
+import { isAdminRequest, ledgerForRequest } from "../lib/account";
 import { accountIdOf } from "@/lib/teams";
 import { asyncHandler, sendJson } from "../lib/respond";
 
@@ -27,7 +27,8 @@ function isDemo(env: Environment) {
   return Boolean(demo && env.repository === demo.repository && env.prNumber === demo.prNumber);
 }
 
-function overview(state: State, id: LedgerId) {
+/** `admin`: only the Mayfly admin is told why payments are off (it names server settings); everyone else just sees they're off. */
+function overview(state: State, id: LedgerId, admin = false) {
   const stored = ledgerOf(state, id).plan;
   const plan = currentPlan(stored);
   const usage = planUsage(environmentsOf(state, id), usageOf(state, id), isDemo);
@@ -50,7 +51,7 @@ function overview(state: State, id: LedgerId) {
     bill: monthBill(plan, usage),
     payments: payments.enabled
       ? { enabled: true, mode: payments.mode, planStartCredit: PLAN_START_CREDIT }
-      : { enabled: false, mode: payments.mode, problem: payments.problem, planStartCredit: PLAN_START_CREDIT },
+      : { enabled: false, mode: payments.mode, ...(admin ? { problem: payments.problem } : {}), planStartCredit: PLAN_START_CREDIT },
   };
 }
 
@@ -61,7 +62,7 @@ planRouter.get(
     const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
     // A team member sees their team's plan (the owner's account).
     const id = userId && state.users?.some((user) => user.id === userId) ? accountIdOf(state.users, userId) : null;
-    sendJson(res, overview(state, id));
+    sendJson(res, overview(state, id, id === null && isAdminRequest(req)));
   }),
 );
 
@@ -93,7 +94,7 @@ planRouter.post(
       const state = await loadState();
       const stored = ledgerOf(state, who.id).plan;
       if (currentPlan(stored).id === "payg" && stored && stored.demo === false) {
-        sendJson(res, overview(state, who.id));
+        sendJson(res, overview(state, who.id, who.id === null && who.admin));
         return;
       }
       sendJson(
@@ -119,6 +120,6 @@ planRouter.post(
       }
       return current;
     });
-    sendJson(res, overview(state, who.id));
+    sendJson(res, overview(state, who.id, who.id === null && who.admin));
   }),
 );
