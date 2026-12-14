@@ -1,9 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { MayflyMark } from "@/components/admin-header";
-import { LandingFooter } from "@/components/landing";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { LandingFooter, SiteHeader } from "@/components/landing";
 import { DOC_PAGES, DOC_SECTIONS, docHeadings, docHref, docText, headingId, type DocBlock, type DocPage } from "@/lib/docs-content";
 
 /** **bold**, `code` and [text](/link) inside a line. Everything else is plain text (React escapes it). */
@@ -288,10 +286,11 @@ export function DocsPage({ slug }: { slug: string }) {
       <a className="lp-skip" href="#dc-main">
         Skip to content
       </a>
+      <SiteHeader offHome session={{ admin: false, user: signedIn }} theme={theme} onTheme={chooseTheme} />
       <div className="dc-progress" aria-hidden="true">
         <span style={{ transform: `scaleX(${progress})` }} />
       </div>
-      <header className="dc-top">
+      <div className="dc-top" role="region" aria-label="Docs pages and search">
         <div className="dc-top-inner">
           <button
             type="button"
@@ -305,10 +304,6 @@ export function DocsPage({ slug }: { slug: string }) {
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
           </button>
-          <a className="dc-brand" href="/" aria-label="Mayfly home">
-            <MayflyMark className="lp-brand-mark" />
-            <span>mayfly</span>
-          </a>
           <a className="dc-brand-docs" href="/docs">
             Docs
           </a>
@@ -330,26 +325,8 @@ export function DocsPage({ slug }: { slug: string }) {
             />
             <kbd className="dc-search-kbd">/</kbd>
           </label>
-          <nav className="dc-top-links" aria-label="Site">
-            <a href="/pricing">Pricing</a>
-            <a href="/contact" target="_blank" rel="noopener">
-              Contact us
-            </a>
-          </nav>
-          <div className="dc-top-actions">
-            <ThemeToggle theme={theme} onChange={chooseTheme} />
-            {signedIn ? (
-              <a className="lp-signin" href="/board">
-                Your previews
-              </a>
-            ) : (
-              <a className="lp-signin" href="/signin?new=1">
-                Sign up
-              </a>
-            )}
-          </div>
         </div>
-      </header>
+      </div>
 
       <div className="dc-body">
         <nav id="dc-side" className={`dc-side${menuOpen ? " dc-side-open" : ""}`} aria-label="Docs pages">

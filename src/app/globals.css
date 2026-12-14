@@ -7319,8 +7319,8 @@ html[data-theme="dark"] .ct-soon { background: #1c2a44; color: #c0cbe0; }
 /* Top bar on phones: room for the Contact us envelope. The theme switch moves out below 700px (it stays in the
    app), the word "mayfly" goes below 540px (the logo stays), and "Open dashboard" becomes "Dashboard" below 400px. */
 .lp-label-short { display: none; }
-@media (max-width: 700px) { .lp .lp-nav-actions .theme-toggle { display: none; } }
-@media (max-width: 540px) { .lp .lp-brand > span { display: none; } }
+@media (max-width: 700px) { .site-header .lp-nav-actions .theme-toggle { display: none; } }
+@media (max-width: 540px) { .site-header .lp-brand > span { display: none; } }
 /* On the Contact page itself, its own top-bar link goes on smaller screens (you are already there). */
 @media (max-width: 760px) { .ct-page .lp-nav .lp-nav-contact { display: none; } }
 @media (max-width: 400px) { .lp-nav .lp-label-long { display: none; } .lp-nav .lp-label-short { display: inline; } }
@@ -8060,17 +8060,17 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp :is(a, button, summary):focus-visible { outline: 2px solid #3ddbb0; outline-offset: 3px; border-radius: 8px; }
 
 /* Top bar: a soft shadow under the bar; menu links get a pill background on hover with the orange underline. */
-.lp .lp-nav { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px -20px rgba(0, 0, 0, 0.6); }
-.lp .lp-menu { gap: 2px; padding: 0 3px; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.08); }
-.lp .lp-menu a { height: 30px; padding: 0 0.9rem; border-radius: 999px; transition: color 0.2s, background-color 0.2s; }
-.lp .lp-menu a::after { bottom: 2px; width: 16px; transform: translateX(-50%) scaleX(0); transition: transform 0.25s var(--lp-ease); }
-.lp .lp-menu a:hover, .lp .lp-menu a[aria-current] { background: rgba(255, 255, 255, 0.07); }
-.lp .lp-menu a:hover::after, .lp .lp-menu a[aria-current]::after { width: 16px; transform: translateX(-50%) scaleX(1); }
-.lp .lp-nav .lp-signin { background: rgba(61, 219, 176, 0.1); border: 1px solid rgba(61, 219, 176, 0.55); color: #8ff0cf; font-weight: 650; transition: background-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s var(--lp-ease); }
-.lp .lp-nav .lp-signin:hover { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; box-shadow: 0 8px 20px -8px rgba(61, 219, 176, 0.65); transform: translateY(-1px); }
-.lp .lp-nav .theme-toggle { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); }
-.lp .lp-nav .theme-toggle button { transition: background-color 0.2s, color 0.2s; }
-html .lp .lp-nav .theme-toggle button[aria-pressed="true"] { box-shadow: 0 2px 10px -2px rgba(61, 219, 176, 0.6); }
+.site-header { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px -20px rgba(0, 0, 0, 0.6); }
+.site-header .lp-menu { gap: 2px; padding: 0 3px; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.08); }
+.site-header .lp-menu a { height: 30px; padding: 0 0.9rem; border-radius: 999px; transition: color 0.2s, background-color 0.2s; }
+.site-header .lp-menu a::after { bottom: 2px; width: 16px; transform: translateX(-50%) scaleX(0); transition: transform 0.25s var(--lp-ease); }
+.site-header .lp-menu a:hover, .site-header .lp-menu a[aria-current] { background: rgba(255, 255, 255, 0.07); }
+.site-header .lp-menu a:hover::after, .site-header .lp-menu a[aria-current]::after { width: 16px; transform: translateX(-50%) scaleX(1); }
+.site-header .lp-signin { background: rgba(61, 219, 176, 0.1); border: 1px solid rgba(61, 219, 176, 0.55); color: #8ff0cf; font-weight: 650; transition: background-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s var(--lp-ease); }
+.site-header .lp-signin:hover { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; box-shadow: 0 8px 20px -8px rgba(61, 219, 176, 0.65); transform: translateY(-1px); }
+.site-header .theme-toggle { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); }
+.site-header .theme-toggle button { transition: background-color 0.2s, color 0.2s; }
+html .site-header .theme-toggle button[aria-pressed="true"] { box-shadow: 0 2px 10px -2px rgba(61, 219, 176, 0.6); }
 
 /* Buttons: a small lift on hover; the main teal button gets a teal glow. */
 .lp .lp-btn, .lp .lp-btn-ghost { transition: transform 0.2s var(--lp-ease), box-shadow 0.2s var(--lp-ease), background-color 0.2s, border-color 0.2s, color 0.2s; }
@@ -8870,8 +8870,8 @@ a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: cente
 
 /* ---- Home page UI refresh (Dec 2026) ---- */
 /* Header: Sign up is the one filled button; Contact us is in the menu bar and the phone menu. */
-.lp:not(.ct-page) .lp-nav .lp-signin { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; font-weight: 650; }
-.lp:not(.ct-page) .lp-nav .lp-signin:hover { background: #5fe6c2; border-color: #5fe6c2; color: #04130f; }
+.site-header .lp-signin { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; font-weight: 650; }
+.site-header .lp-signin:hover { background: #5fe6c2; border-color: #5fe6c2; color: #04130f; }
 /* Hero: three short facts under the buttons. */
 .lp-hero-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.92rem; }
 .lp-hero-facts li { display: inline-flex; align-items: center; gap: 0.45rem; }
@@ -8914,9 +8914,9 @@ a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: cente
 .lp-nav-theme-mobile { display: none; }
 @media (max-width: 760px) {
   .lp-nav-theme-mobile { display: flex; }
-  .lp .lp-nav .lp-nav-theme-mobile .theme-toggle { display: flex !important; height: 44px; }
-  .lp .lp-nav .lp-nav-theme-mobile .theme-toggle button { min-width: 40px; min-height: 36px; padding: 0 0.5rem; }
-  .lp .lp-mobile-menu-row { display: none; }
+  .site-header .lp-nav-theme-mobile .theme-toggle { display: flex !important; height: 48px; align-items: center; }
+  .site-header .lp-nav-theme-mobile .theme-toggle button { min-width: 44px; min-height: 44px; padding: 0 0.5rem; }
+  .site-header .lp-mobile-menu-row { display: none; }
 }
 
 /* Preview viewer: a navy top bar in both themes, like the docs bar and the app sidebar. Its own colours are
@@ -9583,3 +9583,36 @@ html:not([data-theme="dark"]) .dc :is(a, button, input):focus-visible { outline-
   .adm-tabs-nav::-webkit-scrollbar { display: none; }
   .adm-tabs-nav a { flex: none; white-space: nowrap; font-size: 0.95rem; }
 }
+
+/* ═════════ One header and footer on every page (Dec 2026) ═════════
+   Home's dark header sits on top of Docs and every app page, and the site footer runs under all of them.
+   Only Home keeps it pinned while scrolling; Docs and the app pin their own bar and sidebar instead. */
+.site-header:not([data-sticky]) { position: relative; }
+.app-frame { display: flex; flex-direction: column; min-height: 100vh; }
+.app-frame > .board-app { flex: 1 0 auto; min-height: 0; }
+.app-frame > .board-footer { margin-top: 0; }
+.app-frame > .board-footer .lp-footer { margin-top: 0; }
+.app-frame > .board-footer .lp-footer-inner { width: min(1120px, calc(100% - 2rem)); }
+/* The account menu in the header: its avatar sits where Sign in / Sign up would be. */
+.site-header .account-menu, .site-header .board-account { margin: 0; }
+/* The logo now lives in the header, so the sidebar starts with its first heading. */
+.board-sidebar-page { display: none; }
+@media (min-width: 901px) {
+  .app-frame .board-sidebar-brand { display: none; }
+  /* The sidebar column stays navy all the way down on long pages. */
+  html:not([data-theme="dark"]) .app-frame > .board-app { background: linear-gradient(90deg, #0b1633 15.5rem, var(--bg) 15.5rem); }
+  html[data-theme="dark"] .app-frame > .board-app { background: linear-gradient(90deg, #070d1d 15.5rem, var(--bg) 15.5rem); }
+}
+@media (max-width: 900px) {
+  /* Phones and tablets: the pages bar under the header names the page you're on. */
+  .app-frame .board-brand { display: none; }
+  .board-sidebar-page { display: block; align-self: center; color: var(--sidebar-ink); font-weight: 650; }
+  .app-frame .board-sidebar-brand { align-items: center; }
+}
+/* The Android app keeps its own compact bar: no website header there. */
+html[data-app="1"] .app-frame > .site-header { display: none; }
+html[data-app="1"] .board-sidebar-page { display: none; }
+/* Docs: its bar under the header now holds just the pages button, "Docs" and the search. */
+.dc-top .dc-brand-docs { padding-left: 0; border-left: 0; }
+/* A preview with a short title ("PR #1") still gets a full-size tap target on phones. */
+@media (max-width: 760px) { .pv-title { min-width: 44px; } }

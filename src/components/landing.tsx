@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
@@ -204,25 +204,13 @@ function liveBadge(live: { up: number; awake: number }) {
 
 export function Landing() {
   const [live, setLive] = useState<Live>(null);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
   const [userSignedIn, setUserSignedIn] = useState(false);
   // "Start with Sandbox": straight to Create account for visitors; signed-in people go to their previews.
   const startHref = signedIn || userSignedIn ? "/board" : "/signin?new=1";
-  // Phones and tablets: the section links, Contact us, Sign in and the theme switch live in a menu.
-  const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     let cancelled = false;
     fetch("/api/environments", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
@@ -275,99 +263,13 @@ export function Landing() {
     return () => observer.disconnect();
   }, []);
 
-  function chooseTheme(next: "light" | "dark") {
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("mayfly-theme", next);
-    } catch {
-      // Storage can be blocked. The choice still applies to this page.
-    }
-    setTheme(next);
-  }
 
   return (
     <main className="lp">
       <a className="lp-skip" href="#lp-title">
         Skip to content
       </a>
-      <header className="lp-nav">
-        <div className="lp-nav-inner">
-          <div className="lp-nav-start">
-            <a className="lp-brand" href="/" aria-label="Mayfly home">
-              <MayflyMark className="lp-brand-mark" />
-              <span>mayfly</span>
-            </a>
-            {/* Phones: the theme switch sits beside the logo (the one with the other buttons is hidden there). */}
-            <div className="lp-nav-theme-mobile">
-              <ThemeToggle theme={theme} onChange={chooseTheme} />
-            </div>
-          </div>
-          <NavLinks current={currentSection} />
-          <div className="lp-nav-actions">
-            <ThemeToggle theme={theme} onChange={chooseTheme} />
-            {signedIn ? (
-              <a className="lp-signin" href="/admin">
-                Admin
-              </a>
-            ) : userSignedIn ? (
-              <a className="lp-signin" href="/board">
-                Your previews
-              </a>
-            ) : (
-              <>
-                {/* Signing in the first time creates the account, so both go to the same page. */}
-                <a className="lp-login" href="/signin">
-                  Sign in
-                </a>
-                <a className="lp-signin" href="/signin?new=1">
-                  Sign up
-                </a>
-              </>
-            )}
-            <button
-              type="button"
-              className="lp-menu-btn"
-              aria-label={menuOpen ? "Close menu" : "Menu"}
-              aria-expanded={menuOpen}
-              aria-controls="lp-mobile-menu"
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-              </svg>
-            </button>
-          </div>
-        </div>
-        {menuOpen ? (
-          <div id="lp-mobile-menu" className="lp-mobile-menu">
-            <nav aria-label="Menu">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMenuOpen(false)}
-                  {...(link.href === "/contact" ? { target: "_blank", rel: "noopener" } : {})}
-                >
-                  {link.label}
-                </a>
-              ))}
-              {signedIn ? (
-                <a href="/admin">Admin</a>
-              ) : userSignedIn ? (
-                <a href="/board">Your previews</a>
-              ) : (
-                <>
-                  <a href="/signin">Sign in</a>
-                  <a href="/signin?new=1">Sign up</a>
-                </>
-              )}
-            </nav>
-            <div className="lp-mobile-menu-row">
-              <ThemeToggle theme={theme} onChange={chooseTheme} />
-            </div>
-          </div>
-        ) : null}
-      </header>
+      <SiteHeader current={currentSection} sticky session={{ admin: signedIn, user: userSignedIn }} />
 
       <div className="lp-hero-band">
       <section className="lp-hero2" aria-labelledby="lp-title">
@@ -695,6 +597,172 @@ export const NAV_LINKS = [
   { href: "/docs", label: "Docs" },
   { href: "/contact", label: "Contact us" },
 ];
+
+/**
+ * The site header: the same dark bar on every page (home, docs and every app page). Home passes the section in view
+ * so its link is underlined; other pages point the section links back at the home page. The app passes its account
+ * menu (`account`), which takes the place of Sign in / Sign up, and its own theme state so the two stay in step.
+ */
+export function SiteHeader({
+  current = null,
+  offHome = false,
+  onContactPage = false,
+  sticky = false,
+  session,
+  account,
+  theme: themeProp,
+  onTheme,
+}: {
+  current?: string | null;
+  offHome?: boolean;
+  onContactPage?: boolean;
+  /** Home: the bar stays at the top while scrolling. Docs and the app have their own sticky bars and sidebars. */
+  sticky?: boolean;
+  /** Who is signed in, when the page already knows; otherwise the header asks the server itself. */
+  session?: { admin: boolean; user: boolean };
+  account?: ReactNode;
+  theme?: "light" | "dark";
+  onTheme?: (next: "light" | "dark") => void;
+}) {
+  const [ownTheme, setOwnTheme] = useState<"light" | "dark">("light");
+  const theme = themeProp ?? ownTheme;
+  const [fetched, setFetched] = useState({ admin: false, user: false });
+  const who = session ?? fetched;
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setOwnTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  }, []);
+
+  const knowsSession = Boolean(session);
+  useEffect(() => {
+    if (knowsSession) return;
+    let cancelled = false;
+    fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
+      .then((response) => response.json())
+      .then((body: { signedIn?: boolean }) => {
+        if (!cancelled) setFetched((prev) => ({ ...prev, admin: Boolean(body.signedIn) }));
+      })
+      .catch(() => {});
+    fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { user?: unknown } | null) => {
+        if (!cancelled) setFetched((prev) => ({ ...prev, user: Boolean(body?.user) }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [knowsSession]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  function chooseTheme(next: "light" | "dark") {
+    if (onTheme) {
+      onTheme(next);
+      return;
+    }
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("mayfly-theme", next);
+    } catch {
+      // Storage can be blocked. The choice still applies to this page.
+    }
+    setOwnTheme(next);
+  }
+
+  const sectionHref = (href: string) => (offHome || onContactPage) && href.startsWith("#") ? `/${href}` : href;
+
+  return (
+    <header className="lp-nav site-header" data-sticky={sticky ? "1" : undefined}>
+      <div className="lp-nav-inner">
+        <div className="lp-nav-start">
+          <a className="lp-brand" href="/" aria-label="Mayfly home">
+            <MayflyMark className="lp-brand-mark" />
+            <span>mayfly</span>
+          </a>
+          {/* Phones: the theme switch sits beside the logo (the one with the other buttons is hidden there). */}
+          <div className="lp-nav-theme-mobile">
+            <ThemeToggle theme={theme} onChange={chooseTheme} />
+          </div>
+        </div>
+        <NavLinks current={current} offHome={offHome} onContactPage={onContactPage} />
+        <div className="lp-nav-actions">
+          <ThemeToggle theme={theme} onChange={chooseTheme} />
+          {account ? (
+            account
+          ) : who.admin ? (
+            <a className="lp-signin" href="/admin">
+              Admin
+            </a>
+          ) : who.user ? (
+            <a className="lp-signin" href="/board">
+              Your previews
+            </a>
+          ) : (
+            <>
+              {/* Signing in the first time creates the account, so both go to the same page. */}
+              <a className="lp-login" href="/signin">
+                Sign in
+              </a>
+              <a className="lp-signin" href="/signin?new=1">
+                Sign up
+              </a>
+            </>
+          )}
+          <button
+            type="button"
+            className="lp-menu-btn"
+            aria-label={menuOpen ? "Close menu" : "Menu"}
+            aria-expanded={menuOpen}
+            aria-controls="lp-mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+        </div>
+      </div>
+      {menuOpen ? (
+        <div id="lp-mobile-menu" className="lp-mobile-menu">
+          <nav aria-label="Menu">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={sectionHref(link.href)}
+                onClick={() => setMenuOpen(false)}
+                {...(link.href === "/contact" && !onContactPage ? { target: "_blank", rel: "noopener" } : {})}
+              >
+                {link.label}
+              </a>
+            ))}
+            {who.admin ? (
+              <a href="/admin">Admin</a>
+            ) : who.user ? (
+              <a href="/board">Your previews</a>
+            ) : (
+              <>
+                <a href="/signin">Sign in</a>
+                <a href="/signin?new=1">Sign up</a>
+              </>
+            )}
+          </nav>
+          <div className="lp-mobile-menu-row">
+            <ThemeToggle theme={theme} onChange={chooseTheme} />
+          </div>
+        </div>
+      ) : null}
+    </header>
+  );
+}
 
 export function NavLinks({
   current,

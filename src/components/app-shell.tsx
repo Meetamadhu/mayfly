@@ -6,7 +6,7 @@ import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
-import { AppFooter, FooterSignedInContext } from "@/components/landing";
+import { AppFooter, FooterSignedInContext, LandingFooter, SiteHeader } from "@/components/landing";
 import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_MS } from "@/lib/tab-session";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
@@ -292,15 +292,11 @@ function AccountMenu({
   onSignOut,
   user,
   onUserSignOut,
-  theme,
-  onTheme,
 }: {
   signedIn: boolean;
   onSignOut: () => void;
   user: SignedInUser | null;
   onUserSignOut: () => void;
-  theme: "light" | "dark";
-  onTheme: (next: "light" | "dark") => void;
 }) {
   const [open, setOpen] = useState(false);
   const [showIosTip, setShowIosTip] = useState(false);
@@ -359,10 +355,6 @@ function AccountMenu({
               <strong>{who}</strong>
               <span>{sub}</span>
             </span>
-          </div>
-          <div className="board-account-row">
-            <span>Appearance</span>
-            <ThemeToggle theme={theme} onChange={onTheme} />
           </div>
           <button
             type="button"
@@ -609,6 +601,11 @@ export function AppShell({
   /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
   const [viewAs, setViewAs] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
+  const [appMode, setAppMode] = useState(false);
+  useEffect(() => {
+    setAppMode(document.documentElement.dataset.app === "1");
+  }, []);
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -819,14 +816,31 @@ export function AppShell({
     window.location.assign("/admin/login");
   }
 
+  const accountMenu = (
+    <AccountMenu
+      signedIn={adminShown}
+      onSignOut={() => void signOut()}
+      user={user}
+      onUserSignOut={() => void (viewAs ? stopViewing() : userSignOut())}
+    />
+  );
+
   return (
+    <div className="app-frame">
+    {/* The website's header, the same on every page; signed in, the account menu takes the place of Sign in. */}
+    <SiteHeader
+      offHome
+      onContactPage={active === "contact"}
+      session={{ admin: adminShown, user: Boolean(user) }}
+      account={adminShown || user ? accountMenu : undefined}
+      theme={theme}
+      onTheme={chooseTheme}
+    />
     <div className="board-app" data-nav={navOpen ? "open" : "closed"}>
       <aside className="board-sidebar" aria-label="Mayfly">
         <div className="board-sidebar-brand">
-          <a className="board-brand" href="/" aria-label="Mayfly home">
-            <MayflyMark className="board-mark" />
-            <span className="board-wordmark">mayfly</span>
-          </a>
+          {/* The logo is in the site header; phones show the page name beside the pages button instead. */}
+          <span className="board-sidebar-page">{TITLES[active]}</span>
           <button
             type="button"
             className="board-nav-toggle"
@@ -882,7 +896,8 @@ export function AppShell({
       </aside>
 
       <div className="board-main">
-        <header className="board-topbar">
+        {/* The page's own bar (title and search) under the site header; one banner per page, so not a <header>. */}
+        <section className="board-topbar" aria-label="Page title and search">
           {/* App only: a compact title in place of the website's search-first bar. */}
           <div className="app-title">
             <MayflyMark className="app-title-mark" />
@@ -941,17 +956,7 @@ export function AppShell({
               <kbd className="board-search-kbd">Ctrl K</kbd>
             </form>
           )}
-          <div className="board-topbar-actions">
-            <AccountMenu
-              signedIn={adminShown}
-              onSignOut={() => void signOut()}
-              user={user}
-              onUserSignOut={() => void (viewAs ? stopViewing() : userSignOut())}
-              theme={theme}
-              onTheme={chooseTheme}
-            />
-          </div>
-        </header>
+        </section>
 
         {viewAs && user ? (
           <div className="view-as-bar" role="status">
@@ -969,7 +974,7 @@ export function AppShell({
           {ADMIN_PAGES.includes(active) ? <AdminTabs active={active} /> : null}
           {children}
         </main>
-        {footer !== null ? (
+        {footer !== null && appMode ? (
           <div className="board-footer">
             <FooterSignedInContext.Provider value={signedIn || Boolean(user)}>
               {footer ?? <AppFooter />}
@@ -1074,6 +1079,15 @@ export function AppShell({
       <AppOnboarding />
       <InstallSheet />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={paletteCommands} />
+    </div>
+    {/* The website's footer, full width under every page (the Android app keeps its one-line footer above). */}
+    {footer !== null && !appMode ? (
+      <div className="board-footer site-footer-wrap">
+        <FooterSignedInContext.Provider value={signedIn || Boolean(user)}>
+          {footer ?? <LandingFooter />}
+        </FooterSignedInContext.Provider>
+      </div>
+    ) : null}
     </div>
   );
 }
