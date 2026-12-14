@@ -67,13 +67,19 @@ function AdminTabs({ active }: { active: AppPage }) {
   }, []);
   const current = active === "admin" ? tab : ADMIN_TABS.find((item) => item.pages.includes(active))?.id ?? "previews";
   return (
-    <nav className="adm-tabs-nav" aria-label="Admin">
-      {ADMIN_TABS.map((item) => (
-        <a key={item.id} href={item.href} aria-current={item.id === current ? "page" : undefined}>
-          {item.label}
-        </a>
-      ))}
-    </nav>
+    <>
+      {/* Phones: the page's name above its tabs (the page's own h1 stays for screen readers). */}
+      <p className="adm-tabs-title" aria-hidden="true">
+        {TITLES[active]}
+      </p>
+      <nav className="adm-tabs-nav" aria-label="Admin">
+        {ADMIN_TABS.map((item) => (
+          <a key={item.id} href={item.href} aria-current={item.id === current ? "page" : undefined}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </>
   );
 }
 
@@ -582,7 +588,10 @@ export function AppShell({
   crumb,
   previewCount,
   footer,
+  bare = false,
 }: {
+  /** Sign in, Create account and password pages: just the header, the form and the footer (no sidebar or search). */
+  bare?: boolean;
   active: AppPage;
   /** Shown under the page, beside the sidebar. Every page gets the slim app footer unless it passes its own (or null). */
   footer?: ReactNode;
@@ -825,8 +834,24 @@ export function AppShell({
     />
   );
 
+  const sharedSearch = !search && (active === "activity" || active === "cost");
+  // Phones and tablets: the app's pages go in the header's menu (one bar instead of a second pages bar).
+  const menuPages = bare ? undefined : (
+    <nav className="site-menu-pages" aria-label="App pages">
+      {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
+        <a
+          key={item.id}
+          href={item.href}
+          aria-current={item.id === active || (item.id === "admin" && ADMIN_PAGES.includes(active)) ? "page" : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  );
+
   return (
-    <div className="app-frame">
+    <div className="app-frame" data-bare={bare ? "1" : undefined}>
     {/* The website's header, the same on every page; signed in, the account menu takes the place of Sign in. */}
     <SiteHeader
       offHome
@@ -835,8 +860,10 @@ export function AppShell({
       account={adminShown || user ? accountMenu : undefined}
       theme={theme}
       onTheme={chooseTheme}
+      menuPages={menuPages}
     />
-    <div className="board-app" data-nav={navOpen ? "open" : "closed"}>
+    <div className="board-app" data-nav={navOpen ? "open" : "closed"} data-bare={bare ? "1" : undefined}>
+      {bare ? null : (
       <aside className="board-sidebar" aria-label="Mayfly">
         <div className="board-sidebar-brand">
           {/* The logo is in the site header; phones show the page name beside the pages button instead. */}
@@ -894,10 +921,12 @@ export function AppShell({
           </div>
         </nav>
       </aside>
+      )}
 
       <div className="board-main">
         {/* The page's own bar (title and search) under the site header; one banner per page, so not a <header>. */}
-        <section className="board-topbar" aria-label="Page title and search">
+        {bare ? null : (
+        <section className="board-topbar" aria-label="Page title and search" data-search={search ? "page" : sharedSearch ? "shared" : undefined}>
           {/* App only: a compact title in place of the website's search-first bar. */}
           <div className="app-title">
             <MayflyMark className="app-title-mark" />
@@ -947,7 +976,7 @@ export function AppShell({
               />
               <kbd className="board-search-kbd">Ctrl K</kbd>
             </label>
-          ) : (
+          ) : sharedSearch ? (
             <form className="board-search board-search-top board-search-shared" action="/board" method="get" role="search">
               <label className="visually-hidden" htmlFor="shell-search">
                 Search previews by repo, branch or person
@@ -955,8 +984,9 @@ export function AppShell({
               <input id="shell-search" ref={searchRef} type="search" name="q" placeholder="Search repo, branch or person" />
               <kbd className="board-search-kbd">Ctrl K</kbd>
             </form>
-          )}
+          ) : null}
         </section>
+        )}
 
         {viewAs && user ? (
           <div className="view-as-bar" role="status">
@@ -971,7 +1001,7 @@ export function AppShell({
         ) : null}
         <CreditBanner active={active} />
         <main className="board-content">
-          {ADMIN_PAGES.includes(active) ? <AdminTabs active={active} /> : null}
+          {ADMIN_PAGES.includes(active) && !bare ? <AdminTabs active={active} /> : null}
           {children}
         </main>
         {footer !== null && appMode ? (

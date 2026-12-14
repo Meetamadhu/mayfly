@@ -612,6 +612,7 @@ export function SiteHeader({
   account,
   theme: themeProp,
   onTheme,
+  menuPages,
 }: {
   current?: string | null;
   offHome?: boolean;
@@ -623,6 +624,8 @@ export function SiteHeader({
   account?: ReactNode;
   theme?: "light" | "dark";
   onTheme?: (next: "light" | "dark") => void;
+  /** The app's own pages, listed first in the phone menu (where the sidebar is hidden). */
+  menuPages?: ReactNode;
 }) {
   const [ownTheme, setOwnTheme] = useState<"light" | "dark">("light");
   const theme = themeProp ?? ownTheme;
@@ -733,8 +736,10 @@ export function SiteHeader({
       </div>
       {menuOpen ? (
         <div id="lp-mobile-menu" className="lp-mobile-menu">
+          {menuPages}
           <nav aria-label="Menu">
-            {NAV_LINKS.map((link) => (
+            {/* In the app, Docs is already among its pages above. */}
+            {NAV_LINKS.filter((link) => !(menuPages && link.href === "/docs")).map((link) => (
               <a
                 key={link.href}
                 href={sectionHref(link.href)}
@@ -744,7 +749,7 @@ export function SiteHeader({
                 {link.label}
               </a>
             ))}
-            {who.admin ? (
+            {menuPages && (who.admin || who.user) ? null : who.admin ? (
               <a href="/admin">Admin</a>
             ) : who.user ? (
               <a href="/board">Your previews</a>

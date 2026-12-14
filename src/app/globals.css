@@ -9616,3 +9616,26 @@ html[data-app="1"] .board-sidebar-page { display: none; }
 .dc-top .dc-brand-docs { padding-left: 0; border-left: 0; }
 /* A preview with a short title ("PR #1") still gets a full-size tap target on phones. */
 @media (max-width: 760px) { .pv-title { min-width: 44px; } }
+
+/* ═════════ Layout fixes (Dec 2026) ═════════ */
+/* Sign in, Create account, password pages: the header, the form and the footer; no sidebar or search. */
+.board-app[data-bare] { grid-template-columns: minmax(0, 1fr); }
+html:not([data-theme="dark"]) .app-frame > .board-app[data-bare],
+html[data-theme="dark"] .app-frame > .board-app[data-bare] { background: var(--bg); }
+.board-app[data-bare] .board-content { padding-top: 2.5rem; }
+/* App pages: the header spans the full width, so the logo sits over the sidebar and the avatar lines up with the page's right edge. */
+.app-frame:not([data-bare]) > .site-header .lp-nav-inner { width: auto; margin: 0; padding: 0 1.5rem 0 1rem; }
+/* The app's pages in the header menu: shown only where the sidebar is hidden. */
+.site-menu-pages { display: none; }
+@media (max-width: 900px) {
+  /* Phones and tablets: one bar. The pages live in the header's menu, and the page bar only appears where there's a search. */
+  html:not([data-app="1"]) .app-frame .board-sidebar { display: none; }
+  html:not([data-app="1"]) .board-topbar:not([data-search]) { display: none; }
+  .site-menu-pages { display: grid; }
+  .lp-mobile-menu .site-menu-pages a[aria-current="page"] { color: #3ddbb0; }
+  /* Admin: the page's name above its tabs. */
+  html:not([data-app="1"]) .adm-tabs-title { display: block; margin: 0.25rem 0 0.35rem; color: var(--ink); font-size: 1.75rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.15; }
+  html:not([data-app="1"]) .board-content:has(> .adm-tabs-nav) h1.title-in-header { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}
+.adm-tabs-title { display: none; }
+@media (max-width: 900px) { html:not([data-app="1"]) .adm-tabs-title { display: block; } }

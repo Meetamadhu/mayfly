@@ -67,7 +67,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <AppShell active="admin">
+    <AppShell active="admin" bare>
       <div className="admin-panel admin-in-shell">
       <section className="panel login-card" aria-label="Admin sign in">
         <h1>Admin sign-in</h1>

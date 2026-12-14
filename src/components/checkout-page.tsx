@@ -18,6 +18,8 @@ import { AppShell } from "@/components/app-shell";
 
 type BillingView = {
   ok: boolean;
+  /** "server": the admin, who is told how to turn payments on; "user": a client, who isn't. */
+  account?: "server" | "user";
   payments: { enabled: boolean; mode: "test" | "live" | null; problem?: string | null };
   credit: number;
   topUps: number[];
@@ -372,7 +374,7 @@ export function CheckoutPage() {
         <Result tone="ok" title={stage.demo ? "Demo payment complete" : "Payment confirmed"}>
           <p className="ck-lede">
             {stage.demo
-              ? "This was a demo checkout. Nothing was charged and no credit was added. Add Razorpay keys to take real payments."
+              ? `This was a demo checkout. Nothing was charged and no credit was added.${billing?.account === "server" ? " Add Razorpay keys to take real payments." : ""}`
               : `${formatRupees(stage.amount)} has been added to your credit. Razorpay confirmed the payment.`}
           </p>
           <Facts
@@ -594,7 +596,11 @@ export function CheckoutPage() {
                 <InfoIcon />
                 <div>
                   <strong>Demo checkout — nothing is charged</strong>
-                  <p>{payments?.problem ?? "No payment is taken and no real credit is added. Add Razorpay keys to enable real payments."}</p>
+                  <p>
+                    {billing?.account === "server"
+                      ? payments?.problem ?? "No payment is taken and no real credit is added. Add Razorpay keys to enable real payments."
+                      : "Payments aren't open yet, so no payment is taken and no real credit is added."}
+                  </p>
                 </div>
               </div>
             ) : null}
