@@ -372,17 +372,25 @@ export function DocsPage({ slug }: { slug: string }) {
             </div>
             <nav className="dc-pager" aria-label="Previous and next page">
               {prev ? (
-                <a className="dc-prev" href={docHref(prev)}>
-                  <span className="dc-pager-dir">← Previous</span>
+                <a className="dc-prev" href={docHref(prev)} aria-label={`Previous: ${prev.slug === "" ? "Introduction" : prev.title}`}>
+                  <span className="dc-pager-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M15 6l-6 6 6 6" />
+                    </svg>
+                  </span>
                   <strong className="dc-pager-title">{prev.slug === "" ? "Introduction" : prev.title}</strong>
                 </a>
               ) : (
                 <span className="dc-pager-empty" aria-hidden="true" />
               )}
               {next ? (
-                <a className="dc-next" href={docHref(next)}>
-                  <span className="dc-pager-dir">Next →</span>
+                <a className="dc-next" href={docHref(next)} aria-label={`Next: ${next.title}`}>
                   <strong className="dc-pager-title">{next.title}</strong>
+                  <span className="dc-pager-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  </span>
                 </a>
               ) : null}
             </nav>
