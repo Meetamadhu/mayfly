@@ -152,31 +152,6 @@ const ROLES: { who: string; text: string; feature: string; icon: string[] }[] = 
 ];
 
 
-/**
- * The Previews page as it really looks: a screenshot of Mayfly with sample pull requests on its own sample repos
- * (public/screens, light and dark to match the site's theme). It replaces a hand-drawn mock-up whose address, people
- * and numbers didn't exist.
- */
-function PreviewsPicture() {
-  const alt =
-    "Mayfly's Previews page: five pull requests across three repositories, three awake and two asleep, each with its status, last visit, cost and an Open or Wake button.";
-  return (
-    <figure className="lp-shot lp-shot-real">
-      <div className="lp-shot-bar" aria-hidden="true">
-        <span className="lp-shot-dots">
-          <i />
-          <i />
-          <i />
-        </span>
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="lp-shot-img lp-shot-img-light" src="/screens/board-light.webp" width={1920} height={1140} alt={alt} fetchPriority="high" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="lp-shot-img lp-shot-img-dark" src="/screens/board-dark.webp" width={1920} height={1140} alt={alt} loading="lazy" />
-    </figure>
-  );
-}
-
 type Live = { up: number; awake: number } | null;
 
 /** "3 previews up: 1 awake, 2 asleep", or "all asleep, costing nothing" when none is awake. */
@@ -309,15 +284,9 @@ export function Landing() {
       </section>
       </div>
 
-      <div className="lp-shot-wrap">
-        <PreviewsPicture />
-      </div>
-
-      <section className="lp-section lp-video" id="video" aria-labelledby="lp-video-title">
-        <p className="lp-kicker">Watch</p>
-        <h2 id="lp-video-title">Mayfly in 3 minutes</h2>
+      <div className="lp-shot-wrap lp-video" id="video">
         <IntroVideo />
-      </section>
+      </div>
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
