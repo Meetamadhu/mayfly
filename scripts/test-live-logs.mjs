@@ -4,7 +4,7 @@
  * bad id get 404. Secrets in the build log are replaced with [hidden] before they're sent. Live logs are counted, so
  * one person can't hold more than six open.
  * Run: npm run build && node scripts/test-live-logs.mjs
- * Uses ./data (JSON state) and deletes it afterwards, and port 13052.
+ * Uses ./data (JSON state) and deletes it afterwards, and port 13053.
  */
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -14,7 +14,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 13052;
+const PORT = 13053;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SESSION_SECRET = randomBytes(24).toString("hex");
 const ADMIN = randomBytes(32).toString("hex");
@@ -42,6 +42,8 @@ const users = [
 // Made-up secrets, built from parts so secret scanners don't take them for real ones.
 const TOKEN = ["ghp", "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"].join("_");
 const DB_PASSWORD = "s3cret-" + "Passw0rd";
+// A value the client saves as a repository variable (Repositories page), which the app then prints.
+const CLIENT_VAR = "plain" + "-looking-value-42";
 const env = (id, repository, prNumber, error) => ({
   id,
   repository,
@@ -72,6 +74,7 @@ const environments = [
       `npm ERR! fetching with token ${TOKEN}`,
       `connecting to postgres://app:${DB_PASSWORD}@db:5432/app`,
       "API_KEY=abc123def456ghi",
+      `the app said ${CLIENT_VAR} out loud`,
     ].join("\n"),
   ),
   env("env-ravi", "ravi/app", 4, "Build failed (exit 2).\nsomething else"),
@@ -96,14 +99,19 @@ const mayfly = spawn(process.execPath, ["dist/server.js"], {
     PREVIEW_REPOS: "",
     MAYFLY_ADMIN_TOKEN: ADMIN,
     MAYFLY_SESSION_SECRET: SESSION_SECRET,
+    MAYFLY_SECRETS_KEY: randomBytes(32).toString("hex"),
   },
   stdio: ["ignore", "pipe", "pipe"],
 });
 mayfly.stdout.on("data", (chunk) => (log += chunk));
 mayfly.stderr.on("data", (chunk) => (log += chunk));
 
-async function api(url, headers = {}) {
-  const res = await fetch(BASE + url, { headers });
+async function api(url, headers = {}, method = "GET", body) {
+  const res = await fetch(BASE + url, {
+    method,
+    headers: { origin: BASE, ...headers, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   const text = await res.text();
   let json = null;
   try {
@@ -167,13 +175,17 @@ try {
   check((await stream("/api/environments/nope/logs/stream?source=build", admin)).status === 404, "an unknown preview is not found");
   check((await stream("/api/environments/env-asha/logs/stream?source=other", asha)).status === 400, "an unknown log source is refused");
 
+  const saved = await api("/api/repos/asha/web/vars", asha, "PUT", { vars: [{ name: "SOME_SETTING", value: CLIENT_VAR }] });
+  check(saved.status === 200, "the client saves a repository variable", saved.json);
+
   const own = await stream(BUILD, asha);
   check(own.status === 200 && /text\/event-stream/.test(own.type ?? ""), "the owner gets a live build log", own.type);
   const lines = own.events.find((e) => e.event === "lines")?.data;
   check(lines?.reset === true && lines.lines[0] === "Build failed (exit 1).", "it starts with the failed build's lines", lines);
   const text = lines.lines.join("\n");
   check(!text.includes(TOKEN) && !text.includes(DB_PASSWORD) && !text.includes("abc123def456ghi"), "secrets in the build log are hidden", text);
-  check((text.match(/\[hidden\]/g) ?? []).length === 3, "and each one is marked [hidden]", text);
+  check(!text.includes(CLIENT_VAR) && text.includes("the app said [hidden] out loud"), "a variable the client saved is hidden too, whatever its name or shape", text);
+  check((text.match(/\[hidden\]/g) ?? []).length === 4, "and each one is marked [hidden]", text);
   check(own.events.find((e) => e.event === "status")?.data.state === "failed", "the status says the build failed");
   own.close();
 
