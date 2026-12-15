@@ -36,8 +36,8 @@ const PREVIEW_SANDBOX_CSP =
 const MAYFLY_PAGE_HEADER = "x-mayfly-page";
 
 /** Mayfly's own sign-in cookies. Preview apps run pull-request code, so they must never see or set these. */
-// "mayfly_user" was the team-account cookie; still stripped so a leftover one never reaches a preview.
-const MAYFLY_COOKIES = new Set([ADMIN_COOKIE, "mayfly_user", PREVIEW_ACCESS_COOKIE]);
+// "mayfly_user" is a client's sign-in and "mayfly_view_as" the admin's view of a client: neither may reach a preview.
+const MAYFLY_COOKIES = new Set([ADMIN_COOKIE, "mayfly_user", "mayfly_view_as", PREVIEW_ACCESS_COOKIE]);
 
 /** True when a Set-Cookie line would set or clear one of Mayfly's sign-in cookies. */
 function isAdminSetCookie(value: string) {
