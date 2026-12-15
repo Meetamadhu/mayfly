@@ -4,7 +4,7 @@
  * cross-site changes 403, and view-as is read-only. Bad links (anything not a real Discord / Slack webhook) are refused.
  * Send test needs a saved link. No message is actually sent (no network in tests).
  * Run: npm run build && node scripts/test-chat-alerts.mjs
- * Uses ./data (JSON state) and deletes it afterwards, and port 13043.
+ * Uses ./data (JSON state) and deletes it afterwards, and port 13051.
  */
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -14,7 +14,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 13043;
+const PORT = 13051;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SESSION_SECRET = randomBytes(24).toString("hex");
 const ADMIN = randomBytes(32).toString("hex");
