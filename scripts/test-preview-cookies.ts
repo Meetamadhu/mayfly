@@ -13,6 +13,8 @@ const cases: [string | string[] | undefined, string | undefined][] = [
   [["a=1; mayfly_admin=x", "b=2"], "a=1; b=2"],
   ["mayfly_admin_extra=keep; xmayfly_admin=keep", "mayfly_admin_extra=keep; xmayfly_admin=keep"],
   [" mayfly_admin =x;  ok=1 ", "ok=1"],
+  ["mayfly_view_as=va.u.1.x; theme=dark", "theme=dark"],
+  ["mayfly_user=a.b.c; mayfly_view_as=va.u.1.x", undefined],
 ];
 for (const [input, expected] of cases) assert.equal(forwardableCookie(input), expected, JSON.stringify(input));
 console.log(`${cases.length} checks passed`);

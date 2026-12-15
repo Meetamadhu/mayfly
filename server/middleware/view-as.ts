@@ -1,11 +1,11 @@
 import type { Request, RequestHandler } from "express";
-import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
+import { cookieFrom, issueUserSession, USER_COOKIE, userIdFromViewAs } from "@/lib/accounts";
 import { ADMIN_COOKIE, checkAdmin } from "@/lib/admin";
 import { sendJson } from "../lib/respond";
 
 /**
  * "View as client" for the Mayfly admin. While an admin is signed in and holds a view-as cookie (a signed session
- * for the client, made by POST /api/admin/view-as), every request is handled as that client's: the client's cookie
+ * view-as token for the client, made by POST /api/admin/view-as, signed with its own key so it is never a sign-in), every request is handled as that client's: the client's cookie
  * stands in for the admin's own user cookie, and outside /api/admin the admin's sign-in is hidden. It is read-only: anything but GET/HEAD is refused, apart from stopping
  * and signing out. Without a valid admin session the view-as cookie does nothing.
  */
@@ -35,7 +35,7 @@ export function viewingAs(req: Request): string | null {
 export const viewAs: RequestHandler = (req, res, next) => {
   const token = cookieFrom(req.headers.cookie, VIEW_AS_COOKIE);
   if (!token) return next();
-  const userId = userIdFromSession(token);
+  const userId = userIdFromViewAs(token);
   // The admin check reads the admin cookie, never the client's, so it is made before the cookie is swapped.
   const admin = checkAdmin({ method: "GET", header: header(req) }) === null;
   if (!userId || !admin) return next();
@@ -51,7 +51,11 @@ export const viewAs: RequestHandler = (req, res, next) => {
     .split(";")
     .map((part) => part.trim())
     .filter((part) => part && !part.startsWith(`${USER_COOKIE}=`) && (keepAdmin || !part.startsWith(`${ADMIN_COOKIE}=`)));
-  req.headers.cookie = [...others, `${USER_COOKIE}=${token}`].join("; ");
+  // The client's session exists only inside this request: it is never sent to the browser, and the preview proxy
+  // strips Mayfly's cookies before anything reaches a preview app.
+  const session = issueUserSession(userId);
+  if (!session) return next();
+  req.headers.cookie = [...others, `${USER_COOKIE}=${session}`].join("; ");
   if (!keepAdmin) delete req.headers.authorization;
   (req as Request & { mayflyViewAs?: string }).mayflyViewAs = userId;
   next();
