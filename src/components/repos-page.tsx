@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SignInNotice } from "@/components/sign-in-notice";
 import { RepoVars } from "@/components/repo-vars";
+import { RepoDomain } from "@/components/repo-domain";
 
 type Repo = { repository: string; previews: number; building: boolean };
 type Request = { id: string; repository: string; at: string; by: string; note?: string };
@@ -26,6 +27,7 @@ export function ReposPage() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [varsFor, setVarsFor] = useState<string | null>(null);
+  const [domainFor, setDomainFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/repos", { credentials: "include", cache: "no-store" });
@@ -106,7 +108,7 @@ export function ReposPage() {
           <h1 className="title-in-header">Repositories</h1>
           <p className="lede">
             Each pull request on these repositories gets its own preview, billed to your plan. Set each repository&apos;s
-            environment variables and secrets under Variables. Ask for another repository below and the Mayfly team will connect it.
+            environment variables and secrets under Variables, and open its previews on your own domain under Domain. Ask for another repository below and the Mayfly team will connect it.
           </p>
         </div>
       </section>
@@ -149,6 +151,16 @@ export function ReposPage() {
                         Variables
                       </button>
                     ) : null}
+                    {listing.canRequest ? (
+                      <button
+                        type="button"
+                        className="secondary rp-open"
+                        aria-expanded={domainFor === repo.repository}
+                        onClick={() => setDomainFor(domainFor === repo.repository ? null : repo.repository)}
+                      >
+                        Domain
+                      </button>
+                    ) : null}
                     {repo.building ? (
                       <a className="secondary rp-open" href={`/board?q=${encodeURIComponent(repo.repository)}`}>
                         See previews
@@ -160,6 +172,7 @@ export function ReposPage() {
                     )}
                   </div>
                   {varsFor === repo.repository ? <RepoVars repository={repo.repository} onClose={() => setVarsFor(null)} /> : null}
+                  {domainFor === repo.repository ? <RepoDomain repository={repo.repository} onClose={() => setDomainFor(null)} /> : null}
                 </li>
               ))}
             </ul>

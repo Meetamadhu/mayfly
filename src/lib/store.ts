@@ -19,6 +19,7 @@ import { asReportState } from "./weekly-report";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { asStoredPolicy } from "./policy";
+import { asCustomDomains } from "./custom-domains";
 import { loadStateMongo, saveStateMongo, usesMongo, withMongoExclusive } from "./store-mongo";
 
 const locks = globalThis as unknown as Record<string, Promise<unknown> | undefined>;
@@ -90,6 +91,8 @@ export interface State {
   adminSessionVersion?: number;
   /** A two-step secret made in setup, waiting for its first code. */
   adminTwoStepPending?: import("./two-step").AdminTwoStepPending;
+  /** Clients' own domains for previews (pr-<n>.<domain>), with their DNS verification. */
+  customDomains?: import("./custom-domains").CustomDomain[];
 }
 
 export function dataDir() {
@@ -185,6 +188,7 @@ export function asState(value: unknown): State {
   const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
   const adminSessionVersion = asAdminSessionVersion((value as State).adminSessionVersion);
   noteAdminSessionVersion(adminSessionVersion);
+  const customDomains = asCustomDomains((value as State).customDomains);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -209,6 +213,7 @@ export function asState(value: unknown): State {
     ...(adminTwoStep ? { adminTwoStep } : {}),
     ...(adminTwoStepPending ? { adminTwoStepPending } : {}),
     ...(adminSessionVersion ? { adminSessionVersion } : {}),
+    ...(customDomains && customDomains.length ? { customDomains } : {}),
   };
 }
 

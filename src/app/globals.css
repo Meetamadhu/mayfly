@@ -8854,6 +8854,20 @@ button.rp-open { background: none; cursor: pointer; font: inherit; font-size: 0.
 .rv-panel .ps-row { display: grid; align-items: start; justify-content: stretch; }
 .rv-panel .ps-row > .ps-row-tools { display: flex; }
 .rv-panel .ps-cell input { box-sizing: border-box; }
+/* Custom domain panel (Repositories → Domain) */
+.rv-panel .rd-current { display: grid; gap: 0.35rem; margin: 0.5rem 0 0.75rem; }
+.rv-panel .rd-current p { margin: 0; }
+.rd-records { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin: 0.35rem 0; }
+.rd-records th, .rd-records td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rd-records th { color: var(--muted); font-weight: 600; }
+.rd-records td.mono { overflow-wrap: anywhere; }
+.rv-panel .tm-invite input { box-sizing: border-box; min-width: 0; }
+@media (max-width: 640px) {
+  .rd-records thead { display: none; }
+  .rd-records tr { display: grid; grid-template-columns: 4rem 1fr auto; border-bottom: 1px solid var(--line); padding: 0.35rem 0; }
+  .rd-records td { border: 0; padding: 0.15rem 0.35rem; }
+  .rd-records td:nth-child(3) { grid-column: 2 / 3; }
+}
 .ac-requests { margin: 0.5rem 0 1rem; padding: 0.9rem 1rem; border: 1px solid rgba(217, 119, 6, 0.45); border-left-width: 4px; border-radius: 12px; background: rgba(251, 191, 36, 0.08); }
 .ac-requests h3 { margin: 0 0 0.6rem; font-size: 1rem; }
 .ac-requests ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }

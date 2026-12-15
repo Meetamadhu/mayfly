@@ -146,6 +146,31 @@ same site as Mayfly: Mayfly's sign-in cookie can't be read by a preview (it's Ht
 and admin actions are refused unless they come from Mayfly's own address, but keep `PREVIEW_REPOS` to repositories
 you trust.
 
+## Let clients use their own domain
+
+Clients can open their previews on a domain of theirs, such as `https://pr-12.preview.client.com`, set on
+**Repositories → Domain**. They prove the domain is theirs with a DNS TXT record (`_mayfly.<domain>`), and point
+`*.<domain>` at this server with a CNAME. Caddy then gets a certificate for each preview name the first time it's
+opened, but only after asking Mayfly, which says yes only for `pr-<n>.<verified domain>` with a real preview.
+
+To turn it on:
+
+1. Make sure the security group allows inbound **80** and **443** from anywhere (setup already needs them).
+2. Add a line to `~/mayfly/.env.local`:
+
+   ```bash
+   PREVIEW_CUSTOM_DOMAINS=1
+   ```
+
+3. Run `bash ~/mayfly/deploy/aws/setup.sh` to restart.
+
+Clients can add and verify a domain while this is off; their previews just keep Mayfly's address until it's on.
+Access doesn't change: a visitor on a client's domain without access is sent to the preview's `/p/...` link on
+Mayfly's address, where the usual checks run (team sign-in, admin, share link, preview password), and comes back with
+a one-time ticket. Mayfly's own sign-in cookies never reach a client's domain. To see or remove domains as the
+admin: `GET /api/admin/domains` and `DELETE /api/admin/domains/<domain>` with the admin token. If DNS lookups on the
+server are slow to see new records, set `MAYFLY_DNS_SERVERS=1.1.1.1,8.8.8.8` in `.env.local`.
+
 ## Backups
 
 Mayfly saves a backup once a day and keeps the newest 7. The Admin page shows the last one, with **Download latest** and **Back up now**. On the server:
