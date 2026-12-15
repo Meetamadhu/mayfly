@@ -181,6 +181,44 @@ export const DOC_PAGES: DocPage[] = [
     ],
   },
   {
+    slug: "logs-and-usage",
+    section: "Previews",
+    title: "Logs, CPU and memory",
+    summary: "Watch a preview build and run, live, and see how much CPU and memory it uses.",
+    blocks: [
+      {
+        p: "Open a preview on the [Previews](/board) page and scroll to **Logs and usage**. It has three tabs.",
+      },
+      {
+        ul: [
+          "**Build log**: every line of the build as it happens, from downloading the code to the finished image. Mayfly's own steps start with `»`. After a build fails, its last lines stay here even once Mayfly restarts.",
+          "**App output**: what your app prints to its console, as it prints it. It's kept while the preview sleeps, so you can see why a page was blank or an error only showed once the app ran. Mayfly keeps the last 300 lines.",
+          "**CPU and memory**: two charts of the last two hours, read every 30 seconds while the preview is awake. A gap means the preview was asleep. Memory's chart tops out at the preview's limit; an app that reaches it may be stopped and started again, so pick a bigger [size](/docs/sizes-and-lifetimes) if it gets close.",
+        ],
+      },
+      { p: "**Pause** holds the log still while you read (new lines are kept and appear when you resume). **Copy** copies what's shown. Scroll up and the log stops following; **Jump to newest** follows again." },
+      { h2: "Who can see them" },
+      {
+        p: "Only you and your team, signed in, and the Mayfly admin. People with a preview's share link and other customers can't open its logs or charts. A live log checks again every minute that you still have access, and stops if you sign out or leave the team.",
+      },
+      { h2: "Secrets are hidden" },
+      {
+        p: "Before a line leaves the server, Mayfly replaces anything that looks like a secret with `[hidden]`:",
+      },
+      {
+        ul: [
+          "the values of your repository's [preview variables](/docs/preview-settings), build-time ones included",
+          "passwords in connection strings, such as `postgres://app:[hidden]@db/app`",
+          "values named like a secret: `API_KEY=`, `\"password\":`, `client_secret=`, `Authorization: Bearer ...`",
+          "well-known token formats (GitHub, AWS, Stripe, Razorpay, Slack, Discord, Google, SendGrid, npm, JWTs) and private keys",
+        ],
+      },
+      {
+        note: "Hiding is a safety net, not a guarantee: a secret in a format Mayfly doesn't recognise can still show. Don't print secrets in your app or Dockerfile.",
+      },
+    ],
+  },
+  {
     slug: "sizes-and-lifetimes",
     section: "Previews",
     title: "Sizes, sleep and lifetimes",

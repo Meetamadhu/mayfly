@@ -20,6 +20,8 @@ for (const [name, value] of Object.entries(process.env)) {
 const LOG_LINES = 300;
 const LOG_LINE_CHARS = 1000;
 const appLog = [];
+// How many lines have ever been kept, so Mayfly's live Logs tab can ask only for the new ones.
+let appLogSeq = 0;
 const appSecrets = Object.values(appVars)
   .flatMap((value) => [value, ...String(value).split(/\r?\n/)])
   .map((value) => value.trim())
@@ -36,6 +38,7 @@ function pushLog(line) {
   const clean = hideSecrets(String(line).replace(/\s+$/, ""));
   if (!clean.trim()) return;
   appLog.push(clean.length > LOG_LINE_CHARS ? `${clean.slice(0, LOG_LINE_CHARS)}…` : clean);
+  appLogSeq += 1;
   if (appLog.length > LOG_LINES) appLog.splice(0, appLog.length - LOG_LINES);
 }
 
@@ -697,7 +700,7 @@ const server = createServer((req, res) => {
   // The app's recent output. Read-only, never boots the app, and not counted as activity.
   if (req.method === "GET" && pathOnly === "/__preview_logs") {
     res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-    res.end(JSON.stringify({ state: gateState(), lines: appLog }));
+    res.end(JSON.stringify({ state: gateState(), lines: appLog, seq: appLogSeq }));
     return;
   }
   if (req.method === "POST" && pathOnly === "/__preview_sleep") {

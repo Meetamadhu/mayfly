@@ -1371,7 +1371,7 @@ async function gatePortFor(env: Environment): Promise<number | null> {
 }
 
 export type AppLogResult =
-  | { ok: true; lines: string[]; state: string }
+  | { ok: true; lines: string[]; state: string; seq?: number }
   | { ok: false; code: "not_found" | "unavailable"; error: string };
 
 /**
@@ -1391,7 +1391,7 @@ export async function getAppLog(id: string): Promise<AppLogResult> {
   if (!port) return { ok: false, code: "unavailable", error: "This preview has no running app yet." };
   const log = await readGateLog(port);
   if (!log) return { ok: false, code: "unavailable", error: "Couldn't reach this preview to read its output." };
-  return { ok: true, lines: log.lines, state: log.state };
+  return { ok: true, lines: log.lines, state: log.state, ...(log.seq !== undefined ? { seq: log.seq } : {}) };
 }
 
 /** Tell the gate on this machine to suppress idle sleep until `until` (ISO), or clear with null. */

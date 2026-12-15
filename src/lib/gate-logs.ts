@@ -8,6 +8,8 @@ export interface GateLog {
   /** awake, waking or asleep, as the gate reports it. */
   state: string;
   lines: string[];
+  /** How many lines the gate has kept since it started (absent from gates older than the live Logs tab). */
+  seq?: number;
 }
 
 const MAX_LINES = 300;
@@ -21,9 +23,10 @@ export async function readGateLog(port: number): Promise<GateLog | null> {
       signal: AbortSignal.timeout(2000),
     });
     if (!response.ok) return null;
-    const body = (await response.json()) as { state?: unknown; lines?: unknown };
+    const body = (await response.json()) as { state?: unknown; lines?: unknown; seq?: unknown };
     const lines = Array.isArray(body.lines) ? body.lines.filter((line): line is string => typeof line === "string") : [];
-    return { state: typeof body.state === "string" ? body.state : "unknown", lines: lines.slice(-MAX_LINES) };
+    const seq = typeof body.seq === "number" && Number.isInteger(body.seq) && body.seq >= 0 ? body.seq : undefined;
+    return { state: typeof body.state === "string" ? body.state : "unknown", lines: lines.slice(-MAX_LINES), ...(seq !== undefined ? { seq } : {}) };
   } catch {
     return null;
   }

@@ -371,6 +371,7 @@ export function CostPage() {
         demo={panelEnv ? isDemo(panelEnv) : false}
         now={now}
         signedIn={signedIn}
+        client={overview?.viewer === "user"}
         busy={busy}
         error={error}
         currency={overview?.currency ?? overview?.config.currency ?? "₹"}
