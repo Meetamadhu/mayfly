@@ -108,13 +108,13 @@ async function main() {
       const response = await fetch(`${base}/__preview_logs`);
       assert.equal(response.status, 200);
       assert.match(response.headers.get("cache-control") ?? "", /no-store/);
-      return (await response.json()) as { state: string; lines: string[] };
+      return (await response.json()) as { state: string; lines: string[]; seq: number };
     };
 
     await waitFor("the gate to listen", async () => (await fetch(`${base}/__preview_status`)).ok);
 
     const before = await logs();
-    assert.deepEqual(before, { state: "asleep", lines: [] });
+    assert.deepEqual(before, { state: "asleep", lines: [], seq: 0 });
     check("a gate that hasn't started the app has nothing to show, and asking doesn't start it");
     assert.equal((await (await fetch(`${base}/__preview_status`)).json()).state, "asleep");
 
@@ -134,6 +134,7 @@ async function main() {
 
     assert.ok(awake.lines.includes("connecting with key [hidden]"));
     assert.ok(!JSON.stringify(awake).includes(SECRET));
+    assert.equal(awake.seq, awake.lines.length, "the gate counts every line it keeps, for the live Logs tab");
     check("a preview variable's value is hidden in the log");
 
     const asleepLog = await (async () => {

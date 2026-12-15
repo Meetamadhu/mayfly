@@ -9805,3 +9805,38 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
 .ca-form input { box-sizing: border-box; width: 100%; min-width: 0; height: 2.6rem; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
 .ca-row .help, .ca-row .notice, .ca-row .error { margin: 0; }
 .ca-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* ── Preview details: Logs and usage (live build log, app output, CPU and memory charts) ── */
+.pd-observe-tabs { margin-bottom: 0.2rem; max-width: 100%; overflow-x: auto; }
+.pd-observe-tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.pd-observe-note { margin-top: 0.5rem; font-size: 0.8rem; }
+.live-log { position: relative; }
+.live-log-box { max-height: 22rem; min-height: 6rem; }
+.live-log-state { display: inline-flex; align-items: center; gap: 0.45rem; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.live-dot[data-live] { background: var(--success); opacity: 1; box-shadow: 0 0 0 3px var(--success-bg); }
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot[data-live] { animation: live-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes live-pulse { 50% { opacity: 0.45; } }
+.live-log-step { color: #8fd8bf; }
+.live-log-jump { position: absolute; right: 0.6rem; bottom: 0.6rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.usage-charts { display: grid; gap: 0.9rem; margin-top: 0.6rem; }
+.usage-chart { margin: 0; padding: 0.6rem 0.7rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.usage-chart figcaption { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.85rem; color: var(--muted); }
+.usage-chart figcaption strong { color: var(--ink); }
+.usage-chart svg { display: block; width: 100%; height: auto; margin: 0.3rem 0 0.2rem; touch-action: pan-y; }
+.usage-grid { stroke: var(--line); stroke-width: 1; }
+.usage-axis { fill: var(--muted); font-size: 11px; }
+.usage-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.usage-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.usage-dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
+.usage-table summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.usage-table table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; font-size: 0.82rem; }
+.usage-table th, .usage-table td { padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--line); text-align: left; }
+.usage-table tbody { display: block; max-height: 14rem; overflow: auto; }
+.usage-table thead, .usage-table tbody tr { display: table; width: 100%; table-layout: fixed; }
+.pd-observe-tabs button { white-space: nowrap; }
+@media (max-width: 480px) {
+  .pd-observe-tabs button { padding: 0 0.6rem; }
+}

@@ -557,6 +557,7 @@ export function Dashboard() {
         demo={panelEnv ? demoKey === `${panelEnv.repository}#${panelEnv.prNumber}` : false}
         now={now}
         signedIn={signedIn}
+        client={overview?.viewer === "user"}
         busy={busy}
         error={error}
         currency={currency}

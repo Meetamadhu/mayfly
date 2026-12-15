@@ -1,4 +1,5 @@
 import { execFile, spawn } from "node:child_process";
+import { endBuildFeed, pushBuildLines, startBuildFeed } from "./live-logs";
 import { lstat, mkdtemp, readdir, realpath, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -262,10 +263,15 @@ function dockerBuild(tag: string, envId: string, dir: string, buildEnv: Record<s
       for (const line of lines) {
         if (line.trim()) tail.push(line);
       }
+      pushBuildLines(envId, lines);
       if (tail.length > LOG_LINES) tail.splice(0, tail.length - LOG_LINES);
     };
     const finish = (prefix: string) => {
-      if (partial.trim()) tail.push(partial);
+      if (partial.trim()) {
+        tail.push(partial);
+        pushBuildLines(envId, [partial]);
+        partial = "";
+      }
       return new Error(hideValues([prefix, ...(note ? [note] : []), ...tail.slice(-LOG_LINES)].join("\n"), buildEnv));
     };
 
@@ -312,6 +318,7 @@ function dockerBuild(tag: string, envId: string, dir: string, buildEnv: Record<s
     });
     child.on("close", (code) => {
       clearTimeout(timer);
+      if (partial.trim() && !timedOut && code === 0) pushBuildLines(envId, [partial]);
       if (timedOut) reject(finish("Build timed out after 10 minutes."));
       else if (code !== 0) reject(finish(`Build failed (exit ${code}).`));
       else resolve();
@@ -358,6 +365,12 @@ export function buildImage(request: BuildRequest): Promise<string> {
   if (running) return running;
   const work = (async () => {
     registry.envs.set(request.envId, (registry.envs.get(request.envId) ?? 0) + 1);
+    // The Logs tab shows this build as it happens (masked; see live-logs.ts).
+    startBuildFeed(request.envId, request.buildEnv);
+    const say = (line: string) => pushBuildLines(request.envId, [`» ${line}`]);
+    say(`Build of ${request.repository}#${request.prNumber} at ${request.sha.slice(0, 8)}${request.backend ? " (backend)" : ""}`);
+    if (registry.active >= buildLimits().maxBuilds) say("Waiting for a free build slot…");
+    let ok = false;
     const release = await acquireSlot(tag);
     let dir: string | undefined;
     try {
@@ -367,6 +380,7 @@ export function buildImage(request: BuildRequest): Promise<string> {
       dir = await mkdtemp(path.join(os.tmpdir(), "mayfly-build-"));
       const source = path.join(dir, "source");
       console.log(`Building ${tag} from ${request.repository}#${request.prNumber}`);
+      say("Downloading the code…");
       await checkout(request.repository, request.prNumber, request.sha, source, maxBytes);
       if ((await directorySize(source)) > maxBytes) {
         throw new Error(`The repository is bigger than Mayfly's ${limits.maxRepoMb} MB limit.`);
@@ -391,6 +405,8 @@ export function buildImage(request: BuildRequest): Promise<string> {
         note = `${note ? `${note} ` : ""}${request.folder ? `${where} has` : "The repository has"} no Dockerfile, so Mayfly wrote one for a ${written.label}.`;
         console.log(`${tag}: ${note}`);
       }
+      if (note) say(note);
+      say("Building the Docker image…");
       await dockerBuild(tag, request.envId, context, request.buildEnv, note);
 
       const size = Number((await run("docker", ["image", "inspect", "--format", "{{.Size}}", tag]).catch(() => "0")).trim());
@@ -399,8 +415,16 @@ export function buildImage(request: BuildRequest): Promise<string> {
         throw new Error(`The built app is ${Math.round(size / MB)} MB, more than Mayfly's ${limits.maxImageMb} MB limit. Try making the Docker image smaller.`);
       }
       console.log(`Built ${tag} in ${Math.round((Date.now() - started) / 1000)}s (${Math.round(size / MB)} MB)`);
+      say(`Built in ${Math.round((Date.now() - started) / 1000)}s (${Math.round(size / MB)} MB). Starting the app…`);
+      ok = true;
       return tag;
+    } catch (error) {
+      // The headline only: the build's own lines are already in the log above it.
+      const message = error instanceof Error ? error.message : String(error);
+      say(message.split(/\r?\n/)[0] || "The build failed.");
+      throw error;
     } finally {
+      endBuildFeed(request.envId, ok);
       release();
       const left = (registry.envs.get(request.envId) ?? 1) - 1;
       if (left > 0) registry.envs.set(request.envId, left);

@@ -29,6 +29,7 @@ import { billingRouter } from "./routes/billing";
 import { chatAlertsRouter } from "./routes/chat-alerts";
 import { previewAccessRouter } from "./routes/preview-access";
 import { resourcesRouter } from "./routes/resources";
+import { previewLogsRouter } from "./routes/preview-logs";
 import { webhooksRouter } from "./routes/webhooks";
 import { sendJson } from "./lib/respond";
 
@@ -93,6 +94,9 @@ async function startBackgroundWork() {
   await removeOrphanPreviewContainers();
   await restorePreviews();
   startReaperLoop();
+  // CPU and memory every 30 seconds, for the charts on each preview's Usage tab (kept two hours, in memory).
+  const { startUsageHistory } = await import("@/lib/usage-history");
+  startUsageHistory();
   // With the GitHub App set up, every repository it's installed on may get previews: read that list now and
   // every few minutes.
   const { startInstalledRepositoriesRefresh } = await import("@/lib/github-app");
@@ -139,6 +143,7 @@ async function main() {
   server.use(repoRequestsRouter);
   server.use(repoVarsRouter);
   server.use(backupsRouter);
+  server.use(previewLogsRouter);
   server.use(environmentsRouter);
   server.use(webhooksRouter);
   server.use(eventsRouter);

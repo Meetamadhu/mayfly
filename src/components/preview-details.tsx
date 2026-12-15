@@ -3,7 +3,6 @@
 import { SIZE_INFO, hourlyRate } from "@/lib/sizes";
 import { useEffect, useRef, useState } from "react";
 import {
-  AppLog,
   BuildLog,
   FailureSummary,
   estimatedCost,
@@ -12,6 +11,7 @@ import {
   previewHref,
 } from "@/components/board-parts";
 import { StateGlyph, repoAvatar } from "@/components/previews-view";
+import { PreviewObserve } from "@/components/preview-observe";
 import { PreviewChecks, PreviewVisual, PreviewWake } from "@/components/preview-quality";
 import { detailState, endsText, lastBuildMs, statusCard, type DetailState } from "@/lib/preview-details";
 import { numbered, reviewPath } from "@/lib/review";
@@ -30,6 +30,8 @@ type Props = {
   demo: boolean;
   now: number;
   signedIn: boolean;
+  /** A signed-in client looking at their own account's previews (the board only lists those). */
+  client?: boolean;
   busy: boolean;
   error: string | null;
   currency: string;
@@ -87,7 +89,7 @@ export function PreviewDetails(props: Props) {
 }
 
 function PanelBody(props: Props & { env: Environment }) {
-  const { env, demo, now, signedIn, busy, error, currency, costPerHour, backLabel, onAction, onClose } = props;
+  const { env, demo, now, signedIn, client, busy, error, currency, costPerHour, backLabel, onAction, onClose } = props;
   const resources = useResources(15_000);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -354,15 +356,7 @@ function PanelBody(props: Props & { env: Environment }) {
           </dl>
         </section>
 
-        {signedIn && !demo && (state === "awake" || state === "kept" || state === "asleep") ? (
-          <section aria-labelledby="pd-applog-title">
-            <h3 className="pd-heading" id="pd-applog-title">
-              App output
-            </h3>
-            <p className="pd-hint">What the app has printed to its console, if it ever fails or shows a blank page.</p>
-            <AppLog key={env.id} envId={env.id} />
-          </section>
-        ) : null}
+        {(signedIn || client) && !demo && live ? <PreviewObserve key={env.id} envId={env.id} building={state === "building"} /> : null}
 
         {signedIn && !demo && live ? (
           <>
