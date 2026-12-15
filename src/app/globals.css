@@ -9785,3 +9785,15 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
   .lp-video-play-text { font-size: 0.92rem; }
 }
 @media (prefers-reduced-motion: reduce) { .lp-video-play-icon { transition: none; } }
+
+/* ---------- Billing: chat alerts (Discord / Slack webhooks) ---------- */
+.ca-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem 1.5rem; margin-top: 0.5rem; }
+.ca-row { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: 10px; }
+.ca-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ca-status { font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.55rem; border-radius: 999px; background: rgba(127, 127, 127, 0.15); color: var(--muted); }
+.ca-status[data-on] { background: rgba(34, 160, 90, 0.15); color: #1e8a4c; }
+.ca-shown { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; word-break: break-all; margin: 0; }
+.ca-form label { flex: 1 1 14rem; min-width: 0; }
+.ca-form input { box-sizing: border-box; width: 100%; min-width: 0; height: 2.6rem; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.ca-row .help, .ca-row .notice, .ca-row .error { margin: 0; }
+.ca-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

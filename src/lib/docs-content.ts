@@ -310,10 +310,11 @@ export const DOC_PAGES: DocPage[] = [
         ["Invite people, cancel invites", "Yes", "Yes", "No"],
         ["Add credit, see payments and invoices", "Yes", "Yes", "No"],
         ["Change the plan and low-credit warning", "Yes", "No", "No"],
+        ["Set up Discord and Slack alerts", "Yes", "No", "No"],
         ["Change roles, remove people", "Yes", "No", "No"],
       ] } },
       { h2: "Activity" },
-      { p: "The owner and team admins see an **Activity** list on Team: invites made and cancelled, people joining, leaving or removed, role changes, payments, plan changes and warning changes, with who did it and when." },
+      { p: "The owner and team admins see an **Activity** list on Team: invites made and cancelled, people joining, leaving or removed, role changes, payments, plan changes, warning changes and chat alerts turned on or off, with who did it and when." },
     ],
   },
   {
@@ -333,9 +334,49 @@ export const DOC_PAGES: DocPage[] = [
       {
         p: "Pay as you go is paid from credit you add in advance on [Billing](/billing) (₹500, ₹1,000, ₹2,000 or your own amount), through Razorpay: UPI, cards, net banking or wallets. Each awake second comes off the credit at the size's rate. When credit runs out, new previews wait until more is added; running previews carry on.",
       },
-      { p: "Set a **low-credit warning** on Billing so you hear before it runs out." },
+      { p: "Set a **low-credit warning** on Billing so you hear before it runs out, and turn on [chat alerts](/docs/chat-alerts) to hear about it in Discord or Slack." },
       { h2: "Usage" },
       { p: "Billing shows this month's usage statement. **Download usage (CSV)** gives the last 31 days, per day and repository, for your own records." },
+    ],
+  },
+  {
+    slug: "chat-alerts",
+    section: "Teams and billing",
+    title: "Discord and Slack alerts",
+    summary: "Get a message in your team chat when credit runs low or out, or a preview fails.",
+    blocks: [
+      { p: "Mayfly can post to your team's Discord or Slack channel, so nobody has to keep the Billing page open. The account owner sets it up on [Billing](/billing), under **Chat alerts**. You can use Discord, Slack or both." },
+      { h2: "What you'll hear about" },
+      {
+        ul: [
+          "**Credit is running low**: once, when prepaid credit falls to your low-credit warning amount.",
+          "**Credit has run out**: once, when it reaches zero and new Pay as you go previews can't start.",
+          "**A preview failed to build**: the repository, pull request, branch and the first line of the error.",
+          "**A preview got stuck and was removed**: when a build didn't finish in time.",
+        ],
+      },
+      { p: "Credit messages come once per dip. After you add credit, the next dip is announced again." },
+      { h2: "Discord" },
+      {
+        ol: [
+          "In Discord, open the channel's settings (the gear next to its name), then **Integrations** → **Webhooks** → **New Webhook**.",
+          "Name it Mayfly, press **Copy Webhook URL**.",
+          "On Billing → Chat alerts, paste it under Discord and press **Save**, then **Send test**.",
+        ],
+      },
+      { h2: "Slack" },
+      {
+        ol: [
+          "Go to api.slack.com/apps, press **Create New App** → **From scratch**, and pick your workspace.",
+          "Open **Incoming Webhooks**, turn them on, press **Add New Webhook to Workspace** and choose the channel.",
+          "Copy the link that starts with `https://hooks.slack.com/services/`, paste it under Slack on Billing, press **Save**, then **Send test**.",
+        ],
+      },
+      { h2: "Keeping the link safe" },
+      {
+        p: "Anyone with a webhook link can post to that channel, so treat it like a password. Mayfly only accepts real Discord and Slack webhook links, only shows the start of a saved link, and only the account owner can see or change it. To stop alerts, press **Turn off**. If a link leaks, delete the webhook in Discord or Slack, make a new one and save it again.",
+      },
+      { note: "WhatsApp alerts aren't available yet." },
     ],
   },
   {
@@ -478,7 +519,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       { h2: "Alerts" },
       {
-        p: "Set `ALERT_WEBHOOK_URL` to a Slack, Discord or Google Chat webhook and Mayfly posts when a build fails, disk runs low, Docker stops answering, the server restarts, or a preview is ready.",
+        p: "Set `ALERT_WEBHOOK_URL` to a Slack, Discord or Google Chat webhook and Mayfly posts when a build fails, disk runs low, Docker stops answering, the server restarts, or a preview is ready. This is the admin's own channel; each client can also set their own Discord or Slack on Billing (see [Discord and Slack alerts](/docs/chat-alerts)).",
       },
     ],
   },

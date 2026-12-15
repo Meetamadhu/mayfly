@@ -20,6 +20,7 @@ const KIND_LABEL: Record<string, string> = {
   account_resumed: "Access",
   account_deleted: "Access",
   limit_changed: "Limit",
+  chat_alerts_changed: "Alerts",
   repo_requested: "Repository",
   repo_request_cancelled: "Repository",
   repo_added: "Repository",

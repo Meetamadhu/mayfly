@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChatAlertsCard } from "./chat-alerts-card";
 import { AppShell } from "@/components/app-shell";
 import { formatRupees, type PlanId } from "@/lib/plans";
 
@@ -275,7 +276,11 @@ export function BillingPage() {
             <div className="bl-head">
               <h2 id="bl-warn-title">Low-credit warning</h2>
             </div>
-            <p>Warn on the billing page and in team chat when prepaid credit falls to this amount. Use 0 to turn it off.</p>
+            <p>
+              {data.account === "user"
+                ? "Warn on the billing page, and in your Discord or Slack if you set up chat alerts below, when prepaid credit falls to this amount. Use 0 to turn it off."
+                : "Warn on the billing page and in team chat when prepaid credit falls to this amount. Use 0 to turn it off."}
+            </p>
             <div className="bl-warn-row">
               <label>
                 <span>Warn at</span>
@@ -350,6 +355,8 @@ export function BillingPage() {
               </p>
             </section>
           ) : null}
+
+          {data.account === "user" && !data.teamAdmin ? <ChatAlertsCard /> : null}
 
           <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
             <div className="bl-head">

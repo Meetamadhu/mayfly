@@ -2,6 +2,7 @@ import { asBilling, type Billing, type BillingOrder } from "./billing";
 import { repoKey, usageWhere } from "./ownership";
 import { asStoredPlan, DEFAULT_PLAN, type StoredPlan } from "./plans";
 import { asInvoiceTo, type InvoiceTo } from "./invoices";
+import { asChatHooks, type ChatHooks } from "./chat-alerts";
 import type { State } from "./store";
 import type { Environment, UsageMonth } from "./types";
 
@@ -20,6 +21,8 @@ export type AccountLedger = {
   monthLimit?: number;
   /** Set when the admin deleted this client; the ledger stays for payment records and GST invoices. */
   removed?: { name: string; email?: string; at: string };
+  /** Discord / Slack webhook links for this client's chat alerts (chat-alerts.ts). Owner-only, never shown in full. */
+  chat?: ChatHooks;
 };
 export type Accounts = Record<string, AccountLedger>;
 export type LedgerId = string | null;
@@ -35,12 +38,14 @@ export function asAccounts(value: unknown): Accounts | undefined {
     const limit = (raw as AccountLedger).monthLimit;
     const monthLimit = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : undefined;
     const removed = asRemoved((raw as AccountLedger).removed);
+    const chat = asChatHooks((raw as AccountLedger).chat);
     out[id] = {
       ...(plan ? { plan } : {}),
       ...(billing ? { billing } : {}),
       ...(invoiceTo ? { invoiceTo } : {}),
       ...(monthLimit ? { monthLimit } : {}),
       ...(removed ? { removed } : {}),
+      ...(chat ? { chat } : {}),
     };
   }
   return out;
