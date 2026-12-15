@@ -39,6 +39,12 @@ export interface User {
    * setting a password). Sessions are signed with it, so older ones no longer check out. Absent means 0.
    */
   sessionVersion?: number;
+  /**
+   * Set on an account made on the Sign up form with an email and password: nobody has shown yet that they own that
+   * email. When the email's owner first proves it (an email link, or GitHub with that verified email), the account
+   * becomes theirs: the password set on the form is removed and every earlier sign-in ends.
+   */
+  emailUnverified?: true;
 }
 
 export interface LoginLink {
@@ -115,6 +121,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(typeof r.teamOwnerId === "string" && r.teamRole === "admin" ? { teamRole: "admin" as const } : {}),
       ...(isoOrUndefined(r.suspendedAt) ? { suspendedAt: isoOrUndefined(r.suspendedAt) } : {}),
       ...(typeof r.sessionVersion === "number" && Number.isInteger(r.sessionVersion) && r.sessionVersion > 0 ? { sessionVersion: r.sessionVersion } : {}),
+      ...(r.emailUnverified === true ? { emailUnverified: true as const } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }
@@ -310,12 +317,23 @@ function nameFromEmail(email: string) {
   return email.split("@")[0].slice(0, 120) || email;
 }
 
+/**
+ * The account after the owner of its email proved it: an unproven Sign up password is dropped (whoever typed it may
+ * not be this person) and earlier sign-ins end. A proven account is returned as it is.
+ */
+export function claimedByEmailOwner<T extends User>(user: T): T {
+  if (!user.emailUnverified) return user;
+  const { passwordHash: _password, emailUnverified: _unverified, ...rest } = user;
+  return withNewSessionVersion(rest as T);
+}
+
 /** Finds the user for this email, or adds one. */
 export function upsertEmailUser(users: User[] | undefined, email: string, nowIso = new Date().toISOString(), name?: string) {
   const list = [...(users ?? [])];
   const existing = list.find((user) => user.email === email);
   if (existing) {
-    const updated = { ...existing, lastSignInAt: nowIso };
+    // An email link proves the email, so an account made for it on the Sign up form becomes this person's.
+    const updated = { ...claimedByEmailOwner(existing), lastSignInAt: nowIso };
     return { user: updated, users: list.map((user) => (user.id === existing.id ? updated : user)), created: false };
   }
   // A name only applies to a new account; an existing one keeps its name.
@@ -350,7 +368,9 @@ export function upsertGithubUser(users: User[] | undefined, profile: GithubProfi
     lastSignInAt: nowIso,
   };
   if (existing) {
-    const updated: User = { ...existing, ...fresh, ...(existing.email || !email ? {} : { email }) };
+    // Joined by GitHub's verified email: an account made for that email on the Sign up form becomes this person's.
+    const base = byEmail ? claimedByEmailOwner(existing) : existing;
+    const updated: User = { ...base, ...fresh, ...(existing.email || !email ? {} : { email }) };
     return { user: updated, users: list.map((user) => (user.id === existing.id ? updated : user)), created: false };
   }
   const user: User = {
@@ -406,6 +426,8 @@ export function createPasswordUser(
     createdAt: nowIso,
     lastSignInAt: nowIso,
     passwordHash: hashPassword(input.password),
+    // Nobody has shown they own this email yet (see User.emailUnverified).
+    emailUnverified: true,
   };
   return { exists: false as const, user, users: [...list, user] };
 }
