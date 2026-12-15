@@ -6,6 +6,7 @@ import type { Server } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
+import { userTwoStepRouter } from "./routes/user-two-step";
 import { accountsAdminRouter } from "./routes/accounts-admin";
 import { repoRequestsRouter } from "./routes/repo-requests";
 import { repoVarsRouter } from "./routes/repo-vars";
@@ -138,6 +139,7 @@ async function main() {
   server.use(opsRouter);
   server.use(adminRouter);
   server.use(authRouter);
+  server.use(userTwoStepRouter);
   server.use(accountsAdminRouter);
   server.use(teamsRouter);
   server.use(repoRequestsRouter);

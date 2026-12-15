@@ -9840,3 +9840,17 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
 @media (max-width: 480px) {
   .pd-observe-tabs button { padding: 0 0.6rem; }
 }
+
+/* Client two-step sign-in: the card under Password, the recovery codes and the sign-in code page. */
+.si-page:has(.ts-client) { gap: 1.25rem; }
+.ts-client h2 { margin: 0 0 0.4rem; font-size: 1.25rem; }
+.ts-client .ts-form input { width: 11rem; letter-spacing: 0.12em; }
+.ts-client .ts-key button { margin: 0; }
+.ts-codes { margin: 0.75rem 0 1rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: rgba(127,127,127,0.06); }
+.ts-codes p { margin: 0 0 0.6rem; }
+.ts-codes ul { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem 1rem; }
+.ts-codes code { font-size: 1.02em; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.ac-panel .ac-two-step { background: rgba(16, 163, 127, 0.12); color: #0b6b53; border-color: rgba(16, 163, 127, 0.35); }
+html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
+.si-form .tc-code { font-size: 1.2em; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
+.si-continue { display: inline-flex; justify-content: center; align-items: center; text-decoration: none; margin-top: 0.5rem; }

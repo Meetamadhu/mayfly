@@ -26,6 +26,11 @@ const KIND_LABEL: Record<string, string> = {
   repo_added: "Repository",
   repo_request_declined: "Repository",
   vars_changed: "Variables",
+  two_step_on: "Two-step",
+  two_step_off: "Two-step",
+  two_step_codes: "Two-step",
+  two_step_recovery_used: "Two-step",
+  two_step_reset: "Two-step",
 };
 
 function when(iso: string) {

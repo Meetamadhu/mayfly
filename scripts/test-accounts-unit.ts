@@ -221,6 +221,57 @@ async function main() {
     assert.equal(a.verifyPassword("owner pass", joined.user.passwordHash), true);
   });
 
+  const ts = await import("../src/lib/two-step");
+  check("two-step set up on an unproven Sign up account goes when the email's owner proves it", () => {
+    const made = a.createPasswordUser([], { email: "w@e.co", password: "squatter pass" });
+    if (made.exists) throw new Error("exists");
+    const squatted = { ...made.user, twoStep: { secret: ts.newSecret(), enabledAt: "2026-12-15T00:00:00.000Z", recovery: [] } };
+    const byLink = a.upsertEmailUser([squatted], "w@e.co");
+    assert.equal(byLink.user.twoStep, undefined);
+    const byGithub = a.upsertGithubUser([squatted], { id: 9, login: "w", email: "w@e.co" });
+    assert.equal(byGithub.user.twoStep, undefined);
+    // A proven account keeps its two-step sign-in.
+    const proven = { ...byLink.user, twoStep: squatted.twoStep };
+    assert.deepEqual(a.upsertEmailUser([proven], "w@e.co").user.twoStep, squatted.twoStep);
+  });
+
+  check("recovery codes are random, one-time and kept only as hashes", () => {
+    const codes = ts.newRecoveryCodes();
+    assert.equal(codes.length, 10);
+    assert.equal(new Set(codes).size, 10);
+    for (const code of codes) assert.match(code, /^[0-9a-z]{5}-[0-9a-z]{5}$/);
+    const hashes = codes.map(ts.hashRecoveryCode);
+    assert.ok(hashes.every((hash) => /^[0-9a-f]{64}$/.test(hash) && !codes.some((code) => hash.includes(code.replace("-", "")))));
+    assert.equal(ts.matchRecoveryCode(hashes, codes[3]), 3);
+    assert.equal(ts.matchRecoveryCode(hashes, ` ${codes[3].toUpperCase().replace("-", " ")} `), 3);
+    assert.equal(ts.matchRecoveryCode(hashes, "123456"), -1);
+    assert.equal(ts.matchRecoveryCode(hashes, "zzzzz-zzzzz"), -1);
+    assert.equal(ts.matchRecoveryCode([], codes[0]), -1);
+    assert.equal(ts.matchRecoveryCode(hashes, 42), -1);
+  });
+
+  check("saved two-step settings are checked when read", () => {
+    const users = a.asUsers([
+      { id: "x1", name: "X", email: "x@e.co", createdAt: "2026-12-15T00:00:00.000Z", twoStep: { secret: "JBSWY3DPEHPK3PXP", enabledAt: "2026-12-15T00:00:00.000Z", recovery: ["nothex", "a".repeat(64)] } },
+      { id: "x2", name: "Y", email: "y@e.co", createdAt: "2026-12-15T00:00:00.000Z", twoStep: { secret: "not base32!", enabledAt: "2026-12-15T00:00:00.000Z" } },
+    ]);
+    assert.deepEqual(users?.[0].twoStep?.recovery, ["a".repeat(64)]);
+    assert.equal(users?.[1].twoStep, undefined);
+  });
+
+  check("a half-way two-step sign-in is never a sign-in, and ends with the account's sessions", () => {
+    a.notePausedAccounts([]);
+    const token = a.issueTwoStepToken("u-1", Date.now(), env);
+    assert.ok(token);
+    assert.equal(a.userIdFromTwoStepToken(token as string, Date.now(), env), "u-1");
+    assert.equal(a.userIdFromSession(token as string, Date.now(), env), null);
+    assert.equal(a.userIdFromTwoStepToken(a.issueUserSession("u-1", Date.now(), env) as string, Date.now(), env), null);
+    assert.equal(a.userIdFromTwoStepToken(token as string, Date.now() + 11 * 60 * 1000, env), null);
+    a.withNewSessionVersion({ id: "u-1", name: "U", createdAt: "2026-12-15T00:00:00.000Z" });
+    assert.equal(a.userIdFromTwoStepToken(token as string, Date.now(), env), null);
+    a.notePausedAccounts([]);
+  });
+
   console.log(`\n${passed} passed`);
 }
 

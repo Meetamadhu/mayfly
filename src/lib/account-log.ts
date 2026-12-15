@@ -28,7 +28,12 @@ export type AccountLogKind =
   | "repo_added"
   | "repo_request_declined"
   | "chat_alerts_changed"
-  | "vars_changed";
+  | "vars_changed"
+  | "two_step_on"
+  | "two_step_off"
+  | "two_step_codes"
+  | "two_step_recovery_used"
+  | "two_step_reset";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "invite_made",
@@ -52,6 +57,11 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "repo_request_declined",
   "chat_alerts_changed",
   "vars_changed",
+  "two_step_on",
+  "two_step_off",
+  "two_step_codes",
+  "two_step_recovery_used",
+  "two_step_reset",
 ];
 
 export interface AccountLogEntry {

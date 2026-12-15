@@ -10,6 +10,7 @@ import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { finishSignIn } from "../lib/two-step-signin";
 import { viewingAs } from "../middleware/view-as";
 
 /**
@@ -337,13 +338,13 @@ authRouter.post(
       );
       return;
     }
-    const session = issueUserSession(user.id);
-    if (!session) {
+    // With two-step sign-in on, this only gets as far as the code page (no sign-in yet).
+    const done = finishSignIn(res, user, safeNext(body.next));
+    if (!done) {
       sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
       return;
     }
-    res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
-    sendJson(res, { ok: true, next: safeNext(body.next), user: publicUser(user) });
+    sendJson(res, done.twoStep ? { ok: true, twoStep: true, next: done.next } : { ok: true, next: done.next, user: publicUser(user) });
   }),
 );
 
@@ -361,13 +362,12 @@ authRouter.get(
       await saveState(state);
       return { user, next: taken.link.next };
     });
-    const session = result ? issueUserSession(result.user.id) : null;
-    if (!result || !session) {
+    const done = result ? finishSignIn(res, result.user, result.next) : null;
+    if (!result || !done) {
       res.redirect(302, signInPage("This sign-in link has expired or was already used. Ask for a new one."));
       return;
     }
-    res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
-    res.redirect(302, result.next);
+    res.redirect(302, done.next);
   }),
 );
 
@@ -460,13 +460,12 @@ authRouter.get(
       res.redirect(302, `${signInPage(EXISTS_MESSAGE, checked.next)}&new=1`);
       return;
     }
-    const session = issueUserSession(user.id);
-    if (!session) {
+    const done = finishSignIn(res, user, checked.next);
+    if (!done) {
       res.redirect(302, signInPage("Sign-in isn't set up on this server yet."));
       return;
     }
-    res.append("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
-    res.redirect(302, checked.next);
+    res.redirect(302, done.next);
   }),
 );
 
@@ -542,9 +541,9 @@ authRouter.post(
       sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask the Mayfly admin for a new one." }, 404);
       return;
     }
-    const session = issueUserSession(user.id);
-    if (session) res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    // A reset link replaces the password, not the second step: with two-step sign-in on, the code is still asked for.
+    const done = finishSignIn(res, user, "/board");
     console.log(`[accounts] ${user.id} set a new password with a reset link`);
-    sendJson(res, { ok: true, next: "/board", user: publicUser(user) });
+    sendJson(res, { ok: true, next: done?.next ?? "/signin", ...(done?.twoStep ? { twoStep: true } : { user: publicUser(user) }) });
   }),
 );

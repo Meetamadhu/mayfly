@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { asAdminTwoStepPending, asUserTwoStep, type AdminTwoStepPending, type UserTwoStep } from "./two-step";
 
 /**
  * User accounts (step 1: signing in). People sign in with GitHub or with a one-time link sent to their email.
@@ -45,6 +46,13 @@ export interface User {
    * becomes theirs: the password set on the form is removed and every earlier sign-in ends.
    */
   emailUnverified?: true;
+  /**
+   * Two-step sign-in, turned on by this person: after their password, email link or GitHub, a 6-digit code from an
+   * authenticator app (or a one-time recovery code) is asked for. Never sent to a browser.
+   */
+  twoStep?: UserTwoStep;
+  /** A two-step secret made in setup, waiting for its first code. */
+  twoStepPending?: AdminTwoStepPending;
 }
 
 export interface LoginLink {
@@ -122,6 +130,8 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(isoOrUndefined(r.suspendedAt) ? { suspendedAt: isoOrUndefined(r.suspendedAt) } : {}),
       ...(typeof r.sessionVersion === "number" && Number.isInteger(r.sessionVersion) && r.sessionVersion > 0 ? { sessionVersion: r.sessionVersion } : {}),
       ...(r.emailUnverified === true ? { emailUnverified: true as const } : {}),
+      ...(asUserTwoStep(r.twoStep) ? { twoStep: asUserTwoStep(r.twoStep) } : {}),
+      ...(asAdminTwoStepPending(r.twoStepPending) ? { twoStepPending: asAdminTwoStepPending(r.twoStepPending) } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }
@@ -268,6 +278,47 @@ export function userIdFromViewAs(value: string, nowMs = Date.now(), env: Record<
   return pausedIds.has(id) ? null : id;
 }
 
+/**
+ * The half-way sign-in for an account with two-step sign-in on: the password, email link or GitHub checked out, and
+ * the code is still to come. Signed with its own key (so it is never a sign-in) and with the account's session
+ * version (so a new password or an admin reset cancels it). Kept in its own short cookie, only sent to
+ * /api/auth/two-step.
+ */
+export const TWO_STEP_COOKIE = "mayfly_two_step";
+export const TWO_STEP_SECONDS = 10 * 60;
+
+function twoStepKey(env: Record<string, string | undefined>) {
+  const key = sessionSecret(env);
+  return key ? createHash("sha256").update("mayfly-two-step:").update(key).digest() : null;
+}
+
+export function issueTwoStepToken(userId: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = twoStepKey(env);
+  if (!key) return null;
+  const expiry = String(Math.floor(nowMs / 1000) + TWO_STEP_SECONDS);
+  return `ts.${userId}.${expiry}.${mac(key, `ts.${signedPart(userId, expiry)}`)}`;
+}
+
+/** The account a valid, unexpired half-way sign-in is for, or null (also when the account is paused). */
+export function userIdFromTwoStepToken(value: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = twoStepKey(env);
+  if (!key || !value) return null;
+  const parts = value.split(".");
+  if (parts.length !== 4 || parts[0] !== "ts") return null;
+  const [, id, expiry, presented] = parts;
+  if (!/^[\w-]{1,64}$/.test(id) || !/^[0-9]+$/.test(expiry)) return null;
+  const expected = Buffer.from(mac(key, `ts.${signedPart(id, expiry)}`));
+  const given = Buffer.from(presented);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  if (Number(expiry) * 1000 <= nowMs) return null;
+  return pausedIds.has(id) ? null : id;
+}
+
+export function twoStepCookie(value: string, maxAge: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${TWO_STEP_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/api/auth/two-step; Max-Age=${maxAge}${secure}`;
+}
+
 export function userCookie(value: string, maxAge: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   // No Max-Age on sign-in: a browser-session cookie, so closing the browser signs the user out.
@@ -323,7 +374,8 @@ function nameFromEmail(email: string) {
  */
 export function claimedByEmailOwner<T extends User>(user: T): T {
   if (!user.emailUnverified) return user;
-  const { passwordHash: _password, emailUnverified: _unverified, ...rest } = user;
+  // Two-step sign-in set up by whoever typed that password goes too, or it would lock the email's owner out.
+  const { passwordHash: _password, emailUnverified: _unverified, twoStep: _twoStep, twoStepPending: _pending, ...rest } = user;
   return withNewSessionVersion(rest as T);
 }
 

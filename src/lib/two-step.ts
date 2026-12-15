@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 /**
  * Two-step sign-in for the admin: a time-based one-time code (TOTP, RFC 6238: SHA-1, 6 digits, 30-second steps) from
@@ -95,9 +95,9 @@ export function matchCode(secret: string, raw: unknown, lastStep?: number, nowMs
 }
 
 /** The link authenticator apps understand (tapping it on a phone opens the app). */
-export function otpauthUrl(secret: string, host: string) {
+export function otpauthUrl(secret: string, host: string, who = "admin") {
   const issuer = "Mayfly";
-  const label = encodeURIComponent(`${issuer} admin (${host})`);
+  const label = encodeURIComponent(`${issuer} ${who.replace(/[:\u0000-\u001f]/g, "").slice(0, 80)} (${host})`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;
 }
 
@@ -126,4 +126,58 @@ export function asAdminTwoStepPending(value: unknown): AdminTwoStepPending | und
   const raw = value as Record<string, unknown>;
   if (typeof raw.secret !== "string" || !SECRET.test(raw.secret) || typeof raw.at !== "string") return undefined;
   return { secret: raw.secret, at: raw.at };
+}
+
+/**
+ * Recovery codes, for a client who lost their phone: ten one-time codes such as "k7d2m-9xq4p" (50 random bits each),
+ * shown once when two-step sign-in is turned on. Only their sha256 hashes are kept.
+ */
+const RECOVERY_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
+export const RECOVERY_COUNT = 10;
+
+export function newRecoveryCodes(count = RECOVERY_COUNT) {
+  const codes: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    let raw = "";
+    for (let j = 0; j < 10; j += 1) raw += RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)];
+    codes.push(`${raw.slice(0, 5)}-${raw.slice(5)}`);
+  }
+  return codes;
+}
+
+/** "K7D2M 9XQ4P", "k7d2m-9xq4p" and "k7d2m9xq4p" are the same code. */
+export function cleanRecoveryCode(raw: unknown) {
+  if (typeof raw !== "string") return "";
+  const clean = raw.toLowerCase().replace(/[\s-]/g, "");
+  return /^[0-9a-hjkmnp-tv-z]{10}$/.test(clean) ? clean : "";
+}
+
+export function hashRecoveryCode(code: string) {
+  return createHash("sha256").update(`mayfly-recovery:${cleanRecoveryCode(code)}`).digest("hex");
+}
+
+/** The index of the saved hash this recovery code matches, or -1. */
+export function matchRecoveryCode(hashes: string[] | undefined, raw: unknown) {
+  const clean = cleanRecoveryCode(raw);
+  if (!clean || !hashes?.length) return -1;
+  const given = Buffer.from(hashRecoveryCode(clean));
+  let found = -1;
+  hashes.forEach((hash, index) => {
+    const saved = Buffer.from(hash);
+    if (saved.length === given.length && timingSafeEqual(saved, given) && found < 0) found = index;
+  });
+  return found;
+}
+
+/** A client's two-step sign-in (on their user record): the app secret and the unused recovery codes' hashes. */
+export type UserTwoStep = AdminTwoStep & { recovery: string[] };
+
+const RECOVERY_HASH = /^[0-9a-f]{64}$/;
+
+export function asUserTwoStep(value: unknown): UserTwoStep | undefined {
+  const base = asAdminTwoStep(value);
+  if (!base) return undefined;
+  const raw = (value as Record<string, unknown>).recovery;
+  const recovery = Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string" && RECOVERY_HASH.test(item)).slice(0, RECOVERY_COUNT) : [];
+  return { ...base, recovery };
 }
