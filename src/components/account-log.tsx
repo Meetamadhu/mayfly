@@ -26,6 +26,7 @@ const KIND_LABEL: Record<string, string> = {
   repo_added: "Repository",
   repo_request_declined: "Repository",
   vars_changed: "Variables",
+  database_changed: "Database",
 };
 
 function when(iso: string) {

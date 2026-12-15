@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SignInNotice } from "@/components/sign-in-notice";
+import { RepoDatabase } from "@/components/repo-database";
 import { RepoVars } from "@/components/repo-vars";
 
 type Repo = { repository: string; previews: number; building: boolean };
@@ -26,6 +27,7 @@ export function ReposPage() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [varsFor, setVarsFor] = useState<string | null>(null);
+  const [dbFor, setDbFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/repos", { credentials: "include", cache: "no-store" });
@@ -106,7 +108,7 @@ export function ReposPage() {
           <h1 className="title-in-header">Repositories</h1>
           <p className="lede">
             Each pull request on these repositories gets its own preview, billed to your plan. Set each repository&apos;s
-            environment variables and secrets under Variables. Ask for another repository below and the Mayfly team will connect it.
+            environment variables and secrets under Variables, and give each preview its own test database under Database. Ask for another repository below and the Mayfly team will connect it.
           </p>
         </div>
       </section>
@@ -144,9 +146,25 @@ export function ReposPage() {
                         type="button"
                         className="secondary rp-open"
                         aria-expanded={varsFor === repo.repository}
-                        onClick={() => setVarsFor(varsFor === repo.repository ? null : repo.repository)}
+                        onClick={() => {
+                          setVarsFor(varsFor === repo.repository ? null : repo.repository);
+                          setDbFor(null);
+                        }}
                       >
                         Variables
+                      </button>
+                    ) : null}
+                    {listing.canRequest ? (
+                      <button
+                        type="button"
+                        className="secondary rp-open"
+                        aria-expanded={dbFor === repo.repository}
+                        onClick={() => {
+                          setDbFor(dbFor === repo.repository ? null : repo.repository);
+                          setVarsFor(null);
+                        }}
+                      >
+                        Database
                       </button>
                     ) : null}
                     {repo.building ? (
@@ -160,6 +178,7 @@ export function ReposPage() {
                     )}
                   </div>
                   {varsFor === repo.repository ? <RepoVars repository={repo.repository} onClose={() => setVarsFor(null)} /> : null}
+                  {dbFor === repo.repository ? <RepoDatabase repository={repo.repository} onClose={() => setDbFor(null)} /> : null}
                 </li>
               ))}
             </ul>

@@ -14,6 +14,9 @@
 # webhook URL. Mayfly then posts when a build fails, a preview gets stuck, the disk runs low, Docker stops
 # answering, or Mayfly restarts.
 #
+# To give previews their own Postgres and MySQL databases too (MongoDB is set up already), run it once with
+# --preview-databases. It starts a Postgres and a MySQL just for previews, on this server, and remembers that.
+#
 # Run it as the normal login user (ubuntu), not root. Safe to run again: it keeps an existing .env.local,
 # updates the address if the server's IP changed, and rebuilds. Secrets are written to .env.local and never printed.
 set -euo pipefail
@@ -27,15 +30,17 @@ fail() { printf '\nSetup stopped: %s\n' "$*" >&2; exit 1; }
 set_token=""
 set_alert=""
 app_key_file=""
+want_sql_dbs=""
 case "${1:-}" in
   "") ;;
+  --preview-databases) want_sql_dbs=1 ;;
   --github-token) set_token=1 ;;
   --alert-webhook) set_alert=1 ;;
   --github-app)
     app_key_file="${2:-}"
     [ -n "$app_key_file" ] || fail "give the path of the app's private key file, like: --github-app ~/mayfly-app.pem"
     ;;
-  *) fail "unknown option $1. The options are --github-token, --github-app and --alert-webhook." ;;
+  *) fail "unknown option $1. The options are --github-token, --github-app, --alert-webhook and --preview-databases." ;;
 esac
 
 # Overridable so the token checks can be tested without GitHub.
@@ -254,6 +259,62 @@ if [ -n "$bridge_ip" ] && ! grep -q '^MAYFLY_STORE=file' .env.local \
 fi
 unset current_pdb
 
+# Postgres and MySQL for previews' own databases, after --preview-databases (remembered by their addresses in
+# .env.local). Each has its own password file, volume and port on the Docker bridge address only.
+# set_preview_db VAR URL: write VAR=URL to .env.local when it changed.
+set_preview_db() {
+  local current
+  current=$(grep -E "^$1=" .env.local | tail -1 | cut -d= -f2- || true)
+  if [ "$current" != "$2" ]; then
+    { grep -v "^$1=" .env.local || true; printf '%s=%s\n' "$1" "$2"; } >.env.local.new
+    chmod 600 .env.local.new
+    mv .env.local.new .env.local
+  fi
+}
+preview_pg=""
+preview_mysql=""
+current_pg=$(grep -E '^PREVIEW_DB_POSTGRES_URL=' .env.local | tail -1 | cut -d= -f2- || true)
+current_my=$(grep -E '^PREVIEW_DB_MYSQL_URL=' .env.local | tail -1 | cut -d= -f2- || true)
+if [ -n "$want_sql_dbs" ] && [ -z "$bridge_ip" ]; then
+  fail "couldn't find the Docker bridge address (docker0), which previews use to reach their databases."
+fi
+if [ -n "$bridge_ip" ] && { [ -n "$want_sql_dbs" ] || [[ "$current_pg" == *":5433/"* ]]; } && { [ -z "$current_pg" ] || [[ "$current_pg" == *":5433/"* ]]; }; then
+  preview_pg=1
+  if [ ! -s .env.postgres-previews ]; then
+    say "Creating .env.postgres-previews with a new password for the previews' Postgres"
+    (
+      umask 077
+      printf 'POSTGRES_USER=mayfly_previews\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" >.env.postgres-previews
+    )
+  fi
+  chmod 600 .env.postgres-previews
+  pg_password=$(grep '^POSTGRES_PASSWORD=' .env.postgres-previews | cut -d= -f2-)
+  [ -n "$pg_password" ] || fail ".env.postgres-previews has no POSTGRES_PASSWORD. Fix the file, or delete it if that Postgres was never started."
+  set_preview_db PREVIEW_DB_POSTGRES_URL "postgres://mayfly_previews:${pg_password}@${bridge_ip}:5433/postgres"
+  unset pg_password
+  compose+=(--profile previewpg)
+fi
+if [ -n "$bridge_ip" ] && { [ -n "$want_sql_dbs" ] || [[ "$current_my" == *":3307/"* ]]; } && { [ -z "$current_my" ] || [[ "$current_my" == *":3307/"* ]]; }; then
+  preview_mysql=1
+  if [ ! -s .env.mysql-previews ]; then
+    say "Creating .env.mysql-previews with a new password for the previews' MySQL"
+    (
+      umask 077
+      printf 'MYSQL_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 24)" >.env.mysql-previews
+    )
+  fi
+  chmod 600 .env.mysql-previews
+  my_password=$(grep '^MYSQL_ROOT_PASSWORD=' .env.mysql-previews | cut -d= -f2-)
+  [ -n "$my_password" ] || fail ".env.mysql-previews has no MYSQL_ROOT_PASSWORD. Fix the file, or delete it if that MySQL was never started."
+  set_preview_db PREVIEW_DB_MYSQL_URL "mysql://root:${my_password}@${bridge_ip}:3307/"
+  unset my_password
+  compose+=(--profile previewmysql)
+fi
+if [ -n "$want_sql_dbs" ] && [ -z "$preview_pg$preview_mysql" ]; then
+  echo "  PREVIEW_DB_POSTGRES_URL and PREVIEW_DB_MYSQL_URL in .env.local already point at other servers, so none were started here."
+fi
+unset current_pg current_my
+
 if [ -n "$set_token" ]; then
   say "Saving your GitHub token"
   [ -t 0 ] || fail "--github-token needs a terminal to paste the token into."
@@ -384,6 +445,29 @@ if [ -n "$preview_db" ]; then
   [ -n "$ok" ] || fail "The previews' MongoDB didn't start. See: ${compose[*]} logs --tail=50 mongo-previews"
 fi
 
+wait_healthy() {
+  local service="$1" state=""
+  for _ in $(seq 1 90); do
+    state=$(sudo docker inspect -f '{{.State.Health.Status}}' "$("${compose[@]}" ps -q "$service")" 2>/dev/null || true)
+    [ "$state" = "healthy" ] && return 0
+    sleep 2
+  done
+  return 1
+}
+if [ -n "$preview_pg" ]; then
+  say "Starting the previews' Postgres"
+  "${compose[@]}" up -d postgres-previews
+  wait_healthy postgres-previews || fail "The previews' Postgres didn't start. See: ${compose[*]} logs --tail=50 postgres-previews"
+  # Logins Mayfly makes for previews may only open their own database, not this admin one.
+  "${compose[@]}" exec -T postgres-previews psql -q -U mayfly_previews -d postgres -c 'REVOKE CONNECT, TEMPORARY ON DATABASE postgres, template1 FROM PUBLIC' \
+    || fail "couldn't close the previews' Postgres admin database to other logins."
+fi
+if [ -n "$preview_mysql" ]; then
+  say "Starting the previews' MySQL"
+  "${compose[@]}" up -d mysql-previews
+  wait_healthy mysql-previews || fail "The previews' MySQL didn't start. See: ${compose[*]} logs --tail=50 mysql-previews"
+fi
+
 say "Building and starting Mayfly (the first build takes a few minutes)"
 "${compose[@]}" up -d --build --remove-orphans
 # Caddy reads deploy/aws/Caddyfile only when it starts, and a git pull replaces that file, which the running
@@ -422,6 +506,18 @@ if [ -n "$preview_db" ]; then
   fi
   echo "  Preview containers can't reach Mayfly's own data."
   "${compose[@]}" exec -T mayfly node deploy/aws/check-mongo.cjs --previews || fail "Mayfly can't sign in to the previews' MongoDB. See: ${compose[*]} logs --tail=50 mongo-previews"
+fi
+
+if [ -n "$preview_pg" ]; then
+  sudo docker run --rm --network bridge --entrypoint pg_isready postgres:17 -q -h "$bridge_ip" -p 5433 -t 5 \
+    || fail "preview containers can't reach the previews' Postgres at ${bridge_ip}:5433."
+  echo "  Preview containers can reach the previews' Postgres."
+fi
+if [ -n "$preview_mysql" ]; then
+  # mysqladmin ping answers "alive" without signing in.
+  sudo docker run --rm --network bridge --entrypoint mysqladmin mysql:8.4 ping -h "$bridge_ip" -P 3307 --connect-timeout=5 --silent >/dev/null 2>&1 \
+    || fail "preview containers can't reach the previews' MySQL at ${bridge_ip}:3307."
+  echo "  Preview containers can reach the previews' MySQL."
 fi
 
 say "Waiting for the HTTPS certificate"
