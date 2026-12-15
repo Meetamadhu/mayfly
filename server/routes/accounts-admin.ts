@@ -4,7 +4,7 @@ import { ledgerOf, moveServerLedger } from "@/lib/ledger";
 import { getConfig } from "@/lib/config";
 import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
-import { cleanEmail, cleanName, hashPassword, issueUserSession, passwordProblem, upsertEmailUser } from "@/lib/accounts";
+import { cleanEmail, cleanName, hashPassword, issueViewAsToken, passwordProblem, upsertEmailUser } from "@/lib/accounts";
 import { revenueOf } from "@/lib/revenue";
 import { sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
@@ -308,7 +308,7 @@ accountsAdminRouter.post(
       sendJson(res, { ok: false, code: "paused", error: "This account is paused, so there's nothing to view. Resume it first." }, 409);
       return;
     }
-    const token = issueUserSession(user.id);
+    const token = issueViewAsToken(user.id);
     if (!token) {
       sendJson(res, { ok: false, code: "not_ready", error: "MAYFLY_SESSION_SECRET isn't set on this server." }, 503);
       return;
