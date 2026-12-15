@@ -4,7 +4,7 @@
  * are offered and accepted; clients can't name a template database (it could be another client's) but can keep the
  * Mayfly team's; the name can't clash with a variable; the admin's other settings stay; changes are logged.
  * Run: npm run build && node scripts/test-repo-database.mjs
- * Uses ./data (JSON state) and deletes it afterwards, and port 13054. No database server is needed: nothing is
+ * Uses ./data (JSON state) and deletes it afterwards, and port 13066. No database server is needed: nothing is
  * provisioned until a preview starts.
  */
 import { createHash, createHmac, randomBytes } from "node:crypto";
@@ -15,7 +15,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 13054;
+const PORT = 13066;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SESSION_SECRET = randomBytes(24).toString("hex");
 const ADMIN = randomBytes(32).toString("hex");
