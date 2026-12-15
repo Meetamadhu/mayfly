@@ -125,11 +125,27 @@ echo "Mayfly will be at https://$host"
 bridge_ip=$(ip -4 -o addr show docker0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1 || true)
 [[ "${bridge_ip:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || bridge_ip=""
 
+# Previews on their own address (PREVIEW_OWN_PORTS=1) get a host name that is a different site from Mayfly's, so
+# their scripts can't plant cookies Mayfly reads: 1-2-3-4.nip.io for Mayfly at 1-2-3-4.sslip.io (both services
+# answer with that IP). With your own domain, set PREVIEW_HOST in .env.local to a name on another domain.
+preview_host=""
+if [ -f .env.local ] && grep -Eq '^PREVIEW_OWN_PORTS=(1|true|on|yes)' .env.local; then
+  preview_host=$(grep -m1 '^PREVIEW_HOST=' .env.local | cut -d= -f2- | tr -d "\"' " || true)
+  if [ -z "$preview_host" ] && [[ $host == *.sslip.io ]]; then preview_host="${host%.sslip.io}.nip.io"; fi
+  if [ -z "$preview_host" ] || [ "$preview_host" = "$host" ]; then
+    echo "Note: previews with their own address share Mayfly's host name. Set PREVIEW_HOST in .env.local to a name on another domain."
+    preview_host=""
+  else
+    echo "Previews with their own address will be at https://$preview_host:14300 and up"
+  fi
+fi
+
 # Docker Compose reads .env for ${...} values in the compose files. Rewritten every run in case the IP changed.
 cat > .env <<EOF
 # Written by deploy/aws/setup.sh. Docker Compose reads it; edit .env.local for Mayfly's own settings.
 MAYFLY_HOST=$host
 PREVIEW_BASE_URL=https://$host
+PREVIEW_HOST=$preview_host
 PREVIEW_DB_BIND=${bridge_ip:-127.0.0.1}
 EOF
 

@@ -12,10 +12,11 @@ import {
   ownPortUrl,
   PORT_HEADER,
   previewsHaveOwnPorts,
+  previewsOnOwnHost,
 } from "./preview-ports";
 import { PAUSED_MESSAGE, previewsPaused } from "./budget";
 import { limitMessage, repoOverLimit } from "./spend-limit";
-import { isShareCookieName, mayOpenPreview, SHARE_PARAM, shareCookie } from "./preview-share";
+import { hasPreviewPass, isShareCookieName, mayOpenPreview, PASS_PARAM, previewPassCookie, previewPassLink, previewPassLinkValid, SHARE_PARAM, shareCookie } from "./preview-share";
 import { feedbackKeyMatches } from "./feedback";
 
 // Never forwarded in either direction. host is rewritten, x-mayfly-admin is a Mayfly secret.
@@ -383,16 +384,30 @@ function copyResponseHeaders(incoming: IncomingMessage, ownPort: boolean): Incom
   return headers;
 }
 
-/** The ?mayfly_share=<key> of a request, and the same address without it; null when there is none. */
-function shareParam(originalUrl: string): { key: string; rest: string } | null {
+/** The ?<name>=<value> of a request, and the same address without it; null when there is none. */
+function takeParam(originalUrl: string, name: string): { key: string; rest: string } | null {
   const q = originalUrl.indexOf("?");
   if (q === -1) return null;
   const params = new URLSearchParams(originalUrl.slice(q + 1));
-  const key = params.get(SHARE_PARAM);
+  const key = params.get(name);
   if (!key || key.length > 100) return null;
-  params.delete(SHARE_PARAM);
+  params.delete(name);
   const rest = params.toString();
   return { key, rest: `${originalUrl.slice(0, q)}${rest ? `?${rest}` : ""}` };
+}
+
+/** The ?mayfly_share=<key> of a request, and the same address without it; null when there is none. */
+function shareParam(originalUrl: string) {
+  return takeParam(originalUrl, SHARE_PARAM);
+}
+
+/** The preview's own address for a visit Mayfly has let through: with a pass when it's on a host name of its own. */
+function ownAddressFor(target: { envId: string; port: number }, pathAndSearch: string) {
+  if (!previewsOnOwnHost()) return ownPortUrl(target.port, pathAndSearch);
+  const pass = previewPassLink(target.envId);
+  if (!pass) return ownPortUrl(target.port, pathAndSearch);
+  const joiner = pathAndSearch.includes("?") ? "&" : "?";
+  return ownPortUrl(target.port, `${pathAndSearch}${joiner}${PASS_PARAM}=${encodeURIComponent(pass)}`);
 }
 
 /** What someone who may not open a preview sees: a sign-in page, never the app. */
@@ -483,7 +498,7 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
   // Other methods (a form posted from an old page) are still forwarded here.
   if (previewsHaveOwnPorts() && (req.method === "GET" || req.method === "HEAD")) {
     res.setHeader("Cache-Control", "no-store");
-    res.redirect(302, ownPortUrl(target.port, `${path}${search}`));
+    res.redirect(302, ownAddressFor(target, `${path}${search}`));
     return;
   }
   await forwardToPreview(req, res, target, path, search, false);
@@ -511,8 +526,22 @@ export async function proxyPreviewPort(req: Request, res: Response): Promise<voi
   }
   const [owner, name] = target.repository.split("/");
   const link = `/p/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/${target.prNumber}`;
-  // Share links and sign-in are handled on Mayfly's own address; its cookies reach every port of this host name.
-  if (shareParam(req.originalUrl) || !(await mayOpenPreview(req.headers, target, target.repository))) {
+  const ownHost = previewsOnOwnHost();
+  // On a host name of its own, Mayfly's cookies don't arrive here: Mayfly sends a pass instead (see ownAddressFor).
+  const pass = ownHost ? takeParam(req.originalUrl, PASS_PARAM) : null;
+  if (pass && (method === "GET" || method === "HEAD")) {
+    if (previewPassLinkValid(pass.key, target.envId)) {
+      const cookie = previewPassCookie(target.envId);
+      if (cookie) res.setHeader("Set-Cookie", cookie);
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, pass.rest || "/");
+    return;
+  }
+  const passed = ownHost && (target.demo || hasPreviewPass(req.headers, target.envId));
+  // Share links and sign-in are handled on Mayfly's own address (with no host name of its own, Mayfly's cookies
+  // reach every port of this host name).
+  if (shareParam(req.originalUrl) || (ownHost ? !passed : !(await mayOpenPreview(req.headers, target, target.repository)))) {
     if (method !== "GET" && method !== "HEAD") {
       sendText(res, 403, "This preview is private. Sign in to Mayfly, or open the preview's share link.");
       return;
@@ -521,8 +550,9 @@ export async function proxyPreviewPort(req: Request, res: Response): Promise<voi
     res.redirect(302, `${home}${link}${path === "/" ? "/" : path}${search}`);
     return;
   }
-  // The team password is asked on Mayfly's own address; its cookie is sent to every port of the same host name.
-  if (!hasPreviewAccess({ method: req.method, headers: req.headers })) {
+  // The team password is asked on Mayfly's own address; its cookie is sent to every port of the same host name. A pass
+  // is only given after that check, so it covers it.
+  if (!passed && !hasPreviewAccess({ method: req.method, headers: req.headers })) {
     if (method !== "GET" && method !== "HEAD") {
       sendText(res, 401, "This preview is private. Open it in a browser and enter the team password.");
       return;

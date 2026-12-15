@@ -1,3 +1,4 @@
+import { previewsHaveOwnPorts, previewsOnOwnHost } from "@/lib/preview-ports";
 import { execFileSync } from "node:child_process";
 import { renewSessions } from "./middleware/renew-sessions";
 import { viewAs } from "./middleware/view-as";
@@ -202,6 +203,11 @@ async function main() {
 
   listenForShutdown(httpServer);
   console.log(`Mayfly ready on http://${host}:${port} (${dev ? "dev" : "production"})`);
+  if (previewsHaveOwnPorts() && !previewsOnOwnHost()) {
+    console.warn(
+      "Warning: previews with their own address share Mayfly's host name, so their scripts can plant cookies Mayfly reads. Set PREVIEW_HOST to a host name on another domain (deploy/aws/setup.sh does this for sslip.io).",
+    );
+  }
 }
 
 main().catch((error) => {
