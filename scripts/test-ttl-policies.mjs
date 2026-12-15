@@ -157,7 +157,7 @@ async function waitFor(fn, what, ms = 15000) {
   throw new Error(`Timed out waiting for ${what}\n${log.slice(-2000)}`);
 }
 async function gateSleep(repo, pr) {
-  const res = await fetch(`${BASE}/p/${repo}/${pr}/__preview_status`);
+  const res = await fetch(`${BASE}/p/${repo}/${pr}/__preview_status`, { headers: { "x-mayfly-admin": ADMIN } });
   return (await res.json()).sleepSeconds;
 }
 /** Edit saved state while Mayfly runs (JSON mode reads the file on every access). */
@@ -304,7 +304,7 @@ try {
   for (const p of ["__preview_idle", "%5F%5Fpreview_idle", "./__preview_idle"]) {
     await fetch(`${BASE}/p/acme/web/2/${p}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-mayfly-admin": ADMIN },
       body: JSON.stringify({ seconds: 1 }),
     });
   }

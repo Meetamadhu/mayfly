@@ -225,11 +225,23 @@ try {
   check(adminEnv.feedback?.length === 1 && adminEnv.events.some((e) => e.type === "feedback" && e.detail === "Priya"), "admins do", adminEnv.feedback);
 
   // "Back" on Mayfly's own preview pages: Admin for a signed-in admin, the board for everyone else.
-  const asVisitor = await (await fetch(`${BASE}/p/acme/web/42/`, { headers: { accept: "text/html" } })).text();
-  check(asVisitor.includes('href="/board?from=preview">Back to board<'), "a visitor's Back link goes to the board", asVisitor.slice(-600));
+  // Previews are private: a visitor without the share link gets a sign-in page, and the preview isn't woken.
+  const stranger = await fetch(`${BASE}/p/acme/web/42/`, { headers: { accept: "text/html" } });
+  const strangerHtml = await stranger.text();
+  check(stranger.status === 403 && strangerHtml.includes("This preview is private") && strangerHtml.includes('href="/signin?next=%2Fp%2Facme%2Fweb%2F42%2F">Sign in<'), "a visitor without the share link gets a sign-in page", { status: stranger.status, html: strangerHtml.slice(-700) });
+  check((await fetch(`${BASE}/p/acme/web/42/`, { method: "POST", body: "x" })).status === 403, "and can't post to the preview either");
+  check((await fetch(`${BASE}/p/acme/web/42/?mayfly_share=wrong`, { redirect: "manual" })).status === 403, "a wrong share key opens nothing");
+  const opened = await fetch(`${BASE}/p/acme/web/42/?a=1&mayfly_share=${key}`, { redirect: "manual" });
+  const shareSet = (opened.headers.getSetCookie?.() ?? []).find((c) => c.startsWith("mayfly_share_"));
+  check(opened.status === 302 && opened.headers.get("location") === "/p/acme/web/42/?a=1" && /HttpOnly/.test(shareSet ?? ""), "the share link leaves a cookie for this preview and drops the key from the address", { status: opened.status, location: opened.headers.get("location"), shareSet });
+  const share = shareSet.split(";")[0];
+  const fromReview = await fetch(`${BASE}${FB}`, { headers: { "x-mayfly-feedback-key": key } });
+  check((fromReview.headers.getSetCookie?.() ?? []).some((c) => c.startsWith(share.split("=")[0])), "opening the review page with its link leaves the same cookie, so its frame loads");
+  const asVisitor = await (await fetch(`${BASE}/p/acme/web/42/`, { headers: { accept: "text/html", cookie: share } })).text();
+  check(asVisitor.includes('href="/board?from=preview">Back to board<'), "with the share link, a visitor sees the preview; its Back link goes to the board", asVisitor.slice(-600));
   const adminPage = await (await fetch(`${BASE}/p/acme/web/42/`, { headers: { accept: "text/html", authorization: `Bearer ${ADMIN}` } })).text();
   check(adminPage.includes('href="/admin?from=preview">Back to admin<'), "a signed-in admin's Back link goes to Admin", adminPage.slice(-600));
-  const spoofed = await (await fetch(`${BASE}/p/acme/web/42/`, { headers: { accept: "text/html", "x-mayfly-viewer": "admin" } })).text();
+  const spoofed = await (await fetch(`${BASE}/p/acme/web/42/`, { headers: { accept: "text/html", "x-mayfly-viewer": "admin", cookie: share } })).text();
   check(spoofed.includes("Back to board"), "a visitor can't claim to be an admin");
   const missingPage = await (await fetch(`${BASE}/p/acme/web/999/`, { headers: { accept: "text/html", authorization: `Bearer ${ADMIN}` } })).text();
   check(missingPage.includes("Back to admin"), "the No live preview page follows the same rule");
@@ -241,12 +253,12 @@ try {
   check(backAdmin.headers.get("location") === "/admin?from=preview", "/back sends an admin to Admin", backAdmin.headers.get("location"));
 
   // The helper goes into pages loaded in a frame, and only those.
-  const framed = await fetch(`${BASE}/p/acme/web/42/`, { headers: { "sec-fetch-dest": "iframe", "accept-encoding": "gzip" } });
+  const framed = await fetch(`${BASE}/p/acme/web/42/`, { headers: { "sec-fetch-dest": "iframe", "accept-encoding": "gzip", cookie: share } });
   const framedHtml = await framed.text();
   check(framed.status === 200 && framedHtml.includes('<script src="/feedback-frame.js" async></script>'), "a framed preview page gets the feedback helper", framedHtml.slice(0, 300));
   check(/sec-fetch-dest/i.test(framed.headers.get("vary") ?? ""), "framed and normal copies are cached apart", framed.headers.get("vary"));
   check(Number(framed.headers.get("content-length")) === Buffer.byteLength(framedHtml), "the length is right after adding it", framed.headers.get("content-length"));
-  const normal = await fetch(`${BASE}/p/acme/web/42/`, { headers: { "sec-fetch-dest": "document" } });
+  const normal = await fetch(`${BASE}/p/acme/web/42/`, { headers: { "sec-fetch-dest": "document", cookie: share } });
   const normalHtml = await normal.text();
   check(normal.status === 200 && !normalHtml.includes("feedback-frame.js"), "a preview opened normally is left as the app sent it");
   const helper = await fetch(`${BASE}/feedback-frame.js`);

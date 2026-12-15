@@ -115,7 +115,7 @@ async function calls() {
 }
 /** A request through the preview's address: which image answered, on which path, and what it saw. */
 async function visit(pathname) {
-  const page = await fetch(`${BASE}/p/acme/shop/12${pathname}`, { headers: { accept: "application/json" } });
+  const page = await fetch(`${BASE}/p/acme/shop/12${pathname}`, { headers: { accept: "application/json", "x-mayfly-admin": ADMIN } });
   if (!/json/.test(page.headers.get("content-type") ?? "")) return null;
   return { image: page.headers.get("x-fake-image"), path: page.headers.get("x-fake-path"), seen: await page.json() };
 }
@@ -187,7 +187,7 @@ try {
   check(plain.status === 200, "a repository without a backend still opens", plain.json);
   await waitFor(async () => (await allEnvs()).find((e) => e.prNumber === 3 && e.status === "ready"), "the plain preview");
   await waitFor(async () => {
-    const page = await fetch(`${BASE}/p/acme/plain/3/api/x`, { headers: { accept: "application/json" } });
+    const page = await fetch(`${BASE}/p/acme/plain/3/api/x`, { headers: { accept: "application/json", "x-mayfly-admin": ADMIN } });
     return page.headers.get("x-fake-image") === "mayfly-pr-acme-plain-3:dddddddd";
   }, "the plain app to answer /api itself");
   const plainRun = await runOf("mayfly-pr-acme-plain-3:dddddddd");

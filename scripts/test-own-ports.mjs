@@ -112,8 +112,10 @@ async function waitFor(fn, what, ms = 20000) {
   throw new Error(`Timed out waiting for ${what}\n${log.slice(-2000)}`);
 }
 /** What Caddy does on a preview port: the same request, plus the port the visitor connected to. */
+/** This preview's share cookie (previews are private), once the test has opened its share link. */
+let share = "";
 function onPort(port, pathAndSearch, headers = {}) {
-  return fetch(`${BASE}${pathAndSearch}`, { redirect: "manual", headers: { "x-mayfly-preview-port": String(port), ...headers } });
+  return fetch(`${BASE}${pathAndSearch}`, { redirect: "manual", headers: { "x-mayfly-preview-port": String(port), ...(share ? { cookie: share } : {}), ...headers } });
 }
 /** A page from the demo app or the gate's "Waking up" page, whichever answers first. */
 async function previewPage(port, headers = {}) {
@@ -136,7 +138,15 @@ try {
   const env = (await api("GET", "/api/environments")).json.environments.find((e) => e.id === envId);
   check(/\/p\/acme\/web\/42$/.test(env.url), "the saved link is still /p/..., so old links keep working", env.url);
 
-  const visit = await fetch(`${BASE}/p/acme/web/42/products?page=2`, { redirect: "manual" });
+  // Previews are private: a stranger gets Mayfly's sign-in page; the share link lets anyone in.
+  const stranger = await fetch(`${BASE}/p/acme/web/42/products?page=2`, { redirect: "manual" });
+  check(stranger.status === 403, "a visitor without the share link isn't sent to the preview", stranger.status);
+  const feedback = await api("GET", "/api/feedback/acme/web/42");
+  const key = /key=([0-9a-f]{32})/.exec(feedback.json.link ?? "")?.[1];
+  const opened = await fetch(`${BASE}/p/acme/web/42/products?page=2&mayfly_share=${key}`, { redirect: "manual" });
+  share = ((opened.headers.getSetCookie?.() ?? []).find((c) => c.startsWith("mayfly_share_")) ?? "").split(";")[0];
+  check(opened.status === 302 && share, "the share link leaves a cookie for the preview", opened.status);
+  const visit = await fetch(`${BASE}/p/acme/web/42/products?page=2`, { redirect: "manual", headers: { cookie: share } });
   const location = visit.headers.get("location") ?? "";
   const match = /^http:\/\/127\.0\.0\.1:(\d{5})\/products\?page=2$/.exec(location);
   check(visit.status === 302 && match, "a /p/ visit goes to the preview's own address, same page and query", { status: visit.status, location });
@@ -152,6 +162,9 @@ try {
 
   const asAdmin = await previewPage(port, { authorization: `Bearer ${ADMIN}` });
   check(asAdmin.text.includes(`href="${BASE}/admin?from=preview"`), "an admin's Back goes to Mayfly's Admin page");
+
+  const portStranger = await onPort(port, "/products?x=1", { accept: "text/html", cookie: "" });
+  check(portStranger.status === 302 && portStranger.headers.get("location") === `${BASE}/p/acme/web/42/products?x=1`, "on the preview's own address, a stranger is sent to Mayfly to sign in", portStranger.headers.get("location"));
 
   const mayflyApi = await onPort(port, "/api/environments", { accept: "application/json" });
   const apiText = await mayflyApi.text();
@@ -174,7 +187,7 @@ try {
   check(control.status === 404, "the gate's sleep control stays private on the preview's address", control.status);
 
   // A preview's own address must never see Mayfly's sign-in.
-  const header = await onPort(port, "/", { accept: "text/html", cookie: `mayfly_admin=${ADMIN}; theme=dark` });
+  const header = await onPort(port, "/", { accept: "text/html", cookie: `mayfly_admin=${ADMIN}; theme=dark; ${share}` });
   check(header.status === 200, "a request carrying Mayfly's sign-in cookie still loads (the proxy drops that cookie before the app)", header.status);
 
   // Mayfly's viewer page: Mayfly's bar on top, the preview in a frame below.
@@ -188,7 +201,7 @@ try {
   const viewerOnPort = await (await onPort(port, "/view/acme/web/42", { accept: "text/html" })).text();
   check(!viewerOnPort.includes("vw-top"), "the viewer is Mayfly's page, never served on a preview's address");
 
-  const proxied = await fetch(`${BASE}/p/acme/web/42/`, { method: "POST", headers: { "content-type": "text/plain" }, body: "x" });
+  const proxied = await fetch(`${BASE}/p/acme/web/42/`, { method: "POST", headers: { "content-type": "text/plain", cookie: share }, body: "x" });
   check(proxied.status !== 302, "a form posted to an old /p/ page is still forwarded, not redirected", proxied.status);
   await stopMayfly();
 
@@ -210,7 +223,7 @@ try {
   const off = await onPort(port, "/", { accept: "text/html" });
   check(off.status === 404, "with the setting off, the preview ports answer Not found", off.status);
   const asBefore = await waitFor(async () => {
-    const res = await fetch(`${BASE}/p/acme/web/42/`, { redirect: "manual", headers: { accept: "text/html" } });
+    const res = await fetch(`${BASE}/p/acme/web/42/`, { redirect: "manual", headers: { accept: "text/html", cookie: share } });
     return res.status === 200 ? res : null;
   }, "the /p/ preview");
   check(/sandbox/.test(asBefore.headers.get("content-security-policy") ?? ""), "and /p/ previews are served and sandboxed as before");

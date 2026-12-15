@@ -15,6 +15,8 @@ import {
 } from "./preview-ports";
 import { PAUSED_MESSAGE, previewsPaused } from "./budget";
 import { limitMessage, repoOverLimit } from "./spend-limit";
+import { isShareCookieName, mayOpenPreview, SHARE_PARAM, shareCookie } from "./preview-share";
+import { feedbackKeyMatches } from "./feedback";
 
 // Never forwarded in either direction. host is rewritten, x-mayfly-admin is a Mayfly secret.
 const HOP_BY_HOP = new Set([
@@ -43,7 +45,7 @@ const MAYFLY_COOKIES = new Set([ADMIN_COOKIE, "mayfly_user", PREVIEW_ACCESS_COOK
 function isAdminSetCookie(value: string) {
   const eq = value.indexOf("=");
   const name = (eq === -1 ? value : value.slice(0, eq)).trim();
-  return MAYFLY_COOKIES.has(name);
+  return MAYFLY_COOKIES.has(name) || isShareCookieName(name);
 }
 
 /**
@@ -61,7 +63,7 @@ export function forwardableCookie(value: string | string[] | undefined): string 
       if (!part) return false;
       const eq = part.indexOf("=");
       const name = (eq === -1 ? part : part.slice(0, eq)).trim();
-      return !MAYFLY_COOKIES.has(name);
+      return !MAYFLY_COOKIES.has(name) && !isShareCookieName(name);
     });
   return kept.length ? kept.join("; ") : undefined;
 }
@@ -264,12 +266,12 @@ function noPreview(
   pr: string,
   line: string,
   admin = false,
-  page: { status: number; title: string; word: string } = { status: 404, title: "No live preview", word: "No preview" },
+  page: { status: number; title: string; word: string; action?: { href: string; label: string } } = { status: 404, title: "No live preview", word: "No preview" },
   home = "",
 ) {
   // Shown on a preview's own address, the page's links and fonts point back to Mayfly's address.
   const at = isSafeHome(home) ? home : "";
-  const back = backLink(admin);
+  const back = page.action ?? backLink(admin);
   const shown = (value: string) => escapeHtml(value.length > 100 ? `${value.slice(0, 100)}…` : value);
   const body = `<!doctype html>
 <html lang="en">
@@ -313,7 +315,7 @@ function noPreview(
           <span class="chip">PR #${shown(pr)}</span>
         </p>
         <p class="line">${escapeHtml(line)}</p>
-        <a class="back" id="back" href="${at}${back.href}">${back.label}</a>
+        <a class="back" id="back" href="${at}${escapeHtml(back.href)}">${escapeHtml(back.label)}</a>
       </div>
     </section>
     </main>
@@ -381,6 +383,33 @@ function copyResponseHeaders(incoming: IncomingMessage, ownPort: boolean): Incom
   return headers;
 }
 
+/** The ?mayfly_share=<key> of a request, and the same address without it; null when there is none. */
+function shareParam(originalUrl: string): { key: string; rest: string } | null {
+  const q = originalUrl.indexOf("?");
+  if (q === -1) return null;
+  const params = new URLSearchParams(originalUrl.slice(q + 1));
+  const key = params.get(SHARE_PARAM);
+  if (!key || key.length > 100) return null;
+  params.delete(SHARE_PARAM);
+  const rest = params.toString();
+  return { key, rest: `${originalUrl.slice(0, q)}${rest ? `?${rest}` : ""}` };
+}
+
+/** What someone who may not open a preview sees: a sign-in page, never the app. */
+function privatePreview(req: Request, res: Response, repository: string, pr: string, back: string) {
+  const method = req.method.toUpperCase();
+  if (method !== "GET" && method !== "HEAD") {
+    sendText(res, 403, "This preview is private. Sign in to Mayfly, or open the preview's share link.");
+    return;
+  }
+  noPreview(res, repository, pr, "This preview is private. Sign in with an account on this team, or ask the team for the preview's share link.", false, {
+    status: 403,
+    title: "This preview is private",
+    word: "Private",
+    action: { href: `/signin?next=${encodeURIComponent(back)}`, label: "Sign in" },
+  });
+}
+
 /**
  * Express preview proxy. Streams the client request to the gate/app and the upstream
  * response back — no Web Request/Response conversion.
@@ -422,6 +451,19 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
   const target = await findProxyTarget(repository, Number(pr));
   if (!target) {
     noPreview(res, repository, pr, "This pull request was closed, expired or removed, so its preview is gone.", viewerIsAdmin(req));
+    return;
+  }
+  // A share link (?mayfly_share=<key>): remember it for this preview, then load the address without it.
+  const share = shareParam(req.originalUrl);
+  if (share && feedbackKeyMatches(target.envId, share.key)) {
+    res.setHeader("Set-Cookie", shareCookie(target.envId, share.key));
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, share.rest);
+    return;
+  }
+  // Only the owner's team, the admin and share-link holders may open it; anyone else never wakes it.
+  if (!(await mayOpenPreview(req.headers, target, repository))) {
+    privatePreview(req, res, repository, pr, `/p/${owner}/${name}/${pr}/`);
     return;
   }
   // The monthly budget has been reached: a visit must not wake the preview (and run up more cost).
@@ -469,6 +511,16 @@ export async function proxyPreviewPort(req: Request, res: Response): Promise<voi
   }
   const [owner, name] = target.repository.split("/");
   const link = `/p/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/${target.prNumber}`;
+  // Share links and sign-in are handled on Mayfly's own address; its cookies reach every port of this host name.
+  if (shareParam(req.originalUrl) || !(await mayOpenPreview(req.headers, target, target.repository))) {
+    if (method !== "GET" && method !== "HEAD") {
+      sendText(res, 403, "This preview is private. Sign in to Mayfly, or open the preview's share link.");
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, `${home}${link}${path === "/" ? "/" : path}${search}`);
+    return;
+  }
   // The team password is asked on Mayfly's own address; its cookie is sent to every port of the same host name.
   if (!hasPreviewAccess({ method: req.method, headers: req.headers })) {
     if (method !== "GET" && method !== "HEAD") {
@@ -527,6 +579,11 @@ async function forwardToPreview(
   for (const [key, value] of Object.entries(req.headers)) {
     if (HOP_BY_HOP.has(key) || REQUEST_ONLY_DROP.has(key) || value === undefined) continue;
     headers[key] = value;
+  }
+  // An Authorization header carrying Mayfly's admin token is Mayfly's, not the app's: never forwarded.
+  const authorization = headerValue(req.headers, "authorization");
+  if (authorization && checkAdmin({ method: "GET", header: (n) => (n === "authorization" ? authorization : null) }) === null) {
+    delete headers.authorization;
   }
   const cookie = forwardableCookie(req.headers.cookie);
   if (cookie) headers.cookie = cookie;

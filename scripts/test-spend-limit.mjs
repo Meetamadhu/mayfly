@@ -42,6 +42,7 @@ const users = [
   { id: "u-asha", name: "Asha", email: "asha@client.com", createdAt: now },
   { id: "u-adm", name: "Adm", email: "adm@client.com", createdAt: now, teamOwnerId: "u-asha", teamRole: "admin" },
   { id: "u-mem", name: "Mem", email: "mem@client.com", createdAt: now, teamOwnerId: "u-asha" },
+  { id: "u-other", name: "Other", email: "other@else.com", createdAt: now },
 ];
 const payg = { id: "payg", since: now, demo: false };
 // 100 Standard hours this month on Asha's repository = ₹300 at ₹3 an hour.
@@ -148,8 +149,13 @@ try {
   const high = await setLimit(1000);
   check(high.status === 200 && high.json.monthLimit === 1000 && high.json.limitReached === false, "the owner sets ₹1,000", high.json);
   check((await api("GET", "/api/billing/alert", undefined, asha)).json.limit === null, "no banner under the limit");
-  const visitOk = await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual" });
+  const visitOk = await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual", headers: { "x-mayfly-admin": ADMIN } });
   check(visitOk.status !== 503, "under the limit a visit reaches the preview", visitOk.status);
+  // Who may open a client's preview: their signed-in team and the admin; not other clients or visitors.
+  check((await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual", headers: { cookie: asha } })).status === 200, "Asha opens her own preview");
+  check((await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual", headers: { cookie: mem } })).status === 200, "so does a member of her team");
+  check((await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual", headers: { cookie: sessionCookie("u-other") } })).status === 403, "another client can't");
+  check((await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual" })).status === 403, "nor can a visitor");
 
   const low = await setLimit(250);
   check(low.status === 200 && low.json.limitReached === true, "a limit below this month's spend is reached at once", low.json);
@@ -158,7 +164,7 @@ try {
   const memAlert = (await api("GET", "/api/billing/alert", undefined, mem)).json.limit;
   check(memAlert && memAlert.canChange === false, "a member sees it but can't change it", memAlert);
 
-  const blocked = await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual" });
+  const blocked = await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual", headers: { "x-mayfly-admin": ADMIN } });
   const page = await blocked.text();
   check(blocked.status === 503 && /monthly spending limit of ₹250/.test(page), "a visit shows the limit page instead of waking the preview", blocked.status);
   const refused = await webhook("opened", "asha/web", 2);
@@ -171,7 +177,7 @@ try {
   check((await api("POST", "/api/admin/accounts/u-asha/limit", { monthLimit: 500 }, asha)).status === 401, "clients can't use the admin route");
   const raised = await api("POST", "/api/admin/accounts/u-asha/limit", { monthLimit: 0 }, undefined, admin);
   check(raised.status === 200 && raised.json.reached === false, "the admin turns the limit off", raised.json);
-  const back = await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual" });
+  const back = await fetch(`${BASE}/p/asha/web/1/`, { redirect: "manual", headers: { "x-mayfly-admin": ADMIN } });
   check(back.status !== 503, "the preview can be visited again", back.status);
   check((await billing()).monthLimit === 0, "Billing shows no limit again");
 

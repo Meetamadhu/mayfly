@@ -164,7 +164,7 @@ try {
 
   // The gate starts the app's container on the first visit.
   const seen = await waitFor(async () => {
-    const page = await fetch(`${BASE}/p/acme/web/7/`, { headers: { accept: "application/json" } });
+    const page = await fetch(`${BASE}/p/acme/web/7/`, { headers: { accept: "application/json", "x-mayfly-admin": ADMIN } });
     return /json/.test(page.headers.get("content-type") ?? "") ? page.json() : null;
   }, "the app to answer");
   check(seen.API_KEY === SECRET && seen.PUBLIC_URL === PUBLIC_URL, "the app sees its variables", seen);
@@ -182,7 +182,7 @@ try {
   check(other.status === 200, "another repository's preview opens", other.json);
   await waitFor(async () => (await allEnvs()).find((e) => e.prNumber === 8 && e.status === "ready"), "the other preview");
   await waitFor(async () => {
-    const page = await fetch(`${BASE}/p/acme/api/8/`);
+    const page = await fetch(`${BASE}/p/acme/api/8/`, { headers: { "x-mayfly-admin": ADMIN } });
     return /json/.test(page.headers.get("content-type") ?? "");
   }, "the other app to answer");
   const otherRun = (await calls()).filter((c) => c.args[0] === "run").at(-1);
