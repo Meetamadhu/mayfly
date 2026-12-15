@@ -188,7 +188,37 @@ async function main() {
       assert.equal(a.asUsers(made.users)?.[0].passwordHash, made.user.passwordHash);
       assert.equal(a.createPasswordUser(made.users, { email: "p@e.co", password: "another one" }).exists, true);
       assert.equal("passwordHash" in a.publicUser(made.user), false);
+      assert.equal(a.asUsers(made.users)?.[0].emailUnverified, true);
     }
+  });
+
+  check("a Sign up account goes to the email's owner once they prove it", () => {
+    const env = { MAYFLY_SESSION_SECRET: "s".repeat(40) };
+    const made = a.createPasswordUser([], { email: "victim@e.co", password: "attacker pass", name: "Not Victim" });
+    assert.ok(!made.exists);
+    if (made.exists) return;
+    a.notePausedAccounts(made.users);
+    const attacker = a.issueUserSession(made.user.id, Date.now(), env)!;
+    assert.equal(a.userIdFromSession(attacker, Date.now(), env), made.user.id);
+    // The owner signs in with GitHub (same verified email): same account, the typed password gone, old sign-ins ended.
+    const gh = a.upsertGithubUser(made.users, { id: 7, login: "victim", email: "victim@e.co" });
+    assert.equal(gh.user.id, made.user.id);
+    assert.equal(gh.user.passwordHash, undefined);
+    assert.equal(gh.user.emailUnverified, undefined);
+    assert.equal(a.verifyPassword("attacker pass", gh.user.passwordHash), false);
+    a.notePausedAccounts(gh.users);
+    assert.equal(a.userIdFromSession(attacker, Date.now(), env), null);
+    // An email link proves it too.
+    const again = a.createPasswordUser([], { email: "v2@e.co", password: "attacker pass" });
+    if (again.exists) return;
+    const link = a.upsertEmailUser(again.users, "v2@e.co");
+    assert.equal(link.user.id, again.user.id);
+    assert.equal(link.user.passwordHash, undefined);
+    assert.equal(link.user.emailUnverified, undefined);
+    // A proven account keeps its password: GitHub with the same email joins it as before.
+    const proven = { ...link.user, passwordHash: a.hashPassword("owner pass") };
+    const joined = a.upsertGithubUser([proven], { id: 8, login: "v2", email: "v2@e.co" });
+    assert.equal(a.verifyPassword("owner pass", joined.user.passwordHash), true);
   });
 
   console.log(`\n${passed} passed`);
