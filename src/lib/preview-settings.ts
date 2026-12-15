@@ -56,9 +56,10 @@ export function decryptValue(stored: string, raw = rawKey()): string | null {
 }
 
 // Names that would change how the preview runs or how Docker itself behaves (the Docker command line reads the
-// values from its own environment), or that Mayfly sets.
+// values from its own environment), or that Mayfly sets. Clients choose these names, so anything Docker or its build and
+// tracing tools read from their environment is kept out.
 const RESERVED = new Set(["PORT", "HOST", "HOSTNAME", "PATH", "HOME", "USER", "SHELL", "PWD", "TMPDIR", "NO_PROXY", "GODEBUG", "GOGC", "GOMAXPROCS", "GOMEMLIMIT", "GOTRACEBACK", "GOFLAGS"]);
-const RESERVED_PREFIXES = ["DOCKER_", "BUILDKIT_", "COMPOSE_", "PREVIEW_", "MAYFLY_", "LD_", "DYLD_", "SSL_CERT_", "XDG_"];
+const RESERVED_PREFIXES = ["DOCKER_", "BUILDKIT_", "BUILDX_", "COMPOSE_", "OTEL_", "PREVIEW_", "MAYFLY_", "LD_", "DYLD_", "SSL_CERT_", "XDG_"];
 
 /** Why a name can't be used, or null when it can. */
 export function nameProblem(name: string): string | null {
@@ -76,23 +77,16 @@ export type VarInput = { name: string; value?: string; build?: boolean };
 export type SettingsInput = { size?: PreviewSize; vars: VarInput[] };
 
 /**
- * Check a save from the settings page. A variable sent without a value keeps the value it already has (the page
- * never sees values); one left out is removed.
+ * Check a list of variables from a settings page. A variable sent without a value keeps the value it already has
+ * (pages never see values); one left out is removed. New values are encrypted here.
  */
-export function applySettingsUpdate(
-  raw: unknown,
+function parseVarList(
+  list: unknown[],
   existing: RepoSettings | undefined,
-  options: { now?: string; key?: string } = {},
-): { ok: true; settings: RepoSettings } | { ok: false; error: string } {
-  if (!raw || typeof raw !== "object") return { ok: false, error: "Send the settings as JSON." };
-  const body = raw as Record<string, unknown>;
-  const size = body.size === undefined || body.size === null ? "standard" : body.size;
-  if (!isPreviewSize(size)) return { ok: false, error: "Choose Small, Standard or Large." };
-  const list = Array.isArray(body.vars) ? body.vars : [];
+  now: string,
+  key: string,
+): { ok: true; vars: StoredVar[]; seen: Set<string> } | { ok: false; error: string } {
   if (list.length > MAX_VARS) return { ok: false, error: `Keep it to ${MAX_VARS} variables per repository.` };
-
-  const now = options.now ?? new Date().toISOString();
-  const key = options.key ?? rawKey();
   const seen = new Set<string>();
   const vars: StoredVar[] = [];
   for (const entry of list) {
@@ -118,6 +112,27 @@ export function applySettingsUpdate(
     }
     vars.push({ name, value: encryptValue(item.value, key), build, updatedAt: now });
   }
+  return { ok: true, vars, seen };
+}
+
+/**
+ * Check a save from the settings page. A variable sent without a value keeps the value it already has (the page
+ * never sees values); one left out is removed.
+ */
+export function applySettingsUpdate(
+  raw: unknown,
+  existing: RepoSettings | undefined,
+  options: { now?: string; key?: string } = {},
+): { ok: true; settings: RepoSettings } | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "Send the settings as JSON." };
+  const body = raw as Record<string, unknown>;
+  const size = body.size === undefined || body.size === null ? "standard" : body.size;
+  if (!isPreviewSize(size)) return { ok: false, error: "Choose Small, Standard or Large." };
+  const list = Array.isArray(body.vars) ? body.vars : [];
+  const now = options.now ?? new Date().toISOString();
+  const parsed = parseVarList(list, existing, now, options.key ?? rawKey());
+  if (!parsed.ok) return parsed;
+  const { vars, seen } = parsed;
 
   // Settings the page didn't send stay as they were. Empty or null clears them.
   let productionUrl = existing?.productionUrl;
@@ -167,6 +182,52 @@ export function applySettingsUpdate(
       updatedAt: now,
     },
   };
+}
+
+/**
+ * A client's save from Repositories: only the variables change; size, database, checks and the rest stay as the
+ * Mayfly team set them. The body is { vars: [{ name, value?, build? }] }.
+ */
+export function applyVarsUpdate(
+  raw: unknown,
+  existing: RepoSettings | undefined,
+  options: { now?: string; key?: string } = {},
+): { ok: true; settings: RepoSettings } | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as Record<string, unknown>).vars)) {
+    return { ok: false, error: "Send the variables as a list." };
+  }
+  const now = options.now ?? new Date().toISOString();
+  const parsed = parseVarList((raw as { vars: unknown[] }).vars, existing, now, options.key ?? rawKey());
+  if (!parsed.ok) {
+    // Clients can't set the server key themselves, so tell them who can.
+    if (/MAYFLY_SECRETS_KEY/.test(parsed.error)) return { ok: false, error: "Variables aren't turned on for this server yet. Contact the Mayfly team." };
+    return parsed;
+  }
+  const envName = existing?.database?.envName;
+  if (envName && parsed.seen.has(envName.toUpperCase())) {
+    return { ok: false, error: `${envName} is set by this repository's sandbox database, so it can't be a variable too.` };
+  }
+  return { ok: true, settings: { ...(existing ?? {}), vars: parsed.vars, updatedAt: now } };
+}
+
+/** "Added A; changed B; removed C" for the account log. Names only, never values. */
+export function varsChangeSummary(before: StoredVar[] | undefined, after: StoredVar[]) {
+  const old = new Map((before ?? []).map((item) => [item.name, item]));
+  const added: string[] = [];
+  const changed: string[] = [];
+  for (const item of after) {
+    const was = old.get(item.name);
+    if (!was) added.push(item.name);
+    else if (was.value !== item.value || was.build !== item.build) changed.push(item.name);
+    old.delete(item.name);
+  }
+  const removed = [...old.keys()];
+  const parts = [
+    added.length ? `added ${added.join(", ")}` : "",
+    changed.length ? `changed ${changed.join(", ")}` : "",
+    removed.length ? `removed ${removed.join(", ")}` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join("; ") : "";
 }
 
 export type VarView = { name: string; build: boolean; updatedAt: string; readable: boolean };

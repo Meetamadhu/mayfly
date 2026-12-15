@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SignInNotice } from "@/components/sign-in-notice";
+import { RepoVars } from "@/components/repo-vars";
 
 type Repo = { repository: string; previews: number; building: boolean };
 type Request = { id: string; repository: string; at: string; by: string; note?: string };
@@ -24,6 +25,7 @@ export function ReposPage() {
   const [repository, setRepository] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [varsFor, setVarsFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/repos", { credentials: "include", cache: "no-store" });
@@ -103,8 +105,8 @@ export function ReposPage() {
         <div>
           <h1 className="title-in-header">Repositories</h1>
           <p className="lede">
-            Each pull request on these repositories gets its own preview, billed to your plan. Ask for another repository
-            below and the Mayfly team will connect it.
+            Each pull request on these repositories gets its own preview, billed to your plan. Set each repository&apos;s
+            environment variables and secrets under Variables. Ask for another repository below and the Mayfly team will connect it.
           </p>
         </div>
       </section>
@@ -136,15 +138,28 @@ export function ReposPage() {
                       {repo.previews === 0 ? "No previews right now" : `${repo.previews} ${repo.previews === 1 ? "preview" : "previews"} running or asleep`}
                     </span>
                   </div>
-                  {repo.building ? (
-                    <a className="secondary rp-open" href={`/board?q=${encodeURIComponent(repo.repository)}`}>
-                      See previews
-                    </a>
-                  ) : (
-                    <span className="adm-chip rp-wait" title="The Mayfly team still has to finish setting it up">
-                      Being set up
-                    </span>
-                  )}
+                  <div className="tm-actions">
+                    {listing.canRequest ? (
+                      <button
+                        type="button"
+                        className="secondary rp-open"
+                        aria-expanded={varsFor === repo.repository}
+                        onClick={() => setVarsFor(varsFor === repo.repository ? null : repo.repository)}
+                      >
+                        Variables
+                      </button>
+                    ) : null}
+                    {repo.building ? (
+                      <a className="secondary rp-open" href={`/board?q=${encodeURIComponent(repo.repository)}`}>
+                        See previews
+                      </a>
+                    ) : (
+                      <span className="adm-chip rp-wait" title="The Mayfly team still has to finish setting it up">
+                        Being set up
+                      </span>
+                    )}
+                  </div>
+                  {varsFor === repo.repository ? <RepoVars repository={repo.repository} onClose={() => setVarsFor(null)} /> : null}
                 </li>
               ))}
             </ul>
