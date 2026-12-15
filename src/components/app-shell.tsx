@@ -297,11 +297,14 @@ function AccountMenu({
   signedIn,
   onSignOut,
   user,
+  accountOwner = false,
   onUserSignOut,
 }: {
   signedIn: boolean;
   onSignOut: () => void;
   user: SignedInUser | null;
+  /** The signed-in client owns their account (not a team member), so they have the welcome checklist. */
+  accountOwner?: boolean;
   onUserSignOut: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -372,6 +375,11 @@ function AccountMenu({
           >
             How Mayfly works
           </button>
+          {user && accountOwner ? (
+            <a className="board-account-item" href="/board?welcome=1">
+              Getting started
+            </a>
+          ) : null}
           {showIosTip ? (
             <p className="board-account-tip">
               Add Mayfly to your iPhone home screen: tap Share, then <strong>Add to Home Screen</strong>. It opens full screen like an app.
@@ -609,6 +617,7 @@ export function AppShell({
   const [user, setUser] = useState<SignedInUser | null>(null);
   /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
   const [viewAs, setViewAs] = useState(false);
+  const [accountOwner, setAccountOwner] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
   const [appMode, setAppMode] = useState(false);
@@ -656,9 +665,10 @@ export function AppShell({
     let cancelled = false;
     void fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((body: { user?: SignedInUser; viewAs?: boolean } | null) => {
+      .then((body: { user?: SignedInUser; viewAs?: boolean; team?: { role?: string } } | null) => {
         if (cancelled) return;
         setUser(body?.user ?? null);
+        setAccountOwner(body?.team?.role === "owner" && body?.viewAs !== true);
         setViewAs(body?.viewAs === true);
       })
       .catch(() => undefined);
@@ -830,6 +840,7 @@ export function AppShell({
       signedIn={adminShown}
       onSignOut={() => void signOut()}
       user={user}
+      accountOwner={accountOwner}
       onUserSignOut={() => void (viewAs ? stopViewing() : userSignOut())}
     />
   );

@@ -68,6 +68,9 @@ export const DOC_PAGES: DocPage[] = [
       {
         p: "Open [Sign up](/signin?new=1) and create an account with your email and a password, or continue with GitHub. Your account holds your previews, your plan, your credit and your team.",
       },
+      {
+        note: "Once you're signed in, the **Getting started** checklist at the top of [Previews](/board) walks you through these steps and ticks each one off by itself: connect a repository, open your first preview, choose a plan or add credit, and (optional) chat alerts and inviting your team. Press **Hide** to put it away; **Getting started** in the account menu brings it back.",
+      },
       { h2: "2. Choose a plan" },
       {
         p: "Start on **Sandbox** (free, one repository, 30 awake hours a month) or **Pay as you go** (pay per awake hour from prepaid credit). See [Plans and billing](/docs/plans-and-billing).",

@@ -208,6 +208,16 @@ newest 200 are kept. The form takes JSON only, so other websites can't post into
 address in 10 minutes and 30 an hour overall. Behind Render's proxy every visitor shares one address, so there the
 per-address limit applies to everyone together.
 
+## Welcome checklist for new clients
+
+A client who owns their account sees a **Getting started** checklist at the top of Previews: connect a repository,
+open the first preview, choose a plan or add credit, and (optional) Discord/Slack alerts and inviting the team. Each
+step ticks itself off from the account (`src/lib/welcome.ts`, `GET /api/welcome`); after the first preview it shrinks
+to one line. **Hide** (`POST /api/welcome/hide`) is saved on the account, so it stays hidden on every device;
+**Getting started** in the account menu (`/board?welcome=1`, `DELETE /api/welcome/hide`) brings it back. It goes away
+by itself once the required steps are done. Team members don't get it, and the admin keeps the setup guide. The intro
+slides and the admin setup guide are unchanged.
+
 ## Previews by person
 
 Each preview records the GitHub username of whoever opened the pull request, and its card says **Opened by @username**. On the board, the **Opened by** menu shows one person's previews; clicking a name on a card does the same. The address becomes `/board?by=<username>`, so the link can be shared. The search box matches people too, and `@name` searches people only. Previews opened before this was recorded (or from the admin simulator) have no name until their next commit.
