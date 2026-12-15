@@ -53,6 +53,7 @@ import { repoOpenPath } from "./preview-settings";
 import { checkNewPreview, currentPlan, formatRupees, monthHours } from "./plans";
 import { chargeAwake, creditLeft, lowCreditAlert, razorpaySettings, warnBelowOf } from "./billing";
 import { limitMessage, limitStatus, refreshLimitedRepos, repoOverLimit } from "./spend-limit";
+import { refreshSleepingRepos, repoAsleepOnSchedule, sleepMessage } from "./sleep-schedule";
 import { environmentsOf, ledgerFor, ledgerOf, setLedger, usageOf, type LedgerId } from "./ledger";
 import {
   isLiveStatus,
@@ -1469,6 +1470,8 @@ export async function keepAwakeEnvironment(id: string, hours: number): Promise<L
         environment: clone(env),
       };
     }
+    const quiet = repoAsleepOnSchedule(env.repository);
+    if (quiet) return { ok: false as const, code: "conflict" as const, error: sleepMessage(quiet), environment: clone(env) };
     const until = iso(Date.now() + hours * 60 * 60 * 1000);
     env.keepAwakeUntil = until;
     env.updatedAt = iso();
@@ -1541,6 +1544,16 @@ export async function applyScheduling(now = Date.now()): Promise<{ told: number 
       if (isDemo(env)) continue;
       // Over its account's monthly spending limit: the schedule doesn't wake it.
       if (repoOverLimit(env.repository)) continue;
+      // In its account's quiet hours (the client's sleep schedule): awake hours, pre-wakes and keep-awake don't
+      // wake it. Forget any hold, so it is worked out and told to the gate again once the quiet hours end.
+      if (repoAsleepOnSchedule(env.repository, now)) {
+        if (env.scheduleHoldUntil || env.keepAwakeUntil) {
+          env.scheduleHoldUntil = null;
+          env.keepAwakeUntil = null;
+          dirty = true;
+        }
+        continue;
+      }
       const decision = scheduleDecision(env, windows, now);
       const hold = decision.holdUntil === null ? null : iso(decision.holdUntil);
       let changed = false;
@@ -2092,6 +2105,8 @@ export async function reap(): Promise<ReapResult> {
     setCurrentBudgetStatus(budgetNow);
     // Accounts over their own monthly spending limit (their previews are put to sleep below).
     refreshLimitedRepos(state, now);
+    // Accounts in the quiet hours of their sleep schedule (their previews are put to sleep below too).
+    refreshSleepingRepos(state, now);
     if (budgetAlert.alert) budgetNotices.push({ alert: budgetAlert.alert, status: budgetNow });
 
     // Record slept/woke from the gate's own timestamps (not the sample time). Both can land in one tick.
@@ -2217,7 +2232,7 @@ export async function reap(): Promise<ReapResult> {
     void postToAccount(notice.hooks, text.title, text.lines);
   }
   if (previewsPaused()) await sleepForBudget(sampled, deployments, gateById);
-  else await sleepForBudget(sampled.filter((env) => repoOverLimit(env.repository)), deployments, gateById);
+  else await sleepForBudget(sampled.filter((env) => repoOverLimit(env.repository) || repoAsleepOnSchedule(env.repository, now)), deployments, gateById);
   await syncGateIdle(sampled, deployments, gateById);
 
   const destroyed: Environment[] = [];

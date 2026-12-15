@@ -3,6 +3,7 @@ import { repoKey, usageWhere } from "./ownership";
 import { asStoredPlan, DEFAULT_PLAN, type StoredPlan } from "./plans";
 import { asInvoiceTo, type InvoiceTo } from "./invoices";
 import { asChatHooks, type ChatHooks } from "./chat-alerts";
+import { asSleepSchedule, type SleepSchedule } from "./sleep-schedule";
 import type { State } from "./store";
 import type { Environment, UsageMonth } from "./types";
 
@@ -23,6 +24,8 @@ export type AccountLedger = {
   removed?: { name: string; email?: string; at: string };
   /** Discord / Slack webhook links for this client's chat alerts (chat-alerts.ts). Owner-only, never shown in full. */
   chat?: ChatHooks;
+  /** Quiet hours when this client's previews stay asleep (sleep-schedule.ts). */
+  sleep?: SleepSchedule;
 };
 export type Accounts = Record<string, AccountLedger>;
 export type LedgerId = string | null;
@@ -39,6 +42,7 @@ export function asAccounts(value: unknown): Accounts | undefined {
     const monthLimit = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : undefined;
     const removed = asRemoved((raw as AccountLedger).removed);
     const chat = asChatHooks((raw as AccountLedger).chat);
+    const sleep = asSleepSchedule((raw as AccountLedger).sleep);
     out[id] = {
       ...(plan ? { plan } : {}),
       ...(billing ? { billing } : {}),
@@ -46,6 +50,7 @@ export function asAccounts(value: unknown): Accounts | undefined {
       ...(monthLimit ? { monthLimit } : {}),
       ...(removed ? { removed } : {}),
       ...(chat ? { chat } : {}),
+      ...(sleep ? { sleep } : {}),
     };
   }
   return out;

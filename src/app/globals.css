@@ -9840,3 +9840,21 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
 @media (max-width: 480px) {
   .pd-observe-tabs button { padding: 0 0.6rem; }
 }
+
+/* Billing → Sleep schedule (sleep-schedule-card.tsx) */
+.ss-card .bl-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ss-now { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(127, 127, 127, 0.06); }
+.ss-now p { margin: 0; }
+.ss-toggle { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.ss-form { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 0.5rem; }
+.ss-group { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.ss-group legend { padding: 0 0.35rem; font-weight: 600; font-size: 0.9rem; }
+.ss-times { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.ss-times label, .ss-zone { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.88rem; }
+.ss-times input, .ss-zone select { box-sizing: border-box; height: 2.6rem; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.ss-zone select { max-width: 22rem; width: 100%; }
+.ss-days { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ss-day { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 0.88rem; }
+.ss-day:has(input:checked) { border-color: var(--accent, #3ddbb0); background: rgba(61, 219, 176, 0.12); }
+.ss-card .notice, .ss-card .error, .ss-card .help { margin: 0; }
+.ss-card { display: flex; flex-direction: column; gap: 0.75rem; }
