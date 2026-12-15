@@ -27,6 +27,8 @@ type PreviewInfo = {
 
 type Loaded = {
   admin: boolean;
+  /** The signed-in team that owns the repository (they can copy the share link too). */
+  team?: boolean;
   preview: PreviewInfo;
   items: FeedbackItem[];
   link?: string | null;
@@ -314,7 +316,7 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt("Copy the feedback link:", data.link);
+      window.prompt("Copy the share link:", data.link);
     }
   }
 
@@ -326,9 +328,14 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
           title={failure.status === 404 ? "No live preview" : signIn ? "This feedback link doesn't work" : "Something went wrong"}
           actions={
             signIn ? (
-              <Link className="np-primary" href={`/admin/login?next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
-                Sign in as an admin
-              </Link>
+              <>
+                <Link className="np-primary" href={`/signin?next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
+                  Sign in
+                </Link>
+                <Link className="np-secondary" href={`/admin/login?next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
+                  Sign in as an admin
+                </Link>
+              </>
             ) : (
               <Link className="np-secondary" href="/board">
                 Back to Previews
@@ -536,11 +543,11 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
             )}
           </ol>
 
-          {data?.admin && data.link ? (
+          {(data?.admin || data?.team) && data.link ? (
             <div className="rv-share">
-              <p>Anyone with the feedback link can comment on this preview. It&apos;s also on the pull request.</p>
+              <p>Anyone with this share link can open this preview and comment on it. It&apos;s also on the pull request.</p>
               <button type="button" className="np-secondary" onClick={() => void copyLink()}>
-                {copied ? "Copied" : "Copy feedback link"}
+                {copied ? "Copied" : "Copy share link"}
               </button>
             </div>
           ) : null}

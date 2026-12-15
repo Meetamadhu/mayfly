@@ -83,7 +83,7 @@ export const DOC_PAGES: DocPage[] = [
       { note: "Pull requests from forks are refused, so code from outside your repository never runs on Mayfly." },
       { h2: "5. Share it" },
       {
-        p: "Send the link to anyone who needs to look. They can leave comments pinned to a spot on the page (see [Feedback on a preview](/docs/feedback)), and you can invite your colleagues to see all your previews (see [Teams](/docs/teams)).",
+        p: "Previews are private: you and your team open them while signed in. For anyone else, send the preview's **share link** (the **Feedback** link in the pull request comment, or **Copy share link** on the preview's review page). They can open the preview and leave comments pinned to a spot on the page (see [Feedback on a preview](/docs/feedback)). To give colleagues all your previews, invite them to your team (see [Teams](/docs/teams)).",
       },
     ],
   },
@@ -156,7 +156,7 @@ export const DOC_PAGES: DocPage[] = [
         p: "Signed in, you and your team see your account's previews on the Previews page. Other customers never see them, and visitors who aren't signed in see a sign-in prompt instead of the list.",
       },
       {
-        p: "The preview links themselves work for anyone who has them, so you can share them with clients. If the Mayfly server has a preview password set, visitors enter it once per browser.",
+        p: "The preview itself opens only for you and your team, signed in, and for people you give its **share link** (the **Feedback** link in the pull request comment, or **Copy share link** on the preview's review page). Someone without either sees a sign-in page, and their visit doesn't wake the preview or add to your bill. A share link works for that one preview until the preview is removed. If the Mayfly server has a preview password set, visitors enter it once per browser too.",
       },
       { h2: "Finding a preview" },
       { p: "On the Previews page, search by repository, branch or person (`@name` searches people only), or use **Opened by** to see one person's previews." },

@@ -110,10 +110,10 @@ async function waitSleep(repo, pr, expect, timeoutMs) {
 
 async function visit(env) {
   const pathName = new URL(env.url).pathname;
-  const res = await fetch(`http://127.0.0.1:${PORT}${pathName}`, { cache: "no-store" });
+  const res = await fetch(`http://127.0.0.1:${PORT}${pathName}`, { cache: "no-store", headers: { "x-mayfly-admin": ADMIN } });
   // Waking page may 200 before the app is up; a second hit settles awake.
   await sleep(800);
-  await fetch(`http://127.0.0.1:${PORT}${pathName}`, { cache: "no-store" });
+  await fetch(`http://127.0.0.1:${PORT}${pathName}`, { cache: "no-store", headers: { "x-mayfly-admin": ADMIN } });
   assert(res.status < 500, `visit ${pathName} status ${res.status}`);
 }
 
@@ -188,7 +188,7 @@ try {
   // Public proxy must 404 the private control.
   const proxyRes = await fetch(`http://127.0.0.1:${PORT}/p/acme/rules/2/__preview_keepawake`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-mayfly-admin": ADMIN },
     body: JSON.stringify({ until: null }),
   });
   assert(proxyRes.status === 404, `proxy keepawake want 404 got ${proxyRes.status}`);

@@ -13,6 +13,7 @@ const cases: [string | string[] | undefined, string | undefined][] = [
   [["a=1; mayfly_admin=x", "b=2"], "a=1; b=2"],
   ["mayfly_admin_extra=keep; xmayfly_admin=keep", "mayfly_admin_extra=keep; xmayfly_admin=keep"],
   [" mayfly_admin =x;  ok=1 ", "ok=1"],
+  ["mayfly_share_0123456789abcdef=k; theme=dark", "theme=dark"],
   ["mayfly_view_as=va.u.1.x; theme=dark", "theme=dark"],
   ["mayfly_user=a.b.c; mayfly_view_as=va.u.1.x", undefined],
 ];

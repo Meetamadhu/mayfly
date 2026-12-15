@@ -1,7 +1,8 @@
 import express, { Router, type Request, type Response } from "express";
-import { checkAdmin } from "@/lib/admin";
+import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import { getConfig, githubConfigured } from "@/lib/config";
 import { feedbackKey, feedbackKeyMatches, feedbackLink, parseFeedback } from "@/lib/feedback";
+import { ownsRepository, shareCookie } from "@/lib/preview-share";
 import { addFeedback, deleteFeedback, getLivePreview } from "@/lib/lifecycle";
 import type { Environment } from "@/lib/types";
 import { asyncHandler, sendJson } from "../lib/respond";
@@ -73,11 +74,19 @@ async function previewFromUrl(req: Request, res: Response): Promise<Environment 
   return env;
 }
 
-/** Who is asking: an admin, a holder of this preview's link, or nobody (a 401/403 is already sent). */
-function access(req: Request, res: Response, env: Environment): "admin" | "link" | null {
+/** Who is asking: an admin, the owner's team, a holder of this preview's link, or nobody (a 401/403 is already sent). */
+async function access(req: Request, res: Response, env: Environment): Promise<"admin" | "team" | "link" | null> {
   if (isAdmin(req)) return "admin";
   const given = (headerOf(req)(KEY_HEADER) ?? "").trim();
-  if (given && feedbackKeyMatches(env.id, given)) return "link";
+  if (given && feedbackKeyMatches(env.id, given)) {
+    // The review page frames the preview next: let this browser open it (see preview-share.ts).
+    if (req.method === "GET") res.append("Set-Cookie", shareCookie(env.id, given));
+    return "link";
+  }
+  if (await ownsRepository(req.headers, env.repository)) {
+    // Changes from the team must come from Mayfly's own pages.
+    if (req.method === "GET" || originMatchesHost(headerOf(req))) return "team";
+  }
   // A signed-in admin whose request failed only the Origin check gets the admin guard's own answer.
   const denied = checkAdmin({ method: req.method, header: headerOf(req) });
   if (denied?.status === 403) {
@@ -120,15 +129,17 @@ feedbackRouter.get(
   asyncHandler(async (req, res) => {
     const env = await previewFromUrl(req, res);
     if (!env) return;
-    const who = access(req, res, env);
+    const who = await access(req, res, env);
     if (!who) return;
     sendJson(res, {
       ok: true,
       admin: who === "admin",
+      team: who === "team",
       preview: previewView(env),
       items: env.feedback ?? [],
       postsToGithub: githubConfigured(),
-      ...(who === "admin" ? { link: feedbackLink(getConfig().previewBaseUrl, env) } : {}),
+      // The share link: the admin and the owner's team can copy it for outside reviewers.
+      ...(who === "admin" || who === "team" ? { link: feedbackLink(getConfig().previewBaseUrl, env) } : {}),
     });
   }),
 );
@@ -146,7 +157,7 @@ feedbackRouter.post(
   asyncHandler(async (req, res) => {
     const env = await previewFromUrl(req, res);
     if (!env) return;
-    if (!access(req, res, env)) return;
+    if (!(await access(req, res, env))) return;
     const parsed = parseFeedback(req.body);
     if (!parsed.ok) {
       sendJson(res, { ok: false, code: "invalid", error: parsed.error }, 400);
