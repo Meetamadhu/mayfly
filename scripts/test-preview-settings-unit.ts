@@ -111,6 +111,50 @@ async function main() {
     assert.equal(text, "Step 3: echo [hidden]\nkey=[hidden]\nyes");
   });
 
+  check("a client's save changes only the variables, and the log names changes without values", () => {
+    const existing = {
+      size: "large" as const,
+      vars: [
+        { name: "KEEP", value: ps.encryptValue("keep-me", KEY), build: false, updatedAt: "2026-01-01T00:00:00.000Z" },
+        { name: "DROP", value: ps.encryptValue("drop-me", KEY), build: false, updatedAt: "2026-01-01T00:00:00.000Z" },
+      ],
+      beforeStart: "npm run migrate",
+      database: { kind: "postgres" as const, envName: "DATABASE_URL", seed: "empty" as const },
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    const result = ps.applyVarsUpdate(
+      { vars: [{ name: "KEEP" }, { name: "NEW_KEY", value: "sk_test_123", build: false }], size: "small", beforeStart: "curl evil" },
+      existing as never,
+      { key: KEY, now: "2026-02-02T00:00:00.000Z" },
+    );
+    assert.ok(result.ok);
+    if (!result.ok) return;
+    assert.equal(result.settings.size, "large", "size isn't the client's to change");
+    assert.equal(result.settings.beforeStart, "npm run migrate", "nor the command before start");
+    assert.equal(result.settings.database?.envName, "DATABASE_URL");
+    assert.deepEqual(result.settings.vars.map((v) => v.name), ["KEEP", "NEW_KEY"]);
+    assert.equal(result.settings.vars[0].value, existing.vars[0].value, "a value left blank is kept as it was");
+    assert.equal(ps.decryptValue(result.settings.vars[1].value, KEY), "sk_test_123");
+    assert.ok(!JSON.stringify(result.settings).includes("sk_test_123"), "only the encrypted value is stored");
+    const summary = ps.varsChangeSummary(existing.vars, result.settings.vars);
+    assert.equal(summary, "added NEW_KEY; removed DROP");
+    assert.ok(!/keep-me|drop-me|sk_test/.test(summary));
+    assert.equal(ps.varsChangeSummary(result.settings.vars, result.settings.vars), "");
+  });
+
+  check("a client's save refuses the database's name, reserved names, missing values and no key", () => {
+    const existing = { vars: [], database: { kind: "postgres" as const, envName: "DATABASE_URL", seed: "empty" as const }, updatedAt: "x" };
+    const clash = ps.applyVarsUpdate({ vars: [{ name: "database_url", value: "x" }] }, existing as never, { key: KEY });
+    assert.ok(!clash.ok && /sandbox database/.test(clash.error));
+    for (const name of ["BUILDX_BUILDER", "OTEL_EXPORTER_OTLP_ENDPOINT", "DOCKER_HOST", "MAYFLY_SESSION_SECRET", "HTTPS_PROXY"]) {
+      assert.ok(!ps.applyVarsUpdate({ vars: [{ name, value: "x" }] }, undefined, { key: KEY }).ok, name);
+    }
+    assert.ok(!ps.applyVarsUpdate({ vars: [{ name: "NEW" }] }, undefined, { key: KEY }).ok, "a new variable needs a value");
+    assert.ok(!ps.applyVarsUpdate({}, undefined, { key: KEY }).ok, "vars must be a list");
+    const noKey = ps.applyVarsUpdate({ vars: [{ name: "A", value: "x" }] }, undefined, { key: "" });
+    assert.ok(!noKey.ok && !/MAYFLY_SECRETS_KEY/.test(noKey.error) && /Mayfly team/.test(noKey.error), "clients get a plain message");
+  });
+
   console.log(`\n${passed} passed`);
 }
 

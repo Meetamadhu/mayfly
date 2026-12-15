@@ -74,7 +74,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       { h2: "3. Connect your repository" },
       {
-        p: "Your repositories are connected to your account by the Mayfly team. [Contact us](/contact) with the repository name (`owner/name`), and we'll connect it and set its preview settings with you: the folder the app is in, the variables it needs and the size.",
+        p: "Your repositories are connected to your account by the Mayfly team. [Contact us](/contact) with the repository name (`owner/name`), and we'll connect it and set its preview settings with you: the folder the app is in and the size. You add its variables and secrets yourself on [Repositories](/repositories).",
       },
       { h2: "4. Open a pull request" },
       {
@@ -244,10 +244,19 @@ export const DOC_PAGES: DocPage[] = [
     title: "Preview settings",
     summary: "Variables, size, folders, a start-up command and a test database for each repository.",
     blocks: [
-      { p: "Each repository has its own preview settings. The Mayfly team sets them with you; tell us what your app needs." },
-      { h2: "Variables" },
+      { p: "Each repository has its own preview settings. You set its variables yourself; the Mayfly team sets the rest with you, so tell us what your app needs." },
+      { h2: "Variables and secrets" },
       {
-        p: "Values every preview gets, such as a test database URL, test API keys or `NEXT_PUBLIC_` values. They're encrypted before they're saved and never sent back to the browser. Mark a variable **Needed while building** if the build uses it.",
+        p: "Values every preview gets, such as a test database URL, test API keys or `NEXT_PUBLIC_` values. The account owner and team admins set them on [Repositories](/repositories): click **Variables** next to a repository, add a name and value (or **Paste a .env file**), then **Save variables**.",
+      },
+      {
+        ul: [
+          "Values are encrypted before they're saved and are never shown again, to you, your team or anyone else. The list shows names and when each was saved. To change a value, type a new one; to drop it, **Remove** it and save.",
+          "Only your account's previews of that repository get them. Other Mayfly clients can't see them, and they aren't written to logs.",
+          "New previews use the saved values. A preview that is already open picks them up on its next commit, or when you rebuild it.",
+          "Mark a variable **Needed while building** if the build uses it, like `NEXT_PUBLIC_` values. Those can end up inside the built app, so only tick it for values that aren't secret.",
+          "Plain team members can't see or change variables. Every change shows on Team → Activity, by name only.",
+        ],
       },
       { note: "Every pull request's code can read its preview's variables, so use test values only, never production secrets." },
       { h2: "App and start" },
