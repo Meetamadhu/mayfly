@@ -36,6 +36,8 @@ import { getDeployer, previewUrl, publicPreviewUrl, type Deployment } from "./de
 import { readGateLog } from "./gate-logs";
 import { pruneEnvironments } from "./prune";
 import { previewEventsEnabled, sendAlert } from "./alerts";
+import { creditChatStep, creditChatText, postToAccount, type ChatHooks } from "./chat-alerts";
+import { creditAlert, type CreditAlert } from "./credit-alert";
 import { postPullRequestNote, publishCommitStatus, publishPullRequestComment } from "./http";
 import {
   currentPolicy,
@@ -604,6 +606,23 @@ async function applyDeployment(
   });
 }
 
+/**
+ * A problem with one client's preview, sent to that client's own Discord / Slack (if they set one). Repositories
+ * nobody owns go only to the admin's ALERT_WEBHOOK_URL. Never throws.
+ */
+async function tellClientChat(repository: string, title: string, lines: string[]) {
+  try {
+    const state = await loadState();
+    const id = ledgerFor(state, repository);
+    if (id === null) return;
+    const ledger = ledgerOf(state, id);
+    if (ledger.removed || !(ledger.chat?.discord || ledger.chat?.slack)) return;
+    await postToAccount(ledger.chat, title, lines);
+  } catch (error) {
+    console.warn(`Client chat alert failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 async function markDeployFailed(envId: string, generation: number, message: string) {
   return exclusive(async () => {
     const state = await loadState();
@@ -653,11 +672,13 @@ async function runDeploy(
       const failBody = failed.comments.at(-1)?.body;
       if (failBody) await commentQuietly(failed, failBody);
       if (!isDemo(failed)) {
-        void sendAlert(`build:${failed.id}:${failed.sha}`, `a preview failed to build`, [
+        const lines = [
           `${failed.repository} #${failed.prNumber} (${failed.branch}, ${failed.sha.slice(0, 8)})`,
           firstLine(message),
           `https://github.com/${failed.repository}/pull/${failed.prNumber}`,
-        ]);
+        ];
+        void sendAlert(`build:${failed.id}:${failed.sha}`, `a preview failed to build`, lines);
+        void tellClientChat(failed.repository, `a preview failed to build`, lines);
       }
     }
     return {
@@ -1972,6 +1993,7 @@ export async function reap(): Promise<ReapResult> {
   const warnings: Environment[] = [];
   const budgetNotices: { alert: BudgetAlert; status: BudgetStatus }[] = [];
   const lowCreditNotices: { left: number; warnBelow: number }[] = [];
+  const clientChatNotices: { hooks: ChatHooks; alert: CreditAlert }[] = [];
   const due = await exclusive(async () => {
     const state = await loadState();
     setCurrentPolicy(state.policy);
@@ -2036,6 +2058,23 @@ export async function reap(): Promise<ReapResult> {
           // The team-chat alert is about the server's own credit; accounts see theirs on their Billing page.
           if (low.fire && ledgerId === null) {
             lowCreditNotices.push({ left: creditLeft(low.billing), warnBelow: warnBelowOf(low.billing) });
+          }
+          // A client's own Discord / Slack: once when credit runs low, once more when it runs out.
+          if (ledgerId !== null) {
+            const charged = ledgerOf(state, ledgerId);
+            if (!charged.removed) {
+              const level = creditAlert(charged, true);
+              const step = creditChatStep(charged.chat?.alerted, level);
+              if (step.alerted !== charged.chat?.alerted) {
+                const { alerted: _old, ...hooks } = charged.chat ?? {};
+                void _old;
+                const chat = step.alerted ? { ...hooks, alerted: step.alerted } : hooks;
+                setLedger(state, ledgerId, { chat: Object.keys(chat).length ? chat : undefined });
+              }
+              if (step.send && level && (charged.chat?.discord || charged.chat?.slack)) {
+                clientChatNotices.push({ hooks: { ...charged.chat }, alert: level });
+              }
+            }
           }
         }
       }
@@ -2173,6 +2212,10 @@ export async function reap(): Promise<ReapResult> {
       "Add credit on Pricing or Billing before new Pay as you go previews are blocked.",
     ]);
   }
+  for (const notice of clientChatNotices) {
+    const text = creditChatText(notice.alert, getConfig().previewBaseUrl);
+    void postToAccount(notice.hooks, text.title, text.lines);
+  }
   if (previewsPaused()) await sleepForBudget(sampled, deployments, gateById);
   else await sleepForBudget(sampled.filter((env) => repoOverLimit(env.repository)), deployments, gateById);
   await syncGateIdle(sampled, deployments, gateById);
@@ -2188,6 +2231,10 @@ export async function reap(): Promise<ReapResult> {
       void sendAlert(`stuck:${env.id}:${env.sha}`, "a preview got stuck and was removed", [
         `${env.repository} #${env.prNumber} (${env.branch}) didn't finish within ${Math.round(getConfig().stuckMs / 60_000)} minutes.`,
         "Push a new commit to try again. If it keeps happening, check the server log.",
+      ]);
+      void tellClientChat(env.repository, "a preview got stuck and was removed", [
+        `${env.repository} #${env.prNumber} (${env.branch}) didn't finish within ${Math.round(getConfig().stuckMs / 60_000)} minutes.`,
+        "Push a new commit to try again. If it keeps happening, contact Mayfly support.",
       ]);
     }
   }

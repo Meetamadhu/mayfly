@@ -26,7 +26,8 @@ export type AccountLogKind =
   | "repo_requested"
   | "repo_request_cancelled"
   | "repo_added"
-  | "repo_request_declined";
+  | "repo_request_declined"
+  | "chat_alerts_changed";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "invite_made",
@@ -48,6 +49,7 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "repo_request_cancelled",
   "repo_added",
   "repo_request_declined",
+  "chat_alerts_changed",
 ];
 
 export interface AccountLogEntry {

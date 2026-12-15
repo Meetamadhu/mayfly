@@ -473,8 +473,11 @@ accountsAdminRouter.delete(
       const ledger = state.accounts?.[userId];
       if (ledger && state.accounts) {
         if (ledger.billing?.orders?.length) {
+          // A deleted client's chat links go with them; only payment records stay.
+          const { chat: _chat, ...kept } = ledger;
+          void _chat;
           state.accounts[userId] = {
-            ...ledger,
+            ...kept,
             removed: { name: user.name, ...(user.email ? { email: user.email } : {}), at: new Date().toISOString() },
           };
         } else {
