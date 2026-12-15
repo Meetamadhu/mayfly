@@ -43,8 +43,35 @@ function cookieValue(header: AdminRequestView["header"], name: string) {
   return "";
 }
 
+/**
+ * Raised when every admin sign-in must end (signing out, turning two-step sign-in on or off). Saved in the state
+ * (adminSessionVersion) and noted here whenever the state is read or written, so the check stays synchronous.
+ */
+let adminSessionVersion = 0;
+
+export function noteAdminSessionVersion(value: unknown) {
+  adminSessionVersion = asAdminSessionVersion(value) ?? 0;
+}
+
+export function asAdminSessionVersion(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+/** The next version, already in force in this process; save it in the state as adminSessionVersion. */
+export function nextAdminSessionVersion(current: unknown) {
+  adminSessionVersion = (asAdminSessionVersion(current) ?? 0) + 1;
+  return adminSessionVersion;
+}
+
 function macFor(expiryEpoch: string, token: string) {
-  return createHmac("sha256", sessionKey(token)).update(expiryEpoch).digest("hex");
+  const signed = adminSessionVersion > 0 ? `${expiryEpoch}.v${adminSessionVersion}` : expiryEpoch;
+  return createHmac("sha256", sessionKey(token)).update(signed).digest("hex");
+}
+
+/** A fresh admin session for the browser that just signed in or raised the version itself. */
+export function newAdminSession() {
+  const token = configuredToken();
+  return token ? issueSessionValue(token) : null;
 }
 
 function issueSessionValue(token: string, nowMs = Date.now()) {

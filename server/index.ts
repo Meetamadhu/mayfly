@@ -79,6 +79,9 @@ async function startBackgroundWork() {
   if (marker.__mayflyBooted) return;
   marker.__mayflyBooted = true;
 
+  // Read the saved state once before taking requests, so ended sign-ins (session versions) are known from the start.
+  const { loadState } = await import("@/lib/store");
+  await loadState();
   const { getConfig } = await import("@/lib/config");
   getConfig(); // Warns once about invalid PREVIEW_SLEEP_RULES entries.
   const { loadPolicy, removeOrphanPreviewContainers, restorePreviews } = await import("@/lib/lifecycle");
