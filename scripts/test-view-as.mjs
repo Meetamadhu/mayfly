@@ -118,6 +118,8 @@ try {
   check((await api("DELETE", "/api/auth/session", undefined, viewCookie, admin)).status === 403, "signing Asha out is refused");
   check((await api("GET", "/api/billing", undefined, viewCookie, admin)).json.warnBelow === 200, "nothing changed on Asha's account");
 
+  const asSignIn = (await api("GET", "/api/auth/session", undefined, `mayfly_user=${viewCookie.split("=")[1]}`)).json;
+  check(asSignIn.signedIn === false, "the view-as token can't be used as Asha's sign-in cookie", asSignIn);
   const noAdmin = (await api("GET", "/api/auth/session", undefined, viewCookie)).json;
   check(noAdmin.signedIn === false, "the view-as cookie alone signs nobody in", noAdmin);
   const raviOnly = (await api("GET", "/api/auth/session", undefined, `${ravi}; ${viewCookie}`)).json;
