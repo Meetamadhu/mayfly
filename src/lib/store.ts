@@ -8,6 +8,7 @@ import { asTeamInvites } from "./teams";
 import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
 import { asRepoRequests } from "./repo-requests";
+import { asPromoCodes } from "./promo-codes";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asAccountLog } from "./account-log";
@@ -90,6 +91,8 @@ export interface State {
   adminSessionVersion?: number;
   /** A two-step secret made in setup, waiting for its first code. */
   adminTwoStepPending?: import("./two-step").AdminTwoStepPending;
+  /** Promo codes the admin made (discounts at checkout, free credit), with who used them. */
+  promoCodes?: import("./promo-codes").PromoCode[];
 }
 
 export function dataDir() {
@@ -185,6 +188,7 @@ export function asState(value: unknown): State {
   const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
   const adminSessionVersion = asAdminSessionVersion((value as State).adminSessionVersion);
   noteAdminSessionVersion(adminSessionVersion);
+  const promoCodes = asPromoCodes((value as State).promoCodes);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -209,6 +213,7 @@ export function asState(value: unknown): State {
     ...(adminTwoStep ? { adminTwoStep } : {}),
     ...(adminTwoStepPending ? { adminTwoStepPending } : {}),
     ...(adminSessionVersion ? { adminSessionVersion } : {}),
+    ...(promoCodes && promoCodes.length ? { promoCodes } : {}),
   };
 }
 

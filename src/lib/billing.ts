@@ -49,7 +49,19 @@ export type BillingOrder = {
   paymentId?: string;
   /** GST invoice number, given to paid live orders once invoices are set up (see invoices.ts). */
   invoiceNo?: string;
+  /**
+   * A promo code took money off: `amount` is what was paid, `credit` the credit it buys, `promo` the code and
+   * `discount` the rupees off (credit - amount). Without a promo, the credit is the amount.
+   */
+  credit?: number;
+  promo?: string;
+  discount?: number;
 };
+
+/** The credit an order adds when paid. */
+export function creditOf(order: Pick<BillingOrder, "amount" | "credit">) {
+  return typeof order.credit === "number" && order.credit > order.amount ? order.credit : order.amount;
+}
 
 export type Billing = {
   /** Rupees added through paid orders. */
@@ -92,6 +104,13 @@ function asPurpose(value: unknown): OrderPurpose {
   return value === "plan" ? "plan" : "credit";
 }
 
+/** A saved order's promo fields, only when they add up (credit = amount + discount, with a code). */
+function promoOf(o: Partial<BillingOrder>): Pick<BillingOrder, "credit" | "promo" | "discount"> {
+  if (!money(o.amount) || !money(o.credit) || !money(o.discount) || typeof o.promo !== "string" || !/^[A-Z0-9_-]{4,24}$/.test(o.promo)) return {};
+  if (o.discount <= 0 || Math.abs(o.amount + o.discount - o.credit) > 0.001) return {};
+  return { credit: o.credit, promo: o.promo, discount: o.discount };
+}
+
 /** Saved billing if it's well formed; damaged orders are dropped, not loaded. */
 export function asBilling(value: unknown): Billing | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -121,6 +140,7 @@ export function asBilling(value: unknown): Billing | undefined {
       ...(typeof o.paidAt === "string" ? { paidAt: o.paidAt } : {}),
       ...(typeof o.paymentId === "string" && /^pay_[A-Za-z0-9]{6,40}$/.test(o.paymentId) ? { paymentId: o.paymentId } : {}),
       ...(typeof o.invoiceNo === "string" && /^[A-Z0-9-]{1,10}\/\d{4}-\d{2}\/\d{4,6}$/.test(o.invoiceNo) ? { invoiceNo: o.invoiceNo } : {}),
+      ...promoOf(o),
     });
   }
   return {
@@ -182,11 +202,19 @@ export function markPaid(billing: Billing | undefined, orderId: string, paymentI
   const paid: BillingOrder = { ...order, status: "paid", paidAt: new Date(now).toISOString(), paymentId };
   const next: Billing = {
     ...current,
-    credited: round2(current.credited + order.amount),
+    credited: round2(current.credited + creditOf(order)),
     orders: current.orders.map((o) => (o.id === orderId ? paid : o)),
   };
   if (isCreditLow(next) === false) next.lowNotified = null;
   return { billing: next, credited: true, known: true, order: paid };
+}
+
+/** Add credit given for free (a free-credit promo code): no order, no payment, no invoice. */
+export function addFreeCredit(billing: Billing | undefined, amount: number): Billing {
+  const next = billing ? { ...billing, orders: [...billing.orders] } : emptyBilling();
+  next.credited = round2(next.credited + amount);
+  if (isCreditLow(next) === false) next.lowNotified = null;
+  return next;
 }
 
 /** Whether a low-credit alert should fire now (once per dip below the threshold). */
@@ -215,6 +243,9 @@ export function receiptText(order: BillingOrder, creditAfter: number) {
     `Order:   ${order.id}`,
     `When:    ${when}`,
     `Amount:  ₹${order.amount.toLocaleString("en-IN")}`,
+    ...(order.promo && order.discount
+      ? [`Promo:   ${order.promo} took ₹${order.discount.toLocaleString("en-IN")} off ₹${creditOf(order).toLocaleString("en-IN")} of credit`]
+      : []),
     `Mode:    ${order.mode}`,
     `For:     ${what}`,
     `Credit after this payment: ₹${creditAfter.toLocaleString("en-IN")}`,

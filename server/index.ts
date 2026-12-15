@@ -26,6 +26,7 @@ import { previewSettingsRouter } from "./routes/preview-settings";
 import { costControlRouter } from "./routes/cost-control";
 import { planRouter } from "./routes/plan";
 import { billingRouter } from "./routes/billing";
+import { promoCodesRouter } from "./routes/promo-codes";
 import { chatAlertsRouter } from "./routes/chat-alerts";
 import { previewAccessRouter } from "./routes/preview-access";
 import { resourcesRouter } from "./routes/resources";
@@ -151,6 +152,7 @@ async function main() {
   server.use(previewSettingsRouter);
   server.use(costControlRouter);
   server.use(planRouter);
+  server.use(promoCodesRouter);
   server.use(billingRouter);
   server.use(chatAlertsRouter);
   server.use(feedbackRouter);
