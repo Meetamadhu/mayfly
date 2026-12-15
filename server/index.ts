@@ -202,6 +202,11 @@ async function main() {
 
   listenForShutdown(httpServer);
   console.log(`Mayfly ready on http://${host}:${port} (${dev ? "dev" : "production"})`);
+  if (!dev && !process.env.MAYFLY_SESSION_SECRET?.trim()) {
+    console.warn(
+      "Warning: MAYFLY_SESSION_SECRET isn't set, so sign-in cookies are signed with another secret. Set it to a long random value (deploy/aws/setup.sh does this).",
+    );
+  }
 }
 
 main().catch((error) => {

@@ -229,9 +229,10 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
  * file; only then is the old one removed first.
  */
 export async function writeJson(file: string, value: unknown): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  // Only Mayfly's own user may read it: it holds password hashes, the two-step secret and payment records.
+  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
   try {
     await rename(tmp, file);
     return;
