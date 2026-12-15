@@ -101,7 +101,10 @@ try {
   // Password changes are recorded in the account's activity log.
   const setByAdmin = await api("POST", "/api/admin/accounts/u-asha/password", { password: "admin set this one" }, undefined, admin);
   check(setByAdmin.status === 200, "the admin sets a password");
-  const changed = await api("POST", "/api/auth/password/change", { current: "admin set this one", password: "my own new one" }, sessionCookie("u-asha"));
+  check((await api("GET", "/api/auth/session", undefined, sessionCookie("u-asha"))).json.signedIn === false, "a new password from the admin ends Asha's old sign-in");
+  const relog = await fetch(`${BASE}/api/auth/password`, { method: "POST", headers: { origin: BASE, "content-type": "application/json" }, body: JSON.stringify({ email: "asha@client.com", password: "admin set this one" }) });
+  const ashaNow = (relog.headers.getSetCookie?.() ?? []).find((c) => c.startsWith("mayfly_user="))?.split(";")[0];
+  const changed = await api("POST", "/api/auth/password/change", { current: "admin set this one", password: "my own new one" }, ashaNow);
   check(changed.status === 200, "Asha changes her own password", changed.json);
   const entries = (await api("GET", "/api/admin/activity?account=u-asha", undefined, undefined, admin)).json.entries;
   const lines = entries.map((e) => `${e.kind}|${e.by}|${e.detail}`);

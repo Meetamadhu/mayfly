@@ -90,9 +90,14 @@ try {
     if (mayfly.exitCode != null) throw new Error(`Mayfly exited:\n${log}`);
     await sleep(100);
   }
-  const asha = sessionCookie("u-asha");
+  let asha = sessionCookie("u-asha");
   const mem = sessionCookie("u-mem");
   check((await api("POST", "/api/admin/accounts/u-asha/password", { password: "correct horse" }, undefined, admin)).status === 200, "setup: Asha has a password");
+  // A new password ends earlier sign-ins, so Asha signs in with it.
+  {
+    const signin = await fetch(`${BASE}/api/auth/password`, { method: "POST", headers: { origin: BASE, "content-type": "application/json" }, body: JSON.stringify({ email: "asha@client.com", password: "correct horse" }) });
+    asha = (signin.headers.getSetCookie?.() ?? []).find((c) => c.startsWith("mayfly_user="))?.split(";")[0] ?? asha;
+  }
   check((await api("GET", "/api/billing", undefined, asha)).status === 200, "before: Asha is signed in");
 
   check((await api("DELETE", "/api/admin/accounts/u-asha", undefined, asha)).status === 401, "clients can't delete accounts");

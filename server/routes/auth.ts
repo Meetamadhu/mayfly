@@ -1,5 +1,5 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword } from "@/lib/accounts";
+import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion } from "@/lib/accounts";
 import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import { findResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
@@ -159,7 +159,8 @@ authRouter.post(
       const found = state.users?.find((item) => item.id === signedIn.id);
       if (!found) return "gone" as const;
       if (found.passwordHash && !verifyPassword(body.current, found.passwordHash)) return "wrong" as const;
-      const updated = { ...found, passwordHash: hashPassword(String(body.password)) };
+      // A new password ends every other sign-in to this account; this browser gets a fresh one below.
+      const updated = withNewSessionVersion({ ...found, passwordHash: hashPassword(String(body.password)) });
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
       logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "password_changed", detail: `${found.name} changed their password` });
       await saveState(state);
@@ -173,6 +174,8 @@ authRouter.post(
       sendJson(res, { ok: false, code: "wrong", field: "current", error: "Your current password isn't right." }, 400);
       return;
     }
+    const session = issueUserSession(signedIn.id);
+    if (session) res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
     sendJson(res, { ok: true });
   }),
 );
@@ -528,7 +531,7 @@ authRouter.post(
       const link = findResetLink(state.resetLinks, token);
       const found = link ? state.users?.find((item) => item.id === link.userId) : undefined;
       if (!link || !found) return null;
-      const updated = { ...found, passwordHash: hashPassword(String(password)), lastSignInAt: new Date().toISOString() };
+      const updated = withNewSessionVersion({ ...found, passwordHash: hashPassword(String(password)), lastSignInAt: new Date().toISOString() });
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
       state.resetLinks = (state.resetLinks ?? []).filter((item) => item.userId !== found.id);
       logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "password_changed", detail: `${found.name} set a new password with a reset link` });

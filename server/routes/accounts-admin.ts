@@ -4,7 +4,7 @@ import { ledgerOf, moveServerLedger } from "@/lib/ledger";
 import { getConfig } from "@/lib/config";
 import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
-import { cleanEmail, cleanName, hashPassword, issueUserSession, passwordProblem, upsertEmailUser } from "@/lib/accounts";
+import { cleanEmail, cleanName, hashPassword, issueUserSession, passwordProblem, upsertEmailUser, withNewSessionVersion } from "@/lib/accounts";
 import { revenueOf } from "@/lib/revenue";
 import { sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
@@ -236,7 +236,8 @@ accountsAdminRouter.post(
       const state = await loadState();
       const user = state.users?.find((item) => item.id === userId);
       if (!user) return null;
-      const updated = { ...user, passwordHash: hashPassword(String(password)) };
+      // Whoever was signed in to this account (perhaps the reason for the new password) is signed out.
+      const updated = withNewSessionVersion({ ...user, passwordHash: hashPassword(String(password)) });
       state.users = (state.users ?? []).map((item) => (item.id === userId ? updated : item));
       logAccount(state, { accountId: accountIdOf(state.users, userId), actorId: null, kind: "password_changed", detail: `Mayfly set a new password for ${user.name}` });
       await saveState(state);

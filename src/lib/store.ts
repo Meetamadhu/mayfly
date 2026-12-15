@@ -3,6 +3,7 @@ import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers, notePausedAccounts } from "./accounts";
+import { asAdminSessionVersion, noteAdminSessionVersion } from "./admin";
 import { asTeamInvites } from "./teams";
 import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
@@ -85,6 +86,8 @@ export interface State {
   accountLog?: import("./account-log").AccountLogEntry[];
   /** Two-step sign-in for the admin (authenticator app), once turned on. */
   adminTwoStep?: import("./two-step").AdminTwoStep;
+  /** Raised to end every admin sign-in (see admin.ts). */
+  adminSessionVersion?: number;
   /** A two-step secret made in setup, waiting for its first code. */
   adminTwoStepPending?: import("./two-step").AdminTwoStepPending;
 }
@@ -180,6 +183,8 @@ export function asState(value: unknown): State {
   const accountLog = asAccountLog((value as State).accountLog);
   const adminTwoStep = asAdminTwoStep((value as State).adminTwoStep);
   const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
+  const adminSessionVersion = asAdminSessionVersion((value as State).adminSessionVersion);
+  noteAdminSessionVersion(adminSessionVersion);
   return {
     environments,
     ...(usage ? { usage } : {}),
@@ -203,6 +208,7 @@ export function asState(value: unknown): State {
     ...(accountLog && accountLog.length ? { accountLog } : {}),
     ...(adminTwoStep ? { adminTwoStep } : {}),
     ...(adminTwoStepPending ? { adminTwoStepPending } : {}),
+    ...(adminSessionVersion ? { adminSessionVersion } : {}),
   };
 }
 

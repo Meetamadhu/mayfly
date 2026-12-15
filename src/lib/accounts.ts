@@ -34,6 +34,11 @@ export interface User {
   teamRole?: "admin";
   /** Set when the Mayfly admin paused this account (e.g. unpaid): no sign-in, no new previews. Team members too. */
   suspendedAt?: string;
+  /**
+   * Raised whenever this person's existing sign-ins must stop working (a new password, a reset link, the admin
+   * setting a password). Sessions are signed with it, so older ones no longer check out. Absent means 0.
+   */
+  sessionVersion?: number;
 }
 
 export interface LoginLink {
@@ -109,6 +114,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(typeof r.teamOwnerId === "string" && /^[\w-]{1,64}$/.test(r.teamOwnerId) && r.teamOwnerId !== id ? { teamOwnerId: r.teamOwnerId } : {}),
       ...(typeof r.teamOwnerId === "string" && r.teamRole === "admin" ? { teamRole: "admin" as const } : {}),
       ...(isoOrUndefined(r.suspendedAt) ? { suspendedAt: isoOrUndefined(r.suspendedAt) } : {}),
+      ...(typeof r.sessionVersion === "number" && Number.isInteger(r.sessionVersion) && r.sessionVersion > 0 ? { sessionVersion: r.sessionVersion } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }
@@ -152,7 +158,23 @@ export function issueUserSession(userId: string, nowMs = Date.now(), env: Record
   if (!key) return null;
   const expiry = String(Math.floor(nowMs / 1000) + USER_SESSION_SECONDS);
   const payload = `${userId}.${expiry}`;
-  return `${payload}.${mac(key, payload)}`;
+  return `${payload}.${mac(key, signedPart(userId, expiry))}`;
+}
+
+/** What a session's signature covers: id, expiry and, once raised, the account's session version. */
+function signedPart(userId: string, expiry: string) {
+  const version = sessionVersions.get(userId) ?? 0;
+  return version > 0 ? `${userId}.${expiry}.v${version}` : `${userId}.${expiry}`;
+}
+
+/** Each account's session version (see User.sessionVersion), kept up to date like the paused accounts below. */
+let sessionVersions = new Map<string, number>();
+
+/** A copy of the user whose earlier sign-ins all stop working. Save it, then issue the current browser a new session. */
+export function withNewSessionVersion<T extends User>(user: T): T {
+  const next = (user.sessionVersion ?? 0) + 1;
+  sessionVersions.set(user.id, next);
+  return { ...user, sessionVersion: next };
 }
 
 /**
@@ -175,6 +197,7 @@ export function renewUserSession(value: string, nowMs = Date.now(), env: Record<
 let pausedIds = new Set<string>();
 
 export function notePausedAccounts(users: User[] | undefined) {
+  sessionVersions = new Map((users ?? []).filter((user) => user.sessionVersion).map((user) => [user.id, user.sessionVersion as number]));
   const paused = new Set((users ?? []).filter((user) => user.suspendedAt).map((user) => user.id));
   for (const user of users ?? []) if (user.teamOwnerId && paused.has(user.teamOwnerId)) paused.add(user.id);
   pausedIds = paused;
@@ -200,7 +223,7 @@ function sessionUserId(value: string, nowMs: number, env: Record<string, string 
   if (parts.length !== 3) return null;
   const [id, expiry, presented] = parts;
   if (!/^[\w-]{1,64}$/.test(id) || !/^[0-9]+$/.test(expiry)) return null;
-  const expected = Buffer.from(mac(key, `${id}.${expiry}`));
+  const expected = Buffer.from(mac(key, signedPart(id, expiry)));
   const given = Buffer.from(presented);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   if (Number(expiry) * 1000 <= nowMs) return null;

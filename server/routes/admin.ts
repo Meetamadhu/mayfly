@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { checkAdmin, delayWrongSignIn, sessionCookie, SESSION_MAX_AGE, signIn } from "@/lib/admin";
+import { checkAdmin, delayWrongSignIn, newAdminSession, nextAdminSessionVersion, sessionCookie, SESSION_MAX_AGE, signIn } from "@/lib/admin";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { groupedSecret, matchCode, newSecret, otpauthUrl, PENDING_MS, twoStepSwitchedOff } from "@/lib/two-step";
 import { requireAdmin } from "../middleware/require-admin";
@@ -82,11 +82,38 @@ adminRouter.post(
   }),
 );
 
-adminRouter.delete("/api/admin/session", (_req, res) => {
-  // Signing out also ends any "view as client".
-  res.set("Set-Cookie", [sessionCookie("", 0), viewAsCookie("", 0)]);
-  sendJson(res, { ok: true });
-});
+adminRouter.delete(
+  "/api/admin/session",
+  asyncHandler(async (req, res) => {
+    // A signed-in admin signing out ends every admin sign-in, so a copied cookie stops working too. (Anyone else
+    // just has their cookies cleared: they can't sign the admin out.)
+    const header = (name: string): string | null => {
+      const value = req.headers[name.toLowerCase()];
+      if (Array.isArray(value)) return value[0] ?? null;
+      return value ?? null;
+    };
+    if (!checkAdmin({ method: req.method, header })) await endAdminSessions();
+    // Signing out also ends any "view as client".
+    res.set("Set-Cookie", [sessionCookie("", 0), viewAsCookie("", 0)]);
+    sendJson(res, { ok: true });
+  }),
+);
+
+/** Ends every admin sign-in (saved, so it holds after a restart). */
+async function endAdminSessions() {
+  await exclusive(async () => {
+    const state = await loadState();
+    state.adminSessionVersion = nextAdminSessionVersion(state.adminSessionVersion);
+    await saveState(state);
+  });
+}
+
+/** Ends every other admin sign-in and keeps this browser signed in, when two-step sign-in is turned on or off. */
+async function restartAdminSessions(res: import("express").Response) {
+  await endAdminSessions();
+  const value = newAdminSession();
+  if (value) res.set("Set-Cookie", sessionCookie(value, SESSION_MAX_AGE));
+}
 
 /** Whether two-step sign-in is on (admin only). */
 adminRouter.get(
@@ -144,7 +171,11 @@ adminRouter.post(
       await saveState(state);
       return "on" as const;
     });
-    if (result === "on") sendJson(res, { ok: true, enabled: true });
+    if (result === "on") {
+      // Sign-ins made without a code end now.
+      await restartAdminSessions(res);
+      sendJson(res, { ok: true, enabled: true });
+    }
     else if (result === "already_on") sendJson(res, { ok: false, code: result, error: "Two-step sign-in is already on." }, 409);
     else if (result === "no_setup") sendJson(res, { ok: false, code: result, error: "Start the setup again (it expires after 15 minutes)." }, 409);
     else {
@@ -171,7 +202,10 @@ adminRouter.delete(
       await saveState(state);
       return "off" as const;
     });
-    if (result === "off") sendJson(res, { ok: true, enabled: false });
+    if (result === "off") {
+      await restartAdminSessions(res);
+      sendJson(res, { ok: true, enabled: false });
+    }
     else {
       await delayWrongSignIn();
       sendJson(res, { ok: false, code: "two_step_wrong", error: "That code didn't work." }, 400);
