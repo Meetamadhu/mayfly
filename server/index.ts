@@ -11,6 +11,7 @@ import { authRouter } from "./routes/auth";
 import { accountsAdminRouter } from "./routes/accounts-admin";
 import { repoRequestsRouter } from "./routes/repo-requests";
 import { repoVarsRouter } from "./routes/repo-vars";
+import { customDomainsRouter } from "./routes/custom-domains";
 import { teamsRouter } from "./routes/teams";
 import { backupsRouter } from "./routes/backups";
 import { wellKnownRouter } from "./routes/well-known";
@@ -146,6 +147,7 @@ async function main() {
   server.use(teamsRouter);
   server.use(repoRequestsRouter);
   server.use(repoVarsRouter);
+  server.use(customDomainsRouter);
   server.use(backupsRouter);
   server.use(previewLogsRouter);
   server.use(environmentsRouter);

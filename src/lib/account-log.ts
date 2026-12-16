@@ -29,6 +29,9 @@ export type AccountLogKind =
   | "repo_request_declined"
   | "chat_alerts_changed"
   | "vars_changed"
+  | "domain_added"
+  | "domain_verified"
+  | "domain_removed"
   | "promo_used";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
@@ -53,6 +56,9 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "repo_request_declined",
   "chat_alerts_changed",
   "vars_changed",
+  "domain_added",
+  "domain_verified",
+  "domain_removed",
   "promo_used",
 ];
 

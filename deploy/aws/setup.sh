@@ -205,6 +205,10 @@ PREVIEW_REPOS=meetamadhu/mayfly-sample-app,meetamadhu/mayfly-sample-api,meetamad
 # Open TCP 14300-14399 in the server's security group first. See "Give each preview its own address" in the guide.
 PREVIEW_OWN_PORTS=
 
+# 1 lets clients open previews on their own domain (pr-12.preview.client.com, with HTTPS). See "Let clients use
+# their own domain" in the guide.
+PREVIEW_CUSTOM_DOMAINS=
+
 # Previews and builds. Admins can change lifetime and sleep later on the Lifetime rules page.
 PREVIEW_TTL_HOURS=168
 PREVIEW_MAX_LIFETIME_HOURS=168
