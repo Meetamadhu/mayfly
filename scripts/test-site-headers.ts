@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type { NextFunction, Request, Response } from "express";
-import { apiNotFound, freshPages, siteHeaders } from "../server/middleware/site-headers";
+import { apiNotFound, contentSecurityPolicy, freshPages, NONCE_HEADER, siteHeaders } from "../server/middleware/site-headers";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -65,10 +65,37 @@ check("Mayfly's own pages get the browser protections", () => {
   const { headers, nextCalled } = run(siteHeaders, fakeReq("/admin"));
   assert.equal(nextCalled, true);
   assert.equal(headers["x-frame-options"], "SAMEORIGIN");
-  assert.equal(headers["content-security-policy"], "frame-ancestors 'self'");
+  assert.match(headers["content-security-policy"], /frame-ancestors 'self'/);
   assert.equal(headers["x-content-type-options"], "nosniff");
   assert.equal(headers["referrer-policy"], "strict-origin-when-cross-origin");
   assert.match(headers["permissions-policy"], /camera=\(\)/);
+});
+
+check("in production only scripts with this response's nonce run", () => {
+  const policy = contentSecurityPolicy("abc123", true);
+  assert.match(policy, /script-src 'self' 'nonce-abc123' 'strict-dynamic'/);
+  assert.match(policy, /object-src 'none'/);
+  assert.match(policy, /base-uri 'self'/);
+  assert.match(policy, /frame-ancestors 'self'/);
+  assert.equal(contentSecurityPolicy("abc123", false), "frame-ancestors 'self'");
+});
+
+check("each page gets a fresh nonce, passed to Next.js on the request, never taken from the visitor", () => {
+  const visitor = { "content-security-policy": "script-src 'nonce-evil'", [NONCE_HEADER]: "evil" };
+  const first = fakeReq("/board", { headers: { ...visitor } } as Partial<Request>);
+  const a = run(siteHeaders, first);
+  const nonce = String(first.headers[NONCE_HEADER]);
+  assert.notEqual(nonce, "evil");
+  assert.ok(nonce.length >= 16);
+  assert.equal(first.headers["content-security-policy"], a.headers["content-security-policy"]);
+  const second = fakeReq("/board", { headers: {} } as Partial<Request>);
+  run(siteHeaders, second);
+  assert.notEqual(String(second.headers[NONCE_HEADER]), nonce);
+  const preview = fakeReq("/p/acme/web/1/", { headers: { ...visitor } } as Partial<Request>);
+  const p = run(siteHeaders, preview);
+  assert.equal(p.headers["content-security-policy"], undefined);
+  assert.equal(preview.headers[NONCE_HEADER], undefined);
+  assert.equal(preview.headers["content-security-policy"], undefined);
 });
 
 check("HSTS is sent only over HTTPS, including behind a proxy", () => {

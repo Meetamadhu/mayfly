@@ -3,6 +3,7 @@ import { APP_THEME, iconUrl } from "@/lib/app-icons";
 import { APP_MODE_SCRIPT } from "@/lib/app-mode";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
+import { headers } from "next/headers";
 import "./globals.css";
 
 // One grotesque with some character for everything people read; Plex Mono only for commits and branches.
@@ -40,15 +41,18 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // The server's script nonce (server/middleware/site-headers.ts). Reading it also renders every page per request,
+  // which a nonce needs.
+  const nonce = (await headers()).get("x-mayfly-nonce") ?? undefined;
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
-        <Script id="mayfly-theme" strategy="beforeInteractive">
+        <Script id="mayfly-theme" strategy="beforeInteractive" nonce={nonce}>
           {`try{var t=localStorage.getItem("mayfly-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`}
         </Script>
         {/* Inside the Android app, mark the page before it paints so app screens never flash the website. */}
-        <Script id="mayfly-app-mode" strategy="beforeInteractive">
+        <Script id="mayfly-app-mode" strategy="beforeInteractive" nonce={nonce}>
           {APP_MODE_SCRIPT}
         </Script>
         {children}
