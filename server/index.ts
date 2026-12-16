@@ -1,6 +1,8 @@
+import { previewsHaveOwnPorts, previewsOnOwnHost } from "@/lib/preview-ports";
 import { execFileSync } from "node:child_process";
 import { renewSessions } from "./middleware/renew-sessions";
 import { viewAs } from "./middleware/view-as";
+import { adminTokenLocal } from "./middleware/admin-token-local";
 import { apiNotFound, freshPages, siteHeaders } from "./middleware/site-headers";
 import type { Server } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -9,6 +11,7 @@ import { authRouter } from "./routes/auth";
 import { accountsAdminRouter } from "./routes/accounts-admin";
 import { repoRequestsRouter } from "./routes/repo-requests";
 import { repoVarsRouter } from "./routes/repo-vars";
+import { customDomainsRouter } from "./routes/custom-domains";
 import { teamsRouter } from "./routes/teams";
 import { backupsRouter } from "./routes/backups";
 import { wellKnownRouter } from "./routes/well-known";
@@ -26,6 +29,7 @@ import { previewSettingsRouter } from "./routes/preview-settings";
 import { costControlRouter } from "./routes/cost-control";
 import { planRouter } from "./routes/plan";
 import { billingRouter } from "./routes/billing";
+import { promoCodesRouter } from "./routes/promo-codes";
 import { chatAlertsRouter } from "./routes/chat-alerts";
 import { welcomeRouter } from "./routes/welcome";
 import { previewAccessRouter } from "./routes/preview-access";
@@ -127,6 +131,7 @@ async function main() {
   if (process.env.TRUST_PROXY === "loopback") server.set("trust proxy", "loopback");
 
   // A preview's own port (PREVIEW_OWN_PORTS=1) belongs entirely to the preview: checked before anything else.
+  server.use(adminTokenLocal);
   server.use(previewPortFirst);
   // Browser protections on Mayfly's own pages and API (preview apps under /p/ are left alone).
   server.use(siteHeaders);
@@ -143,6 +148,7 @@ async function main() {
   server.use(teamsRouter);
   server.use(repoRequestsRouter);
   server.use(repoVarsRouter);
+  server.use(customDomainsRouter);
   server.use(backupsRouter);
   server.use(previewLogsRouter);
   server.use(environmentsRouter);
@@ -152,6 +158,7 @@ async function main() {
   server.use(previewSettingsRouter);
   server.use(costControlRouter);
   server.use(planRouter);
+  server.use(promoCodesRouter);
   server.use(billingRouter);
   server.use(chatAlertsRouter);
   server.use(welcomeRouter);
@@ -204,6 +211,16 @@ async function main() {
 
   listenForShutdown(httpServer);
   console.log(`Mayfly ready on http://${host}:${port} (${dev ? "dev" : "production"})`);
+  if (!dev && !process.env.MAYFLY_SESSION_SECRET?.trim()) {
+    console.warn(
+      "Warning: MAYFLY_SESSION_SECRET isn't set, so sign-in cookies are signed with another secret. Set it to a long random value (deploy/aws/setup.sh does this).",
+    );
+  }
+  if (previewsHaveOwnPorts() && !previewsOnOwnHost()) {
+    console.warn(
+      "Warning: previews with their own address share Mayfly's host name, so their scripts can plant cookies Mayfly reads. Set PREVIEW_HOST to a host name on another domain (deploy/aws/setup.sh does this for sslip.io).",
+    );
+  }
 }
 
 main().catch((error) => {

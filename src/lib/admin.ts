@@ -28,8 +28,38 @@ function presentedToken(header: AdminRequestView["header"]) {
   return header("x-mayfly-admin")?.trim() ?? "";
 }
 
+/**
+ * The key admin cookies are signed with. Not the token alone: it also takes MAYFLY_SESSION_SECRET and, while two-step
+ * sign-in is on, its secret, so someone who only has the admin token can't work out a valid cookie offline and skip
+ * the code.
+ */
 function sessionKey(token: string) {
-  return createHash("sha256").update(`mayfly-session:${token}`).digest();
+  const serverSecret = (process.env["MAYFLY_SESSION_SECRET"] ?? "").trim();
+  const parts = [`mayfly-session:${token}`];
+  if (serverSecret) parts.push(`server:${serverSecret}`);
+  if (twoStepSecret) parts.push(`two-step:${twoStepSecret}`);
+  return createHash("sha256").update(parts.join("\n")).digest();
+}
+
+/** The admin's two-step secret while two-step sign-in is on (noted whenever the state is read or written), else "". */
+let twoStepSecret = "";
+let twoStepOn = false;
+
+export function noteAdminTwoStep(on: boolean, secret: string | null) {
+  twoStepOn = on;
+  twoStepSecret = on ? (secret ?? "") : "";
+}
+
+/** Whether two-step sign-in is on, as of the last time the state was read or written. */
+export function adminTwoStepOn() {
+  return twoStepOn;
+}
+
+/** Whether a request carries the admin token itself (header or Bearer), rather than a cookie. */
+export function presentsAdminToken(header: AdminRequestView["header"]) {
+  const expected = configuredToken();
+  const given = presentedToken(header);
+  return Boolean(expected && given && sameToken(given, expected));
 }
 
 function cookieValue(header: AdminRequestView["header"], name: string) {

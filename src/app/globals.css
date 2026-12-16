@@ -8848,12 +8848,27 @@ html[data-theme="dark"] .ac-panel .ac-limit[data-reached="1"] { color: #fca5a5; 
 html[data-theme="dark"] .rp-wait { color: #fcd34d; }
 button.rp-open { background: none; cursor: pointer; font: inherit; font-size: 0.9rem; font-weight: 600; }
 .rp-list li > .rv-panel { flex-basis: 100%; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+@media (max-width: 560px) { .rp-list li > .tm-actions { flex: 1 1 100%; min-width: 0; } }
 .rv-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .rv-head h3 { margin: 0; font-size: 1rem; }
 /* The rows sit inside the repository list, whose own li style is a flex row. */
 .rv-panel .ps-row { display: grid; align-items: start; justify-content: stretch; }
 .rv-panel .ps-row > .ps-row-tools { display: flex; }
 .rv-panel .ps-cell input { box-sizing: border-box; }
+/* Custom domain panel (Repositories → Domain) */
+.rv-panel .rd-current { display: grid; gap: 0.35rem; margin: 0.5rem 0 0.75rem; }
+.rv-panel .rd-current p { margin: 0; }
+.rd-records { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin: 0.35rem 0; }
+.rd-records th, .rd-records td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rd-records th { color: var(--muted); font-weight: 600; }
+.rd-records td.mono { overflow-wrap: anywhere; }
+.rv-panel .tm-invite input { box-sizing: border-box; min-width: 0; }
+@media (max-width: 640px) {
+  .rd-records thead { display: none; }
+  .rd-records tr { display: grid; grid-template-columns: 4rem 1fr auto; border-bottom: 1px solid var(--line); padding: 0.35rem 0; }
+  .rd-records td { border: 0; padding: 0.15rem 0.35rem; }
+  .rd-records td:nth-child(3) { grid-column: 2 / 3; }
+}
 .ac-requests { margin: 0.5rem 0 1rem; padding: 0.9rem 1rem; border: 1px solid rgba(217, 119, 6, 0.45); border-left-width: 4px; border-radius: 12px; background: rgba(251, 191, 36, 0.08); }
 .ac-requests h3 { margin: 0 0 0.6rem; font-size: 1rem; }
 .ac-requests ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -9851,3 +9866,36 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
 .wc-link-next:hover { filter: brightness(1.08); }
 .wc-foot { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.88rem; }
 @media (max-width: 560px) { .wc-link { min-height: 44px; display: inline-flex; align-items: center; } }
+/* Promo codes: the checkout field (ck-promo) and Admin → Promo codes (pc-). */
+.ck-discount { color: var(--success); }
+.ck-promo { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
+.ck-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ck-link:disabled { opacity: 0.6; cursor: default; }
+.ck-promo-form { display: flex; gap: 0.6rem; align-items: end; }
+.ck-promo-form label { display: grid; gap: 0.35rem; flex: 1; font-weight: 600; font-size: 0.9rem; }
+.ck-promo-form input { min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; letter-spacing: 0.04em; }
+.ck-promo-form input[aria-invalid="true"] { border-color: var(--danger); }
+.ck-promo-form .ck-btn { width: auto; }
+.ck-promo-applied { display: grid; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 10px; background: var(--mint-bg); line-height: 1.45; }
+.ck-promo-applied p { margin: 0; }
+.ck-promo-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.ck-promo-actions .ck-btn { width: auto; }
+.ck-promo-error { margin: 0; color: var(--danger); font-size: 0.88rem; }
+.pc-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem 1rem; margin-top: 0.75rem; }
+.pc-form label { display: grid; gap: 0.3rem; font-size: 0.9rem; }
+.pc-form label > span { font-weight: 600; }
+.pc-form label small { opacity: 0.7; font-size: 0.8rem; }
+.pc-form input, .pc-form select { box-sizing: border-box; width: 100%; height: 2.6rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.pc-form .pc-wide { grid-column: span 2; }
+.pc-form .pc-actions { grid-column: 1 / -1; }
+.pc-table-wrap { overflow-x: auto; margin-top: 1.25rem; }
+.pc-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.pc-table th, .pc-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.pc-table th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.pc-table code { font-weight: 700; }
+.pc-table .pc-note { display: block; color: var(--muted); font-size: 0.82rem; }
+.pc-status { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 650; background: var(--soft); color: var(--muted); }
+.pc-status[data-status="active"] { background: var(--mint-bg); color: var(--brand-text); }
+.pc-row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.pc-row-actions button { min-height: 2rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer; }
+@media (max-width: 720px) { .pc-form { grid-template-columns: 1fr; } .pc-form .pc-wide { grid-column: auto; } .ck-promo-form { flex-direction: column; align-items: stretch; } .ck-promo-form .ck-btn { width: 100%; } }

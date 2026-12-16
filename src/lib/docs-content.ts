@@ -166,6 +166,41 @@ export const DOC_PAGES: DocPage[] = [
     ],
   },
   {
+    slug: "custom-domains",
+    section: "Previews",
+    title: "Your own domain",
+    summary: "Open previews at pr-12.preview.yourcompany.com, with HTTPS.",
+    blocks: [
+      { p: "Each repository can use one domain of yours. Every pull request's preview then opens at `pr-<number>.<your domain>`, such as `https://pr-12.preview.yourcompany.com`, with its own HTTPS certificate. Your app sees itself at the root of the address, as it will in production." },
+      { h2: "Set it up" },
+      {
+        ol: [
+          "On [Repositories](/repositories), press **Domain** next to the repository. Only the team owner and team admins can.",
+          "Enter a domain just for previews, such as `preview.yourcompany.com`, and press **Add domain**.",
+          "At your DNS provider, add the two records Mayfly shows: a **TXT** record at `_mayfly.<your domain>` that proves the domain is yours, and a **CNAME** for `*.<your domain>` that points at Mayfly.",
+          "Press **Check now**. Once the TXT record is found, the domain shows **Verified**.",
+        ],
+      },
+      { p: "DNS changes can take a few minutes to show. The first visit to each preview takes a few seconds more while its certificate is made." },
+      { note: "Keep the TXT record while you use the domain. Mayfly looks for it again before making certificates, and stops if it's gone." },
+      { h2: "Who can open previews there" },
+      {
+        p: "Nothing changes: your signed-in team, the Mayfly team, and people with a preview's share link. Links on the Previews page and in pull request comments still start at Mayfly's address. Mayfly checks who's visiting there, then sends them on to your domain. Someone who goes straight to your domain without access is sent to Mayfly first.",
+      },
+      { p: "Mayfly's own sign-in never reaches your domain, so the app in a pull request can't read it. Your domain gets its own pass for that one preview, for up to 8 hours, then checks with Mayfly again." },
+      { h2: "Good to know" },
+      {
+        ul: [
+          "A domain can belong to only one Mayfly account. Nobody else can verify yours, because they can't add your TXT record.",
+          "Use a name just for previews (like `preview.yourcompany.com`) rather than your main domain, so a preview can never be mistaken for your live site.",
+          "The review page still shows the preview from Mayfly's address, so comments work the same.",
+          "**Remove domain** sends previews back to Mayfly's address straight away.",
+          "If the domain section says custom domains aren't turned on, the Mayfly team still has to switch them on for the server. You can add and verify your domain before then.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "feedback",
     section: "Previews",
     title: "Feedback on a preview",
@@ -385,6 +420,10 @@ export const DOC_PAGES: DocPage[] = [
         p: "Pay as you go is paid from credit you add in advance on [Billing](/billing) (₹500, ₹1,000, ₹2,000 or your own amount), through Razorpay: UPI, cards, net banking or wallets. Each awake second comes off the credit at the size's rate. When credit runs out, new previews wait until more is added; running previews carry on.",
       },
       { p: "Set a **low-credit warning** on Billing so you hear before it runs out, and turn on [chat alerts](/docs/chat-alerts) to hear about it in Discord or Slack." },
+      { h2: "Promo codes" },
+      {
+        p: "If the Mayfly team gave you a promo code, open **Add credit** from Billing, pick the amount, press **Have a promo code?** and apply it. A discount code lowers what you pay and you still get the full credit; the receipt and invoice show the amount you paid. A free-credit code adds its credit straight away, with no payment. Each account can use a code once. The account owner and team admins can apply codes.",
+      },
       { h2: "Usage" },
       { p: "Billing shows this month's usage statement. **Download usage (CSV)** gives the last 31 days, per day and repository, for your own records." },
     ],
@@ -492,6 +531,7 @@ export const DOC_PAGES: DocPage[] = [
         ul: [
           "**Revenue**: money taken, credit used and unused, active clients and top spenders. Test payments are left out unless you include them.",
           "**Payments**: every payment, with receipts and invoices.",
+          "**Promo codes**: make a code for a percent off credit top-ups (1 to 90%) or for free credit (no payment), with an optional last day and total number of uses. Each client account can use a code once. See who used each code and how much it gave; turn a code off at any time, or delete one nobody has used.",
           "**GST invoices**: your business details, and a monthly summary for your GST return with a CSV download.",
         ],
       },
@@ -592,6 +632,7 @@ export const DOC_PAGES: DocPage[] = [
         ["`MAX_CONCURRENT_ENVIRONMENTS`", "Refuse new previews once this many are live."],
         ["`PREVIEW_MEMORY`, `PREVIEW_CPUS`", "Default limits for each preview container."],
         ["`PREVIEW_PASSWORD`", "Optional password for every preview link."],
+        ["`PREVIEW_CUSTOM_DOMAINS`", "`1` lets clients open previews on their own verified domain (needs the Caddyfile's on-demand HTTPS)."],
         ["`MONGODB_URI`", "Store state in MongoDB instead of `data/state.json`."],
         ["`GITHUB_WEBHOOK_SECRET`, `GITHUB_TOKEN`", "GitHub webhook signature, and posting checks and comments."],
         ["`GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`", "Turn on Sign in with GitHub."],
