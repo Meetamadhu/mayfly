@@ -12,6 +12,7 @@ const KIND_LABEL: Record<string, string> = {
   member_left: "People",
   role_changed: "Role",
   credit_added: "Credit",
+  credit_refunded: "Credit",
   plan_changed: "Plan",
   warning_changed: "Warning",
   password_changed: "Password",

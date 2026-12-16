@@ -3,6 +3,7 @@ import { checkAdmin, delayWrongSignIn, newAdminSession, nextAdminSessionVersion,
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { groupedSecret, matchCode, needsSealing, newSecret, openSecret, otpauthUrl, PENDING_MS, sealSecret, twoStepSwitchedOff } from "@/lib/two-step";
 import { requireAdmin } from "../middleware/require-admin";
+import { createFailureCounter } from "@/lib/contact";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 import { viewAsCookie, viewingAs } from "../middleware/view-as";
 
@@ -32,6 +33,10 @@ async function acceptCode(code: unknown): Promise<boolean> {
   });
 }
 
+/** Wrong admin tokens: 10 from one address in 15 minutes lock that address out of the token form for 15 minutes. */
+export const WRONG_TOKEN_LIMIT = 10;
+const wrongTokens = createFailureCounter(WRONG_TOKEN_LIMIT, 15 * 60 * 1000);
+
 export const adminRouter = Router();
 
 adminRouter.get("/api/admin/session", (req, res) => {
@@ -55,8 +60,14 @@ adminRouter.post(
   asyncHandler(async (req, res) => {
     const body = req.body && typeof req.body === "object" ? (req.body as { token?: unknown; code?: unknown }) : {};
     const token = typeof body.token === "string" ? body.token : "";
+    const sender = req.ip ?? "unknown";
+    if (wrongTokens.blocked(sender)) {
+      sendJson(res, { ok: false, code: "token_locked", error: "Too many wrong tokens. Wait 15 minutes and try again." }, 429);
+      return;
+    }
     const value = signIn(token);
     if (!value) {
+      wrongTokens.fail(sender);
       await delayWrongSignIn();
       sendJson(res, { ok: false, code: "unauthorized", error: "Wrong token." }, 401);
       return;
@@ -79,6 +90,7 @@ adminRouter.post(
       }
       wrongCodes = [];
     }
+    wrongTokens.clear(sender);
     res.set("Set-Cookie", sessionCookie(value, SESSION_MAX_AGE));
     sendJson(res, { ok: true });
   }),
