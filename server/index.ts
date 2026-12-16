@@ -32,6 +32,7 @@ import { planRouter } from "./routes/plan";
 import { billingRouter } from "./routes/billing";
 import { promoCodesRouter } from "./routes/promo-codes";
 import { chatAlertsRouter } from "./routes/chat-alerts";
+import { welcomeRouter } from "./routes/welcome";
 import { sleepScheduleRouter } from "./routes/sleep-schedule";
 import { previewAccessRouter } from "./routes/preview-access";
 import { resourcesRouter } from "./routes/resources";
@@ -163,6 +164,7 @@ async function main() {
   server.use(promoCodesRouter);
   server.use(billingRouter);
   server.use(chatAlertsRouter);
+  server.use(welcomeRouter);
   server.use(sleepScheduleRouter);
   server.use(feedbackRouter);
   server.use(contactRouter);

@@ -24,9 +24,12 @@ export type AccountLedger = {
   removed?: { name: string; email?: string; at: string };
   /** Discord / Slack webhook links for this client's chat alerts (chat-alerts.ts). Owner-only, never shown in full. */
   chat?: ChatHooks;
+  /** The welcome checklist (welcome.ts): when the owner hid it, and when the first preview was seen (kept ticked). */
+  welcome?: WelcomeState;
   /** Quiet hours when this client's previews stay asleep (sleep-schedule.ts). */
   sleep?: SleepSchedule;
 };
+export type WelcomeState = { hiddenAt?: string; previewAt?: string };
 export type Accounts = Record<string, AccountLedger>;
 export type LedgerId = string | null;
 
@@ -42,6 +45,7 @@ export function asAccounts(value: unknown): Accounts | undefined {
     const monthLimit = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : undefined;
     const removed = asRemoved((raw as AccountLedger).removed);
     const chat = asChatHooks((raw as AccountLedger).chat);
+    const welcome = asWelcome((raw as AccountLedger).welcome);
     const sleep = asSleepSchedule((raw as AccountLedger).sleep);
     out[id] = {
       ...(plan ? { plan } : {}),
@@ -50,10 +54,21 @@ export function asAccounts(value: unknown): Accounts | undefined {
       ...(monthLimit ? { monthLimit } : {}),
       ...(removed ? { removed } : {}),
       ...(chat ? { chat } : {}),
+      ...(welcome ? { welcome } : {}),
       ...(sleep ? { sleep } : {}),
     };
   }
   return out;
+}
+
+function asWelcome(value: unknown): WelcomeState | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const iso = (v: unknown) => (typeof v === "string" && v.length <= 40 && Number.isFinite(Date.parse(v)) ? v : undefined);
+  const hiddenAt = iso(raw.hiddenAt);
+  const previewAt = iso(raw.previewAt);
+  if (!hiddenAt && !previewAt) return undefined;
+  return { ...(hiddenAt ? { hiddenAt } : {}), ...(previewAt ? { previewAt } : {}) };
 }
 
 function asRemoved(value: unknown): AccountLedger["removed"] {
