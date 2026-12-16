@@ -3,6 +3,7 @@ import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { Watch, sendAlert } from "./alerts";
 import { asState, dataDir, loadState, saveState, type State } from "./store";
+import { loadSite, replaceSite } from "./site-store";
 
 /**
  * Daily backups of Mayfly's saved state: every preview record, the month's usage, the lifetime rules and the
@@ -83,7 +84,9 @@ export async function listBackups(): Promise<BackupInfo[]> {
 export async function createBackup(options: { now?: Date; beforeRestore?: boolean } = {}) {
   const now = options.now ?? new Date();
   const state = await loadState();
-  const body = gzipSync(Buffer.from(`${JSON.stringify(state, null, 2)}\n`));
+  // The website's text and lists ride along under "site" (pictures and CVs stay as files in data/).
+  const site = await loadSite();
+  const body = gzipSync(Buffer.from(`${JSON.stringify({ ...state, site }, null, 2)}\n`));
   await mkdir(backupDir(), { recursive: true, mode: 0o700 });
   const name = backupName(now, options.beforeRestore);
   const file = path.join(backupDir(), name);
@@ -128,6 +131,17 @@ export async function readBackup(name: string): Promise<State> {
   return asState(parsed);
 }
 
+/** The website content saved with a backup, if it has any (backups from before the website editor don't). */
+export async function readBackupSite(name: string): Promise<unknown> {
+  if (!isBackupName(name)) return undefined;
+  try {
+    const parsed = JSON.parse(gunzipSync(await readFile(path.join(backupDir(), name))).toString("utf8")) as { site?: unknown };
+    return parsed.site;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The raw file, for the admin download. Name is checked, so no path can escape the backups folder. */
 export async function backupFile(name: string): Promise<Buffer | null> {
   if (!isBackupName(name)) return null;
@@ -142,6 +156,8 @@ export async function restoreBackup(name: string) {
   const state = await readBackup(name);
   const safety = await createBackup({ beforeRestore: true });
   await saveState(state);
+  const site = await readBackupSite(name);
+  if (site) await replaceSite(site);
   return { restored: name, environments: state.environments.length, previous: safety.name };
 }
 

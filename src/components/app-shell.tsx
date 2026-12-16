@@ -12,7 +12,7 @@ import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "notfound" | "error";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "website" | "notfound" | "error";
 
 /**
  * Every page, for the phone menu and the command palette. The desktop sidebar shows only the app's own pages
@@ -30,6 +30,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "billing", href: "/billing", label: "Billing", group: "account", side: true },
   { id: "repos", href: "/repositories", label: "Repositories", group: "account", side: true },
   { id: "team", href: "/team", label: "Team", group: "account", side: true },
+  { id: "website", href: "/admin/website", label: "Website", group: "account", side: true },
   { id: "admin", href: "/admin", label: "Admin", group: "admin", side: true },
   { id: "payments", href: "/payments", label: "Payments", group: "admin" },
   { id: "ops", href: "/ops", label: "Health & ops", group: "admin" },
@@ -42,12 +43,13 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
 /** Pages that are part of Admin: the sidebar's Admin link is current on all of them, and they show AdminTabs. */
 const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "settings", "comments", "messages"];
 
-type AdminTab = "previews" | "people" | "health" | "settings";
+type AdminTab = "previews" | "people" | "health" | "settings" | "website";
 const ADMIN_TABS: { id: AdminTab; label: string; href: string; pages: AppPage[] }[] = [
   { id: "previews", label: "Previews", href: "/admin", pages: [] },
   { id: "people", label: "People & money", href: "/admin?tab=people", pages: ["payments", "messages"] },
   { id: "health", label: "Health", href: "/ops", pages: ["ops"] },
   { id: "settings", label: "Settings", href: "/admin?tab=settings", pages: ["settings", "policies", "comments"] },
+  { id: "website", label: "Website", href: "/admin/website", pages: ["website"] },
 ];
 
 /** Which Admin tab an address belongs to: ?tab=…, or an old link to a section (#accounts, #setup-check). */
@@ -114,6 +116,7 @@ const TITLES: Record<AppPage, string> = {
   join: "Join a team",
   password: "Password",
   docs: "Docs",
+  website: "Website",
   notfound: "Page not found",
   error: "Something went wrong",
 };
@@ -203,6 +206,13 @@ function NavIcon({ page }: { page: AppPage }) {
           <circle cx="6" cy="18" r="2.5" />
           <circle cx="18" cy="6" r="2.5" />
           <path d="M18 8.5a9 9 0 0 1-9 9" />
+        </svg>
+      );
+    case "website":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
         </svg>
       );
     case "team":
@@ -618,6 +628,8 @@ export function AppShell({
   /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
   const [viewAs, setViewAs] = useState(false);
   const [accountOwner, setAccountOwner] = useState(false);
+  /** The admin, or an account the admin gave a website role: shows the Website link (Admin → Website). */
+  const [siteAccess, setSiteAccess] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
   const [appMode, setAppMode] = useState(false);
@@ -814,6 +826,20 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [moreOpen]);
 
+  useEffect(() => {
+    if (!user && !signedIn) return;
+    let cancelled = false;
+    void fetch("/api/site/access", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { access?: string | null } | null) => {
+        if (!cancelled) setSiteAccess(Boolean(body?.access));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user, signedIn]);
+
   // Billing shows once someone is signed in (a user or an admin); the Admin pages, Payments included, only for admins.
   const adminShown = signedIn && !viewAs;
   const visibleGroups = (["workspace", "account", "admin"] as const).filter(
@@ -849,7 +875,7 @@ export function AppShell({
   // Phones and tablets: the app's pages go in the header's menu (one bar instead of a second pages bar).
   const menuPages = bare ? undefined : (
     <nav className="site-menu-pages" aria-label="App pages">
-      {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
+      {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
         <a
           key={item.id}
           href={item.href}
@@ -905,7 +931,7 @@ export function AppShell({
                   Admin
                 </p>
               )}
-              {NAV.filter((item) => item.side && item.group === group && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
+              {NAV.filter((item) => item.side && item.group === group && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
                 <a
                   key={item.id}
                   href={item.href}
@@ -1012,7 +1038,7 @@ export function AppShell({
         ) : null}
         <CreditBanner active={active} />
         <main className="board-content">
-          {ADMIN_PAGES.includes(active) && !bare ? <AdminTabs active={active} /> : null}
+          {(ADMIN_PAGES.includes(active) || (active === "website" && adminShown)) && !bare ? <AdminTabs active={active} /> : null}
           {children}
         </main>
         {footer !== null && appMode ? (
@@ -1060,7 +1086,7 @@ export function AppShell({
           >
             <span className="app-sheet-handle" aria-hidden="true" />
             <nav aria-label="More pages">
-              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user))).map((item) => (
+              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>

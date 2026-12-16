@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { ContactPage } from "@/components/contact-page";
+import { siteForPages } from "@/lib/site-bridge";
 
-export const metadata: Metadata = {
-  title: "Contact us · Mayfly",
-  description: "Write to the Mayfly team about a pilot, pricing or a problem, and we'll reply by email.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const page = (await siteForPages()).pages.contact;
+  return {
+    title: `${typeof page.title === "string" && page.title ? page.title : "Contact us"} · Mayfly`,
+    description: typeof page.description === "string" && page.description ? page.description : "Write to the Mayfly team about a pilot, pricing or a problem, and we'll reply by email.",
+  };
+}
 
-export default function Contact() {
-  return <ContactPage />;
+export default async function Contact() {
+  return <ContactPage page={(await siteForPages()).pages.contact} />;
 }
