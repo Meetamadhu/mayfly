@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LandingFooter, SiteHeader } from "@/components/landing";
+import { AppShell, type AppPage } from "@/components/app-shell";
 import { RichText } from "@/components/rich-text";
 import { ApplyForm } from "@/components/site-apply-form";
 import { mediaUrl } from "@/lib/rich-text";
@@ -22,19 +22,28 @@ import {
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
-const PATHS: Record<string, string> = { about: "/about", services: "/services", blog: "/blog", post: "/blog/", careers: "/careers", job: "/careers/", clients: "/clients", testimonials: "/testimonials", faq: "/faq" };
+const SHELL_PAGES: Record<string, AppPage> = {
+  about: "about",
+  services: "services",
+  blog: "blog",
+  post: "blog",
+  careers: "careers",
+  job: "careers",
+  clients: "clients",
+  testimonials: "testimonials",
+  faq: "faq",
+  privacy: "legal",
+  terms: "legal",
+};
 
+/** Inside the app shell (header, sidebar and footer), like Contact us and Pricing. */
 export function SiteFrame({ children, page }: { children: ReactNode; page?: string }) {
-  const path = page ? PATHS[page] : undefined;
   return (
-    <main className="lp ws-page" data-page={page}>
-      <a className="lp-skip" href="#ws-title">
-        Skip to content
-      </a>
-      <SiteHeader offHome sticky pagePath={path} />
-      {children}
-      <LandingFooter />
-    </main>
+    <AppShell active={(page && SHELL_PAGES[page]) || "home"}>
+      <div className="lp ws-page ws-in-shell" data-page={page}>
+        {children}
+      </div>
+    </AppShell>
   );
 }
 
