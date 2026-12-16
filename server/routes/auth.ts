@@ -1,11 +1,11 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion } from "@/lib/accounts";
+import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion } from "@/lib/accounts";
 import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import { findResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
 import { claimPending, reposOf } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
-import { createLimiter } from "@/lib/contact";
+import { createFailureCounter, createLimiter } from "@/lib/contact";
 import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { logAccount } from "@/lib/account-log";
@@ -53,9 +53,12 @@ const perAddress = createLimiter(3, 10 * 60 * 1000);
 const perSender = createLimiter(10, 10 * 60 * 1000);
 const overall = createLimiter(100, 60 * 60 * 1000);
 
-// Password sign-in: 10 tries per address and 30 per sender in 10 minutes. Sign-ups: 10 per sender an hour.
-const passwordPerAddress = createLimiter(10, 10 * 60 * 1000);
+// Password sign-in: 30 tries per sender in 10 minutes. Wrong passwords: 10 per email from one sender in 10 minutes,
+// and 30 per email from everyone in an hour. That last limit doesn't apply to a browser that has signed in to the
+// email before, so strangers' wrong tries can't keep the owner out. Sign-ups: 10 per sender an hour.
 const passwordPerSender = createLimiter(30, 10 * 60 * 1000);
+const wrongFromSender = createFailureCounter(10, 10 * 60 * 1000);
+const wrongForEmail = createFailureCounter(30, 60 * 60 * 1000);
 const signupPerSender = createLimiter(10, 60 * 60 * 1000);
 
 function header(req: Request) {
@@ -307,14 +310,17 @@ authRouter.post(
       sendJson(res, { ok: false, code: "invalid", error: "Enter your email and password." }, 400);
       return;
     }
-    if (!passwordPerAddress(email) || !passwordPerSender(req.ip ?? "unknown")) {
+    const sender = req.ip ?? "unknown";
+    const senderKey = `${email}\n${sender}`;
+    const knownDevice = deviceKnows(cookieFrom(req.headers.cookie, DEVICE_COOKIE), email);
+    if (!passwordPerSender(sender) || wrongFromSender.blocked(senderKey) || (!knownDevice && wrongForEmail.blocked(email))) {
       sendJson(res, { ok: false, code: "rate_limited", error: "Too many tries just now. Wait a few minutes and try again." }, 429);
       return;
     }
     const user = await exclusive(async () => {
       const state = await loadState();
       const found = state.users?.find((item) => item.email === email);
-      if (!found || !verifyPassword(body.password, found.passwordHash)) return null;
+      if (!verifyPasswordEvenly(body.password, found?.passwordHash) || !found) return null;
       if (isPaused(state.users, found.id)) return "paused" as const;
       const updated = { ...found, lastSignInAt: new Date().toISOString() };
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
@@ -326,6 +332,8 @@ authRouter.post(
       return;
     }
     if (!user) {
+      wrongFromSender.fail(senderKey);
+      wrongForEmail.fail(email);
       sendJson(
         res,
         {
@@ -342,7 +350,9 @@ authRouter.post(
       sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
       return;
     }
-    res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    wrongFromSender.clear(senderKey);
+    const device = issueDeviceToken(email);
+    res.set("Set-Cookie", [userCookie(session, USER_SESSION_SECONDS), ...(device ? [deviceCookie(device)] : [])]);
     sendJson(res, { ok: true, next: safeNext(body.next), user: publicUser(user) });
   }),
 );

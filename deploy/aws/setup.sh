@@ -105,6 +105,41 @@ if ! command -v docker >/dev/null 2>&1 || ! sudo docker compose version >/dev/nu
 fi
 sudo systemctl enable --now docker >/dev/null
 
+# Preview containers run pull-request code. Without this, that code could ask the cloud's metadata address
+# (169.254.169.254) for the server's AWS keys whenever the server has an IAM role. A small service puts the block in
+# Docker's own firewall chain at every boot, after Docker starts. Mayfly, Caddy and MongoDB use the host network, so
+# they aren't affected; only containers on Docker's networks (previews and their builds) are.
+say "Blocking the cloud metadata address for preview containers"
+sudo tee /usr/local/sbin/mayfly-block-metadata >/dev/null <<'EOF'
+#!/bin/sh
+# Refuse traffic from Docker containers to the cloud metadata address (IPv4 and IPv6). Safe to run again.
+for _ in 1 2 3 4 5 6 7 8 9 10; do iptables -L DOCKER-USER -n >/dev/null 2>&1 && break; sleep 2; done
+iptables -C DOCKER-USER -d 169.254.169.254/32 -j DROP 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254/32 -j DROP
+if ip6tables -L DOCKER-USER -n >/dev/null 2>&1; then
+  ip6tables -C DOCKER-USER -d fd00:ec2::254/128 -j DROP 2>/dev/null || ip6tables -I DOCKER-USER -d fd00:ec2::254/128 -j DROP
+fi
+exit 0
+EOF
+sudo chmod 755 /usr/local/sbin/mayfly-block-metadata
+sudo tee /etc/systemd/system/mayfly-block-metadata.service >/dev/null <<'EOF'
+[Unit]
+Description=Keep Mayfly preview containers away from the cloud metadata address
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/mayfly-block-metadata
+
+[Install]
+WantedBy=docker.service
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable mayfly-block-metadata.service >/dev/null 2>&1
+sudo systemctl restart mayfly-block-metadata.service
+
 mem_mb=$(awk '/MemTotal/ {print int($2 / 1024)}' /proc/meminfo)
 if [ "$mem_mb" -lt 4000 ] && [ -z "$(swapon --show --noheadings)" ]; then
   say "Adding 2 GB of swap (this server has only ${mem_mb} MB of memory)"
@@ -130,11 +165,27 @@ echo "Mayfly will be at https://$host"
 bridge_ip=$(ip -4 -o addr show docker0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1 || true)
 [[ "${bridge_ip:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || bridge_ip=""
 
+# Previews on their own address (PREVIEW_OWN_PORTS=1) get a host name that is a different site from Mayfly's, so
+# their scripts can't plant cookies Mayfly reads: 1-2-3-4.nip.io for Mayfly at 1-2-3-4.sslip.io (both services
+# answer with that IP). With your own domain, set PREVIEW_HOST in .env.local to a name on another domain.
+preview_host=""
+if [ -f .env.local ] && grep -Eq '^PREVIEW_OWN_PORTS=(1|true|on|yes)' .env.local; then
+  preview_host=$(grep -m1 '^PREVIEW_HOST=' .env.local | cut -d= -f2- | tr -d "\"' " || true)
+  if [ -z "$preview_host" ] && [[ $host == *.sslip.io ]]; then preview_host="${host%.sslip.io}.nip.io"; fi
+  if [ -z "$preview_host" ] || [ "$preview_host" = "$host" ]; then
+    echo "Note: previews with their own address share Mayfly's host name. Set PREVIEW_HOST in .env.local to a name on another domain."
+    preview_host=""
+  else
+    echo "Previews with their own address will be at https://$preview_host:14300 and up"
+  fi
+fi
+
 # Docker Compose reads .env for ${...} values in the compose files. Rewritten every run in case the IP changed.
 cat > .env <<EOF
 # Written by deploy/aws/setup.sh. Docker Compose reads it; edit .env.local for Mayfly's own settings.
 MAYFLY_HOST=$host
 PREVIEW_BASE_URL=https://$host
+PREVIEW_HOST=$preview_host
 PREVIEW_DB_BIND=${bridge_ip:-127.0.0.1}
 EOF
 
@@ -158,6 +209,10 @@ PREVIEW_REPOS=meetamadhu/mayfly-sample-app,meetamadhu/mayfly-sample-api,meetamad
 # 1 gives each preview its own address (https://<address>:14300 to :14399), which Next.js and most real apps need.
 # Open TCP 14300-14399 in the server's security group first. See "Give each preview its own address" in the guide.
 PREVIEW_OWN_PORTS=
+
+# 1 lets clients open previews on their own domain (pr-12.preview.client.com, with HTTPS). See "Let clients use
+# their own domain" in the guide.
+PREVIEW_CUSTOM_DOMAINS=
 
 # Previews and builds. Admins can change lifetime and sleep later on the Lifetime rules page.
 PREVIEW_TTL_HOURS=168
@@ -185,6 +240,22 @@ if ! grep -q '^MAYFLY_SECRETS_KEY=.\{32,\}' .env.local; then
   chmod 600 .env.local.new
   mv .env.local.new .env.local
 fi
+
+# Signs users' sign-in cookies. Kept apart from MAYFLY_SECRETS_KEY and the admin token, so each secret does one job.
+# Adding it signs everyone out once.
+if ! grep -q '^MAYFLY_SESSION_SECRET=.\{32,\}' .env.local; then
+  say "Adding MAYFLY_SESSION_SECRET for sign-in cookies (everyone signs in again once)"
+  { grep -v '^MAYFLY_SESSION_SECRET=' .env.local || true; printf 'MAYFLY_SESSION_SECRET=%s\n' "$(openssl rand -hex 32)"; } >.env.local.new
+  chmod 600 .env.local.new
+  mv .env.local.new .env.local
+fi
+
+# data/ holds Mayfly's state (password hashes, payments) and its backups: only Mayfly (uid 1000 in its container)
+# and root may read it. docker-compose.yml's data-owner step also hands the folder to uid 1000 at every start.
+sudo mkdir -p data
+sudo chown -R 1000:1000 data
+sudo chmod 700 data
+sudo find data -maxdepth 2 -type f \( -name '*.json' -o -name '*.json.gz' -o -name '*.before-*' \) -exec chmod 600 {} + 2>/dev/null || true
 
 # Mayfly's own data lives in MongoDB (the team's standard database), on this server unless MONGODB_URI is set to
 # another MongoDB (such as Atlas). The first start copies data/state.json in once and leaves the file as it was.
@@ -490,6 +561,35 @@ if [ -n "$local_mongo" ]; then
     fail "Mayfly's data in MongoDB doesn't match data/state.json. Mayfly's log says why: sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml logs --tail=50 mayfly"
   fi
 fi
+
+say "Checking that preview containers can't reach the cloud metadata address"
+if sudo docker run --rm --network bridge --entrypoint node node:22-bookworm-slim -e '
+  const r = require("http").get({ host: "169.254.169.254", path: "/", timeout: 3000 }, () => process.exit(0));
+  r.on("timeout", () => process.exit(1)); r.on("error", () => process.exit(1));' >/dev/null 2>&1; then
+  fail "a preview container reached 169.254.169.254. Check: sudo systemctl status mayfly-block-metadata"
+fi
+echo "  Blocked."
+
+# Copies of the daily backups off this server, when BACKUP_S3_URI (for example s3://my-bucket/mayfly) is in
+# .env.local. Uses the server's IAM role (it needs s3:PutObject and s3:ListBucket on that bucket). Runs once a day.
+backup_s3=$(grep -m1 '^BACKUP_S3_URI=' .env.local | cut -d= -f2- | tr -d "\"' " || true)
+offsite_cron=/etc/cron.daily/mayfly-offsite-backup
+if [ -n "$backup_s3" ]; then
+  [[ $backup_s3 =~ ^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9](/[A-Za-z0-9._/-]*)?$ ]] || fail "BACKUP_S3_URI must look like s3://bucket-name/folder."
+  say "Copying backups to $backup_s3 every day"
+  sudo tee "$offsite_cron" >/dev/null <<EOF
+#!/bin/sh
+# Copies Mayfly's backups to $backup_s3. Host network: the metadata block only covers Docker's own networks.
+docker run --rm --network host -v "$REPO_DIR/data/backups:/backups:ro" amazon/aws-cli:2.22.35 \\
+  s3 sync /backups "$backup_s3" --only-show-errors >/var/log/mayfly-offsite-backup.log 2>&1
+exit 0
+EOF
+  sudo chmod 755 "$offsite_cron"
+elif [ -f "$offsite_cron" ]; then
+  # BACKUP_S3_URI was taken out: stop copying. The script is turned off rather than deleted.
+  sudo chmod 644 "$offsite_cron"
+fi
+unset backup_s3 offsite_cron
 
 if [ -n "$preview_db" ]; then
   say "Checking the previews' MongoDB"

@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { SignInNotice } from "@/components/sign-in-notice";
 import { RepoDatabase } from "@/components/repo-database";
 import { RepoVars } from "@/components/repo-vars";
+import { RepoDomain } from "@/components/repo-domain";
 
 type Repo = { repository: string; previews: number; building: boolean };
 type Request = { id: string; repository: string; at: string; by: string; note?: string };
@@ -28,6 +29,7 @@ export function ReposPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [varsFor, setVarsFor] = useState<string | null>(null);
   const [dbFor, setDbFor] = useState<string | null>(null);
+  const [domainFor, setDomainFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/repos", { credentials: "include", cache: "no-store" });
@@ -108,7 +110,8 @@ export function ReposPage() {
           <h1 className="title-in-header">Repositories</h1>
           <p className="lede">
             Each pull request on these repositories gets its own preview, billed to your plan. Set each repository&apos;s
-            environment variables and secrets under Variables, and give each preview its own test database under Database. Ask for another repository below and the Mayfly team will connect it.
+            environment variables and secrets under Variables, give each preview its own test database under Database, and open its previews on your
+            own domain under Domain. Ask for another repository below and the Mayfly team will connect it.
           </p>
         </div>
       </section>
@@ -149,6 +152,7 @@ export function ReposPage() {
                         onClick={() => {
                           setVarsFor(varsFor === repo.repository ? null : repo.repository);
                           setDbFor(null);
+                          setDomainFor(null);
                         }}
                       >
                         Variables
@@ -162,9 +166,24 @@ export function ReposPage() {
                         onClick={() => {
                           setDbFor(dbFor === repo.repository ? null : repo.repository);
                           setVarsFor(null);
+                          setDomainFor(null);
                         }}
                       >
                         Database
+                      </button>
+                    ) : null}
+                    {listing.canRequest ? (
+                      <button
+                        type="button"
+                        className="secondary rp-open"
+                        aria-expanded={domainFor === repo.repository}
+                        onClick={() => {
+                          setDomainFor(domainFor === repo.repository ? null : repo.repository);
+                          setVarsFor(null);
+                          setDbFor(null);
+                        }}
+                      >
+                        Domain
                       </button>
                     ) : null}
                     {repo.building ? (
@@ -179,6 +198,7 @@ export function ReposPage() {
                   </div>
                   {varsFor === repo.repository ? <RepoVars repository={repo.repository} onClose={() => setVarsFor(null)} /> : null}
                   {dbFor === repo.repository ? <RepoDatabase repository={repo.repository} onClose={() => setDbFor(null)} /> : null}
+                  {domainFor === repo.repository ? <RepoDomain repository={repo.repository} onClose={() => setDomainFor(null)} /> : null}
                 </li>
               ))}
             </ul>

@@ -54,11 +54,30 @@ export function gatePortForPublic(value: unknown): number | null {
   return port - PUBLIC_PORT_OFFSET;
 }
 
+/**
+ * The host name previews with their own address are served on (PREVIEW_HOST), such as 13-202-0-130.nip.io while
+ * Mayfly is 13-202-0-130.sslip.io. On a different site, a preview's scripts can't plant cookies that Mayfly reads
+ * (cookies don't keep ports apart, so on Mayfly's own host name they could). Empty means Mayfly's own host name.
+ */
+export function previewHost() {
+  const raw = (process.env.PREVIEW_HOST ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(raw)) return "";
+  try {
+    if (raw === new URL(getConfig().previewBaseUrl).hostname.toLowerCase()) return "";
+  } catch {}
+  return raw;
+}
+
+/** True when previews with their own address are on a host name of their own (not Mayfly's). */
+export function previewsOnOwnHost() {
+  return previewsHaveOwnPorts() && previewHost() !== "";
+}
+
 /** The preview's own address for a path inside the app, such as https://host:14300/products?x=1. */
 export function ownPortUrl(gatePort: number, pathAndSearch: string) {
   const home = new URL(getConfig().previewBaseUrl);
   const path = pathAndSearch.startsWith("/") ? pathAndSearch : `/${pathAndSearch}`;
-  return `${home.protocol}//${home.hostname}:${publicPortForGate(gatePort)}${path}`;
+  return `${home.protocol}//${previewHost() || home.hostname}:${publicPortForGate(gatePort)}${path}`;
 }
 
 /** Only the web server on this machine may say which preview port a request came in on. */

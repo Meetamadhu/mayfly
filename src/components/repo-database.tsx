@@ -108,9 +108,9 @@ export function RepoDatabase({ repository, onClose }: { repository: string; onCl
   const kind = form.kind === "none" ? null : form.kind;
 
   return (
-    <form className="rv-panel ps-vars" onSubmit={(event) => void save(event)} aria-labelledby={`rd-${id}`}>
+    <form className="rv-panel ps-vars" onSubmit={(event) => void save(event)} aria-labelledby={`rdb-${id}`}>
       <div className="rv-head">
-        <h3 id={`rd-${id}`}>Database for each preview</h3>
+        <h3 id={`rdb-${id}`}>Database for each preview</h3>
         <button type="button" className="ps-link" onClick={close}>
           Close
         </button>
@@ -143,7 +143,7 @@ export function RepoDatabase({ repository, onClose }: { repository: string; onCl
                 <label key={choice} className="ps-check" data-on={form.kind === choice ? "1" : undefined}>
                   <input
                     type="radio"
-                    name={`rd-kind-${id}`}
+                    name={`rdb-kind-${id}`}
                     checked={form.kind === choice}
                     onChange={() => {
                       const keepsTemplate = listing.database?.seed === "template" && listing.database.kind === choice;

@@ -285,6 +285,11 @@ export function invoiceHtml(
     order.purpose === "plan" && order.planId === "payg"
       ? "Mayfly Pay as you go: plan start with prepaid credit for preview hosting"
       : "Mayfly prepaid credit for preview hosting";
+  // A promo discount is given at the time of sale, so the invoice is for the amount paid and says why it is lower.
+  const promoNote =
+    order.promo && order.discount
+      ? ` (₹${(order.amount + order.discount).toLocaleString("en-IN")} of credit, ₹${order.discount.toLocaleString("en-IN")} off with promo code ${order.promo})`
+      : "";
   const lines = (s: string) => esc(s).replace(/\n/g, "<br>");
   const taxRows =
     amounts.kind === "intra"
@@ -357,7 +362,7 @@ export function invoiceHtml(
   </section>
   <table>
     <thead><tr><th>#</th><th>Description</th>${settings.sac ? "<th>SAC</th>" : ""}<th class="n">${registered ? "Taxable value" : "Amount"}</th></tr></thead>
-    <tbody><tr><td>1</td><td>${esc(what)}</td>${settings.sac ? `<td>${esc(settings.sac)}</td>` : ""}<td class="n">${money(amounts.taxable)}</td></tr></tbody>
+    <tbody><tr><td>1</td><td>${esc(what + promoNote)}</td>${settings.sac ? `<td>${esc(settings.sac)}</td>` : ""}<td class="n">${money(amounts.taxable)}</td></tr></tbody>
   </table>
   <table class="totals">
     <tbody>

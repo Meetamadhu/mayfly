@@ -128,7 +128,7 @@ By default a preview opens at `https://<address>/p/<owner>/<repo>/<pr>/`. Apps t
 the root of the address, like Next.js (`/_next/...`), Vite builds or any `fetch("/api/...")`, then show without
 styling or data, because those requests reach Mayfly instead of the app.
 
-To give every preview its own address on the same name, such as `https://<address>:14301/`:
+To give every preview its own address, such as `https://13-202-0-130.nip.io:14301/`:
 
 1. In the server's security group, add an inbound rule: **Custom TCP**, port range **14300-14399**, from anywhere.
 2. Add a line to `~/mayfly/.env.local`:
@@ -139,14 +139,43 @@ To give every preview its own address on the same name, such as `https://<addres
 
 3. Run `bash ~/mayfly/deploy/aws/setup.sh` to restart.
 
+Previews get a host name of their own (`PREVIEW_HOST`): for Mayfly at `1-2-3-4.sslip.io`, setup.sh uses `1-2-3-4.nip.io`,
+which points at the same server. Being a different site matters: a preview's scripts can't plant cookies that Mayfly
+reads. Mayfly checks who may open a preview on its own address, as before, then sends the browser on with a pass that
+lasts two minutes and becomes a four-hour cookie for that one preview. With your own domain, set
+`PREVIEW_HOST=<a name on another domain>` in `.env.local` and point it at the server too.
+
 Links in pull request comments and on the board don't change: `/p/...` still works and takes you to the preview's
 own address. To go back, remove the line and run `setup.sh` again.
 
 Some office and school networks block ports other than 80 and 443. If a preview doesn't open from one of those, try
-another network. Previews on their own address are still on your server's name, so the browser treats them as the
-same site as Mayfly: Mayfly's sign-in cookie can't be read by a preview (it's HttpOnly and removed before the app),
-and admin actions are refused unless they come from Mayfly's own address, but keep `PREVIEW_REPOS` to repositories
-you trust.
+another network. Mayfly's sign-in cookies are never sent to a preview's own address, and admin actions are refused
+unless they come from Mayfly's own address; still, keep `PREVIEW_REPOS` to repositories you trust.
+
+## Let clients use their own domain
+
+Clients can open their previews on a domain of theirs, such as `https://pr-12.preview.client.com`, set on
+**Repositories → Domain**. They prove the domain is theirs with a DNS TXT record (`_mayfly.<domain>`), and point
+`*.<domain>` at this server with a CNAME. Caddy then gets a certificate for each preview name the first time it's
+opened, but only after asking Mayfly, which says yes only for `pr-<n>.<verified domain>` with a real preview.
+
+To turn it on:
+
+1. Make sure the security group allows inbound **80** and **443** from anywhere (setup already needs them).
+2. Add a line to `~/mayfly/.env.local`:
+
+   ```bash
+   PREVIEW_CUSTOM_DOMAINS=1
+   ```
+
+3. Run `bash ~/mayfly/deploy/aws/setup.sh` to restart.
+
+Clients can add and verify a domain while this is off; their previews just keep Mayfly's address until it's on.
+Access doesn't change: a visitor on a client's domain without access is sent to the preview's `/p/...` link on
+Mayfly's address, where the usual checks run (team sign-in, admin, share link, preview password), and comes back with
+a one-time ticket. Mayfly's own sign-in cookies never reach a client's domain. To see or remove domains as the
+admin: `GET /api/admin/domains` and `DELETE /api/admin/domains/<domain>` with the admin token. If DNS lookups on the
+server are slow to see new records, set `MAYFLY_DNS_SERVERS=1.1.1.1,8.8.8.8` in `.env.local`.
 
 ## Backups
 
@@ -163,7 +192,15 @@ Restore stops Mayfly for about a minute, puts the backup back, keeps a copy of w
 These backups are on the server's own disk, so terminating the server deletes them. To keep copies that survive the server, either:
 
 - **Download one** from the Admin page now and then, or
+- **Copy them to S3 every day**: make a private S3 bucket, give the server an IAM role that may `s3:PutObject` and `s3:ListBucket` on it, add `BACKUP_S3_URI=s3://<bucket>/mayfly` to `.env.local` and run `setup.sh` again. It installs a daily job that copies `data/backups` there (its log is `/var/log/mayfly-offsite-backup.log`). Preview containers can't use that role: setup.sh blocks them from the metadata address the keys come from. Or
 - **Snapshot the disk daily** with AWS: EC2 → Elastic Block Store → **Lifecycle Manager** → Create lifecycle policy → EBS snapshot policy. Target the volume by a tag you add to it (for example `backup=daily`), schedule **Daily**, and keep a count of 7. Snapshot storage is billed (from your credit on the free plan), and for a disk this size it's small, but check the EBS pricing page.
+
+## Security settings setup.sh makes
+
+- **Metadata block.** Preview containers run pull-request code, so they're kept away from AWS's metadata address (169.254.169.254), where an IAM role's keys come from. The `mayfly-block-metadata` service adds the firewall rule after Docker starts, and setup.sh checks it from a test container. For extra safety, also set the instance's metadata "hop limit" to 1: EC2 → Instances → select the server → Actions → Instance settings → **Modify instance metadata options** → IMDSv2 **Required**, hop limit **1**.
+- **Sign-in secret.** `MAYFLY_SESSION_SECRET` in `.env.local` signs users' sign-in cookies. setup.sh makes one if it's missing; everyone signs in again once when it's added.
+- **Data folder.** `data/` (state, backups) is readable only by Mayfly's own user (uid 1000) and root.
+- **Mayfly without root, and a Docker guard.** The Mayfly container runs as an unprivileged user. It reaches Docker only through `docker-guard` (`docker/docker-guard.mjs`), which refuses privileged containers, host folders, added rights, the host network, devices, root users and ports open to the world, so a bug in Mayfly can't be turned into control of the server. A refusal shows in `sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml logs docker-guard`.
 
 ## Update to the latest code
 

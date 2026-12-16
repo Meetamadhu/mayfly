@@ -194,8 +194,8 @@ export function TwoStepPanel() {
       )}
       <p className="help ts-note">
         Lost the phone? Add <code>MAYFLY_ADMIN_TWO_STEP=off</code> to the server&apos;s .env.local and restart, sign in with
-        the token, turn two-step off here (no code needed then), remove the line and set it up again. Scripts that send the token in the Authorization header
-        keep working; keep the token secret.
+        the token, turn two-step off here (no code needed then), remove the line and set it up again. While it&apos;s on,
+        scripts that send the token in the Authorization header work only when they run on the server itself.
       </p>
     </section>
   );
