@@ -45,6 +45,8 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
  * page and the footer, with no app sidebar, page bar or intro slides. Signed in, they keep the sidebar.
  */
 const WEBSITE_PAGES: AppPage[] = ["home", "pricing", "contact", "about", "services", "blog", "careers", "clients", "testimonials", "faq", "legal", "app", "signin", "notfound", "error"];
+/** The header menu marks the website page you're on (Blog and Docs inside Resources). */
+const SITE_PATHS: Partial<Record<AppPage, string>> = { home: "/", services: "/services", about: "/about", blog: "/blog", docs: "/docs" };
 /** Remembers, for this tab, that someone was signed in, so their sidebar shows at once on the next page. */
 const SHELL_SIGNED_IN_KEY = "mayfly-shell-signed-in";
 
@@ -960,7 +962,7 @@ export function AppShell({
     <SiteHeader
       offHome
       onContactPage={active === "contact"}
-      pagePath={active === "home" ? "/" : undefined}
+      pagePath={SITE_PATHS[active]}
       session={{ admin: adminShown, user: Boolean(user) }}
       account={adminShown || user ? accountMenu : undefined}
       theme={theme}

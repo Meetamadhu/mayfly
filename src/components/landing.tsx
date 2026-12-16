@@ -594,8 +594,8 @@ export const NAV_LINKS = [
   { href: "/services", label: "Services" },
   { href: "#plans", label: "Plans" },
   { href: "/blog", label: "Blog" },
-  { href: "/about", label: "About us" },
   { href: "/docs", label: "Docs" },
+  { href: "/about", label: "About us" },
   { href: "/contact", label: "Contact us" },
 ];
 
@@ -767,8 +767,8 @@ export function SiteHeader({
   );
 }
 
-/** Signed out: one "Sign in" button that opens Sign in and Sign up. Closes on Escape, outside click or Tab away. */
-function AccountDropdown() {
+/** A <details> dropdown that closes on Escape, a click outside or focus moving away. */
+function useDropdown() {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function close(event: Event) {
@@ -788,6 +788,12 @@ function AccountDropdown() {
       document.removeEventListener("focusin", close);
     };
   }, []);
+  return ref;
+}
+
+/** Signed out: one "Sign in" button that opens Sign in and Sign up. Closes on Escape, outside click or Tab away. */
+function AccountDropdown() {
+  const ref = useDropdown();
   return (
     <details ref={ref} className="lp-account-dd">
       <summary className="lp-signin">
@@ -810,6 +816,33 @@ function AccountDropdown() {
   );
 }
 
+/** The header links grouped under Resources (the phone menu still lists them one by one). */
+const RESOURCE_HREFS = ["/blog", "/docs"];
+
+function ResourcesMenu({ pagePath }: { pagePath?: string }) {
+  const ref = useDropdown();
+  const items = NAV_LINKS.filter((link) => RESOURCE_HREFS.includes(link.href));
+  const here = (href: string) => Boolean(pagePath) && (pagePath === href || Boolean(pagePath?.startsWith(`${href}/`)));
+  return (
+    <details ref={ref} className="lp-res-dd" data-current={items.some((item) => here(item.href)) ? "1" : undefined}>
+      <summary>
+        Resources
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="lp-res-menu">
+        {items.map((item) => (
+          <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>
+            <strong>{item.label}</strong>
+            <span>{item.href === "/blog" ? "Product news, how-tos and updates" : "Set up and use Mayfly"}</span>
+          </a>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function NavLinks({
   current,
   onContactPage = false,
@@ -824,7 +857,9 @@ export function NavLinks({
 }) {
   return (
     <nav className="lp-menu" aria-label="Home page sections">
-      {NAV_LINKS.map((link) => {
+      {NAV_LINKS.filter((link) => !RESOURCE_HREFS.includes(link.href) || link.href === RESOURCE_HREFS[0]).map((link) => {
+        // Blog and Docs sit together under Resources, where Blog used to be.
+        if (link.href === RESOURCE_HREFS[0]) return <ResourcesMenu key="resources" pagePath={pagePath} />;
         const isContact = link.href === "/contact";
         const isPage = link.href.startsWith("/");
         const href = (onContactPage || offHome) && !isPage ? `/${link.href}` : link.href;
