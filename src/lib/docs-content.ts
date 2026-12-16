@@ -486,7 +486,7 @@ export const DOC_PAGES: DocPage[] = [
     slug: "signing-in",
     section: "Your account",
     title: "Signing in and staying safe",
-    summary: "Passwords, automatic sign-out and what to do if you forget your password.",
+    summary: "Passwords, two-step sign-in, automatic sign-out and what to do if you forget your password.",
     blocks: [
       { h2: "Ways to sign in" },
       { p: "Sign in with your email and password, or with GitHub if the server has GitHub sign-in turned on." },
@@ -498,7 +498,30 @@ export const DOC_PAGES: DocPage[] = [
         ],
       },
       { h2: "Change your password" },
-      { p: "Open [Password](/password) from the account menu, enter your current password and a new one." },
+      { p: "Open [Password and two-step](/password) from the account menu, enter your current password and a new one." },
+      { h2: "Two-step sign-in" },
+      {
+        p: "Two-step sign-in asks for a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password and others) after your password, email link or GitHub. Someone who learns your password still can't get in. It's optional and set per person, so each team member turns it on for themselves.",
+      },
+      {
+        ol: [
+          "Open [Password and two-step](/password) from the account menu and press **Set up two-step sign-in**.",
+          "In your authenticator app, choose **Add** → **Enter a setup key** and type the key Mayfly shows (or tap **Open in authenticator app** on your phone).",
+          "Type the 6-digit code the app shows and press **Turn on**.",
+          "Save the **ten recovery codes** Mayfly shows (copy or download them). They're shown only once.",
+        ],
+      },
+      {
+        p: "Turning it on signs you out everywhere else. From then on, after your password, email link or GitHub, Mayfly asks for the newest code from the app. Codes change every 30 seconds and each works once.",
+      },
+      { h2: "Lost your phone" },
+      {
+        ul: [
+          "On the code page, choose **Lost your phone? Use a recovery code** and type one of your saved codes. Each works once; Mayfly tells you how many are left.",
+          "Signed in on a new phone? Turn two-step off and on again to move it, or make **New recovery codes** (the old ones stop working).",
+          "No phone and no recovery codes? [Contact us](/contact). Once we've checked it's really you, we turn two-step sign-in off for your account so you can sign in and set it up again.",
+        ],
+      },
       { h2: "Forgot your password" },
       {
         p: "[Contact us](/contact). We'll send you a one-time reset link that works for 24 hours. Open it, choose a new password, and you're signed in.",
@@ -521,7 +544,8 @@ export const DOC_PAGES: DocPage[] = [
         ul: [
           "**Add client** (top of Accounts): make an account for a client with their email and a password.",
           "**Give a repository** to an account, or free it.",
-          "**Set password** or make a **Reset link** (24 hours) to send on WhatsApp.",
+          "**Set password** or make a **Reset link** (24 hours) to send on WhatsApp. A client with two-step sign-in on still needs their code after a reset.",
+          "**Reset two-step** (shown when a client has **Two-step on**): turns off two-step sign-in for someone who lost their phone and recovery codes, and signs them out everywhere. Check it's really them first, for example by calling a number you already know. It's recorded in their account activity.",
           "**Pause / Resume** a client: they can't sign in or start previews, and running previews are put to sleep.",
           "**Delete** a client for good (type DELETE to confirm): they can't sign in, their repositories go back to the server and running previews sleep. Their payments stay in Revenue and GST invoices. Delete a client's team members first.",
         ],

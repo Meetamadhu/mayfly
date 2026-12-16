@@ -16,6 +16,8 @@ type AccountRow = {
   teamOf?: string;
   /** Set when the admin paused this account. */
   suspendedAt?: string;
+  /** True when this person turned on two-step sign-in. */
+  twoStep?: boolean;
   /** Set when a Pay as you go account's credit is at or below its warning amount ("low") or used up ("out"). */
   creditAlert?: "low" | "out";
   /** Monthly spending limit in rupees, this month's spend, and whether it's reached. */
@@ -286,7 +288,7 @@ export function AccountsPanel() {
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "The password wasn't set.");
       setNotice(
-        `New password set for ${user.name}${user.email ? ` (${user.email})` : ""}. Send it to them; they can change it from their account menu → Change password.`,
+        `New password set for ${user.name}${user.email ? ` (${user.email})` : ""}. Send it to them; they can change it from their account menu → Password and two-step.`,
       );
       setError(null);
       setPwFor(null);
@@ -378,6 +380,32 @@ export function AccountsPanel() {
       await load();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "That didn't change.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Turn off two-step sign-in for someone who lost their phone and recovery codes (after checking it's them). */
+  async function resetTwoStep(user: AccountRow) {
+    if (busy) return;
+    if (
+      !window.confirm(
+        `Turn off two-step sign-in for ${user.name}${user.email ? ` (${user.email})` : ""}?\n\nOnly do this once you're sure it's really them (for example, call them on a number you already know). ` +
+          "They're signed out everywhere, then sign in with their password, email link or GitHub alone, and can set two-step up again on a new phone.",
+      )
+    )
+      return;
+    setBusy(`2fa:${user.id}`);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}/two-step`, { method: "DELETE", credentials: "include" });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? "Two-step sign-in wasn't turned off.");
+      setNotice(`Two-step sign-in is off for ${user.name}. Ask them to set it up again from their account menu → Password and two-step.`);
+      setError(null);
+      await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Two-step sign-in wasn't turned off.");
     } finally {
       setBusy(null);
     }
@@ -659,6 +687,11 @@ export function AccountsPanel() {
               </div>
               <div className="ac-ledger">
                 {user.suspendedAt ? <span className="adm-chip ac-paused">Paused</span> : null}
+                {user.twoStep ? (
+                  <span className="adm-chip ac-two-step" title="This person signs in with a code from an authenticator app too">
+                    Two-step on
+                  </span>
+                ) : null}
                 <span className="adm-chip">{user.plan}</span>
                 <span className="ac-credit" data-alert={user.creditAlert}>{rupees(user.credit)} credit</span>
                 {user.creditAlert ? (
@@ -719,6 +752,17 @@ export function AccountsPanel() {
                 >
                   {busy === `reset:${user.id}` ? "Making…" : "Reset link"}
                 </button>
+                {user.twoStep ? (
+                  <button
+                    type="button"
+                    className="secondary ac-take"
+                    disabled={Boolean(busy)}
+                    title="Turn off two-step sign-in for someone who lost their phone and recovery codes"
+                    onClick={() => void resetTwoStep(user)}
+                  >
+                    {busy === `2fa:${user.id}` ? "Turning off…" : "Reset two-step"}
+                  </button>
+                ) : null}
                 {user.teamOf ? null : (
                   <button
                     type="button"

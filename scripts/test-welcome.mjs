@@ -4,7 +4,7 @@
  * survives reloads; DELETE brings it back; team members see nothing; visitors get 401; cross-site changes and
  * view-as can't hide it. "First preview" stays ticked once seen.
  * Run: npm run build && node scripts/test-welcome.mjs
- * Uses ./data (JSON state) and deletes it afterwards, and port 13054.
+ * Uses ./data (JSON state) and deletes it afterwards, and port 13081.
  */
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -14,7 +14,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 13054;
+const PORT = 13081;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SESSION_SECRET = randomBytes(24).toString("hex");
 const ADMIN = randomBytes(32).toString("hex");
