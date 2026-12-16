@@ -49,6 +49,10 @@ export default function AdminLoginPage() {
         setNeedCode(true);
         return;
       }
+      if (body?.code === "token_locked") {
+        setProblem(body.error);
+        return;
+      }
       if (body?.code === "two_step_wrong" || body?.code === "two_step_locked") {
         setCode("");
         setProblem(body.error);

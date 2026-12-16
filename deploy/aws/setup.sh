@@ -250,6 +250,13 @@ if ! grep -q '^MAYFLY_SESSION_SECRET=.\{32,\}' .env.local; then
   mv .env.local.new .env.local
 fi
 
+# A short admin token can be guessed (the sign-in form locks an address out after 10 wrong tokens, but that only
+# slows guessing). Not changed here, because the admin may rely on the one they have: just a warning.
+admin_token=$(grep -m1 '^MAYFLY_ADMIN_TOKEN=' .env.local | cut -d= -f2- | tr -d "\"' " || true)
+if [ -n "$admin_token" ] && [ "${#admin_token}" -lt 32 ]; then
+  echo "Warning: MAYFLY_ADMIN_TOKEN in .env.local is shorter than 32 characters. Replace it with: openssl rand -hex 32"
+fi
+
 # data/ holds Mayfly's state (password hashes, payments) and its backups: only Mayfly (uid 1000 in its container)
 # and root may read it. docker-compose.yml's data-owner step also hands the folder to uid 1000 at every start.
 sudo mkdir -p data

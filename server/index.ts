@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { renewSessions } from "./middleware/renew-sessions";
 import { viewAs } from "./middleware/view-as";
 import { adminTokenLocal } from "./middleware/admin-token-local";
+import { noteForwardedWithoutTrust, trustProxySetting } from "./lib/trust-proxy";
 import { apiNotFound, freshPages, siteHeaders } from "./middleware/site-headers";
 import type { Server } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -133,9 +134,14 @@ async function main() {
 
   const server = express();
   server.disable("x-powered-by");
-  // Behind a proxy on the same machine (deploy/aws sets TRUST_PROXY=loopback), read https from X-Forwarded-Proto
-  // so preview apps are told the real protocol. Unset everywhere else, which keeps the old behaviour.
-  if (process.env.TRUST_PROXY === "loopback") server.set("trust proxy", "loopback");
+  // Behind a proxy (deploy/aws sets TRUST_PROXY=loopback; other hosts set the number of proxies), read the visitor's
+  // address and https from X-Forwarded-*, so rate limits count each visitor and previews are told the real protocol.
+  const trustProxy = trustProxySetting();
+  if (trustProxy !== null) server.set("trust proxy", trustProxy);
+  server.use((req: Request, _res: Response, next: NextFunction) => {
+    noteForwardedWithoutTrust(req.headers, trustProxy !== null);
+    next();
+  });
 
   // A preview's own port (PREVIEW_OWN_PORTS=1) belongs entirely to the preview: checked before anything else.
   server.use(adminTokenLocal);
@@ -224,6 +230,12 @@ async function main() {
   if (!dev && !process.env.MAYFLY_SESSION_SECRET?.trim()) {
     console.warn(
       "Warning: MAYFLY_SESSION_SECRET isn't set, so sign-in cookies are signed with another secret. Set it to a long random value (deploy/aws/setup.sh does this).",
+    );
+  }
+  const adminToken = (process.env.MAYFLY_ADMIN_TOKEN ?? "").trim();
+  if (!dev && adminToken && adminToken.length < 32) {
+    console.warn(
+      "Warning: MAYFLY_ADMIN_TOKEN is shorter than 32 characters, so it could be guessed. Use a long random value (openssl rand -hex 32).",
     );
   }
   if (previewsHaveOwnPorts() && !previewsOnOwnHost()) {

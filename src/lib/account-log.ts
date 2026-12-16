@@ -15,6 +15,7 @@ export type AccountLogKind =
   | "member_left"
   | "role_changed"
   | "credit_added"
+  | "credit_refunded"
   | "plan_changed"
   | "warning_changed"
   | "password_changed"
@@ -49,6 +50,7 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "member_left",
   "role_changed",
   "credit_added",
+  "credit_refunded",
   "plan_changed",
   "warning_changed",
   "password_changed",

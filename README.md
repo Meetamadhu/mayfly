@@ -209,9 +209,11 @@ Payments are off until you add keys, and then Pay as you go needs credit. To set
 2. On the server, add them to `.env.local` with an editor (`nano ~/mayfly/.env.local`), never in the repository or a chat:
    `RAZORPAY_KEY_ID=rzp_test_…` and `RAZORPAY_KEY_SECRET=…`
 3. Restart Mayfly: `sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml up -d --force-recreate mayfly`
-4. Optional but recommended: in the Razorpay Dashboard add a webhook to `https://<your Mayfly>/api/webhooks/razorpay` with the events `order.paid` and `payment.captured`, choose a secret, and put it in `.env.local` as `RAZORPAY_WEBHOOK_SECRET`. It adds credit even if someone closes the tab mid-payment.
+4. Optional but recommended: in the Razorpay Dashboard add a webhook to `https://<your Mayfly>/api/webhooks/razorpay` with the events `order.paid`, `payment.captured` and `refund.processed`, choose a secret, and put it in `.env.local` as `RAZORPAY_WEBHOOK_SECRET`. It adds credit even if someone closes the tab mid-payment.
 
 In test mode, pay with the UPI ID `success@razorpay` (or `failure@razorpay` to see a failure) or Razorpay's test cards. Mayfly checks Razorpay's signature on the server before adding any credit, uses its own record of each order's amount, and adds each payment once even if the browser and the webhook both report it. The key secret and webhook secret never leave the server. **Live keys** (`rzp_live_…`, real money) are refused unless `RAZORPAY_ALLOW_LIVE=true`; taking real payments also needs Razorpay's business KYC and your own refund and terms pages.
+
+An unpaid order is kept for 7 days, so a payment Razorpay confirms late (by webhook) is still credited. A refund made in the Razorpay Dashboard (with the `refund.processed` webhook on) takes back the credit that payment bought, in proportion for a partial refund; Billing shows the payment as refunded and the account log notes it. Credit already used can't be taken back, so credit left can go below zero. Invoices already issued are not changed: issue a credit note yourself if you need one.
 
 ## Contact us
 
@@ -219,8 +221,7 @@ The **Contact us** page (`/contact`, linked from the home page's top bar and foo
 message. Messages are kept on the Mayfly server with the rest of its data (and in backups) and nothing is emailed.
 Admins read them on **Messages** (`/messages`, in the admin menu), reply by email, mark them read or delete them; the
 newest 200 are kept. The form takes JSON only, so other websites can't post into it, and it allows 3 messages per
-address in 10 minutes and 30 an hour overall. Behind Render's proxy every visitor shares one address, so there the
-per-address limit applies to everyone together.
+address in 10 minutes and 30 an hour overall.
 
 ## Welcome checklist for new clients
 
@@ -323,6 +324,14 @@ To demo the time limit, set TTL minutes to `0`, choose **Open**, then choose **R
 Previews are served from the same address as Mayfly, so the preview proxy removes Mayfly's admin sign-in cookie (`mayfly_admin`) from every request it forwards, and drops any attempt by a preview to set it. A pull request's code never sees the admin's session. The preview's own cookies pass through as normal.
 
 Preview processes receive only `PATH`, `NODE_ENV` and `PREVIEW_*` variables (plus the Windows system variables Node needs). `GITHUB_TOKEN`, `MAYFLY_GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET` and `MAYFLY_ADMIN_TOKEN` never reach them.
+
+**Behind a proxy.** Rate limits and sign-in lockouts count by the visitor's address. Behind a proxy, set `TRUST_PROXY` so Mayfly reads it from `X-Forwarded-For`: `loopback` for a proxy on the same machine (`deploy/aws` does this for Caddy), or the number of proxies in front of Mayfly (`1` to `5`) on hosts such as Render or Railway. Without it every visitor shares the proxy's address and one limit, and Mayfly logs a warning the first time a forwarded request arrives. Setting too many trusts addresses the visitor made up, so use the real count.
+
+**Admin token.** The sign-in form locks an address out for 15 minutes after 10 wrong tokens. Use a long random token (`openssl rand -hex 32`, which `deploy/aws/setup.sh` makes); Mayfly and setup.sh warn when it's shorter than 32 characters.
+
+**Account checks.** Sign-up says when an email already has an account, so a client who forgot can sign in instead. One address gets that answer 5 times an hour, then the usual "too many tries". With email set up (SMTP), "Create account" by email link always answers the same way and tells an existing owner in the email instead.
+
+**Secrets on the server.** `~/mayfly/.env.local` holds every secret in plain text, readable only by its owner (mode 600, set by setup.sh). That is fine for the pilot. For a wider launch, keep them in AWS Secrets Manager or SSM Parameter Store and write `.env.local` from there at start-up, so a copy of the disk or a backup doesn't carry them.
 
 ## Known limitations
 

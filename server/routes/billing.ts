@@ -11,7 +11,9 @@ import {
   creditLeft,
   isCreditLow,
   markPaid,
+  markRefunded,
   paidFromWebhook,
+  refundFromWebhook,
   razorpaySettings,
   receiptText,
   setWarnBelow,
@@ -51,7 +53,7 @@ import { promoAttemptsLeft, notePromoMiss } from "../lib/promo-attempts";
  *   POST /api/billing/verify         Checkout's { razorpay_order_id, razorpay_payment_id, razorpay_signature }
  *   GET  /api/billing/alert          low or used-up credit to show as a banner in the app (null when fine)
  *   GET  /api/billing/receipt/:id    plain-text receipt for a paid order
- *   POST /api/webhooks/razorpay      order.paid / payment.captured, signed with RAZORPAY_WEBHOOK_SECRET
+ *   POST /api/webhooks/razorpay      order.paid / payment.captured / refund.processed, signed with RAZORPAY_WEBHOOK_SECRET
  */
 export const billingRouter = Router();
 
@@ -130,6 +132,7 @@ function view(state: State, id: LedgerId) {
         paymentId: o.paymentId,
         ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
         ...(o.promo ? { promo: o.promo, credit: creditOf(o), discount: o.discount } : {}),
+        ...(o.refunds?.length ? { refunded: Math.round(o.refunds.reduce((sum, r) => sum + r.amount, 0) * 100) / 100 } : {}),
         receipt: receiptText(o, left),
       })),
     invoices: invoicesReady(state.invoiceSettings) ? { ready: true, mode: state.invoiceSettings.mode } : { ready: false },
@@ -579,6 +582,34 @@ billingRouter.post(
       payload = JSON.parse(raw.toString("utf8"));
     } catch {
       sendJson(res, { ok: false, error: "Webhook body was not JSON." }, 400);
+      return;
+    }
+    const refund = refundFromWebhook(payload);
+    if (refund) {
+      // A refund made in the Razorpay dashboard takes back the credit that payment bought.
+      const outcome = await exclusive(async () => {
+        const state = await loadState();
+        for (const { id, billing } of allLedgers(state)) {
+          const result = markRefunded(billing, refund);
+          if (!result.known) continue;
+          if (result.changed) {
+            setLedger(state, id, { billing: result.billing });
+            if (id) {
+              const test = result.order?.mode === "test" ? " (test)" : "";
+              logAccount(state, {
+                accountId: id,
+                actorId: null,
+                kind: "credit_refunded",
+                detail: `${rupees(refund.amount)} refunded, ${rupees(result.credit)} credit taken back${test}`,
+              });
+            }
+            await saveState(state);
+          }
+          return result;
+        }
+        return null;
+      });
+      sendJson(res, { ok: true, refunded: Boolean(outcome?.changed), known: Boolean(outcome) });
       return;
     }
     const paid = paidFromWebhook(payload);

@@ -38,6 +38,8 @@ export type BillingView = {
     paidAt?: string;
     paymentId?: string;
     invoiceNo?: string;
+    /** Rupees Razorpay refunded for this payment (its credit was taken back). */
+    refunded?: number;
     receipt: string;
   }[];
   /** GST invoices: on once the Mayfly admin has saved their business details. */
@@ -437,6 +439,7 @@ export function BillingPage() {
                             {order.purpose === "plan" ? "Plan start · Pay as you go" : "Credit top-up"}
                             {order.paidAt ? ` · ${day(order.paidAt)}` : ""}
                             {order.mode === "test" ? " · test" : ""}
+                            {order.refunded ? ` · ${formatRupees(order.refunded)} refunded` : ""}
                           </span>
                           <span className="bl-ref">
                             {order.invoiceNo ? `${order.invoiceNo} · ` : ""}

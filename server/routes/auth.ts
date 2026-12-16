@@ -61,6 +61,13 @@ const passwordPerSender = createLimiter(30, 10 * 60 * 1000);
 const wrongFromSender = createFailureCounter(10, 10 * 60 * 1000);
 const wrongForEmail = createFailureCounter(30, 60 * 60 * 1000);
 const signupPerSender = createLimiter(10, 60 * 60 * 1000);
+/**
+ * "An account already exists for this email" helps a client who forgot they signed up, but it also tells a stranger
+ * who is a client. One address gets that answer 5 times an hour; after that, the same "too many tries" as anyone.
+ */
+const existsPerSender = createLimiter(5, 60 * 60 * 1000);
+const EXISTS_ANSWER = { ok: false, code: "exists", field: "email", error: "An account already exists for this email. Use Sign in instead." };
+const TOO_MANY_EXISTS = { ok: false, code: "rate_limited", error: "Too many tries just now. Try again later." };
 
 function header(req: Request) {
   return (name: string): string | null => {
@@ -213,11 +220,21 @@ authRouter.post(
       sendJson(res, { ok: false, code: "rate_limited", error: "Too many sign-in emails just now. Try again in a few minutes." }, 429);
       return;
     }
-    const name = cleanName(body.name);
+    let name = cleanName(body.name);
+    let alreadyHas = false;
     if (body.create === true || name) {
       const existing = (await loadState()).users?.some((user) => user.email === email);
-      if (existing) {
-        sendJson(res, { ok: false, code: "exists", field: "email", error: "An account already exists for this email. Use Sign in instead." }, 409);
+      if (existing && mail.ok) {
+        // With email set up, answer as for a new account and tell the owner in the email instead, so this form
+        // can't be used to check who has an account.
+        alreadyHas = true;
+        name = undefined;
+      } else if (existing) {
+        if (!existsPerSender(req.ip ?? "unknown")) {
+          sendJson(res, TOO_MANY_EXISTS, 429);
+          return;
+        }
+        sendJson(res, EXISTS_ANSWER, 409);
         return;
       }
     }
@@ -233,8 +250,10 @@ authRouter.post(
         await sendMail(mail.settings.target, {
           from: mail.settings.from,
           to: [email],
-          subject: name ? "Finish creating your Mayfly account" : "Your Mayfly sign-in link",
-          text: name
+          subject: alreadyHas ? "You already have a Mayfly account" : name ? "Finish creating your Mayfly account" : "Your Mayfly sign-in link",
+          text: alreadyHas
+            ? `Someone (hopefully you) asked to create a Mayfly account for this email, but you already have one.\n\nOpen this link to sign in to it:\n\n${url}\n\nIt works once, for 15 minutes. If this wasn't you, you can ignore this email.`
+            : name
             ? `Hi ${name},\n\nOpen this link to finish creating your Mayfly account and sign in:\n\n${url}\n\nIt works once, for 15 minutes. If you didn't ask for an account, you can ignore this email.`
             : `Open this link to sign in to Mayfly:\n\n${url}\n\nIt works once, for 15 minutes. If you didn't ask to sign in, you can ignore this email.`,
         });
@@ -283,7 +302,11 @@ authRouter.post(
       return made.user;
     });
     if (!created) {
-      sendJson(res, { ok: false, code: "exists", field: "email", error: "An account already exists for this email. Use Sign in instead." }, 409);
+      if (!existsPerSender(req.ip ?? "unknown")) {
+        sendJson(res, TOO_MANY_EXISTS, 429);
+        return;
+      }
+      sendJson(res, EXISTS_ANSWER, 409);
       return;
     }
     const session = issueUserSession(created.id);

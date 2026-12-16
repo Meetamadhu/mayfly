@@ -56,7 +56,11 @@ export type BillingOrder = {
   credit?: number;
   promo?: string;
   discount?: number;
+  /** Razorpay refunds of this payment (rupees refunded, and the credit taken back for each). */
+  refunds?: OrderRefund[];
 };
+
+export type OrderRefund = { id: string; amount: number; credit: number; at: string };
 
 /** The credit an order adds when paid. */
 export function creditOf(order: Pick<BillingOrder, "amount" | "credit">) {
@@ -111,6 +115,16 @@ function promoOf(o: Partial<BillingOrder>): Pick<BillingOrder, "credit" | "promo
   return { credit: o.credit, promo: o.promo, discount: o.discount };
 }
 
+/** Saved refunds, if well formed. */
+function refundsOf(value: unknown): Pick<BillingOrder, "refunds"> {
+  if (!Array.isArray(value)) return {};
+  const refunds = value.filter(
+    (r): r is OrderRefund =>
+      Boolean(r) && typeof r.id === "string" && /^rfnd_[A-Za-z0-9]{6,40}$/.test(r.id) && money(r.amount) && money(r.credit) && typeof r.at === "string",
+  );
+  return refunds.length ? { refunds: refunds.map((r) => ({ id: r.id, amount: r.amount, credit: r.credit, at: r.at })) } : {};
+}
+
 /** Saved billing if it's well formed; damaged orders are dropped, not loaded. */
 export function asBilling(value: unknown): Billing | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -141,6 +155,7 @@ export function asBilling(value: unknown): Billing | undefined {
       ...(typeof o.paymentId === "string" && /^pay_[A-Za-z0-9]{6,40}$/.test(o.paymentId) ? { paymentId: o.paymentId } : {}),
       ...(typeof o.invoiceNo === "string" && /^[A-Z0-9-]{1,10}\/\d{4}-\d{2}\/\d{4,6}$/.test(o.invoiceNo) ? { invoiceNo: o.invoiceNo } : {}),
       ...promoOf(o),
+      ...refundsOf(o.refunds),
     });
   }
   return {
@@ -181,11 +196,14 @@ export function setWarnBelow(billing: Billing | undefined, warnBelow: number): B
   return next;
 }
 
-/** Remember a new order (unpaid ones older than a day are dropped). */
+/** How long an unpaid order is kept, so a payment Razorpay confirms late (by webhook) is still credited. */
+export const UNPAID_ORDER_DAYS = 7;
+
+/** Remember a new order (unpaid ones older than UNPAID_ORDER_DAYS are dropped). */
 export function addOrder(billing: Billing | undefined, order: BillingOrder, now = Date.now()): Billing {
   const next = billing ? { ...billing, orders: [...billing.orders] } : emptyBilling();
-  const day = 24 * 60 * 60 * 1000;
-  const kept = next.orders.filter((o) => o.id !== order.id && (o.status === "paid" || now - Date.parse(o.createdAt) < day));
+  const keep = UNPAID_ORDER_DAYS * 24 * 60 * 60 * 1000;
+  const kept = next.orders.filter((o) => o.id !== order.id && (o.status === "paid" || now - Date.parse(o.createdAt) < keep));
   next.orders = [order, ...kept].slice(0, KEPT_ORDERS);
   return next;
 }
@@ -207,6 +225,39 @@ export function markPaid(billing: Billing | undefined, orderId: string, paymentI
   };
   if (isCreditLow(next) === false) next.lowNotified = null;
   return { billing: next, credited: true, known: true, order: paid };
+}
+
+/**
+ * Take back the credit a refunded payment bought. A partial refund takes back the same share of the order's credit
+ * (a promo's extra credit included). Safe to call twice for the same refund; never takes back more than the order
+ * added. Credit already used can't be returned, so credit left may go below zero.
+ */
+export function markRefunded(
+  billing: Billing | undefined,
+  refund: { refundId: string; paymentId: string; orderId: string | null; amount: number },
+  now = Date.now(),
+) {
+  const current = billing ?? emptyBilling();
+  const order = current.orders.find(
+    (o) => o.status === "paid" && (o.paymentId === refund.paymentId || (refund.orderId !== null && o.id === refund.orderId)),
+  );
+  if (!order) return { billing: current, changed: false, known: false, order: null as BillingOrder | null, credit: 0 };
+  const refunds = order.refunds ?? [];
+  if (refunds.some((r) => r.id === refund.refundId)) return { billing: current, changed: false, known: true, order, credit: 0 };
+  const refundedSoFar = refunds.reduce((sum, r) => sum + r.amount, 0);
+  const takenSoFar = refunds.reduce((sum, r) => sum + r.credit, 0);
+  const amount = round2(Math.max(0, Math.min(refund.amount, order.amount - refundedSoFar)));
+  const full = creditOf(order);
+  const credit = round2(
+    order.amount > 0 && refundedSoFar + amount >= order.amount ? full - takenSoFar : Math.min(full - takenSoFar, (full * amount) / order.amount),
+  );
+  const updated: BillingOrder = { ...order, refunds: [...refunds, { id: refund.refundId, amount, credit, at: new Date(now).toISOString() }] };
+  const next: Billing = {
+    ...current,
+    credited: round2(Math.max(0, current.credited - credit)),
+    orders: current.orders.map((o) => (o.id === order.id ? updated : o)),
+  };
+  return { billing: next, changed: true, known: true, order: updated, credit };
 }
 
 /** Add credit given for free (a free-credit promo code): no order, no payment, no invoice. */
@@ -320,6 +371,27 @@ export async function createRazorpayOrder(
     throw new Error(res.status === 401 ? "Razorpay didn't accept the keys. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET." : `Razorpay couldn't create the payment: ${reason}`);
   }
   return { id: body.id };
+}
+
+/** A refund.processed webhook's refund id, payment id, order id and rupees refunded, if it is one. */
+export function refundFromWebhook(payload: unknown): { refundId: string; paymentId: string; orderId: string | null; amount: number } | null {
+  const p = payload as {
+    event?: string;
+    payload?: {
+      refund?: { entity?: { id?: string; payment_id?: string; amount?: number; currency?: string } };
+      payment?: { entity?: { id?: string; order_id?: string } };
+    };
+  };
+  if (p?.event !== "refund.processed") return null;
+  const refund = p.payload?.refund?.entity;
+  const refundId = refund?.id;
+  const paymentId = refund?.payment_id ?? p.payload?.payment?.entity?.id;
+  const orderId = p.payload?.payment?.entity?.order_id;
+  if (typeof refundId !== "string" || typeof paymentId !== "string") return null;
+  if (refund?.currency !== undefined && refund.currency !== "INR") return null;
+  // Razorpay gives amounts in paise.
+  if (typeof refund?.amount !== "number" || !Number.isInteger(refund.amount) || refund.amount <= 0) return null;
+  return { refundId, paymentId, orderId: typeof orderId === "string" ? orderId : null, amount: refund.amount / 100 };
 }
 
 /** The order and payment ids in an order.paid or payment.captured webhook, if it is one. */
