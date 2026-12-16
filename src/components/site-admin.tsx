@@ -12,7 +12,6 @@ import {
   LEGAL_LABELS,
   PAGE_EXTRA,
   PAGE_FIELDS,
-  PAGE_KEYS,
   PAGE_LABELS,
   PAGE_PATHS,
   PAGE_ROLES,
@@ -51,7 +50,69 @@ type View = {
   staff?: StaffRow[];
 };
 
-type Section = { id: string; label: string; group: string };
+type Board = {
+  id: string;
+  label: string;
+  group: "Pages" | "Library";
+  page?: PageKey;
+  legal?: boolean;
+  collections?: CollectionKey[];
+  applications?: boolean;
+  media?: boolean;
+  access?: boolean;
+  log?: boolean;
+};
+
+/** One entry per public page, with the lists that belong on that page. */
+const BOARDS: Board[] = [
+  { id: "home", label: "Home", group: "Pages", page: "home" },
+  { id: "about", label: "About us", group: "Pages", page: "about", collections: ["team", "milestones"] },
+  { id: "services", label: "Services and products", group: "Pages", page: "services", collections: ["services"] },
+  { id: "blog", label: "Blog", group: "Pages", page: "blog", collections: ["posts"] },
+  { id: "careers", label: "Careers", group: "Pages", page: "careers", collections: ["jobs"] },
+  { id: "contact", label: "Contact us", group: "Pages", page: "contact" },
+  { id: "clients", label: "Clients and partners", group: "Pages", page: "clients", collections: ["clients"] },
+  { id: "testimonials", label: "Testimonials", group: "Pages", page: "testimonials", collections: ["testimonials"] },
+  { id: "faq", label: "FAQs", group: "Pages", page: "faq", collections: ["faqs"] },
+  { id: "legal", label: "Privacy and Terms", group: "Pages", legal: true },
+  { id: "media", label: "Pictures and media", group: "Library", media: true },
+  { id: "applications", label: "Job applications", group: "Library", applications: true },
+  { id: "access", label: "Who can edit", group: "Library", access: true },
+  { id: "log", label: "Change log", group: "Library", log: true },
+];
+
+const BOARD_HELP: Partial<Record<string, string>> = {
+  home: "Headings, the company line and the announcement. FAQs, reviews and client logos you mark for the home page show there too.",
+  about: "The story, mission and vision, then the people and the timeline.",
+  services: "The introduction, then each service or product, its picture and the price visitors read. The amounts people are charged are set in Billing.",
+  blog: "The introduction, then each article, announcement or company news post. Add a cover picture or a video on the post.",
+  careers: "The introduction and each opening. People apply on the job page; their applications are under Job applications.",
+  contact: "The introduction, email addresses, phone, hours and address on Contact us.",
+  clients: "The introduction, then each client or partner, with a logo.",
+  testimonials: "The introduction, then each review, rating and photo.",
+  faq: "The introduction, then each question and answer.",
+};
+
+/** Old links from the previous menu. */
+const HASH_ALIAS: Record<string, string> = {
+  pages: "home",
+  posts: "blog",
+  jobs: "careers",
+  faqs: "faq",
+  team: "about",
+  milestones: "about",
+};
+
+const COLLECTION_LIVE: Partial<Record<CollectionKey, string>> = {
+  services: "/services",
+  posts: "/blog",
+  jobs: "/careers",
+  clients: "/clients",
+  testimonials: "/testimonials",
+  faqs: "/faq",
+  team: "/about",
+  milestones: "/about",
+};
 
 const COLLECTION_PATHS: Partial<Record<CollectionKey, (item: Item) => string>> = {
   services: (item) => `/services#${String(item.slug ?? "")}`,
@@ -64,17 +125,21 @@ const COLLECTION_PATHS: Partial<Record<CollectionKey, (item: Item) => string>> =
   milestones: () => "/about",
 };
 
-function sectionsFor(editor: EditorInfo): Section[] {
-  const may = (roles: SiteRole[]) => editor.admin || (editor.role !== null && roles.includes(editor.role));
-  const list: Section[] = [];
-  if (PAGE_KEYS.some((key) => may(PAGE_ROLES[key]))) list.push({ id: "pages", label: "Page text and banners", group: "Pages" });
-  if (may(["editor"])) list.push({ id: "legal", label: "Privacy and Terms", group: "Pages" });
-  for (const spec of COLLECTIONS) if (may(spec.roles)) list.push({ id: spec.key, label: spec.title, group: "Lists" });
-  if (may(["editor", "hiring"])) list.push({ id: "applications", label: "Job applications", group: "Lists" });
-  if (may(["editor", "writer"])) list.push({ id: "media", label: "Pictures", group: "Library" });
-  if (editor.admin) list.push({ id: "access", label: "Who can edit", group: "Library" });
-  if (may(["editor"])) list.push({ id: "log", label: "Change log", group: "Library" });
-  return list;
+function mayRole(editor: EditorInfo, roles: SiteRole[]) {
+  return editor.admin || (editor.role !== null && roles.includes(editor.role));
+}
+
+function boardsFor(editor: EditorInfo): Board[] {
+  return BOARDS.filter((board) => {
+    if (board.page && mayRole(editor, PAGE_ROLES[board.page])) return true;
+    if (board.collections?.some((key) => mayRole(editor, COLLECTIONS.find((spec) => spec.key === key)?.roles ?? []))) return true;
+    if (board.legal && mayRole(editor, ["editor"])) return true;
+    if (board.media && mayRole(editor, ["editor", "writer"])) return true;
+    if (board.applications && mayRole(editor, ["editor", "hiring"])) return true;
+    if (board.access && editor.admin) return true;
+    if (board.log && mayRole(editor, ["editor"])) return true;
+    return false;
+  });
 }
 
 async function call(method: string, url: string, body?: unknown, raw?: { type: string; name: string; data: Blob }) {
@@ -91,7 +156,7 @@ async function call(method: string, url: string, body?: unknown, raw?: { type: s
 export function SiteAdmin() {
   const [view, setView] = useState<View | null>(null);
   const [problem, setProblem] = useState<{ status: number; text: string } | null>(null);
-  const [section, setSection] = useState<string>("pages");
+  const [section, setSection] = useState<string>("home");
 
   const load = useCallback(async () => {
     const { status, json } = await call("GET", "/api/site/admin");
@@ -107,15 +172,15 @@ export function SiteAdmin() {
     void load();
   }, [load]);
 
-  const sections = useMemo(() => (view ? sectionsFor(view.editor) : []), [view]);
+  const sections = useMemo(() => (view ? boardsFor(view.editor) : []), [view]);
 
   useEffect(() => {
     if (!sections.length) return;
-    const fromHash = window.location.hash.slice(1);
+    const fromHash = HASH_ALIAS[window.location.hash.slice(1)] ?? window.location.hash.slice(1);
     const wanted = sections.find((s) => s.id === fromHash)?.id;
     setSection((current) => wanted ?? (sections.some((s) => s.id === current) ? current : sections[0].id));
     const onHash = () => {
-      const id = window.location.hash.slice(1);
+      const id = HASH_ALIAS[window.location.hash.slice(1)] ?? window.location.hash.slice(1);
       if (sections.some((s) => s.id === id)) setSection(id);
     };
     window.addEventListener("hashchange", onHash);
@@ -134,8 +199,8 @@ export function SiteAdmin() {
       <div className="wa">
         <header className="wa-head">
           <div>
-            <h1>Website</h1>
-            <p>Change what the public website shows. Saved changes are live straight away.</p>
+            <h1>Content</h1>
+            <p>Every public page is here. Edit the words, pictures, services, blog, jobs, clients, reviews and FAQs. A saved change is on the website straight away.</p>
           </div>
           {view ? (
             <p className="wa-who">
@@ -160,10 +225,16 @@ export function SiteAdmin() {
               <label className="wa-nav-select">
                 <span className="wa-sr">Section</span>
                 <select value={section} onChange={(event) => go(event.target.value)}>
-                  {sections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
+                  {groups.map((group) => (
+                    <optgroup key={group} label={group}>
+                      {sections
+                        .filter((s) => s.group === group)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                    </optgroup>
                   ))}
                 </select>
               </label>
@@ -186,15 +257,21 @@ export function SiteAdmin() {
               </div>
             </nav>
             <div className="wa-main">
-              {section === "pages" ? <PagesSection view={view} onView={setView} /> : null}
-              {section === "legal" ? <LegalSection view={view} onView={setView} /> : null}
-              {COLLECTIONS.filter((spec) => spec.key === section).map((spec) => (
-                <CollectionSection key={spec.key} spec={spec} view={view} onView={setView} />
-              ))}
-              {section === "applications" ? <ApplicationsSection view={view} onView={setView} /> : null}
-              {section === "media" ? <MediaSection view={view} onView={setView} /> : null}
-              {section === "access" ? <AccessSection view={view} onView={setView} /> : null}
-              {section === "log" ? <LogSection view={view} /> : null}
+              {sections
+                .filter((board) => board.id === section)
+                .map((board) =>
+                  board.page || board.collections ? (
+                    <PageBoard key={board.id} board={board} view={view} onView={setView} onOpen={go} />
+                  ) : (
+                    <div key={board.id} className="wa-card">
+                      {board.legal ? <LegalSection view={view} onView={setView} /> : null}
+                      {board.applications ? <ApplicationsSection view={view} onView={setView} /> : null}
+                      {board.media ? <MediaSection view={view} onView={setView} /> : null}
+                      {board.access ? <AccessSection view={view} onView={setView} /> : null}
+                      {board.log ? <LogSection view={view} /> : null}
+                    </div>
+                  ),
+                )}
             </div>
           </div>
         ) : null}
@@ -646,29 +723,41 @@ function SectionHead({ title, children }: { title: string; children?: ReactNode 
   );
 }
 
-function PagesSection({ view, onView }: SectionProps) {
-  const pages = PAGE_KEYS.filter((key) => view.editor.admin || (view.editor.role && PAGE_ROLES[key].includes(view.editor.role)));
-  const [page, setPage] = useState<PageKey>(pages[0]);
+function PageBoard({ board, view, onView, onOpen }: SectionProps & { board: Board; onOpen: (id: string) => void }) {
+  const page = board.page;
+  const canEditPage = Boolean(page && mayRole(view.editor, PAGE_ROLES[page]));
   const upload = useUpload(onView);
-  // The home page keeps its own picture of the product instead of a banner.
-  const fields = [...PAGE_FIELDS.filter((field) => page !== "home" || field.key !== "banner"), ...(PAGE_EXTRA[page] ?? [])];
+  const fields = page ? [...PAGE_FIELDS.filter((field) => page !== "home" || field.key !== "banner"), ...(PAGE_EXTRA[page] ?? [])] : [];
+  const collections = (board.collections ?? [])
+    .map((key) => COLLECTIONS.find((spec) => spec.key === key))
+    .filter((spec): spec is CollectionSpec => Boolean(spec && mayRole(view.editor, spec.roles)));
+  const newApplications = view.site.applications.filter((item) => item.status === "new").length;
   return (
-    <section>
-      <SectionHead title="Page text and banners">
-        <a className="wa-view-link" href={PAGE_PATHS[page]} target="_blank" rel="noopener">
-          View page ↗
-        </a>
-      </SectionHead>
-      <div className="wa-tabs" role="tablist" aria-label="Pages">
-        {pages.map((key) => (
-          <button key={key} type="button" role="tab" aria-selected={key === page} onClick={() => setPage(key)}>
-            {PAGE_LABELS[key]}
+    <div className="wa-board">
+      {BOARD_HELP[board.id] ? <p className="wa-help wa-board-help">{BOARD_HELP[board.id]}</p> : null}
+      {canEditPage && page ? (
+        <section className="wa-card">
+          <SectionHead title={`${PAGE_LABELS[page]} — headings and text`}>
+            <a className="wa-view-link" href={PAGE_PATHS[page]} target="_blank" rel="noopener">
+              View live ↗
+            </a>
+          </SectionHead>
+          <EditForm key={page} fields={fields} initial={view.site.pages[page]} media={view.site.media} onUpload={upload} onSave={saveWith(onView, "PUT", `/api/site/admin/pages/${page}`)} />
+        </section>
+      ) : null}
+      {collections.map((spec) => (
+        <div key={spec.key} className="wa-card">
+          <CollectionSection spec={spec} view={view} onView={onView} />
+        </div>
+      ))}
+      {board.id === "careers" && mayRole(view.editor, ["editor", "hiring"]) ? (
+        <p className="wa-help">
+          <button type="button" className="wa-text-btn" onClick={() => onOpen("applications")}>
+            Job applications{newApplications ? ` (${newApplications} new)` : ""}
           </button>
-        ))}
-      </div>
-      {page === "home" ? <p className="wa-help">The home page shows FAQs and testimonials you mark for it, and client logos once you add some.</p> : null}
-      <EditForm key={page} fields={fields} initial={view.site.pages[page]} media={view.site.media} onUpload={upload} onSave={saveWith(onView, "PUT", `/api/site/admin/pages/${page}`)} />
-    </section>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -680,7 +769,7 @@ function LegalSection({ view, onView }: SectionProps) {
     <section>
       <SectionHead title="Privacy and Terms">
         <a className="wa-view-link" href={`/${page}`} target="_blank" rel="noopener">
-          View page ↗
+          View live ↗
         </a>
       </SectionHead>
       <div className="wa-tabs" role="tablist" aria-label="Legal pages">
@@ -691,10 +780,9 @@ function LegalSection({ view, onView }: SectionProps) {
         ))}
       </div>
       <p className="wa-note">
-        These start as drafts written from how Mayfly works. A lawyer should check them, and every [square bracket] must be filled in with your
-        business details, before they can be shown. Until then the website says the page is being finalised.
+        Edit the policy here. Tick "A lawyer has reviewed this text" and "Show on the website" to publish your version. Until both are on, visitors see the starting text.
       </p>
-      {current.published ? null : <p className="wa-help">Hidden from the website now.</p>}
+      {current.published ? null : <p className="wa-help">Your version is hidden. Visitors still see the starting text.</p>}
       <EditForm key={page} fields={LEGAL_FIELDS} initial={current} media={view.site.media} onUpload={upload} onSave={saveWith(onView, "PUT", `/api/site/admin/legal/${page}`)} />
     </section>
   );
@@ -739,7 +827,7 @@ function CollectionSection({ spec, view, onView }: SectionProps & { spec: Collec
         <SectionHead title={current ? `Edit ${spec.noun}` : `New ${spec.noun}`}>
           {current && COLLECTION_PATHS[spec.key] && current.published ? (
             <a className="wa-view-link" href={COLLECTION_PATHS[spec.key]!(current)} target="_blank" rel="noopener">
-              View on the website ↗
+              View live ↗
             </a>
           ) : null}
         </SectionHead>
@@ -770,9 +858,16 @@ function CollectionSection({ spec, view, onView }: SectionProps & { spec: Collec
   return (
     <section>
       <SectionHead title={spec.title}>
-        <button type="button" className="lp-btn" onClick={() => setEditing("new")} disabled={items.length >= spec.max}>
-          Add {spec.noun}
-        </button>
+        <span className="wa-section-actions">
+          {COLLECTION_LIVE[spec.key] ? (
+            <a className="wa-view-link" href={COLLECTION_LIVE[spec.key]} target="_blank" rel="noopener">
+              View live ↗
+            </a>
+          ) : null}
+          <button type="button" className="lp-btn" onClick={() => setEditing("new")} disabled={items.length >= spec.max}>
+            Add {spec.noun}
+          </button>
+        </span>
       </SectionHead>
       <p className="wa-help">{spec.help}</p>
       {items.length > 8 ? (
@@ -992,7 +1087,7 @@ function AccessSection({ view, onView }: SectionProps) {
       <SectionHead title="Who can edit" />
       <p className="wa-help">
         Give people in your team a role so they can edit the website without the admin token. They sign in with their own Mayfly account and see
-        Website in their menu. Only you, the admin, can change this list.
+        Content in their menu. Only you, the admin, can change this list.
       </p>
       <ul className="wa-roles">
         {SITE_ROLES.map((key) => (

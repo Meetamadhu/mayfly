@@ -101,7 +101,7 @@ function inListTab(env: Environment, tab: ListTab) {
   return true;
 }
 
-export function AdminPanel() {
+export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews" | "people" | "settings" }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +117,7 @@ export function AdminPanel() {
   const [keepAwakeHours, setKeepAwakeHours] = useState<1 | 2 | 4 | 8>(1);
   const [activityOpen, setActivityOpen] = useState(false);
   // Which Admin tab is open (from ?tab=, or an old #section link): each shows only its own sections.
-  const [tab, setTab] = useState<ReturnType<typeof adminTabFrom>>("previews");
+  const [tab, setTab] = useState<ReturnType<typeof adminTabFrom>>(initialTab);
   useEffect(() => {
     setTab(adminTabFrom(window.location.search, window.location.hash));
   }, []);
@@ -187,7 +187,8 @@ export function AdminPanel() {
   async function readBody(response: Response) {
     const body = (await response.json()) as { error?: string };
     if (response.status === 401) {
-      window.location.assign("/admin/login");
+      const next = `${window.location.pathname}${window.location.search}`;
+      window.location.assign(`/admin/login?next=${encodeURIComponent(next)}`);
       throw new Error("Your sign-in ran out. Please sign in again.");
     }
     if (!response.ok) throw new Error(body.error || `Something went wrong (error ${response.status}). Please try again.`);
@@ -370,14 +371,16 @@ export function AdminPanel() {
   ].filter(Boolean) as string[];
 
   return (
-    <AppShell active="admin" githubConnected={Boolean(config?.githubConnected)} onSignOut={signOut}>
+    <AppShell active="admin" adminTab={tab} githubConnected={Boolean(config?.githubConnected)} onSignOut={signOut}>
       <div className="admin-panel admin-in-shell">
       <section className="board-welcome page-head-inline">
         <div>
-          <h1 className="title-in-header">Admin</h1>
+          <h1 className="title-in-header">{tab === "people" ? "People & money" : "Admin"}</h1>
         </div>
       </section>
 
+      {tab === "previews" ? (
+      <>
       <div className="adm-toolbar">
         <button type="button" className="adm-tool" onClick={() => setActivityOpen(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -393,9 +396,6 @@ export function AdminPanel() {
           ) : null}
         </button>
       </div>
-
-
-      {tab === "previews" ? (
       <section className="panel" aria-label="Previews">
         <div className="ledger-head">
           <div>
@@ -555,6 +555,7 @@ export function AdminPanel() {
         {error ? <p className="error" role="alert">{error}</p> : null}
         {notice ? <p className="notice" role="status">{notice}</p> : null}
       </section>
+      </>
       ) : null}
 
       <div className="workspace">

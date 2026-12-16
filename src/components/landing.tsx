@@ -219,6 +219,9 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   const home = content.pages.home;
   const homeFaqs = content.faqs.filter((faq) => faq.home === true);
   const usps = Array.isArray(home.usps) && home.usps.length ? (home.usps as string[]) : ["Free for one project, no card", "For teams on GitHub", "Uses your Dockerfile, or writes one"];
+  const aboutVision = typeof content.pages.about.vision === "string" ? content.pages.about.vision.trim() : "";
+  const vision = (typeof home.vision === "string" && home.vision.trim()) || aboutVision || "Let everyone on a team see a change working before it ships, without paying for servers that sit idle.";
+  const serviceCards = content.services.filter((item) => item.published !== false).slice(0, 3);
   const customTitle = typeof home.title === "string" && home.title !== DEFAULT_HOME_TITLE ? home.title : null;
   const homeExtras = content.testimonials.some((t) => t.featured === true && t.sample !== true) || content.clients.some((c) => c.sample !== true) ? content : null;
   const [live, setLive] = useState<Live>(null);
@@ -348,6 +351,38 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           ))}
         </ul>
       </section>
+
+      <section className="lp-section lp-vision" aria-labelledby="lp-vision-title">
+        <p className="lp-kicker">The company</p>
+        <h2 id="lp-vision-title">{vision}</h2>
+        <a className="lp-vision-more" href="/about">
+          About us
+        </a>
+      </section>
+
+      {serviceCards.length ? (
+        <section className="lp-section lp-services" aria-labelledby="lp-services-title">
+          <p className="lp-kicker">What we offer</p>
+          <h2 id="lp-services-title">Services</h2>
+          <ul className="lp-service-cards">
+            {serviceCards.map((item) => {
+              const href = typeof item.ctaHref === "string" && item.ctaHref ? item.ctaHref : `/services#${String(item.slug ?? "")}`;
+              const label = typeof item.ctaLabel === "string" && item.ctaLabel ? item.ctaLabel : "Learn more";
+              return (
+                <li key={item.id}>
+                  <h3>{String(item.name)}</h3>
+                  <p>{String(item.summary ?? "")}</p>
+                  {typeof item.priceNote === "string" && item.priceNote ? <p className="lp-service-price">{item.priceNote}</p> : null}
+                  <a href={href}>{label}</a>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="lp-faq-more">
+            <a href="/services">See all services</a>
+          </p>
+        </section>
+      ) : null}
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
@@ -528,6 +563,12 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             <a className="lp-btn-ghost lp-btn-lg" href="/docs">
               Read the docs
             </a>
+            <a className="lp-btn-ghost lp-btn-lg" href="/contact">
+              Contact us
+            </a>
+            <a className="lp-btn-ghost lp-btn-lg" href="/careers">
+              Careers
+            </a>
           </div>
         </div>
       </section>
@@ -588,15 +629,35 @@ function HomeExtras({ site }: { site: PublicSite }) {
   );
 }
 
-/** The top-bar menu, one rounded bar of plain links. Also used on the Contact us page. */
+/** Primary header links. About us stands on its own. Resources is the only dropdown. */
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
-  { href: "#plans", label: "Plans" },
-  { href: "/blog", label: "Blog" },
-  { href: "/docs", label: "Docs" },
-  { href: "/about", label: "About us" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/contact", label: "Contact us" },
+  { href: "/about", label: "About us" },
+];
+
+/** Pages that are not in the header bar. The phone menu and the sidebar still list them. */
+const MORE_LINKS = [
+  { href: "/clients", label: "Clients and partners" },
+  { href: "/testimonials", label: "Testimonials" },
+  { href: "/careers", label: "Careers" },
+  { href: "/faq", label: "FAQs" },
+];
+
+const RESOURCE_LINKS = [
+  { href: "/docs", label: "Docs", text: "Set up and use Mayfly" },
+  { href: "/blog", label: "Blog", text: "Product news and updates" },
+];
+
+/** Phone menu: every public page, including the legal pages. */
+const MOBILE_LINKS = [
+  ...NAV_LINKS,
+  ...MORE_LINKS,
+  ...RESOURCE_LINKS.map(({ href, label }) => ({ href, label })),
+  { href: "/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms of Service" },
 ];
 
 /**
@@ -736,7 +797,7 @@ export function SiteHeader({
           {menuPages}
           <nav aria-label="Menu">
             {/* In the app, Docs is already among its pages above. */}
-            {NAV_LINKS.filter((link) => !(menuPages && link.href === "/docs")).map((link) => (
+            {MOBILE_LINKS.filter((link) => !(menuPages && (link.href === "/docs" || link.href === "/pricing"))).map((link) => (
               <a
                 key={link.href}
                 href={sectionHref(link.href)}
@@ -816,17 +877,32 @@ function AccountDropdown() {
   );
 }
 
-/** The header links grouped under Resources (the phone menu still lists them one by one). */
-const RESOURCE_HREFS = ["/blog", "/docs"];
-
-function ResourcesMenu({ pagePath }: { pagePath?: string }) {
+function NavDropdown({ label, items, pagePath }: { label: string; items: { href: string; label: string; text: string }[]; pagePath?: string }) {
   const ref = useDropdown();
-  const items = NAV_LINKS.filter((link) => RESOURCE_HREFS.includes(link.href));
   const here = (href: string) => Boolean(pagePath) && (pagePath === href || Boolean(pagePath?.startsWith(`${href}/`)));
+  // Desktop uses a fine pointer, so the menu opens on hover. A click would toggle it shut again.
+  const hoverOpens = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   return (
-    <details ref={ref} className="lp-res-dd" data-current={items.some((item) => here(item.href)) ? "1" : undefined}>
-      <summary>
-        Resources
+    <details
+      ref={ref}
+      className="lp-res-dd"
+      data-current={items.some((item) => here(item.href)) ? "1" : undefined}
+      onMouseEnter={() => {
+        if (hoverOpens() && ref.current) ref.current.open = true;
+      }}
+      onMouseLeave={() => {
+        if (hoverOpens() && ref.current && !ref.current.matches(":focus-within")) ref.current.open = false;
+      }}
+      onFocus={() => {
+        if (hoverOpens() && ref.current) ref.current.open = true;
+      }}
+    >
+      <summary
+        onClick={(event) => {
+          if (hoverOpens()) event.preventDefault();
+        }}
+      >
+        {label}
         <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -835,7 +911,7 @@ function ResourcesMenu({ pagePath }: { pagePath?: string }) {
         {items.map((item) => (
           <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>
             <strong>{item.label}</strong>
-            <span>{item.href === "/blog" ? "Product news, how-tos and updates" : "Set up and use Mayfly"}</span>
+            <span>{item.text}</span>
           </a>
         ))}
       </div>
@@ -856,10 +932,8 @@ export function NavLinks({
   offHome?: boolean;
 }) {
   return (
-    <nav className="lp-menu" aria-label="Home page sections">
-      {NAV_LINKS.filter((link) => !RESOURCE_HREFS.includes(link.href) || link.href === RESOURCE_HREFS[0]).map((link) => {
-        // Blog and Docs sit together under Resources, where Blog used to be.
-        if (link.href === RESOURCE_HREFS[0]) return <ResourcesMenu key="resources" pagePath={pagePath} />;
+    <nav className="lp-menu" aria-label="Site">
+      {NAV_LINKS.map((link) => {
         const isContact = link.href === "/contact";
         const isPage = link.href.startsWith("/");
         const href = (onContactPage || offHome) && !isPage ? `/${link.href}` : link.href;
@@ -876,6 +950,7 @@ export function NavLinks({
           </a>
         );
       })}
+      <NavDropdown label="Resources" items={RESOURCE_LINKS} pagePath={pagePath} />
     </nav>
   );
 }
@@ -895,22 +970,19 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     ],
   },
   {
-    title: "Company",
+    title: "Resources",
     links: [
-      { href: "/about", label: "About us" },
-      { href: "/clients", label: "Clients and partners" },
-      { href: "/testimonials", label: "Testimonials" },
+      { href: "/docs", label: "Docs" },
       { href: "/blog", label: "Blog" },
-      { href: "/careers", label: "Careers" },
+      { href: "/faq", label: "FAQs" },
+      { href: "/pricing#calculator", label: "Estimate your bill" },
     ],
   },
   {
-    title: "Help",
+    title: "Legal",
     links: [
-      { href: "/docs", label: "Docs" },
-      { href: "/faq", label: "FAQs" },
-      { href: "/pricing#calculator", label: "Estimate your bill" },
-      { href: "/contact", label: "Contact us", newTab: true },
+      { href: "/privacy", label: "Privacy Policy" },
+      { href: "/terms", label: "Terms of Service" },
     ],
   },
   {

@@ -46,10 +46,6 @@ export function RevenuePanel() {
     <section className="panel config-check rev-panel" id="revenue" aria-label="Revenue">
       <div className="rev-head">
         <h2>Revenue</h2>
-        <label className="rev-test">
-          <input type="checkbox" checked={includeTest} onChange={(event) => setIncludeTest(event.target.checked)} />
-          <span>Include test payments</span>
-        </label>
       </div>
       <p className="help">
         {includeTest ? "Including test payments." : "Live Razorpay payments."}
@@ -70,6 +66,10 @@ export function RevenuePanel() {
               <small>
                 {revenue.payments} {revenue.payments === 1 ? "payment" : "payments"}
               </small>
+              <label className="rev-test">
+                <input type="checkbox" checked={includeTest} onChange={(event) => setIncludeTest(event.target.checked)} />
+                <span>Include test payments</span>
+              </label>
             </div>
             <div className="rev-tile">
               <span>This month</span>
@@ -112,7 +112,7 @@ export function RevenuePanel() {
 
           <h3>Top spenders</h3>
           {revenue.topSpenders.length === 0 ? (
-            <p className="ac-empty">No payments yet.</p>
+            <p className="chart-empty">No payments yet.</p>
           ) : (
             <div className="rev-table-wrap">
               <table className="rev-table">

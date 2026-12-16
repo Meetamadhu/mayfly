@@ -575,12 +575,21 @@ export function AccountsPanel() {
       ) : null}
       {server && serverHasSomething && users.length > 0 ? (
         <div className="ac-server" role="note">
-          <strong>From before accounts</strong>
           <p>
-            This server has its own {server.plan} plan, {rupees(server.credit)} credit and {server.payments}{" "}
-            {server.payments === 1 ? "payment" : "payments"}. Use <b>Move here</b> on your own account to make them yours, along with
-            the repositories nobody owns yet.
+            Not on an account yet: {server.plan} plan, {rupees(server.credit)} credit and {server.payments}{" "}
+            {server.payments === 1 ? "payment" : "payments"}, plus repositories nobody owns.
           </p>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const move = document.querySelector<HTMLButtonElement>("[data-move-here]");
+              move?.scrollIntoView({ block: "center" });
+              move?.focus();
+            }}
+          >
+            Move here
+          </button>
         </div>
       ) : null}
       {requests.length > 0 ? (
@@ -763,6 +772,19 @@ export function AccountsPanel() {
                     {busy === `2fa:${user.id}` ? "Turning off…" : "Reset two-step"}
                   </button>
                 ) : null}
+                {serverHasSomething ? (
+                  <button
+                    type="button"
+                    className="secondary ac-take"
+                    data-move-here=""
+                    disabled={Boolean(busy)}
+                    title="Move the server's plan, credit, payments and unowned repositories to this account"
+                    onClick={() => void takeServer(user)}
+                  >
+                    {busy === `take:${user.id}` ? "Moving…" : "Move here"}
+                  </button>
+                ) : null}
+                <span className="ac-risk">
                 {user.teamOf ? null : (
                   <button
                     type="button"
@@ -774,17 +796,6 @@ export function AccountsPanel() {
                     {busy === `pause:${user.id}` ? "Saving…" : user.suspendedAt ? "Resume" : "Pause"}
                   </button>
                 )}
-                {serverHasSomething ? (
-                  <button
-                    type="button"
-                    className="secondary ac-take"
-                    disabled={Boolean(busy)}
-                    title="Move the server's plan, credit, payments and unowned repositories to this account"
-                    onClick={() => void takeServer(user)}
-                  >
-                    {busy === `take:${user.id}` ? "Moving…" : "Move here"}
-                  </button>
-                ) : null}
                 <button
                   type="button"
                   className="secondary ac-take ac-danger"
@@ -794,6 +805,7 @@ export function AccountsPanel() {
                 >
                   {busy === `delete:${user.id}` ? "Deleting…" : "Delete"}
                 </button>
+                </span>
               </div>
               {resetFor?.id === user.id ? (
                 <div className="ac-pw ac-reset" role="status">
@@ -955,8 +967,11 @@ export function AccountsPanel() {
             stats={listing.repos}
             busy={busy}
             targets={users.filter((other) => !other.teamOf)}
-            onMove={(repo, target) => {
-              if (window.confirm(`Give ${repo} to ${target.name}?`)) void assign(repo, target.id);
+            onGive={async (repos, target) => {
+              const label = repos.length === 1 ? repos[0] : `${repos.length} repositories`;
+              if (!window.confirm(`Give ${label} to ${target.name}?`)) return false;
+              for (const repo of repos) await assign(repo, target.id);
+              return true;
             }}
           />
         </div>
@@ -972,6 +987,7 @@ function RepoRows({
   owner,
   targets,
   onMove,
+  onGive,
   onFree,
 }: {
   repos: string[];
@@ -979,9 +995,13 @@ function RepoRows({
   busy: string | null;
   owner?: AccountRow;
   targets: AccountRow[];
-  onMove: (repo: string, target: AccountRow) => void;
+  onMove?: (repo: string, target: AccountRow) => void;
+  /** Unowned repositories: one account choice for the rows that are ticked. */
+  onGive?: (repos: string[], target: AccountRow) => boolean | void | Promise<boolean | void>;
   onFree?: (repo: string) => void;
 }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [giveTo, setGiveTo] = useState("");
   if (repos.length === 0) {
     return (
       <div className="ac-repos">
@@ -990,7 +1010,36 @@ function RepoRows({
     );
   }
   const total = repos.reduce((sum, repo) => sum + (stats[repo] ?? NO_STAT).monthCost, 0);
+  const grouped = Boolean(onGive);
+  const chosen = targets.find((item) => item.id === giveTo) ?? null;
   return (
+    <>
+    {grouped ? (
+      <div className="ac-give">
+        <span>{picked.length === 0 ? "Select repositories" : `${picked.length} selected`}</span>
+        <select aria-label="Account" value={giveTo} onChange={(event) => setGiveTo(event.target.value)} disabled={Boolean(busy)}>
+          <option value="">Choose an account…</option>
+          {targets.map((target) => (
+            <option key={target.id} value={target.id}>
+              {target.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="secondary"
+          disabled={Boolean(busy) || picked.length === 0 || !chosen}
+          onClick={() => {
+            if (!chosen) return;
+            void Promise.resolve(onGive?.(picked, chosen)).then((done) => {
+              if (done !== false) setPicked([]);
+            });
+          }}
+        >
+          Give to account
+        </button>
+      </div>
+    ) : null}
     <div className="ac-repotable" role="table" aria-label={owner ? `${owner.name}'s repositories` : "Repositories nobody owns"}>
       <div className="ac-reporow ac-repohead" role="row">
         <span role="columnheader">Repository</span>
@@ -1014,7 +1063,20 @@ function RepoRows({
               {rupees(stat.monthCost)} <span className="ac-meta">· {stat.awakeHours} h</span>
             </span>
             <span role="cell" className="ac-repoactions">
-              {targets.length > 0 ? (
+              {grouped ? (
+                <label className="ac-pick">
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(repo)}
+                    disabled={Boolean(busy)}
+                    onChange={(event) =>
+                      setPicked((current) => (event.target.checked ? [...current, repo] : current.filter((item) => item !== repo)))
+                    }
+                  />
+                  <span className="visually-hidden">Select {repo}</span>
+                </label>
+              ) : null}
+              {!grouped && onMove && targets.length > 0 ? (
                 <select
                   aria-label={`Move ${repo} to another account`}
                   value=""
@@ -1024,7 +1086,7 @@ function RepoRows({
                     if (target) onMove(repo, target);
                   }}
                 >
-                  <option value="">{owner ? "Move to…" : "Give to…"}</option>
+                  <option value="">Move to…</option>
                   {targets.map((target) => (
                     <option key={target.id} value={target.id}>
                       {target.name}
@@ -1040,7 +1102,7 @@ function RepoRows({
                   title="Take this repository away (it goes back to the server's plan)"
                   onClick={() => onFree(repo)}
                 >
-                  Free
+                  Make free
                 </button>
               ) : null}
             </span>
@@ -1056,6 +1118,7 @@ function RepoRows({
         </div>
       ) : null}
     </div>
+    </>
   );
 }
 

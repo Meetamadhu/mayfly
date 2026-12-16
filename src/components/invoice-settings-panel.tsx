@@ -70,6 +70,7 @@ export function InvoiceSettingsPanel() {
         </p>
       ) : null}
       <form className="inv-form" onSubmit={(event) => void save(event)}>
+        <div className="inv-choice">
         <fieldset className="inv-mode">
           <legend>GST</legend>
           <label>
@@ -87,6 +88,12 @@ export function InvoiceSettingsPanel() {
             </span>
           </label>
         </fieldset>
+        <div className="inv-actions">
+          <button type="submit" className="np-primary" disabled={busy}>
+            {busy ? "Saving…" : "Save invoice details"}
+          </button>
+        </div>
+        </div>
         <label>
           <span>Business name</span>
           <input required value={form.sellerName} onChange={set("sellerName")} maxLength={120} />

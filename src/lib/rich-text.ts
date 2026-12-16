@@ -30,6 +30,7 @@ export type Block =
 
 /** The address a media-library file is served at. */
 export function mediaUrl(file: string) {
+  if (file.startsWith("/")) return file;
   return `/site-media/${file}`;
 }
 
@@ -74,8 +75,11 @@ export function parseRich(source: string): Block[] {
     if (!text) continue;
     const lines = text.split("\n");
     const image = /^!\[([^\]]*)\]\((?:media:|\/site-media\/)([^)\s]+)\)$/.exec(text);
-    if (image) {
-      if (MEDIA_FILE.test(image[2])) blocks.push({ t: "img", file: image[2], alt: image[1].slice(0, 200) });
+    const builtIn = /^!\[([^\]]*)\]\((\/blog\/[a-z0-9-]+\.(?:png|jpg|webp))\)$/.exec(text);
+    if (image || builtIn) {
+      const alt = (image ?? builtIn)![1].slice(0, 200);
+      const file = image ? image[2] : builtIn![2];
+      if (image ? MEDIA_FILE.test(file) : true) blocks.push({ t: "img", file, alt });
       continue;
     }
     if (/^###\s/.test(text)) {

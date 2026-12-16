@@ -20,7 +20,7 @@ export default async function HomePage() {
     clients: site.clients.filter((c) => c.sample !== true).slice(0, 12),
     posts: [],
     jobs: [],
-    services: [],
+    services: site.services.filter((item) => item.published !== false).slice(0, 3),
     team: [],
     milestones: [],
     legal: { privacy: {}, terms: {} },
