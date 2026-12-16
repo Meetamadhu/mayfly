@@ -10278,3 +10278,10 @@ html[data-theme="dark"] .ws-cta { background: var(--surface); border: 1px solid 
 .ws-sample { justify-self: start; margin: 0 0 -0.25rem !important; padding: 0.1rem 0.55rem; border: 1px dashed var(--warn); border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
 .ws-story .ws-sample { display: inline-block; margin-bottom: 0.5rem !important; }
 .wa-chip-sample { background: var(--warn-bg); color: var(--warn); }
+/* Website pages inside the app shell (sidebar), like Contact us. */
+.ws-page.ws-in-shell { display: block; min-height: 0; background: transparent; }
+.ws-in-shell .ws-hero { border-radius: 14px; border-bottom: 0; }
+.ws-in-shell .ws-hero-inner { width: auto; padding: 2.75rem clamp(1.25rem, 4vw, 2.5rem) 2.5rem; }
+.ws-in-shell .ws-hero[data-banner] .ws-hero-inner { padding-top: 4.5rem; padding-bottom: 3.75rem; }
+.ws-in-shell .ws-body { width: 100%; padding: 2rem 0 1rem; }
+.ws-in-shell .ws-article { width: min(760px, 100%); padding: 1rem 0 2rem; }

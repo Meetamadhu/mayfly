@@ -12,7 +12,7 @@ import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "website" | "notfound" | "error";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "website" | "about" | "services" | "blog" | "careers" | "clients" | "testimonials" | "faq" | "legal" | "notfound" | "error";
 
 /**
  * Every page, for the phone menu and the command palette. The desktop sidebar shows only the app's own pages
@@ -117,6 +117,14 @@ const TITLES: Record<AppPage, string> = {
   password: "Password",
   docs: "Docs",
   website: "Website",
+  about: "About us",
+  services: "Services",
+  blog: "Blog",
+  careers: "Careers",
+  clients: "Clients and partners",
+  testimonials: "Testimonials",
+  faq: "FAQs",
+  legal: "Legal",
   notfound: "Page not found",
   error: "Something went wrong",
 };
