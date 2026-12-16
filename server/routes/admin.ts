@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { checkAdmin, delayWrongSignIn, newAdminSession, nextAdminSessionVersion, sessionCookie, SESSION_MAX_AGE, signIn } from "@/lib/admin";
 import { exclusive, loadState, saveState } from "@/lib/store";
-import { groupedSecret, matchCode, newSecret, otpauthUrl, PENDING_MS, twoStepSwitchedOff } from "@/lib/two-step";
+import { groupedSecret, matchCode, needsSealing, newSecret, openSecret, otpauthUrl, PENDING_MS, sealSecret, twoStepSwitchedOff } from "@/lib/two-step";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 import { viewAsCookie, viewingAs } from "../middleware/view-as";
@@ -22,9 +22,11 @@ async function acceptCode(code: unknown): Promise<boolean> {
     const state = await loadState();
     const twoStep = state.adminTwoStep;
     if (!twoStep) return true;
-    const step = matchCode(twoStep.secret, code, twoStep.lastStep);
+    const step = matchCode(openSecret(twoStep.secret), code, twoStep.lastStep);
     if (step === null) return false;
-    state.adminTwoStep = { ...twoStep, lastStep: step };
+    // A secret saved in plain text by an older version is sealed now that it's read.
+    const secret = needsSealing(twoStep.secret) ? sealSecret(twoStep.secret) : twoStep.secret;
+    state.adminTwoStep = { ...twoStep, secret, lastStep: step };
     await saveState(state);
     return true;
   });
@@ -139,7 +141,7 @@ adminRouter.post(
     const result = await exclusive(async () => {
       const state = await loadState();
       if (state.adminTwoStep) return false;
-      state.adminTwoStepPending = { secret, at: new Date().toISOString() };
+      state.adminTwoStepPending = { secret: sealSecret(secret), at: new Date().toISOString() };
       await saveState(state);
       return true;
     });
@@ -164,9 +166,10 @@ adminRouter.post(
       if (state.adminTwoStep) return "already_on" as const;
       const pending = state.adminTwoStepPending;
       if (!pending || Date.now() - Date.parse(pending.at) > PENDING_MS) return "no_setup" as const;
-      const step = matchCode(pending.secret, code);
-      if (step === null) return "wrong" as const;
-      state.adminTwoStep = { secret: pending.secret, enabledAt: new Date().toISOString(), lastStep: step };
+      const pendingSecret = openSecret(pending.secret);
+      const step = matchCode(pendingSecret, code);
+      if (step === null || !pendingSecret) return "wrong" as const;
+      state.adminTwoStep = { secret: sealSecret(pendingSecret), enabledAt: new Date().toISOString(), lastStep: step };
       delete state.adminTwoStepPending;
       await saveState(state);
       return "on" as const;
@@ -196,7 +199,7 @@ adminRouter.delete(
       const state = await loadState();
       if (!state.adminTwoStep) return "off" as const;
       // MAYFLY_ADMIN_TWO_STEP=off on the server (lost phone): no code needed to turn it off.
-      if (!twoStepSwitchedOff() && matchCode(state.adminTwoStep.secret, code, state.adminTwoStep.lastStep) === null) return "wrong" as const;
+      if (!twoStepSwitchedOff() && matchCode(openSecret(state.adminTwoStep.secret), code, state.adminTwoStep.lastStep) === null) return "wrong" as const;
       delete state.adminTwoStep;
       delete state.adminTwoStepPending;
       await saveState(state);
