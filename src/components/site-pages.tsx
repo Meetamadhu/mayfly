@@ -1,0 +1,634 @@
+import type { ReactNode } from "react";
+import { LandingFooter, SiteHeader } from "@/components/landing";
+import { RichText } from "@/components/rich-text";
+import { ApplyForm } from "@/components/site-apply-form";
+import { mediaUrl } from "@/lib/rich-text";
+import {
+  formatDay,
+  parseVideo,
+  postDate,
+  videoEmbedUrl,
+  type Item,
+  type LegalKey,
+  type PageKey,
+  type PublicSite,
+} from "@/lib/site-content";
+
+/**
+ * The website's own pages (About us, Services, Blog, Careers, Clients, Testimonials, FAQs, Privacy and Terms), all
+ * drawn from the content edited in Admin → Website. Server components: the content arrives with the page, so
+ * search engines read it and nothing flashes in later. CSS prefix `ws-`.
+ */
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+const PATHS: Record<string, string> = { about: "/about", services: "/services", blog: "/blog", post: "/blog/", careers: "/careers", job: "/careers/", clients: "/clients", testimonials: "/testimonials", faq: "/faq" };
+
+export function SiteFrame({ children, page }: { children: ReactNode; page?: string }) {
+  const path = page ? PATHS[page] : undefined;
+  return (
+    <main className="lp ws-page" data-page={page}>
+      <a className="lp-skip" href="#ws-title">
+        Skip to content
+      </a>
+      <SiteHeader offHome sticky pagePath={path} />
+      {children}
+      <LandingFooter />
+    </main>
+  );
+}
+
+function Picture({ file, alt, className }: { file: unknown; alt: string; className?: string }) {
+  if (typeof file !== "string" || !file) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={className} src={mediaUrl(file)} alt={alt} loading="lazy" />;
+}
+
+export function PageHero({ page, kicker, children }: { page: Record<string, unknown>; kicker?: string; children?: ReactNode }) {
+  const banner = text(page.banner);
+  return (
+    <header className="ws-hero" data-banner={banner ? "1" : undefined}>
+      {banner ? <Picture className="ws-hero-banner" file={banner} alt="" /> : null}
+      <div className="ws-hero-inner">
+        {kicker ? <p className="lp-kicker ws-kicker">{kicker}</p> : null}
+        <h1 id="ws-title">{text(page.title)}</h1>
+        {text(page.intro) ? <p className="ws-lede">{text(page.intro)}</p> : null}
+        {children}
+      </div>
+    </header>
+  );
+}
+
+export function VideoEmbed({ url, title }: { url: unknown; title: string }) {
+  const video = parseVideo(url);
+  if (!video) return null;
+  return (
+    <div className="ws-video">
+      <iframe
+        src={videoEmbedUrl(video)}
+        title={title}
+        loading="lazy"
+        allow="encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+      />
+    </div>
+  );
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <div className="ws-empty">{children}</div>;
+}
+
+function Cta({ title, text: body, href = "/contact", label = "Contact us" }: { title: string; text: string; href?: string; label?: string }) {
+  return (
+    <section className="ws-cta" aria-label={title}>
+      <div>
+        <h2>{title}</h2>
+        <p>{body}</p>
+      </div>
+      <a className="lp-btn lp-btn-lg" href={href}>
+        {label}
+      </a>
+    </section>
+  );
+}
+
+function Stars({ rating }: { rating: unknown }) {
+  const n = typeof rating === "number" ? rating : 0;
+  if (!n) return null;
+  return (
+    <p className="ws-stars" aria-label={`Rated ${n} out of 5`}>
+      {"★★★★★".slice(0, n)}
+      <span aria-hidden="true">{"★★★★★".slice(n)}</span>
+    </p>
+  );
+}
+
+// ---------- About us ----------
+
+export function AboutPage({ site }: { site: PublicSite }) {
+  const page = site.pages.about;
+  const values = Array.isArray(page.values) ? (page.values as string[]) : [];
+  const achievements = site.milestones.filter((m) => m.achievement === true);
+  return (
+    <SiteFrame page="about">
+      <PageHero page={page} kicker="About us" />
+      <div className="ws-body">
+        {text(page.story) ? (
+          <section className="ws-section ws-split" aria-labelledby="ws-story">
+            <h2 id="ws-story">Our story</h2>
+            <RichText source={page.story} />
+          </section>
+        ) : null}
+        {text(page.mission) || text(page.vision) ? (
+          <section className="ws-section" aria-label="Mission and vision">
+            <div className="ws-pair">
+              {text(page.mission) ? (
+                <article className="ws-card ws-card-accent">
+                  <h2>Our mission</h2>
+                  <p>{text(page.mission)}</p>
+                </article>
+              ) : null}
+              {text(page.vision) ? (
+                <article className="ws-card ws-card-accent">
+                  <h2>Our vision</h2>
+                  <p>{text(page.vision)}</p>
+                </article>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+        {values.length ? (
+          <section className="ws-section" aria-labelledby="ws-values">
+            <h2 id="ws-values">What we value</h2>
+            <ul className="ws-ticks">
+              {values.map((value) => (
+                <li key={value}>{value}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {page.video ? (
+          <section className="ws-section" aria-label="Video">
+            <VideoEmbed url={page.video} title={`${text(page.title)} video`} />
+          </section>
+        ) : null}
+        {site.team.length ? (
+          <section className="ws-section" aria-labelledby="ws-team">
+            <h2 id="ws-team">Our team</h2>
+            <ul className="ws-grid ws-team">
+              {site.team.map((person) => (
+                <li key={person.id} className="ws-card ws-person">
+                  {person.photo ? <Picture className="ws-person-photo" file={person.photo} alt={text(person.name)} /> : <span className="ws-person-initial" aria-hidden="true">{text(person.name).slice(0, 1)}</span>}
+                  <h3>{text(person.name)}</h3>
+                  <p className="ws-muted">{text(person.role)}</p>
+                  {text(person.bio) ? <p>{text(person.bio)}</p> : null}
+                  {text(person.linkedin) ? (
+                    <a href={text(person.linkedin)} target="_blank" rel="noopener noreferrer">
+                      LinkedIn
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {achievements.length ? (
+          <section className="ws-section" aria-labelledby="ws-achievements">
+            <h2 id="ws-achievements">Achievements</h2>
+            <ul className="ws-grid ws-achievements">
+              {achievements.map((item) => (
+                <li key={item.id} className="ws-card">
+                  <p className="ws-muted">{text(item.when)}</p>
+                  <h3>{text(item.title)}</h3>
+                  {text(item.text) ? <p>{text(item.text)}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {site.milestones.length ? (
+          <section className="ws-section" aria-labelledby="ws-journey">
+            <h2 id="ws-journey">Our journey</h2>
+            <ol className="ws-timeline">
+              {site.milestones.map((item) => (
+                <li key={item.id}>
+                  <span className="ws-when">{text(item.when)}</span>
+                  <div>
+                    <h3>{text(item.title)}</h3>
+                    {text(item.text) ? <p>{text(item.text)}</p> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+        <Cta title="Work with us" text="Want Mayfly for your team, or to partner with us? We'd like to hear from you." />
+      </div>
+    </SiteFrame>
+  );
+}
+
+// ---------- Services and products ----------
+
+export function ServicesPage({ site }: { site: PublicSite }) {
+  const page = site.pages.services;
+  return (
+    <SiteFrame page="services">
+      <PageHero page={page} kicker="Services and products">
+        <div className="ws-hero-actions">
+          <a className="lp-btn lp-btn-lg" href="/pricing">
+            See pricing
+          </a>
+          <a className="lp-btn-ghost lp-btn-lg" href="/contact">
+            Talk to us
+          </a>
+        </div>
+      </PageHero>
+      <div className="ws-body">
+        {site.services.length ? (
+          <div className="ws-services">
+            {site.services.map((service) => {
+              const features = Array.isArray(service.features) ? (service.features as string[]) : [];
+              return (
+                <article key={service.id} id={text(service.slug)} className="ws-card ws-service">
+                  {service.image ? <Picture className="ws-service-img" file={service.image} alt="" /> : null}
+                  <div className="ws-service-copy">
+                    <h2>{text(service.name)}</h2>
+                    <p className="ws-lede-sm">{text(service.summary)}</p>
+                    <RichText source={service.body} />
+                    {features.length ? (
+                      <ul className="ws-ticks">
+                        {features.map((feature) => (
+                          <li key={feature}>{feature}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <div className="ws-service-foot">
+                      {text(service.priceNote) ? <p className="ws-price">{text(service.priceNote)}</p> : null}
+                      {text(service.ctaHref) ? (
+                        <a className="lp-btn" href={text(service.ctaHref)}>
+                          {text(service.ctaLabel) || "Find out more"}
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <Empty>Our services are being updated. Contact us to hear what we can do for you.</Empty>
+        )}
+        <Cta title="Not sure what fits?" text="Tell us about your team and projects, and we'll suggest a plan." />
+      </div>
+    </SiteFrame>
+  );
+}
+
+// ---------- Blog ----------
+
+const CATEGORY_LABELS: Record<string, string> = { article: "Article", news: "Company news", announcement: "Announcement", industry: "Industry update" };
+
+function PostCard({ post }: { post: Item }) {
+  return (
+    <li className="ws-card ws-post-card">
+      <a href={`/blog/${text(post.slug)}`} className="ws-post-link">
+        {post.cover ? <Picture className="ws-post-cover" file={post.cover} alt="" /> : <span className="ws-post-cover ws-post-cover-blank" aria-hidden="true" />}
+        <span className="ws-post-meta">
+          {CATEGORY_LABELS[text(post.category)] ?? "Article"} · <time dateTime={postDate(post)}>{formatDay(postDate(post))}</time>
+        </span>
+        <h2>{text(post.title)}</h2>
+        <p>{text(post.summary)}</p>
+        <span className="ws-more">Read more</span>
+      </a>
+    </li>
+  );
+}
+
+export function BlogPage({ site, kind }: { site: PublicSite; kind: string | null }) {
+  const page = site.pages.blog;
+  const kinds = Object.keys(CATEGORY_LABELS).filter((key) => site.posts.some((post) => post.category === key));
+  const posts = kind ? site.posts.filter((post) => post.category === kind) : site.posts;
+  return (
+    <SiteFrame page="blog">
+      <PageHero page={page} kicker="Blog and insights" />
+      <div className="ws-body">
+        {kinds.length > 1 ? (
+          <nav className="ws-chips" aria-label="Kinds of post">
+            <a href="/blog" aria-current={!kind ? "page" : undefined}>
+              All
+            </a>
+            {kinds.map((key) => (
+              <a key={key} href={`/blog?kind=${key}`} aria-current={kind === key ? "page" : undefined}>
+                {CATEGORY_LABELS[key]}
+              </a>
+            ))}
+          </nav>
+        ) : null}
+        {posts.length ? (
+          <ul className="ws-grid ws-posts">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </ul>
+        ) : (
+          <Empty>No posts yet. Check back soon for product news and how-tos.</Empty>
+        )}
+      </div>
+    </SiteFrame>
+  );
+}
+
+export function BlogPostPage({ site, post }: { site: PublicSite; post: Item }) {
+  const more = site.posts.filter((other) => other.id !== post.id).slice(0, 3);
+  return (
+    <SiteFrame page="post">
+      <article className="ws-article">
+        <header className="ws-article-head">
+          <a className="ws-back" href="/blog">
+            ← All posts
+          </a>
+          <p className="ws-post-meta">
+            {CATEGORY_LABELS[text(post.category)] ?? "Article"} · <time dateTime={postDate(post)}>{formatDay(postDate(post))}</time>
+            {text(post.author) ? ` · ${text(post.author)}` : ""}
+          </p>
+          <h1 id="ws-title">{text(post.title)}</h1>
+          <p className="ws-lede">{text(post.summary)}</p>
+        </header>
+        {post.cover ? <Picture className="ws-article-cover" file={post.cover} alt="" /> : null}
+        {post.video ? <VideoEmbed url={post.video} title={text(post.title)} /> : null}
+        <RichText source={post.body} className="ws-article-body" />
+      </article>
+      {more.length ? (
+        <section className="ws-body" aria-labelledby="ws-more">
+          <h2 id="ws-more" className="ws-section-title">
+            More from the blog
+          </h2>
+          <ul className="ws-grid ws-posts">
+            {more.map((other) => (
+              <PostCard key={other.id} post={other} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </SiteFrame>
+  );
+}
+
+// ---------- Careers ----------
+
+const JOB_TYPES: Record<string, string> = { "full-time": "Full time", "part-time": "Part time", internship: "Internship", contract: "Contract" };
+
+function jobFacts(job: Item) {
+  return [JOB_TYPES[text(job.type)] ?? "", text(job.team), text(job.location)].filter(Boolean).join(" · ");
+}
+
+export function CareersPage({ site }: { site: PublicSite }) {
+  const page = site.pages.careers;
+  const jobs = [...site.jobs].sort((a, b) => Number(b.open === true) - Number(a.open === true));
+  const internships = jobs.filter((job) => job.type === "internship");
+  const roles = jobs.filter((job) => job.type !== "internship");
+  const list = (items: Item[]) => (
+    <ul className="ws-jobs">
+      {items.map((job) => (
+        <li key={job.id} className="ws-card ws-job">
+          <div>
+            <h3>
+              <a href={`/careers/${text(job.slug)}`}>{text(job.title)}</a>
+            </h3>
+            <p className="ws-muted">{jobFacts(job)}</p>
+            <p>{text(job.summary)}</p>
+          </div>
+          <a className={job.open ? "lp-btn" : "lp-btn-ghost"} href={`/careers/${text(job.slug)}`}>
+            {job.open ? "View and apply" : "Closed"}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <SiteFrame page="careers">
+      <PageHero page={page} kicker="Careers" />
+      <div className="ws-body">
+        {text(page.culture) ? (
+          <section className="ws-section ws-split" aria-labelledby="ws-culture">
+            <h2 id="ws-culture">Working with us</h2>
+            <RichText source={page.culture} />
+          </section>
+        ) : null}
+        <section className="ws-section" aria-labelledby="ws-openings">
+          <h2 id="ws-openings">Current openings</h2>
+          {roles.length ? list(roles) : <Empty>No openings right now. You&apos;re welcome to introduce yourself through the Contact us page.</Empty>}
+        </section>
+        {internships.length ? (
+          <section className="ws-section" aria-labelledby="ws-interns">
+            <h2 id="ws-interns">Internships</h2>
+            {list(internships)}
+          </section>
+        ) : null}
+      </div>
+    </SiteFrame>
+  );
+}
+
+export function JobPage({ job }: { job: Item }) {
+  const closes = text(job.closes);
+  return (
+    <SiteFrame page="job">
+      <article className="ws-article">
+        <header className="ws-article-head">
+          <a className="ws-back" href="/careers">
+            ← All openings
+          </a>
+          <p className="ws-post-meta">{jobFacts(job)}</p>
+          <h1 id="ws-title">{text(job.title)}</h1>
+          <p className="ws-lede">{text(job.summary)}</p>
+          {closes && job.open ? <p className="ws-muted">Applications close on {formatDay(closes)}.</p> : null}
+        </header>
+        <RichText source={job.body} className="ws-article-body" />
+        <section className="ws-apply" aria-labelledby="ws-apply-title">
+          <h2 id="ws-apply-title">Apply for this job</h2>
+          {job.open ? <ApplyForm jobId={job.id} /> : <p>This job isn&apos;t taking applications any more. See the other openings on the Careers page.</p>}
+        </section>
+      </article>
+    </SiteFrame>
+  );
+}
+
+// ---------- Clients and partners ----------
+
+const KIND_TITLES: Record<string, string> = { client: "Clients", partner: "Business partners", alliance: "Strategic alliances", collaboration: "Collaborations" };
+
+export function ClientsPage({ site }: { site: PublicSite }) {
+  const page = site.pages.clients;
+  const groups = Object.keys(KIND_TITLES)
+    .map((kind) => ({ kind, items: site.clients.filter((c) => (text(c.kind) || "client") === kind) }))
+    .filter((group) => group.items.length);
+  return (
+    <SiteFrame page="clients">
+      <PageHero page={page} kicker="Clients and partners" />
+      <div className="ws-body">
+        {groups.length ? (
+          groups.map((group) => (
+            <section key={group.kind} className="ws-section" aria-labelledby={`ws-${group.kind}`}>
+              <h2 id={`ws-${group.kind}`}>{KIND_TITLES[group.kind]}</h2>
+              <ul className="ws-grid ws-logos">
+                {group.items.map((client) => {
+                  const inner = (
+                    <>
+                      {client.logo ? <Picture className="ws-logo" file={client.logo} alt={`${text(client.name)} logo`} /> : <span className="ws-logo ws-logo-text">{text(client.name)}</span>}
+                      <h3>{text(client.name)}</h3>
+                      {text(client.blurb) ? <p>{text(client.blurb)}</p> : null}
+                    </>
+                  );
+                  return (
+                    <li key={client.id} className="ws-card ws-logo-card">
+                      {text(client.url) ? (
+                        <a href={text(client.url)} target="_blank" rel="noopener noreferrer">
+                          {inner}
+                        </a>
+                      ) : (
+                        inner
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))
+        ) : (
+          <Empty>We&apos;re adding the teams we work with. Interested in working together?</Empty>
+        )}
+        <Cta title="Partner with us" text="Agencies, cloud providers and dev-tool makers: let's talk about working together." />
+      </div>
+    </SiteFrame>
+  );
+}
+
+// ---------- Testimonials ----------
+
+export function QuoteCard({ item }: { item: Item }) {
+  return (
+    <figure className="ws-card ws-quote" data-sample={item.sample ? "1" : undefined}>
+      {item.sample ? <p className="ws-sample">Sample review, not a real customer</p> : null}
+      <Stars rating={item.rating} />
+      <blockquote>“{text(item.quote)}”</blockquote>
+      <figcaption>
+        {item.photo ? <Picture className="ws-quote-photo" file={item.photo} alt="" /> : null}
+        <span>
+          <strong>{text(item.name)}</strong>
+          {[text(item.role), text(item.company)].filter(Boolean).length ? <small>{[text(item.role), text(item.company)].filter(Boolean).join(", ")}</small> : null}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function TestimonialsPage({ site }: { site: PublicSite }) {
+  const page = site.pages.testimonials;
+  // Samples never count toward the average.
+  const rated = site.testimonials.filter((t) => typeof t.rating === "number" && t.sample !== true);
+  const average = rated.length ? rated.reduce((sum, t) => sum + Number(t.rating), 0) / rated.length : 0;
+  const stories = site.testimonials.filter((t) => text(t.story));
+  return (
+    <SiteFrame page="testimonials">
+      <PageHero page={page} kicker="Testimonials">
+        {rated.length ? (
+          <p className="ws-average">
+            <strong>{average.toFixed(1)}</strong> out of 5 from {rated.length} {rated.length === 1 ? "review" : "reviews"}
+          </p>
+        ) : null}
+      </PageHero>
+      <div className="ws-body">
+        {site.testimonials.length ? (
+          <div className="ws-grid ws-quotes">
+            {site.testimonials.map((item) => (
+              <QuoteCard key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <Empty>Customer stories are on their way. Using Mayfly? We&apos;d love to hear how it&apos;s going.</Empty>
+        )}
+        {stories.length ? (
+          <section className="ws-section" aria-labelledby="ws-stories">
+            <h2 id="ws-stories">Success stories</h2>
+            {stories.map((item) => (
+              <article key={item.id} className="ws-card ws-story">
+                {item.sample ? <p className="ws-sample">Sample story</p> : null}
+                <h3>
+                  {text(item.company) || text(item.name)}
+                </h3>
+                <RichText source={item.story} />
+              </article>
+            ))}
+          </section>
+        ) : null}
+        <Cta title="Share your experience" text="Tell us how Mayfly works for your team." label="Write to us" />
+      </div>
+    </SiteFrame>
+  );
+}
+
+// ---------- FAQs ----------
+
+export function FaqList({ faqs }: { faqs: Item[] }) {
+  return (
+    <div className="ws-faq">
+      {faqs.map((faq) => (
+        <details key={faq.id}>
+          <summary>{text(faq.question)}</summary>
+          <RichText source={faq.answer} />
+        </details>
+      ))}
+    </div>
+  );
+}
+
+export function FaqPage({ site }: { site: PublicSite }) {
+  const page = site.pages.faq;
+  const topics: string[] = [];
+  for (const faq of site.faqs) {
+    const topic = text(faq.category) || "General";
+    if (!topics.includes(topic)) topics.push(topic);
+  }
+  return (
+    <SiteFrame page="faq">
+      <PageHero page={page} kicker="FAQs" />
+      <div className="ws-body ws-narrow">
+        {site.faqs.length ? (
+          topics.map((topic) => (
+            <section key={topic} className="ws-section" aria-labelledby={`ws-topic-${topic}`}>
+              {topics.length > 1 ? <h2 id={`ws-topic-${topic}`}>{topic}</h2> : null}
+              <FaqList faqs={site.faqs.filter((faq) => (text(faq.category) || "General") === topic)} />
+            </section>
+          ))
+        ) : (
+          <Empty>Questions and answers are coming soon.</Empty>
+        )}
+        <Cta title="Still have a question?" text="Write to us and we'll reply by email." />
+      </div>
+    </SiteFrame>
+  );
+}
+
+// ---------- Privacy and Terms ----------
+
+export function LegalPage({ site, which }: { site: PublicSite; which: LegalKey }) {
+  const page = site.legal[which];
+  const other: LegalKey = which === "privacy" ? "terms" : "privacy";
+  return (
+    <SiteFrame page={which}>
+      <article className="ws-article ws-legal">
+        <header className="ws-article-head">
+          <p className="lp-kicker">Legal</p>
+          <h1 id="ws-title">{text(page.title)}</h1>
+          {page.published && text(page.effective) ? <p className="ws-muted">Effective from {formatDay(text(page.effective))}</p> : null}
+        </header>
+        {page.published ? (
+          <RichText source={page.body} className="ws-article-body" />
+        ) : (
+          <div className="ws-empty">
+            <p>
+              Our {text(page.title) || (which === "privacy" ? "Privacy Policy" : "Terms of Service")} is being finalised. For any question about it,
+              or about your data, please <a href="/contact">contact us</a>.
+            </p>
+          </div>
+        )}
+        <p className="ws-muted ws-legal-other">
+          See also our <a href={`/${other}`}>{site.legal[other].title ? text(site.legal[other].title) : other === "privacy" ? "Privacy Policy" : "Terms of Service"}</a>.
+        </p>
+      </article>
+    </SiteFrame>
+  );
+}
+
+export function pageMeta(site: PublicSite, key: PageKey, fallbackTitle: string) {
+  const page = site.pages[key];
+  return {
+    title: `${text(page.title) || fallbackTitle} · Mayfly`,
+    description: text(page.description) || text(page.intro) || undefined,
+  };
+}

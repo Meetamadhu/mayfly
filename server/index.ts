@@ -21,6 +21,7 @@ import { environmentsRouter } from "./routes/environments";
 import { eventsRouter } from "./routes/events";
 import { feedbackRouter } from "./routes/feedback";
 import { contactRouter } from "./routes/contact";
+import { siteRouter } from "./routes/site";
 import { backRouter } from "./routes/back";
 import { healthRouter } from "./routes/health";
 import { opsRouter } from "./routes/ops";
@@ -122,6 +123,10 @@ async function main() {
     (process.env as NodeJS.ProcessEnv & { NODE_ENV: string }).NODE_ENV = "production";
   }
 
+  // The website's pages (About, Blog, Careers…) read their content through this, in this same process.
+  const { loadPublicSite } = await import("@/lib/site-store");
+  (globalThis as unknown as { __mayflySiteBridge?: typeof loadPublicSite }).__mayflySiteBridge = loadPublicSite;
+
   const { default: next } = await import("next");
   const app = next({ dev });
   await app.prepare();
@@ -174,6 +179,7 @@ async function main() {
   server.use(sleepScheduleRouter);
   server.use(feedbackRouter);
   server.use(contactRouter);
+  server.use(siteRouter);
   server.use(backRouter);
   server.use(policyRouter);
   server.use(resourcesRouter);

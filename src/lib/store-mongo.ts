@@ -203,6 +203,11 @@ async function db(): Promise<Db> {
   return (await getClient()).db("mayfly");
 }
 
+/** Mayfly's own database, for data kept outside the state document (the website's content, site-store.ts). */
+export async function mayflyDatabase(): Promise<Db> {
+  return db();
+}
+
 /** MongoDB keeps a document under 16 MB; the state is one document, so a bigger file can't be moved in. */
 const MAX_IMPORT_BYTES = 15 * 1024 * 1024;
 const DUPLICATE_KEY = 11000;
