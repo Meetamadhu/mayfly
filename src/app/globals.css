@@ -10368,3 +10368,19 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
 .lp-account-menu a span { color: #94a3b8; font-size: 0.82rem; }
 .lp-account-menu a:hover, .lp-account-menu a:focus-visible { background: #16233f; outline: none; }
 .lp-account-menu a:last-child strong { color: #3ddbb0; }
+
+/* Header: Blog and Docs under one Resources dropdown. */
+.lp-res-dd { position: relative; height: 100%; }
+.lp-res-dd > summary { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; height: 100%; padding: 0 0.65rem; color: #c0cbe0; font-size: 0.92rem; font-weight: 550; white-space: nowrap; list-style: none; cursor: pointer; transition: color 0.15s ease; }
+.lp-res-dd > summary::-webkit-details-marker { display: none; }
+.lp-res-dd > summary::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 0; height: 2px; border-radius: 2px; background: #f5892a; transform: translateX(-50%); transition: width 0.15s ease; }
+.lp-res-dd > summary:hover, .lp-res-dd[open] > summary, .lp-res-dd[data-current] > summary { color: #ffffff; }
+.lp-res-dd > summary:hover::after, .lp-res-dd[data-current] > summary::after { width: 1.25rem; }
+.lp-res-dd > summary:focus-visible { outline: 2px solid #3ddbb0; outline-offset: -2px; border-radius: 999px; }
+.lp-res-dd > summary svg { transition: transform 0.15s ease; }
+.lp-res-dd[open] > summary svg { transform: rotate(180deg); }
+.lp-res-menu { position: absolute; left: 50%; top: calc(100% + 10px); z-index: 60; display: grid; min-width: 15.5rem; padding: 0.4rem; border: 1px solid #2a3b5e; border-radius: 12px; background: #0b1322; box-shadow: 0 18px 40px -12px rgba(2, 6, 24, 0.6); transform: translateX(-50%); }
+.lp-menu .lp-res-menu a { display: grid; gap: 0.1rem; height: auto; padding: 0.6rem 0.75rem; border-radius: 8px; color: #e2eaf6; white-space: normal; }
+.lp-menu .lp-res-menu a::after { display: none; }
+.lp-menu .lp-res-menu a span { color: #94a3b8; font-size: 0.82rem; font-weight: 400; }
+.lp-menu .lp-res-menu a:hover, .lp-menu .lp-res-menu a:focus-visible, .lp-menu .lp-res-menu a[aria-current] { background: #16233f; outline: none; }
