@@ -173,7 +173,10 @@ export function ContactForm() {
  * The Contact us page (/contact): the form, and the other ways to reach the team (LinkedIn, GitHub, the live
  * dashboard). Linked from the home page's top bar and footer.
  */
-export function ContactPage() {
+export function ContactPage({ page = {} }: { page?: Record<string, unknown> } = {}) {
+  const text = (key: string) => (typeof page[key] === "string" ? (page[key] as string) : "");
+  const email = text("salesEmail") || CONTACT_EMAIL;
+  const supportEmail = text("supportEmail");
 
   // Inside the app shell (sidebar + top bar), like every other Mayfly page.
   return (
@@ -181,10 +184,10 @@ export function ContactPage() {
     <div className="lp ct-page ct-in-shell">
       <section className="ct-hero" aria-labelledby="ct-title">
         <div className="ct-hero-inner">
-          <h1 id="ct-title">Contact us</h1>
+          <h1 id="ct-title">{text("title") || "Contact us"}</h1>
           <p>
-            Want Mayfly for your team, a price for many repositories, or help with a preview that won&apos;t start? Tell
-            us and we&apos;ll reply by email.
+            {text("intro") ||
+              "Want Mayfly for your team, a price for many repositories, or help with a preview that won't start? Tell us and we'll reply by email."}
           </p>
         </div>
       </section>
@@ -195,9 +198,9 @@ export function ContactPage() {
         <aside className="ct-side" aria-labelledby="ct-other">
           <h2 id="ct-other">Other ways to reach us</h2>
           <ContactWay
-            href={CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : null}
-            title="Email"
-            text={CONTACT_EMAIL}
+            href={email ? `mailto:${email}` : null}
+            title={supportEmail ? "Enquiries" : "Email"}
+            text={email}
             icon={
               <span className="ct-way-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
@@ -208,9 +211,23 @@ export function ContactPage() {
             }
           />
           <ContactWay
-            href={CONTACT_PHONE ? `tel:+${CONTACT_PHONE}` : null}
+            href={supportEmail ? `mailto:${supportEmail}` : null}
+            title="Customer support"
+            text={supportEmail}
+            icon={
+              <span className="ct-way-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+                  <rect x="3" y="14" width="4" height="6" rx="1.5" />
+                  <rect x="17" y="14" width="4" height="6" rx="1.5" />
+                </svg>
+              </span>
+            }
+          />
+          <ContactWay
+            href={text("phone") ? `tel:${text("phone").replace(/[^+0-9]/g, "")}` : CONTACT_PHONE ? `tel:+${CONTACT_PHONE}` : null}
             title="Phone"
-            text={formatPhone(CONTACT_PHONE)}
+            text={text("phone") || formatPhone(CONTACT_PHONE)}
             icon={
               <span className="ct-way-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -232,6 +249,35 @@ export function ContactPage() {
               </span>
             }
           />
+          {text("address") || text("hours") ? (
+            <div className="ct-way ws-contact-details">
+              <span className="ct-way-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                  <circle cx="12" cy="9.5" r="2.5" />
+                </svg>
+              </span>
+              <span>
+                {text("address") ? (
+                  <>
+                    <strong>Address</strong>
+                    <small className="ws-pre">{text("address")}</small>
+                  </>
+                ) : null}
+                {text("hours") ? (
+                  <>
+                    <strong>Support hours</strong>
+                    <small>{text("hours")}</small>
+                  </>
+                ) : null}
+                {text("mapLink") ? (
+                  <a href={text("mapLink")} target="_blank" rel="noopener noreferrer">
+                    Open in maps
+                  </a>
+                ) : null}
+              </span>
+            </div>
+          ) : null}
           <a className="ct-way" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
             <span className="ct-way-icon ct-way-linkedin" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">

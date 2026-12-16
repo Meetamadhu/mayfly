@@ -5,6 +5,9 @@ import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { RichText } from "@/components/rich-text";
+import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
+import { mediaUrl } from "@/lib/rich-text";
 import { HOURLY_RATES, PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
 
 /** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
@@ -228,7 +231,13 @@ function liveBadge(live: { up: number; awake: number }) {
   );
 }
 
-export function Landing() {
+export function Landing({ site }: { site?: PublicSite } = {}) {
+  const content = site ?? publicSite(defaultSite());
+  const home = content.pages.home;
+  const homeFaqs = content.faqs.filter((faq) => faq.home === true);
+  const usps = Array.isArray(home.usps) && home.usps.length ? (home.usps as string[]) : ["Free for one project, no card", "For teams on GitHub", "Uses your Dockerfile, or writes one"];
+  const customTitle = typeof home.title === "string" && home.title !== DEFAULT_HOME_TITLE ? home.title : null;
+  const homeExtras = content.testimonials.some((t) => t.featured === true && t.sample !== true) || content.clients.length ? content : null;
   const [live, setLive] = useState<Live>(null);
   const [signedIn, setSignedIn] = useState(false);
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
@@ -300,6 +309,11 @@ export function Landing() {
       <a className="lp-skip" href="#lp-title">
         Skip to content
       </a>
+      {typeof home.announcement === "string" && home.announcement ? (
+        <p className="ws-announce">
+          {typeof home.announcementHref === "string" && home.announcementHref ? <a href={home.announcementHref}>{home.announcement}</a> : home.announcement}
+        </p>
+      ) : null}
       <SiteHeader current={currentSection} sticky session={{ admin: signedIn, user: userSignedIn }} />
 
       <div className="lp-hero-band">
@@ -309,13 +323,14 @@ export function Landing() {
           <span>{live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}</span>
         </p>
         <h1 id="lp-title">
-          A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
-          nobody&apos;s looking.
+          {customTitle ?? (
+            <>
+              A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
+              nobody&apos;s looking.
+            </>
+          )}
         </h1>
-        <p className="lp-lede2">
-          Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next
-          visit. You pay only for the hours a preview is awake.
-        </p>
+        {typeof home.intro === "string" && home.intro ? <p className="lp-lede2">{home.intro}</p> : null}
         <div className="lp-cta">
           <a className="lp-btn lp-btn-lg" href={startHref}>
             Start free
@@ -325,9 +340,9 @@ export function Landing() {
           </a>
         </div>
         <ul className="lp-hero-facts">
-          <li>Free for one project, no card</li>
-          <li>For teams on GitHub</li>
-          <li>Uses your Dockerfile, or writes one</li>
+          {usps.map((usp) => (
+            <li key={usp}>{usp}</li>
+          ))}
         </ul>
       </section>
       </div>
@@ -531,41 +546,20 @@ export function Landing() {
         </section>
       </div>
 
+      {homeExtras ? <HomeExtras site={homeExtras} /> : null}
+
       <section className="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
         <p className="lp-kicker">FAQ</p>
         <h2 id="lp-faq-title">Questions people ask first</h2>
-        <details>
-          <summary>Which pull requests get a preview?</summary>
-          <p>
-            Pull requests on the repositories an admin has allowed. Pull requests from forks don&apos;t, to keep the
-            server safe.
-          </p>
-        </details>
-        <details>
-          <summary>How long does a preview stay up?</summary>
-          <p>
-            Until the pull request is merged or closed, or its lifetime runs out. Admins choose the lifetime for each
-            repository, and a <code>keep-preview</code> label keeps one open.
-          </p>
-        </details>
-        <details>
-          <summary>What does it cost?</summary>
-          <p>
-            Only the time a preview is awake, from ₹3 an hour for a Standard preview, billed by the second. Asleep
-            previews are free, and the Sandbox includes 30 awake hours a month (see <a href="#plans">Plans</a>).
-          </p>
-        </details>
-        <details>
-          <summary>Can I keep previews private?</summary>
-          <p>Yes. Set a team password and preview links ask for it once. Signed-in admins are never asked.</p>
-        </details>
-        <details>
-          <summary>Where can I try it?</summary>
-          <p>
-            Open the dashboard to see the previews that are up now, or sign in as an admin to try a pull request
-            without going to GitHub.
-          </p>
-        </details>
+        {homeFaqs.map((faq) => (
+          <details key={faq.id}>
+            <summary>{String(faq.question)}</summary>
+            <RichText source={faq.answer} />
+          </details>
+        ))}
+        <p className="lp-faq-more">
+          <a href="/faq">See all questions</a>
+        </p>
       </section>
 
       <section className="lp-final" aria-labelledby="lp-final-title">
@@ -589,12 +583,63 @@ export function Landing() {
   );
 }
 
+const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
+
+/** Featured testimonials and client logos from Admin → Website, shown only once there are some. */
+function HomeExtras({ site }: { site: PublicSite }) {
+  // Sample testimonials (made-up names) never go on the home page.
+  const quotes = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3);
+  const logos = site.clients.slice(0, 12);
+  return (
+    <section className="lp-section ws-home-extras" aria-label="Customers">
+      {logos.length ? (
+        <div className="ws-home-logos">
+          <p className="lp-kicker">Teams we work with</p>
+          <ul>
+            {logos.map((client) => (
+              <li key={client.id}>
+                {typeof client.logo === "string" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={mediaUrl(client.logo)} alt={String(client.name)} loading="lazy" />
+                ) : (
+                  <span>{String(client.name)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <a href="/clients">See our clients and partners</a>
+        </div>
+      ) : null}
+      {quotes.length ? (
+        <div className="ws-home-quotes">
+          <p className="lp-kicker">What customers say</p>
+          <div className="ws-grid ws-quotes">
+            {quotes.map((item) => (
+              <figure key={item.id} className="ws-card ws-quote">
+                <blockquote>“{String(item.quote)}”</blockquote>
+                <figcaption>
+                  <span>
+                    <strong>{String(item.name)}</strong>
+                    {item.company || item.role ? <small>{[item.role, item.company].filter(Boolean).map(String).join(", ")}</small> : null}
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <a href="/testimonials">Read more reviews</a>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 /** The top-bar menu, one rounded bar of plain links. Also used on the Contact us page. */
 export const NAV_LINKS = [
   { href: "#how", label: "How it works" },
-  { href: "#who", label: "Who it is for" },
+  { href: "/services", label: "Services" },
   { href: "#plans", label: "Plans" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/blog", label: "Blog" },
+  { href: "/about", label: "About us" },
   { href: "/docs", label: "Docs" },
   { href: "/contact", label: "Contact us" },
 ];
@@ -614,7 +659,10 @@ export function SiteHeader({
   theme: themeProp,
   onTheme,
   menuPages,
+  pagePath,
 }: {
+  /** The website page shown (such as "/blog"), so its menu link is marked. */
+  pagePath?: string;
   current?: string | null;
   offHome?: boolean;
   onContactPage?: boolean;
@@ -697,7 +745,7 @@ export function SiteHeader({
             <ThemeToggle theme={theme} onChange={chooseTheme} />
           </div>
         </div>
-        <NavLinks current={current} offHome={offHome} onContactPage={onContactPage} />
+        <NavLinks current={current} offHome={offHome} onContactPage={onContactPage} pagePath={pagePath} />
         <div className="lp-nav-actions">
           <ThemeToggle theme={theme} onChange={chooseTheme} />
           {account ? (
@@ -774,7 +822,9 @@ export function NavLinks({
   current,
   onContactPage = false,
   offHome = false,
+  pagePath,
 }: {
+  pagePath?: string;
   current?: string | null;
   onContactPage?: boolean;
   /** On a page other than home and Contact (such as checkout): section links go back to the home page. */
@@ -786,12 +836,13 @@ export function NavLinks({
         const isContact = link.href === "/contact";
         const isPage = link.href.startsWith("/");
         const href = (onContactPage || offHome) && !isPage ? `/${link.href}` : link.href;
-        const active = isContact ? onContactPage : !isPage && !onContactPage && !offHome && current === link.href.slice(1);
+        const onThisPage = isPage && Boolean(pagePath) && (pagePath === link.href || pagePath?.startsWith(`${link.href}/`));
+        const active = isContact ? onContactPage : onThisPage || (!isPage && !onContactPage && !offHome && current === link.href.slice(1));
         return (
           <a
             key={link.href}
             href={href}
-            aria-current={active ? (isContact ? "page" : "location") : undefined}
+            aria-current={active ? (isContact || onThisPage ? "page" : "location") : undefined}
             {...(isContact && !onContactPage ? { target: "_blank", rel: "noopener" } : {})}
           >
             {link.label}
@@ -812,16 +863,26 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     links: [
       { href: "/#how", label: "How it works" },
       { href: "/#who", label: "Who it is for" },
-      { href: "/#plans", label: "Plans" },
+      { href: "/services", label: "Services" },
       { href: "/pricing", label: "Pricing" },
       { href: "/app", label: "Get the app" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/about", label: "About us" },
+      { href: "/clients", label: "Clients and partners" },
+      { href: "/testimonials", label: "Testimonials" },
+      { href: "/blog", label: "Blog" },
+      { href: "/careers", label: "Careers" },
     ],
   },
   {
     title: "Help",
     links: [
       { href: "/docs", label: "Docs" },
-      { href: "/#faq", label: "FAQ" },
+      { href: "/faq", label: "FAQs" },
       { href: "/pricing#calculator", label: "Estimate your bill" },
       { href: "/contact", label: "Contact us", newTab: true },
     ],
@@ -913,7 +974,11 @@ export function LandingFooter(props: { signedIn?: boolean }) {
         </nav>
       </div>
       <div className="lp-footer-bottom">
-        <span>© {new Date().getFullYear()} Mayfly</span>
+        <span className="ws-footer-legal">
+          <span>© {new Date().getFullYear()} Mayfly</span>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+        </span>
         <nav className="lp-footer-social" aria-label="Social">
           {SOCIAL.map((item) =>
             item.href ? (
