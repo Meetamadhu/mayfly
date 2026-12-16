@@ -9933,3 +9933,68 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
 html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 .si-form .tc-code { font-size: 1.2em; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
 .si-continue { display: inline-flex; justify-content: center; align-items: center; text-decoration: none; margin-top: 0.5rem; }
+
+/* ---------- Landing review (Dec 2026): product under the headline, proof row, video as a thumbnail ---------- */
+.lp-product-wrap { margin-top: 0.5rem; }
+.lp-product { position: relative; margin: 0; }
+.lp-prc {
+  position: absolute; right: -1.75rem; top: 5.5rem; width: min(23rem, 40%);
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 24px 50px -18px rgba(7, 19, 34, 0.45); font-size: 0.86rem; text-align: left; overflow: hidden;
+}
+.lp-prc-head { display: flex; align-items: center; gap: 0.55rem; padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--line); background: var(--soft); color: var(--muted); }
+.lp-prc-head b { color: var(--ink); font-weight: 650; }
+.lp-prc-avatar { display: grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: #0b1322; }
+.lp-prc-mark { width: 1.05rem; height: 1.05rem; --ink: #fff; --mint: #3ddbb0; }
+.lp-prc-bot { padding: 0 0.4rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.72rem; }
+.lp-prc-body { padding: 0.8rem 0.95rem 0.85rem; }
+.lp-prc-title { margin: 0 0 0.5rem; font-size: 1.02rem; font-weight: 700; }
+.lp-prc-open { margin: 0 0 0.65rem; }
+.lp-prc-open span { color: #0969da; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+html[data-theme="dark"] .lp-prc-open span { color: #58a6ff; }
+.lp-prc dl { display: grid; margin: 0; border: 1px solid var(--line); border-radius: 6px; }
+.lp-prc dl > div { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0.6rem; padding: 0.4rem 0.6rem; }
+.lp-prc dl > div + div { border-top: 1px solid var(--line); }
+.lp-prc dt { font-weight: 700; }
+.lp-prc dd { margin: 0; color: var(--muted); line-height: 1.45; }
+.lp-prc code { padding: 0.05rem 0.3rem; border-radius: 4px; background: var(--soft); font-size: 0.8rem; }
+.lp-prc-foot { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.8rem; }
+
+.lp-proof { width: min(1100px, calc(100% - 2rem)); margin: 3.5rem auto 0; }
+.lp-proof ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 2rem; margin: 0; padding: 0; list-style: none; }
+.lp-proof li { display: grid; align-content: start; gap: 0.3rem; padding-left: 1.9rem; position: relative; }
+.lp-proof li::before {
+  content: ""; position: absolute; left: 0.2rem; top: 0.3rem; width: 0.8rem; height: 0.45rem;
+  border-left: 2.5px solid var(--brand-line, #3ddbb0); border-bottom: 2.5px solid var(--brand-line, #3ddbb0); transform: rotate(-45deg);
+}
+.lp-proof b { font-size: 1rem; }
+.lp-proof span { color: var(--muted); line-height: 1.55; font-size: 0.93rem; }
+
+.lp-watch { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 2.5rem; scroll-margin-top: 6rem; }
+.lp-watch-thumb .lp-video-frame { box-shadow: 0 16px 40px rgba(7, 26, 22, 0.2); }
+.lp-watch-copy h2 { margin: 0 0 0.75rem; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.02em; }
+.lp-watch-copy p:last-child { margin: 0; color: var(--muted); line-height: 1.65; }
+
+.lp .lp-roles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-currency-note { margin: 1.5rem 0 0; color: var(--muted); font-size: 0.92rem; }
+.lp-currency-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+.lp-app-page .lp-app-h1 { margin: 0 0 1rem; font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -0.025em; }
+.lp-app-page .lp-band-app { padding-bottom: 4rem; }
+
+@media (max-width: 960px) {
+  .lp .lp-roles { grid-template-columns: minmax(0, 1fr); }
+  .lp-watch { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .lp-watch-thumb { max-width: 34rem; }
+}
+@media (max-width: 760px) {
+  .lp-prc { position: static; width: auto; margin: 0.6rem 0 0; box-shadow: none; }
+  .lp-proof { margin-top: 2.25rem; }
+  .lp-proof ul { grid-template-columns: minmax(0, 1fr); }
+}
+/* Closing call to action: words and buttons only (the example savings card is gone), centred. */
+.lp .lp-final { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+.lp .lp-final .lp-final-copy { justify-items: center; }
+.lp .lp-final .lp-final-copy h2 { max-width: 40rem; }
+.lp .lp-final .lp-final-actions { justify-content: center; }
+.lp-app-page .lp-footer { margin-top: 0; }
