@@ -18,6 +18,24 @@ import { PAUSED_MESSAGE, previewsPaused } from "./budget";
 import { limitMessage, repoOverLimit } from "./spend-limit";
 import { hasPreviewPass, isShareCookieName, mayOpenPreview, PASS_PARAM, previewPassCookie, previewPassLink, previewPassLinkValid, SHARE_PARAM, shareCookie } from "./preview-share";
 import { feedbackKeyMatches } from "./feedback";
+import {
+  CUSTOM_HOST_HEADER,
+  customDomainsOn,
+  DOMAIN_COOKIE,
+  domainCookie,
+  domainForRepository,
+  domainPassesFrom,
+  domainPassMatches,
+  ENTRY_PARAM,
+  issueDomainPass,
+  issueEntryTicket,
+  liveDomain,
+  parsePreviewHost,
+  previewHost,
+  takeEntryTicket,
+  withoutEntry,
+} from "./custom-domains";
+import { loadState } from "./store";
 
 // Never forwarded in either direction. host is rewritten, x-mayfly-admin is a Mayfly secret.
 const HOP_BY_HOP = new Set([
@@ -40,7 +58,8 @@ const MAYFLY_PAGE_HEADER = "x-mayfly-page";
 
 /** Mayfly's own sign-in cookies. Preview apps run pull-request code, so they must never see or set these. */
 // "mayfly_user" is a client's sign-in and "mayfly_view_as" the admin's view of a client: neither may reach a preview.
-const MAYFLY_COOKIES = new Set([ADMIN_COOKIE, "mayfly_user", "mayfly_view_as", "mayfly_device", PREVIEW_ACCESS_COOKIE]);
+// "mayfly_domain" is a custom domain's pass for one preview (see custom-domains.ts).
+const MAYFLY_COOKIES = new Set([ADMIN_COOKIE, "mayfly_user", "mayfly_view_as", "mayfly_device", PREVIEW_ACCESS_COOKIE, DOMAIN_COOKIE]);
 
 /** True when a Set-Cookie line would set or clear one of Mayfly's sign-in cookies. */
 function isAdminSetCookie(value: string) {
@@ -494,6 +513,28 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
   }
 
   const { path, search } = upstreamTarget(req.originalUrl);
+  // The client's own domain (PREVIEW_CUSTOM_DOMAINS=1): a visit that passed the checks above goes there with a
+  // one-time entry ticket. The review page's frame stays here, where its feedback helper and sign-in already work.
+  if (
+    customDomainsOn() &&
+    !target.demo &&
+    (req.method === "GET" || req.method === "HEAD") &&
+    headerValue(req.headers, "sec-fetch-dest") !== "iframe"
+  ) {
+    const state = await loadState();
+    const domain = domainForRepository(state.customDomains, state.repoOwners, repository);
+    if (domain) {
+      const host = previewHost(domain.domain, Number(pr));
+      const ticket = issueEntryTicket(target.envId, host);
+      if (ticket) {
+        const joiner = search ? "&" : "?";
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Referrer-Policy", "no-referrer");
+        res.redirect(302, `https://${host}${path}${search}${joiner}${ENTRY_PARAM}=${encodeURIComponent(ticket)}`);
+        return;
+      }
+    }
+  }
   // Previews with their own address: a visit to /p/... goes there, so the app is served at the root of its address.
   // Other methods (a form posted from an old page) are still forwarded here.
   if (previewsHaveOwnPorts() && (req.method === "GET" || req.method === "HEAD")) {
@@ -581,6 +622,81 @@ export async function proxyPreviewPort(req: Request, res: Response): Promise<voi
   await forwardToPreview(req, res, target, path || "/", search, true, home);
 }
 
+/**
+ * A request on a client's own domain (PREVIEW_CUSTOM_DOMAINS=1), such as pr-12.preview.client.com. The web server in
+ * front of Mayfly marks it with x-mayfly-custom-host. Mayfly's cookies never reach this site, so access is the
+ * domain's own pass for this preview, given in exchange for a one-time ticket after the usual checks on Mayfly's /p/
+ * link. Without a pass, a visitor is sent to that link.
+ */
+export async function proxyCustomDomain(req: Request, res: Response): Promise<void> {
+  const home = mayflyHome();
+  const parsed = parsePreviewHost(req.headers[CUSTOM_HOST_HEADER]);
+  if (!customDomainsOn() || !fromThisMachine(req.socket.remoteAddress) || !parsed || !isSafeHome(home)) {
+    sendText(res, 404, "Not found.");
+    return;
+  }
+  const state = await loadState();
+  const domain = liveDomain(state.customDomains, state.repoOwners, parsed.domain);
+  if (!domain) {
+    sendText(res, 404, "Not found.");
+    return;
+  }
+  const repository = domain.repository;
+  const pr = String(parsed.prNumber);
+  const target = await findProxyTarget(repository, parsed.prNumber);
+  if (!target || target.demo) {
+    noPreview(res, repository, pr, "This pull request was closed, expired or removed, so its preview is gone.", false, undefined, home);
+    return;
+  }
+  const method = req.method.toUpperCase();
+  const [owner, name] = repository.split("/");
+  const link = `/p/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/${pr}`;
+  const https = req.protocol === "https" || headerValue(req.headers, "x-forwarded-proto") === "https" || process.env.NODE_ENV === "production";
+
+  // First visit after Mayfly's checks: trade the one-time ticket for this site's own pass, then load the address
+  // without it, so the ticket never reaches the app or its logs.
+  // "//evil.example" as a path would be read as another site by the browser: keep it a path on this one.
+  const requested = `/${req.originalUrl.replace(/^[\/\\]+/, "")}`;
+  const entry = withoutEntry(requested);
+  if (entry.ticket !== null) {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    const pass = takeEntryTicket(entry.ticket, target.envId, parsed.host) ? issueDomainPass(target.envId, parsed.host) : null;
+    if (pass) res.setHeader("Set-Cookie", domainCookie(pass, https));
+    if (method !== "GET" && method !== "HEAD") {
+      sendText(res, 403, "This preview is private. Open it in a browser.");
+      return;
+    }
+    // A used or expired ticket goes round once more through Mayfly, which checks access again.
+    res.redirect(302, pass ? entry.rest : `${home}${link}${entry.rest}`);
+    return;
+  }
+
+  const passes = domainPassesFrom(req.headers.cookie);
+  if (!passes.some((value) => domainPassMatches(value, target.envId, parsed.host))) {
+    if (method !== "GET" && method !== "HEAD") {
+      sendText(res, 403, "This preview is private. Open it in a browser and sign in to Mayfly, or open the preview's share link.");
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, `${home}${link}${requested}`);
+    return;
+  }
+  if (previewsPaused()) {
+    noPreview(res, repository, pr, PAUSED_MESSAGE, false, { status: 503, title: "Previews are paused", word: "Paused" }, home);
+    return;
+  }
+  const overLimit = repoOverLimit(repository);
+  if (overLimit) {
+    noPreview(res, repository, pr, limitMessage(overLimit), false, { status: 503, title: "Spending limit reached", word: "Paused" }, home);
+    return;
+  }
+  const q = requested.indexOf("?");
+  const path = q === -1 ? requested : requested.slice(0, q);
+  const search = q === -1 ? "" : requested.slice(q);
+  await forwardToPreview(req, res, target, path || "/", search, true, home);
+}
+
 async function forwardToPreview(
   req: Request,
   res: Response,
@@ -625,6 +741,7 @@ async function forwardToPreview(
   headers["x-forwarded-proto"] = req.protocol;
   delete headers[VIEWER_HEADER];
   delete headers[PORT_HEADER];
+  delete headers[CUSTOM_HOST_HEADER];
   delete headers[HOME_HEADER];
   if (viewerIsAdmin(req)) headers[VIEWER_HEADER] = "admin";
   // On its own address, the gate's "Waking up" page needs Mayfly's address for its links and fonts.

@@ -1,9 +1,19 @@
+# Global options. Clients' own preview domains (PREVIEW_CUSTOM_DOMAINS=1) get certificates on demand, but only for
+# names Mayfly says yes to: pr-<n>.<a verified domain> with a real preview. Mayfly answers no to everything while
+# PREVIEW_CUSTOM_DOMAINS is off, so no certificate is ever requested for a name nobody verified.
+{
+	on_demand_tls {
+		ask http://127.0.0.1:3000/api/domains/tls-check
+	}
+}
+
 # Caddy gets a free HTTPS certificate for this address and passes every request to Mayfly.
 # The original Host header is kept, so Mayfly's same-origin check for admin actions still works.
 {$MAYFLY_HOST} {
 	encode gzip
-	# Only the preview ports below may say which preview a request is for.
+	# Only the preview ports and custom domains below may say which preview a request is for.
 	request_header -X-Mayfly-Preview-Port
+	request_header -X-Mayfly-Custom-Host
 	reverse_proxy 127.0.0.1:3000
 }
 
@@ -38,7 +48,22 @@
 {$PREVIEW_HOST}:14392, {$PREVIEW_HOST}:14393, {$PREVIEW_HOST}:14394, {$PREVIEW_HOST}:14395,
 {$PREVIEW_HOST}:14396, {$PREVIEW_HOST}:14397, {$PREVIEW_HOST}:14398, {$PREVIEW_HOST}:14399 {
 	encode gzip
+	request_header -X-Mayfly-Custom-Host
 	reverse_proxy 127.0.0.1:3000 {
 		header_up X-Mayfly-Preview-Port {http.request.local.port}
+	}
+}
+
+# Clients' own preview domains (PREVIEW_CUSTOM_DOMAINS=1), such as https://pr-12.preview.client.com: any other name
+# that reaches this server on 443. Caddy tells Mayfly the name the visitor used, replacing whatever they sent, and
+# drops any preview port header, so a custom domain can only ever reach its own preview.
+https:// {
+	tls {
+		on_demand
+	}
+	encode gzip
+	request_header -X-Mayfly-Preview-Port
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Mayfly-Custom-Host {host}
 	}
 }
