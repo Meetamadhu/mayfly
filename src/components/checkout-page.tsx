@@ -14,7 +14,14 @@ import { AppShell } from "@/components/app-shell";
  *
  * Outcomes get their own screen: confirmed, pending (the browser didn't get a confirmation; the page keeps checking
  * for the webhook), failed, and cancelled.
+ *
+ * Clients can apply a promo code. The server works out the discount (POST /api/billing/promo) and builds the
+ * Razorpay order with it; this page only shows what the server said. A free-credit code is added without paying.
  */
+
+type PromoQuote =
+  | { ok: true; code: string; kind: "percent"; percent: number; base: number; off: number; pay: number; credit: number }
+  | { ok: true; code: string; kind: "credit"; credit: number };
 
 type BillingView = {
   ok: boolean;
@@ -25,7 +32,7 @@ type BillingView = {
   topUps: number[];
   min: number;
   max: number;
-  orders: { id: string; amount: number; paymentId?: string }[];
+  orders: { id: string; amount: number; credit?: number; promo?: string; paymentId?: string }[];
 };
 
 type CheckoutInfo = { key: string; orderId: string; amount: number; currency: string; name: string; description: string };
@@ -43,7 +50,7 @@ type Stage =
   | { kind: "form" }
   | { kind: "opening" }
   | { kind: "paying" }
-  | { kind: "confirmed"; amount: number; balance: number | null; reference: string | null; demo: boolean }
+  | { kind: "confirmed"; amount: number; balance: number | null; reference: string | null; demo: boolean; paid?: number; promo?: string; free?: boolean }
   | { kind: "pending"; amount: number; orderId: string; reference: string | null }
   | { kind: "failed"; amount: number; reference: string | null; reason: string | null }
   | { kind: "cancelled"; amount: number };
@@ -196,6 +203,11 @@ export function CheckoutPage() {
   const [checking, setChecking] = useState(false);
   const [pendingNote, setPendingNote] = useState<string | null>(null);
   const failure = useRef<{ reference: string | null; reason: string | null } | null>(null);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [promo, setPromo] = useState<PromoQuote | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -237,7 +249,14 @@ export function CheckoutPage() {
       if (manual) setChecking(false);
       const paid = fresh?.orders.find((o) => o.id === orderId);
       if (paid) {
-        setStage({ kind: "confirmed", amount: paid.amount, balance: fresh!.credit, reference: paid.paymentId ?? orderId, demo: false });
+        setStage({
+          kind: "confirmed",
+          amount: paid.credit ?? paid.amount,
+          balance: fresh!.credit,
+          reference: paid.paymentId ?? orderId,
+          demo: false,
+          ...(paid.promo ? { paid: paid.amount, promo: paid.promo } : {}),
+        });
         return true;
       }
       if (manual) setPendingNote("Still waiting for Razorpay. This page keeps checking.");
@@ -265,6 +284,76 @@ export function CheckoutPage() {
   const demo = Boolean(billing && !payments?.enabled);
   const valid = Boolean(billing) && Number.isInteger(amount) && amount >= (billing?.min ?? 1) && amount <= (billing?.max ?? 0);
   const busy = stage.kind === "opening" || stage.kind === "paying";
+  const canPromo = billing?.account === "user" && !demo;
+  const discount = promo?.kind === "percent" && promo.base === amount ? promo : null;
+  const toPay = discount ? discount.pay : amount;
+
+  /** Ask the server what a code gives for this amount. Nothing is used up until a payment or redeem. */
+  const applyPromo = useCallback(
+    async (code: string, forAmount: number) => {
+      setPromoBusy(true);
+      setPromoError(null);
+      try {
+        const res = await fetch("/api/billing/promo", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code, amount: forAmount }),
+        });
+        const body = (await res.json().catch(() => ({}))) as PromoQuote & { ok?: boolean; error?: string };
+        if (!res.ok || !body.ok) {
+          setPromo(null);
+          setPromoError(body.error ?? "That promo code couldn't be checked. Try again.");
+          return;
+        }
+        setPromo(body);
+      } catch {
+        setPromoError("Mayfly couldn't be reached. Check the connection and try again.");
+      } finally {
+        setPromoBusy(false);
+      }
+    },
+    [],
+  );
+
+  // A discount is worked out for one amount: when the amount changes, ask again.
+  useEffect(() => {
+    if (promo?.kind !== "percent" || promo.base === amount || !valid) return;
+    const timer = window.setTimeout(() => void applyPromo(promo.code, amount), 400);
+    return () => window.clearTimeout(timer);
+  }, [amount, promo, valid, applyPromo]);
+
+  function removePromo() {
+    setPromo(null);
+    setPromoError(null);
+    setPromoInput("");
+  }
+
+  async function redeemFree() {
+    if (promo?.kind !== "credit") return;
+    setPromoBusy(true);
+    setPromoError(null);
+    try {
+      const res = await fetch("/api/billing/promo/redeem", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: promo.code }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; added?: number };
+      if (!res.ok || !body.ok) {
+        setPromoError(body.error ?? "The credit couldn't be added. Try again.");
+        return;
+      }
+      const fresh = await load();
+      setStage({ kind: "confirmed", amount: body.added ?? promo.credit, balance: fresh?.credit ?? null, reference: null, demo: false, promo: promo.code, free: true });
+      setPromo(null);
+    } catch {
+      setPromoError("Mayfly couldn't be reached. Check the connection and try again.");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
 
   function backToForm() {
     setError(null);
@@ -288,15 +377,19 @@ export function CheckoutPage() {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify({ amount, ...(discount ? { promo: discount.code } : {}) }),
       });
       if (res.status === 401) {
         setNeedsSignIn(true);
         setStage({ kind: "form" });
         return;
       }
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; checkout?: CheckoutInfo };
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; error?: string; checkout?: CheckoutInfo };
       if (!res.ok || !body.ok || !body.checkout) {
+        if (body.code === "promo") {
+          setPromo(null);
+          setPromoError(body.error ?? "That promo code can't be used now.");
+        }
         setError(body.error ?? "The payment couldn't start. Try again.");
         setStage({ kind: "form" });
         return;
@@ -308,7 +401,8 @@ export function CheckoutPage() {
         return;
       }
       const c = body.checkout;
-      const paidAmount = amount;
+      const paidAmount = discount ? discount.pay : amount;
+      const promoPaid = discount ? { paid: discount.pay, promo: discount.code } : {};
       const rzp = new Razorpay({
         key: c.key,
         amount: c.amount,
@@ -335,12 +429,14 @@ export function CheckoutPage() {
             const result = (await check.json().catch(() => ({}))) as BillingView & { error?: string; added?: number };
             if (check.ok && result.ok) {
               setBilling(result);
+              setPromo(null);
               setStage({
                 kind: "confirmed",
                 amount: result.added || paidAmount,
                 balance: result.credit,
                 reference: response.razorpay_payment_id,
                 demo: false,
+                ...promoPaid,
               });
               return;
             }
@@ -375,11 +471,14 @@ export function CheckoutPage() {
           <p className="ck-lede">
             {stage.demo
               ? `This was a demo checkout. Nothing was charged and no credit was added.${billing?.account === "server" ? " Add Razorpay keys to take real payments." : ""}`
-              : `${formatRupees(stage.amount)} has been added to your credit. Razorpay confirmed the payment.`}
+              : stage.free
+                ? `${formatRupees(stage.amount)} of free credit has been added with promo code ${stage.promo}. Nothing was charged.`
+                : `${formatRupees(stage.amount)} has been added to your credit. Razorpay confirmed the payment.`}
           </p>
           <Facts
             rows={[
               { label: stage.demo ? "Credit (demo)" : "Credit added", value: formatRupees(stage.amount) },
+              ...(stage.paid !== undefined ? [{ label: "You paid", value: `${formatRupees(stage.paid)} with ${stage.promo}` }] : []),
               ...(stage.balance !== null ? [{ label: "New balance", value: rupees(stage.balance) }] : []),
               ...(stage.reference ? [{ label: "Reference", value: <code>{stage.reference}</code> }] : []),
             ]}
@@ -575,15 +674,84 @@ export function CheckoutPage() {
                   <dt>Credit added</dt>
                   <dd>{valid ? formatRupees(amount) : "—"}</dd>
                 </div>
+                {discount ? (
+                  <div className="ck-discount">
+                    <dt>
+                      Promo {discount.code} ({discount.percent}% off)
+                    </dt>
+                    <dd>-{formatRupees(discount.off)}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Fees and taxes</dt>
                   <dd>None added</dd>
                 </div>
                 <div className="ck-total">
                   <dt>Total to pay</dt>
-                  <dd>{valid ? formatRupees(amount) : "—"}</dd>
+                  <dd>{valid ? formatRupees(toPay) : "—"}</dd>
                 </div>
               </dl>
+              {canPromo ? (
+                <div className="ck-promo">
+                  {promo ? (
+                    <div className="ck-promo-applied" role="status">
+                      <p>
+                        <strong>{promo.code}</strong>{" "}
+                        {promo.kind === "percent"
+                          ? discount
+                            ? `takes ${formatRupees(discount.off)} off. You still get ${formatRupees(discount.credit)} of credit.`
+                            : "Checking the discount for this amount…"
+                          : `gives ${formatRupees(promo.credit)} of free credit. No payment needed.`}
+                      </p>
+                      <div className="ck-promo-actions">
+                        {promo.kind === "credit" ? (
+                          <button type="button" className="ck-btn ck-btn-primary" disabled={promoBusy || busy} onClick={() => void redeemFree()}>
+                            {promoBusy ? "Adding…" : `Add ${formatRupees(promo.credit)} free credit`}
+                          </button>
+                        ) : null}
+                        <button type="button" className="ck-link" disabled={promoBusy || busy} onClick={removePromo}>
+                          Remove code
+                        </button>
+                      </div>
+                    </div>
+                  ) : promoOpen ? (
+                    <form
+                      className="ck-promo-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (promoInput.trim()) void applyPromo(promoInput.trim(), amount);
+                      }}
+                    >
+                      <label>
+                        <span>Promo code</span>
+                        <input
+                          value={promoInput}
+                          onChange={(event) => setPromoInput(event.target.value.toUpperCase())}
+                          maxLength={24}
+                          autoCapitalize="characters"
+                          autoComplete="off"
+                          spellCheck={false}
+                          disabled={promoBusy || busy}
+                          aria-invalid={promoError ? true : undefined}
+                          aria-describedby={promoError ? "ck-promo-error" : undefined}
+                        />
+                      </label>
+                      <button type="submit" className="ck-btn ck-btn-secondary" disabled={promoBusy || busy || !promoInput.trim() || !valid}>
+                        {promoBusy ? "Checking…" : "Apply"}
+                      </button>
+                    </form>
+                  ) : (
+                    <button type="button" className="ck-link" onClick={() => setPromoOpen(true)}>
+                      Have a promo code?
+                    </button>
+                  )}
+                  {promoError ? (
+                    <p className="ck-promo-error" id="ck-promo-error" role="alert">
+                      {promoError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               {payments?.mode ? (
                 <p className="ck-mode" data-mode={payments.mode}>
                   {payments.mode === "test" ? "Test mode · no real money" : "Live payments"}
@@ -631,7 +799,7 @@ export function CheckoutPage() {
                 ) : demo ? (
                   "Continue (demo)"
                 ) : (
-                  `Continue to Razorpay${valid ? ` · ${formatRupees(amount)}` : ""}`
+                  `Continue to Razorpay${valid ? ` · ${formatRupees(toPay)}` : ""}`
                 )}
               </button>
               <a className="ck-btn ck-btn-secondary" href="/billing">

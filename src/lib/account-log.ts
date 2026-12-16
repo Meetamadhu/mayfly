@@ -31,7 +31,8 @@ export type AccountLogKind =
   | "vars_changed"
   | "domain_added"
   | "domain_verified"
-  | "domain_removed";
+  | "domain_removed"
+  | "promo_used";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "invite_made",
@@ -58,6 +59,7 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "domain_added",
   "domain_verified",
   "domain_removed",
+  "promo_used",
 ];
 
 export interface AccountLogEntry {

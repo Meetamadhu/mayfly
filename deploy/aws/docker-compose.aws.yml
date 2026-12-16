@@ -19,6 +19,8 @@ services:
       - mayfly
     environment:
       MAYFLY_HOST: ${MAYFLY_HOST:?run deploy/aws/setup.sh first}
+      # Previews on their own address are served on this host name (setup.sh sets it; Mayfly's own when empty).
+      PREVIEW_HOST: ${PREVIEW_HOST:-${MAYFLY_HOST}}
     volumes:
       - ./deploy/aws/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
