@@ -26,6 +26,7 @@ import { asyncHandler, sendJson, softJson } from "../lib/respond";
  *   POST /api/admin/accounts      { name?, email, password? } creates an account; the person signs in with that
  *                                 email and password, or with GitHub or an email link
  *   POST /api/admin/accounts/:id/password  { password } sets a new password for that account (tell the person)
+ *   DELETE /api/admin/accounts/:id/two-step  turns off a client's two-step sign-in (lost phone and recovery codes)
  *   GET /api/admin/activity       every client account's log: invites, roles, credit, plan changes (?account=id)
  *   DELETE /api/admin/accounts/:id  deletes a client (repositories freed, previews put to sleep, payments kept)
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
@@ -84,6 +85,7 @@ accountsAdminRouter.get(
       ...(user.lastSignInAt ? { lastSignInAt: user.lastSignInAt } : {}),
       repositories: [...reposOf(owners, user.id)].sort(),
       ...(user.suspendedAt ? { suspendedAt: user.suspendedAt } : {}),
+      ...(user.twoStep ? { twoStep: true } : {}),
       ...(user.teamOwnerId ? { teamOf: state.users?.find((item) => item.id === user.teamOwnerId)?.name ?? user.teamOwnerId } : {}),
       ...ledgerSummary(state, user.id, !user.teamOwnerId),
     }));
@@ -249,6 +251,41 @@ accountsAdminRouter.post(
     }
     console.log(`[accounts] an admin set a new password for account ${userId}`);
     sendJson(res, { ok: true, email: found.email ?? null });
+  }),
+);
+
+/**
+ * Turn off a client's two-step sign-in, for someone who lost their phone and their recovery codes. Check it is really
+ * them first (a call or a message from a number you know): this leaves only their password, email or GitHub. Every
+ * sign-in to the account ends, and the account's activity log records it.
+ */
+accountsAdminRouter.delete(
+  "/api/admin/accounts/:id/two-step",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!/^[\w-]{1,64}$/.test(userId)) {
+      sendJson(res, { ok: false, code: "invalid", error: "That isn't an account id." }, 400);
+      return;
+    }
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const user = state.users?.find((item) => item.id === userId);
+      if (!user) return "no_user" as const;
+      if (!user.twoStep && !user.twoStepPending) return "off" as const;
+      const { twoStep: _twoStep, twoStepPending: _pending, ...rest } = user;
+      const updated = withNewSessionVersion(rest as typeof user);
+      state.users = (state.users ?? []).map((item) => (item.id === userId ? updated : item));
+      logAccount(state, { accountId: accountIdOf(state.users, userId), actorId: null, kind: "two_step_reset", detail: `Mayfly turned off two-step sign-in for ${user.name}` });
+      await saveState(state);
+      return "done" as const;
+    });
+    if (result === "no_user") {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    if (result === "done") console.log(`[accounts] an admin turned off two-step sign-in for account ${userId}`);
+    sendJson(res, { ok: true, enabled: false });
   }),
 );
 

@@ -32,7 +32,12 @@ export type AccountLogKind =
   | "domain_added"
   | "domain_verified"
   | "domain_removed"
-  | "promo_used";
+  | "promo_used"
+  | "two_step_on"
+  | "two_step_off"
+  | "two_step_codes"
+  | "two_step_recovery_used"
+  | "two_step_reset";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "invite_made",
@@ -60,6 +65,11 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "domain_verified",
   "domain_removed",
   "promo_used",
+  "two_step_on",
+  "two_step_off",
+  "two_step_codes",
+  "two_step_recovery_used",
+  "two_step_reset",
 ];
 
 export interface AccountLogEntry {

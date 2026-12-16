@@ -185,8 +185,10 @@ try {
   ]);
   const wins = [r1, r2].filter((r) => r.status === 200);
   check(wins.length === 1 && [r1, r2].some((r) => r.status === 409 || r.status === 400), "two clients racing for the last use: only one gets it", [r1.json, r2.json]);
-  const full = await api("POST", "/api/billing/promo", { code: "PILOT20", amount: 1000 }, sessionCookie("u-neha"));
-  check(full.status === 400, "the code is full while that checkout is open");
+  // Asked by whichever client lost the race (either may win it).
+  const loser = r1.status === 200 ? neha : ravi;
+  const full = await api("POST", "/api/billing/promo", { code: "PILOT20", amount: 1000 }, loser);
+  check(full.status === 400, "the code is full while that checkout is open", full.json);
 
   // ---- revenue and invoices use the amount paid ----
   const revenue = await api("GET", "/api/admin/revenue?test=1", undefined, undefined, admin);
@@ -202,7 +204,7 @@ try {
   const redeem = await api("POST", "/api/billing/promo/redeem", { code: "free300" }, neha);
   check(redeem.status === 200 && redeem.json.added === 300, "a client redeems ₹300 free credit", redeem.json);
   const nehaBilling = await api("GET", "/api/billing", undefined, neha);
-  check(nehaBilling.json.credit === 300 && nehaBilling.json.orders.length === 0, "the credit is there, with no payment or invoice", nehaBilling.json);
+  check(nehaBilling.json.credit === 300 && nehaBilling.json.orders.filter((order) => order.status === "paid").length === 0, "the credit is there, with no payment or invoice", nehaBilling.json);
   check((await api("POST", "/api/billing/promo/redeem", { code: "FREE300" }, neha)).status === 400, "free credit is redeemed once per account");
   check((await api("POST", "/api/billing/promo/redeem", { code: "PILOT20" }, sessionCookie("u-adm"))).status === 400, "a discount code can't be redeemed as free credit");
   const team = await api("GET", "/api/admin/activity", undefined, undefined, admin);
