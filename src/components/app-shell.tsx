@@ -960,6 +960,7 @@ export function AppShell({
     <SiteHeader
       offHome
       onContactPage={active === "contact"}
+      pagePath={active === "home" ? "/" : undefined}
       session={{ admin: adminShown, user: Boolean(user) }}
       account={adminShown || user ? accountMenu : undefined}
       theme={theme}
