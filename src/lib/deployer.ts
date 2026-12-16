@@ -641,6 +641,12 @@ async function launch(
     ...(docker && builtImage(images.apiImage) ? { apiImage: builtImage(images.apiImage) } : {}),
     ...((env.sandbox ?? previous?.sandbox) ? { sandbox: env.sandbox ?? previous?.sandbox } : {}),
   });
+  // The repository moved to another kind of database: this preview's old one is no longer anyone's.
+  if (previous?.sandbox && env.sandbox && previous.sandbox !== env.sandbox) {
+    await dropSandbox(previous.sandbox, input.repository, input.prNumber).catch((error) => {
+      console.error("A sandbox database couldn't be removed", error instanceof Error ? error.message : error);
+    });
+  }
   return { deploymentId, url };
 }
 

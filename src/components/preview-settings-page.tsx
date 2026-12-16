@@ -13,7 +13,7 @@ import { PREVIEW_SIZES, SIZE_INFO, type PreviewSize } from "@/lib/sizes";
 
 type VarView = { name: string; build: boolean; updatedAt: string; readable: boolean };
 type CheckView = { path: string; expectStatus: number; contains?: string };
-type DbView = { kind: "postgres" | "mongo"; envName: string; seed: "empty" | "template" | "script"; template?: string; script?: string };
+type DbView = { kind: "postgres" | "mysql" | "mongo"; envName: string; seed: "empty" | "template" | "script"; template?: string; script?: string };
 type RepoView = {
   repository: string;
   size: PreviewSize;
@@ -32,9 +32,10 @@ type RepoView = {
 };
 
 type CheckRow = { key: number; path: string; status: string; contains: string };
-type DbForm = { kind: "none" | "postgres" | "mongo"; envName: string; seed: "empty" | "template" | "script"; template: string; script: string };
+type DbForm = { kind: "none" | "postgres" | "mysql" | "mongo"; envName: string; seed: "empty" | "template" | "script"; template: string; script: string };
 
-const DEFAULT_DB_NAME = { postgres: "DATABASE_URL", mongo: "MONGODB_URI" } as const;
+const DEFAULT_DB_NAME = { postgres: "DATABASE_URL", mysql: "DATABASE_URL", mongo: "MONGODB_URI" } as const;
+const DB_LABEL = { none: "None", postgres: "Postgres", mysql: "MySQL", mongo: "MongoDB" } as const;
 
 function dbFormFor(view: RepoView | undefined): DbForm {
   const db = view?.database;
@@ -588,13 +589,13 @@ export function PreviewSettingsPage() {
                   <legend>Database for each preview</legend>
                   <p className="help">
                     Give every preview its own empty or seeded database, so a pull request never touches real data. Its address goes to the app in
-                    the variable below.
+                    the variable below. The repository&apos;s client can change this too, under Repositories → Database (only you can pick a template).
                   </p>
                   <div className="ps-seg" role="radiogroup" aria-label="Database">
-                    {(["none", "postgres", "mongo"] as const).map((kind) => (
+                    {(["none", "postgres", "mysql", "mongo"] as const).map((kind) => (
                       <label key={kind} className="ps-check" data-on={db.kind === kind ? "1" : undefined}>
-                        <input type="radio" name="ps-db" checked={db.kind === kind} onChange={() => editDb({ kind })} />
-                        {kind === "none" ? "None" : kind === "postgres" ? "Postgres" : "MongoDB"}
+                        <input type="radio" name="ps-db" checked={db.kind === kind} onChange={() => editDb(kind === "mysql" && db.seed === "template" ? { kind, seed: "empty" } : { kind })} />
+                        {DB_LABEL[kind]}
                       </label>
                     ))}
                   </div>
@@ -621,8 +622,8 @@ export function PreviewSettingsPage() {
                         <span>Starts with</span>
                         <select value={db.seed} onChange={(event) => editDb({ seed: event.target.value as DbForm["seed"] })}>
                           <option value="empty">Nothing (an empty database)</option>
-                          <option value="template">A copy of a template database</option>
-                          <option value="script">{db.kind === "postgres" ? "The result of a SQL script" : "Documents from a JSON file"}</option>
+                          {db.kind !== "mysql" ? <option value="template">A copy of a template database</option> : null}
+                          <option value="script">{db.kind === "mongo" ? "Documents from a JSON file" : "The result of a SQL script"}</option>
                         </select>
                       </label>
                       {db.seed === "template" ? (
@@ -633,7 +634,7 @@ export function PreviewSettingsPage() {
                       ) : null}
                       {db.seed === "script" ? (
                         <label className="ps-cell">
-                          <span>{db.kind === "postgres" ? "SQL, run once on each new database" : 'JSON like { "users": [ { "name": "Ann" } ] }'}</span>
+                          <span>{db.kind === "mongo" ? 'JSON like { "users": [ { "name": "Ann" } ] }' : "SQL, run once on each new database"}</span>
                           <textarea rows={8} className="mono" spellCheck={false} value={db.script} onChange={(event) => editDb({ script: event.target.value })} />
                         </label>
                       ) : null}

@@ -4,7 +4,7 @@ import { NAME_PATTERN, type PreviewSettings, type RepoSettings, type StoredVar }
 import { isPreviewSize, type PreviewSize } from "./sizes";
 import { loadState } from "./store";
 import { parseChecks, type SmokeCheck } from "./smoke";
-import { parseDbSettings, sandboxProblem, secretFromEnv, type DbKind, type DbSettings } from "./sandbox-db";
+import { availableKinds, KIND_LABEL, parseDbSettings, sandboxProblem, secretFromEnv, type DbKind, type DbSettings } from "./sandbox-db";
 import { cleanProductionUrl } from "./visual-diff";
 
 /**
@@ -208,6 +208,50 @@ export function applyVarsUpdate(
     return { ok: false, error: `${envName} is set by this repository's sandbox database, so it can't be a variable too.` };
   }
   return { ok: true, settings: { ...(existing ?? {}), vars: parsed.vars, updatedAt: now } };
+}
+
+/**
+ * A client's save of the database for each preview, from Repositories: { database: { kind, envName?, seed?, script? }
+ * | null }. Only this part of the settings changes. Clients can't pick a template database (see parseDbSettings), and
+ * only kinds this server can make are accepted.
+ */
+export function applyDatabaseUpdate(
+  raw: unknown,
+  existing: RepoSettings | undefined,
+  options: { now?: string; available?: DbKind[] } = {},
+): { ok: true; settings: RepoSettings; summary: string } | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object" || !("database" in raw)) return { ok: false, error: "Send the database settings." };
+  const parsed = parseDbSettings((raw as { database: unknown }).database, nameProblem, { client: { existing: existing?.database } });
+  if (!parsed.ok) return parsed;
+  const database = parsed.db ?? undefined;
+  if (database) {
+    const available = options.available ?? availableKinds();
+    if (!available.includes(database.kind)) {
+      return { ok: false, error: `${KIND_LABEL[database.kind]} databases aren't turned on for this server yet. Contact the Mayfly team.` };
+    }
+    if ((existing?.vars ?? []).some((item) => item.name.toUpperCase() === database.envName.toUpperCase())) {
+      return { ok: false, error: `${database.envName} is already one of your variables. Remove it under Variables first, or pick another name.` };
+    }
+  }
+  const before = existing?.database;
+  const summary = databaseChangeSummary(before, database);
+  const { database: _dropped, ...rest } = existing ?? { vars: [] };
+  void _dropped;
+  const now = options.now ?? new Date().toISOString();
+  return { ok: true, settings: { ...rest, vars: rest.vars ?? [], ...(database ? { database } : {}), updatedAt: now }, summary };
+}
+
+/** "Turned on MySQL (DATABASE_URL, SQL test data)" for the account log. Never the script itself. */
+export function databaseChangeSummary(before: DbSettings | undefined, after: DbSettings | undefined) {
+  const describe = (db: DbSettings) =>
+    `${KIND_LABEL[db.kind]} (${db.envName}, ${db.seed === "empty" ? "empty" : db.seed === "template" ? `copy of ${db.template}` : "test data"})`;
+  if (!before && !after) return "";
+  if (!after) return `turned off the ${KIND_LABEL[before!.kind]} database`;
+  if (!before) return `turned on ${describe(after)}`;
+  const same =
+    before.kind === after.kind && before.envName === after.envName && before.seed === after.seed && before.template === after.template && before.script === after.script;
+  if (same) return "";
+  return `changed to ${describe(after)}${before.script !== after.script && after.seed === "script" ? ", new test data" : ""}`;
 }
 
 /** "Added A; changed B; removed C" for the account log. Names only, never values. */
