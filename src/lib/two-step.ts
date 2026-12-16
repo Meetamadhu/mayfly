@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
  * Two-step sign-in for the admin: a time-based one-time code (TOTP, RFC 6238: SHA-1, 6 digits, 30-second steps) from
@@ -6,7 +6,10 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
  * token alone no longer signs a browser in.
  */
 export type AdminTwoStep = {
-  /** Base32 secret shared with the authenticator app. */
+  /**
+   * The secret shared with the authenticator app: sealed with MAYFLY_SECRETS_KEY ("v1.…", see sealSecret) when the
+   * server has that key, else base32 as older versions saved it. Read it with openSecret.
+   */
   secret: string;
   enabledAt: string;
   /** The last time step a code was accepted for, so a code can't be used twice. */
@@ -60,6 +63,49 @@ export function newSecret() {
   return base32Encode(randomBytes(20));
 }
 
+/** Read at runtime, so a key added to the server's settings works after a restart. */
+function secretsKey() {
+  const raw = (process.env["MAYFLY_SECRETS_KEY"] ?? "").trim();
+  return raw.length >= 32 ? createHash("sha256").update(`mayfly-admin-two-step:${raw}`).digest() : null;
+}
+
+const SEALED = /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+/**
+ * The secret as it is saved: encrypted (AES-256-GCM) with MAYFLY_SECRETS_KEY, so the state file, MongoDB and backups
+ * never hold it in plain text. Without that key it is saved as it is, as before.
+ */
+export function sealSecret(secret: string) {
+  const key = secretsKey();
+  if (!key) return secret;
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const data = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
+  return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), data.toString("base64url")].join(".");
+}
+
+/** The base32 secret from what was saved, or null when it can't be read (sealed with another key, or no key). */
+export function openSecret(stored: string): string | null {
+  if (SECRET.test(stored)) return stored;
+  if (!SEALED.test(stored)) return null;
+  const key = secretsKey();
+  if (!key) return null;
+  const [, iv, tag, data] = stored.split(".");
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+    decipher.setAuthTag(Buffer.from(tag, "base64url"));
+    const plain = Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8");
+    return SECRET.test(plain) ? plain : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a saved secret is still in plain text while a key to seal it is available. */
+export function needsSealing(stored: string) {
+  return SECRET.test(stored) && secretsKey() !== null;
+}
+
 /** The 6-digit code for one time step. */
 export function codeAt(secret: string, step: number) {
   const counter = Buffer.alloc(8);
@@ -83,7 +129,9 @@ export function cleanCode(raw: unknown) {
  * The time step a code matches (this one, or one either side for a phone clock that is a little off), or null.
  * A step at or before `lastStep` is refused so the same code can't sign in twice.
  */
-export function matchCode(secret: string, raw: unknown, lastStep?: number, nowMs = Date.now()): number | null {
+export function matchCode(secret: string | null, raw: unknown, lastStep?: number, nowMs = Date.now()): number | null {
+  // No readable secret never matches (an empty HMAC key would give codes anyone can work out).
+  if (!secret || !SECRET.test(secret)) return null;
   const code = cleanCode(raw);
   if (!/^\d{6}$/.test(code)) return null;
   const now = stepOf(nowMs);
@@ -113,10 +161,14 @@ export function twoStepSwitchedOff() {
 
 const SECRET = /^[A-Z2-7]{16,64}$/;
 
+function savedSecret(value: string) {
+  return SECRET.test(value) || (SEALED.test(value) && value.length <= 400);
+}
+
 export function asAdminTwoStep(value: unknown): AdminTwoStep | undefined {
   if (!value || typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
-  if (typeof raw.secret !== "string" || !SECRET.test(raw.secret) || typeof raw.enabledAt !== "string") return undefined;
+  if (typeof raw.secret !== "string" || !savedSecret(raw.secret) || typeof raw.enabledAt !== "string") return undefined;
   const lastStep = typeof raw.lastStep === "number" && Number.isInteger(raw.lastStep) && raw.lastStep > 0 ? raw.lastStep : undefined;
   return { secret: raw.secret, enabledAt: raw.enabledAt, ...(lastStep ? { lastStep } : {}) };
 }
@@ -124,6 +176,6 @@ export function asAdminTwoStep(value: unknown): AdminTwoStep | undefined {
 export function asAdminTwoStepPending(value: unknown): AdminTwoStepPending | undefined {
   if (!value || typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
-  if (typeof raw.secret !== "string" || !SECRET.test(raw.secret) || typeof raw.at !== "string") return undefined;
+  if (typeof raw.secret !== "string" || !savedSecret(raw.secret) || typeof raw.at !== "string") return undefined;
   return { secret: raw.secret, at: raw.at };
 }
