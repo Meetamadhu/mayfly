@@ -109,48 +109,99 @@ const SAMPLE: { repo: "W" | "A"; tone: string; title: string; pr: number; who: s
 const ACTION = { awake: "Open", asleep: "Wake", building: "Logs" } as const;
 
 /**
- * Who uses Mayfly: each role, what it does with Mayfly (Madhu's copy, Dec 2026) and the part of Mayfly that does it.
- * The icon is a small line drawing for the role.
+ * Who uses Mayfly: three audiences (cut from six after Madhu's landing review, Dec 2026). The icon is a small line
+ * drawing for the role.
  */
-const ROLES: { who: string; text: string; feature: string; icon: string[] }[] = [
+const ROLES: { who: string; text: string; icon: string[] }[] = [
   {
     who: "Developers",
-    text: "Open a pull request and get a live preview without setting anything up \u2014 no install, no extra tooling.",
-    feature: "Link posted on the PR",
+    text: "Open a pull request and get a live preview without setting anything up. No install, no extra tooling: the link is posted on the PR.",
     icon: ["M8 8 4 12l4 4", "M16 8l4 4-4 4", "M13.5 6l-3 12"],
   },
   {
-    who: "Reviewers, product managers and clients",
-    text: "Open one link and see the real change running, on a laptop or a phone, instead of reading a diff or looking at screenshots.",
-    feature: "Team password",
+    who: "Reviewers",
+    text: "Product managers, designers, testers and clients open one link and see the real change running, on a laptop or a phone, and pin a comment on the exact spot that looks wrong.",
     icon: ["M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z", "M12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z"],
   },
   {
-    who: "Designers",
-    text: "Check how a change really looks, mobile layouts included, and pin a comment on the exact spot that looks wrong.",
-    feature: "Feedback pins",
-    icon: ["M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z", "M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"],
-  },
-  {
-    who: "QA and testers",
-    text: "Test each pull request on its own preview, not on one shared staging server where changes get mixed together.",
-    feature: "A preview per pull request",
-    icon: ["M9 11.5l2.2 2.2L15.5 9.5", "M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"],
-  },
-  {
     who: "Team leads and admins",
-    text: "Keep a preview awake for a demo, remove old ones, start a preview of any branch and catch up on recent activity.",
-    feature: "Keep-preview label",
+    text: "Choose which repositories get previews, keep one awake for a demo, set spend limits and see on the Cost page what sleeping previews save.",
     icon: ["M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "M2.5 20a6.5 6.5 0 0 1 13 0", "M16 4.3a3.5 3.5 0 0 1 0 6.4", "M18.5 14.2A6.5 6.5 0 0 1 21.5 20"],
-  },
-  {
-    who: "Managers",
-    text: "See on the Cost page how much sleeping previews save, and set limits so spend stays predictable.",
-    feature: "Cost page",
-    icon: ["M4 20V10", "M10 20V4", "M16 20v-7", "M3 20h18"],
   },
 ];
 
+/**
+ * The product, shown under the headline: the real Previews page (a screenshot with sample pull requests on Mayfly's
+ * own sample repos, light and dark to match the site's theme) and, over its corner, the comment Mayfly posts on a
+ * pull request. The comment copies the layout of readyComment() in src/lib/lifecycle.ts; its values are an example.
+ */
+function ProductPicture() {
+  const alt =
+    "Mayfly's Previews page: five pull requests across three repositories, three awake and two asleep, each with its status, last visit, cost and an Open or Wake button.";
+  return (
+    <figure className="lp-product" aria-label="What Mayfly looks like: the Previews page and the comment it posts on a pull request">
+      <div className="lp-shot lp-shot-real">
+        <div className="lp-shot-bar" aria-hidden="true">
+          <span className="lp-shot-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="lp-shot-img lp-shot-img-light" src="/screens/board-light.webp" width={1920} height={1140} alt={alt} fetchPriority="high" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="lp-shot-img lp-shot-img-dark" src="/screens/board-dark.webp" width={1920} height={1140} alt={alt} loading="lazy" />
+      </div>
+      <PrComment />
+    </figure>
+  );
+}
+
+/** The comment on the pull request, drawn like GitHub shows it. Example values; the wording is Mayfly's own. */
+function PrComment() {
+  return (
+    <div className="lp-prc" role="img" aria-label="The comment Mayfly posts on a pull request: Mayfly preview ready, with an Open preview link, the commit, and when it sleeps.">
+      <div className="lp-prc-head">
+        <span className="lp-prc-avatar" aria-hidden="true">
+          <MayflyMark className="lp-prc-mark" />
+        </span>
+        <span>
+          <b>mayfly</b> <span className="lp-prc-bot">bot</span> commented on <b>#42</b>
+        </span>
+      </div>
+      <div className="lp-prc-body">
+        <p className="lp-prc-title">Mayfly preview ready</p>
+        <p className="lp-prc-open">
+          <span>Open preview</span>
+        </p>
+        <dl>
+          <div>
+            <dt>Commit</dt>
+            <dd>
+              <code>9f2c1a7e</code> on <code>feat/export</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Sleep</dt>
+            <dd>Sleeps when nobody visits and wakes on the next visit.</dd>
+          </div>
+        </dl>
+        <p className="lp-prc-foot">Removed when the pull request is closed or merged.</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * True things about Mayfly in place of logos or quotes (there are none yet, and none are invented). A beta quote or
+ * a measured number can join this row once Madhu has one.
+ */
+const PROOF: { title: string; text: string }[] = [
+  { title: "Built for GitHub", text: "Installs as a GitHub App and posts one comment on each pull request, kept up to date." },
+  { title: "Your Dockerfile, or ours", text: "Uses the Dockerfile in your repository, and writes one for common web apps that don\u2019t have one." },
+  { title: "Asleep costs nothing", text: "Billed by the second while a preview is awake. A sleeping preview is \u20b90." },
+];
 
 type Live = { up: number; awake: number } | null;
 
@@ -182,8 +233,13 @@ export function Landing() {
   const [signedIn, setSignedIn] = useState(false);
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
   const [userSignedIn, setUserSignedIn] = useState(false);
-  // "Start with Sandbox": straight to Create account for visitors; signed-in people go to their previews.
+  // "Start free": straight to Create account for visitors; signed-in people go to their previews.
   const startHref = signedIn || userSignedIn ? "/board" : "/signin?new=1";
+
+  // The phone app section moved to its own page; old links to /#app go there.
+  useEffect(() => {
+    if (window.location.hash === "#app") window.location.replace("/app");
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -262,20 +318,12 @@ export function Landing() {
         </p>
         <div className="lp-cta">
           <a className="lp-btn lp-btn-lg" href={startHref}>
-            Start with Sandbox
+            Start free
           </a>
           <a className="lp-btn-ghost lp-btn-lg" href="#how">
             See how it works
           </a>
         </div>
-        <a className="lp-watch-link" href="#video">
-          <span className="lp-watch-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-              <path d="M8 5.5v13l10.5-6.5z" />
-            </svg>
-          </span>
-          Watch Mayfly in 3 minutes
-        </a>
         <ul className="lp-hero-facts">
           <li>Free for one project, no card</li>
           <li>For teams on GitHub</li>
@@ -284,9 +332,31 @@ export function Landing() {
       </section>
       </div>
 
-      <div className="lp-shot-wrap lp-video" id="video">
-        <IntroVideo />
+      <div className="lp-shot-wrap lp-product-wrap">
+        <ProductPicture />
       </div>
+
+      <section className="lp-proof" aria-label="Why teams can rely on it">
+        <ul>
+          {PROOF.map((item) => (
+            <li key={item.title}>
+              <b>{item.title}</b>
+              <span>{item.text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="lp-section lp-watch" id="video" aria-labelledby="lp-watch-title">
+        <div className="lp-watch-thumb">
+          <IntroVideo />
+        </div>
+        <div className="lp-watch-copy">
+          <p className="lp-kicker">Watch</p>
+          <h2 id="lp-watch-title">Mayfly in 3 minutes</h2>
+          <p>A narrated walkthrough: a pull request opens, its preview builds, sleeps, wakes for a reviewer and is removed on merge. It has sound, so press play when you&apos;re ready.</p>
+        </div>
+      </section>
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
@@ -356,7 +426,6 @@ export function Landing() {
                 </span>
                 <h3>{role.who}</h3>
                 <p>{role.text}</p>
-                <span className="lp-use-feature">{role.feature}</span>
               </li>
             ))}
           </ul>
@@ -449,53 +518,16 @@ export function Landing() {
               </p>
             </div>
           </div>
+          <p className="lp-currency-note">
+            Prices are in Indian rupees (₹) and paid through Razorpay. Working in another currency?{" "}
+            <a href="/contact" target="_blank" rel="noopener">
+              Ask us
+            </a>
+            .
+          </p>
           <a className="lp-btn lp-btn-lg lp-plans-cta" href="/pricing#calculator">
             Estimate your bill
           </a>
-        </section>
-      </div>
-
-      <div className="lp-band lp-band-app">
-        <section className="lp-section" id="app" aria-labelledby="lp-app-title">
-          <p className="lp-kicker">Android and iPhone</p>
-          <h2 id="lp-app-title">Mayfly on your phone.</h2>
-          <p className="lp-app-lede">
-            For the reviewers, designers, testers and managers who check or approve work on the go: open a preview, see
-            which are awake or asleep, and keep one up for a demo. Developers can keep using the website, which does
-            everything the app does.
-          </p>
-          <div className="lp-app">
-            <aside className="lp-app-get" aria-labelledby="lp-app-get-title">
-              <h3 id="lp-app-get-title">Get the app</h3>
-              <p>Opens full screen, like any other app, and keeps itself up to date: every improvement to Mayfly shows up the next time you open it.</p>
-              <div className="lp-app-ways">
-                <div className="lp-app-way">
-                  <h4>Android</h4>
-                  <a className="lp-btn lp-btn-lg" href="/downloads/mayfly.apk" download="Mayfly.apk">
-                    Download for Android
-                  </a>
-                  <p className="lp-app-small">APK, about 1 MB. Android asks once to allow installs from your browser.</p>
-                </div>
-                <div className="lp-app-way lp-app-ios" aria-labelledby="lp-app-ios-title">
-                  <h4 id="lp-app-ios-title">iPhone and iPad</h4>
-                  <p className="lp-app-small">No download needed. Add Mayfly to your home screen from Safari:</p>
-                  <ol>
-                    <li>Open this page in <strong>Safari</strong>.</li>
-                    <li>
-                      Tap <strong>Share</strong>{" "}
-                      <svg className="lp-ios-share" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />
-                        <path d="M6 11H5v10h14V11h-1" />
-                      </svg>
-                    </li>
-                    <li>
-                      Tap <strong>Add to Home Screen</strong>.
-                    </li>
-                  </ol>
-                </div>
-              </div>
-            </aside>
-          </div>
         </section>
       </div>
 
@@ -542,28 +574,13 @@ export function Landing() {
           <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
           <div className="lp-final-actions">
             <a className="lp-btn lp-btn-lg" href={startHref}>
-              Start with Sandbox
+              Start free
             </a>
             <a className="lp-btn-ghost lp-btn-lg" href="/docs">
               Read the docs
             </a>
           </div>
         </div>
-        {/* The same example month as the dashboard picture at the top: ₹184 saved, 68% less than always on. */}
-        <figure className="lp-final-saved" aria-label="Example: ₹184 saved in a month">
-          <figcaption>Saved this month · example</figcaption>
-          <b>₹184</b>
-          <div className="lp-final-bar">
-            <span>Always awake</span>
-            <span>₹270</span>
-            <i style={{ width: "100%" }} data-tone="always" />
-          </div>
-          <div className="lp-final-bar">
-            <span>With Mayfly</span>
-            <span>₹86</span>
-            <i style={{ width: "32%" }} data-tone="mayfly" />
-          </div>
-        </figure>
       </section>
 
       <LandingFooter signedIn={signedIn || userSignedIn} />
@@ -577,6 +594,7 @@ export const NAV_LINKS = [
   { href: "#how", label: "How it works" },
   { href: "#who", label: "Who it is for" },
   { href: "#plans", label: "Plans" },
+  { href: "#faq", label: "FAQ" },
   { href: "/docs", label: "Docs" },
   { href: "/contact", label: "Contact us" },
 ];
@@ -795,15 +813,16 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
       { href: "/#how", label: "How it works" },
       { href: "/#who", label: "Who it is for" },
       { href: "/#plans", label: "Plans" },
-      { href: "/#app", label: "Get the app" },
+      { href: "/pricing", label: "Pricing" },
+      { href: "/app", label: "Get the app" },
     ],
   },
   {
     title: "Help",
     links: [
       { href: "/docs", label: "Docs" },
-      { href: "/#faq", label: "Questions" },
-      { href: "/#estimate", label: "Estimate your bill" },
+      { href: "/#faq", label: "FAQ" },
+      { href: "/pricing#calculator", label: "Estimate your bill" },
       { href: "/contact", label: "Contact us", newTab: true },
     ],
   },
@@ -812,7 +831,6 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     links: [
       { href: "/signin", label: "Sign in" },
       { href: "/signin?new=1", label: "Sign up" },
-      { href: "/pricing", label: "Pricing" },
     ],
   },
 ];
@@ -820,7 +838,6 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
 const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }[] = [
   { href: "/board", label: "Your previews" },
   { href: "/billing", label: "Billing" },
-  { href: "/pricing", label: "Pricing" },
 ];
 
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
