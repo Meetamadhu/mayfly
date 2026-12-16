@@ -1,12 +1,7 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { AdminPanel } from "@/components/admin-panel";
-import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
+import { requireAdminPage } from "@/lib/admin-gate";
 
-export async function AdminScreen() {
-  const jar = await cookies();
-  const value = jar.get(ADMIN_COOKIE)?.value ?? "";
-  const token = (process.env["MAYFLY_ADMIN_TOKEN"] ?? "").trim();
-  if (!token || !sessionIsValid(value, token)) redirect("/admin/login?next=/admin");
-  return <AdminPanel />;
+export async function AdminScreen({ nextPath, tab }: { nextPath: string; tab: "previews" | "people" | "settings" }) {
+  await requireAdminPage(nextPath);
+  return <AdminPanel initialTab={tab} />;
 }

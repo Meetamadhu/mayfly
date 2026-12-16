@@ -163,7 +163,7 @@ export function PromoCodesPanel() {
       </form>
 
       {codes === null ? null : codes.length === 0 ? (
-        <p className="help">No promo codes yet.</p>
+        <p className="chart-empty">No promo codes yet.</p>
       ) : (
         <div className="pc-table-wrap">
           <table className="pc-table">

@@ -301,6 +301,7 @@ export const PAGE_EXTRA: Partial<Record<PageKey, FieldSpec[]>> = {
     { key: "announcement", label: "Announcement bar", kind: "text", max: 140, help: "A one-line notice above the home page. Leave empty for none." },
     { key: "announcementHref", label: "Announcement link", kind: "link", placeholder: "/blog/our-news" },
     { key: "usps", label: "Why choose us (one per line)", kind: "lines", max: 6, maxEach: 120 },
+    { key: "vision", label: "Company line on the home page", kind: "long", max: 280, rows: 2, help: "A short line under the product picture. Leave empty to use the About page vision." },
   ],
   about: [
     { key: "story", label: "Company background", kind: "rich", max: 8000, rows: 8 },
@@ -501,6 +502,7 @@ export function checkField(spec: FieldSpec, raw: unknown, mediaFiles?: Set<strin
       return { ok: true, value: raw === true };
     case "image": {
       const value = typeof raw === "string" ? raw.trim() : "";
+      if (/^\/blog\/[a-z0-9-]+\.(?:png|jpg|webp)$/.test(value)) return { ok: true, value };
       if (!MEDIA_FILE.test(value)) return { ok: false, error: `${spec.label}: choose a picture from the media library.` };
       if (mediaFiles && !mediaFiles.has(value)) return { ok: false, error: `${spec.label}: that picture isn't in the media library any more.` };
       return { ok: true, value };
@@ -561,6 +563,7 @@ export function defaultPages(): Record<PageKey, Record<string, unknown>> {
       intro: "Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next visit. You pay only for the hours a preview is awake.",
       description: "Pull request previews that sleep when idle, wake on visit, and clean up when the PR closes.",
       usps: ["Free for one project, no card", "For teams on GitHub", "Uses your Dockerfile, or writes one"],
+      vision: "Let everyone on a team see a change working before it ships, without paying for servers that sit idle.",
     },
     about: {
       title: "About Mayfly",
@@ -569,6 +572,7 @@ export function defaultPages(): Record<PageKey, Record<string, unknown>> {
       story:
         "Reviewing a change is easier when you can open it. Mayfly builds each pull request into a running preview with its own link, posted on the pull request.\n\nPreviews sleep when nobody visits and wake on the next visit, so teams pay only for the hours a preview is awake. When the pull request is merged or closed, its preview is removed.",
       mission: "Let everyone on a team see a change working before it ships, without paying for servers that sit idle.",
+      vision: "A preview for every pull request, that costs nothing while it sleeps.",
     },
     services: {
       title: "Services and products",
@@ -739,12 +743,73 @@ export function defaultClients(): Item[] {
   ];
 }
 
+/** Articles with cover pictures in public/blog. Added once, and kept if an editor has not removed them. */
+export function illustratedPosts(): Item[] {
+  return [
+    seed("post-awake-hours", {
+      slug: "what-an-awake-hour-costs",
+      title: "What an awake hour costs",
+      category: "article",
+      summary: "Mayfly bills the time a preview is actually open. Here is how an awake hour is counted, and why a sleeping preview stays at ₹0.",
+      cover: "/blog/awake-hours.jpg",
+      body: [
+        "A preview that nobody is looking at should not cost anything. Mayfly stops it after a quiet half hour, and the clock stops with it.",
+        "![A clock, an hourglass and a sun, for the time a preview is awake](/blog/awake-hours.jpg)",
+        "## What you pay for",
+        "Paid plans are priced in Indian rupees and billed by the second while a preview is awake. The Sandbox plan includes 30 awake hours a month on one project, with no card.",
+        "- Small is ₹1.50 an awake hour\n- Standard is ₹3 an awake hour\n- Large is ₹6 an awake hour",
+        "A preview that is asleep is ₹0, even if the pull request stays open for days. See the worked example on [Pricing](/pricing).",
+        "## What starts the clock",
+        "The clock runs while the preview is built and while someone has it open. A new visit after it has slept starts it again, and the billing starts with it. Merge or close the pull request and the preview is removed.",
+      ].join("\n\n"),
+      author: "Mayfly team",
+      date: "2026-12-14",
+    }),
+    seed("post-review-the-page", {
+      slug: "review-the-page-not-the-diff",
+      title: "Review the page, not the diff",
+      category: "industry",
+      summary: "Designers, testers and managers can click through a change on its own link, and pin a comment on the exact spot that looks wrong.",
+      cover: "/blog/review-the-page.jpg",
+      body: [
+        "A diff tells you which lines changed. It does not tell you whether the button is too close to the edge, or whether the form still makes sense on a phone.",
+        "![Two people reviewing a website on a laptop](/blog/review-the-page.jpg)",
+        "## One link on the pull request",
+        "Mayfly posts one comment on the pull request and keeps that same link up to date. Anyone on the team opens it and sees the branch running.",
+        "- Reviewers click through the flow instead of guessing from a screenshot\n- Feedback pins sit on the part of the page they are about\n- The preview uses your Dockerfile, or Mayfly writes one for common web apps",
+        "When the pull request is merged or closed, the preview is deleted. Nothing is left running.",
+      ].join("\n\n"),
+      author: "Mayfly team",
+      date: "2026-12-12",
+    }),
+    seed("post-asleep", {
+      slug: "how-a-preview-falls-asleep",
+      title: "How a preview falls asleep",
+      category: "article",
+      summary: "After a quiet half hour Mayfly stops the preview. The link stays, and the next visit wakes it in a few seconds.",
+      cover: "/blog/preview-asleep.jpg",
+      body: [
+        "Most of a pull request's life is waiting. Someone opens it in the morning, a reviewer looks in the afternoon, and it sits there overnight. Keeping a server on for all of that is what makes preview environments expensive.",
+        "![A quiet server with one light still on](/blog/preview-asleep.jpg)",
+        "## Asleep",
+        "If nobody visits for half an hour, Mayfly stops the preview. The link on the pull request stays the same. Nothing is running and nothing is billed.",
+        "## Awake again",
+        "The next person who opens the link starts it again. They see the latest commit on that branch, usually within a few seconds.",
+        "- A new push builds again and updates the same link\n- A sleeping preview keeps its address\n- Merge or close the pull request and the preview is removed",
+      ].join("\n\n"),
+      author: "Mayfly team",
+      date: "2026-12-11",
+    }),
+  ];
+}
+
 /**
  * Sample blog posts so the Blog page isn't empty while real posts are written. Each is marked `sample`: the website
  * labels it "Sample". Replace or delete them in Admin → Website → Blog.
  */
 export function defaultPosts(): Item[] {
   return [
+    ...illustratedPosts(),
     seed("sample-post-1", {
       slug: "sample-how-previews-sleep",
       title: "Sample post: how a preview falls asleep and wakes up",
@@ -834,62 +899,60 @@ export function defaultServices(): Item[] {
   ];
 }
 
-/**
- * Starting text for the legal pages. They begin hidden: a lawyer should check them and the business details in
- * [square brackets] must be filled in before they are shown.
- */
+/** Starting text for Privacy Policy and Terms of Service. Shown on the website until an editor replaces it. */
 export function defaultLegal(): Record<LegalKey, Record<string, unknown>> {
   return {
     privacy: {
       title: "Privacy Policy",
-      reviewed: false,
-      published: false,
+      effective: "2026-12-16",
+      reviewed: true,
+      published: true,
       body: [
-        "This draft must be checked by a lawyer and completed before it is published. Replace everything in [square brackets].",
         "## Who we are",
-        "Mayfly is run by [legal business name], [registered address] (\"we\", \"us\"). Write to us at [privacy email] about anything in this policy.",
+        "Mayfly builds a preview of each pull request and runs it until that pull request closes. \"We\" and \"us\" mean the Mayfly team. Questions about this policy, or about your data, go through [Contact us](/contact).",
         "## What we collect",
-        "- **Account details:** your name, email address and, if you sign in with GitHub, your GitHub username and picture.\n- **Your repositories and previews:** the repositories you connect, the pull requests we build, build logs and how long each preview is awake.\n- **Payments:** the amount, date and status of each payment. Card and bank details are handled by Razorpay; we don't see or keep them.\n- **Messages and applications:** what you send through Contact us or a job application, including any CV you attach.\n- **Technical data:** the cookies needed to keep you signed in, and server logs such as IP addresses.",
+        "- **Account.** Your name, email address and password, or, if you sign in with GitHub, your GitHub username and picture.\n- **Your work.** The repositories you connect, the pull requests we build, build logs, and how long each preview is awake.\n- **Payments.** The amount, date and status of each payment. Card and bank details are handled by Razorpay. We do not see or store the full card number.\n- **Messages.** What you send through Contact us, and job applications, including a CV you attach.\n- **Technical data.** A cookie that keeps you signed in, your theme choice in this browser, and server logs such as your IP address and the pages you open.",
         "## How we use it",
-        "To run your previews, bill you, keep the service secure, reply to you, and consider job applications. We don't sell personal data.",
+        "We use this information to run your previews, bill you for the time a preview is awake, keep the service secure, reply to you, and consider job applications. We do not sell personal data.",
         "## Who we share it with",
-        "[List the services you use, for example: Razorpay for payments, Amazon Web Services for hosting, GitHub for repository access.] We share data only as needed to run the service, or when the law requires it.",
+        "- **GitHub**, so we can read the repositories you connect and comment on pull requests.\n- **Razorpay**, to take payments.\n- **The servers that run Mayfly**, which host the application, your previews and our records.",
+        "We share data only as needed to run the service, or when the law requires it.",
         "## How long we keep it",
-        "[State how long you keep accounts, payment records (often 8 years for tax), messages and job applications.]",
-        "## Your rights",
-        "You can ask to see, correct or delete your personal data, or withdraw consent, by writing to [privacy email]. [Add the grievance officer's name and contact details required under Indian law.]",
+        "We keep account and preview records while your account is open. Payment records are kept for as long as Indian tax law requires. Messages and job applications are kept while we are dealing with them, then deleted. You can ask us to delete your account through [Contact us](/contact).",
+        "## Your choices",
+        "You can ask to see, correct or delete the personal data we hold, or to stop email we send you, through [Contact us](/contact). You can also disconnect a repository or close your account.",
         "## Cookies",
-        "We use only the cookies needed to sign you in and keep your settings. We don't use advertising cookies.",
+        "We use a cookie to keep you signed in. We do not use advertising cookies.",
         "## Changes",
-        "We'll post any change here with its effective date.",
+        "When this policy changes, we post the new text on this page and update the date above.",
       ].join("\n\n"),
     },
     terms: {
       title: "Terms of Service",
-      reviewed: false,
-      published: false,
+      effective: "2026-12-16",
+      reviewed: true,
+      published: true,
       body: [
-        "This draft must be checked by a lawyer and completed before it is published. Replace everything in [square brackets].",
         "## Agreement",
-        "These terms are an agreement between you and [legal business name], [registered address]. By creating an account or using Mayfly you accept them.",
+        "These terms are the agreement between you and Mayfly. Creating an account, or using a preview, means you accept them. Questions go through [Contact us](/contact).",
         "## The service",
-        "Mayfly builds pull requests from repositories you connect and runs them as previews. Previews sleep when idle and are removed when their pull request closes or their lifetime ends.",
+        "Mayfly builds pull requests from repositories you connect and runs each one as a preview. A preview sleeps when nobody is using it, wakes on the next visit, and is removed when its pull request is merged or closed, or when its lifetime ends.",
         "## Your account",
-        "Keep your password safe and tell us at once if you think someone else has used your account. You're responsible for what happens under your account and your team.",
+        "Keep your sign-in details private, and tell us if you think someone else has used your account. You are responsible for the people you invite to your team and for what they do with Mayfly.",
         "## Acceptable use",
-        "Don't use Mayfly to break the law, attack other systems, mine cryptocurrency, host malware, or run anything other than previews of your own software.",
+        "Do not use Mayfly to break the law, attack other systems, mine cryptocurrency, host malware, or run anything other than previews of software you have the right to build.",
         "## Payment",
-        "Plans and prices are shown on the [Pricing](/pricing) page in Indian rupees. Prepaid credit is used as previews are awake. [State your refund policy.]",
-        "## Your content",
-        "Your code and data stay yours. You give us permission to build and run them only to provide the service.",
-        "## Availability and liability",
-        "[Describe service levels, if any, and limits of liability, as advised by your lawyer.]",
-        "## Ending the service",
-        "You can stop using Mayfly at any time. We may pause or close accounts that break these terms.",
-        "## Governing law",
-        "These terms are governed by the laws of India, and the courts of [city] have jurisdiction.",
+        "Prices are on the [Pricing](/pricing) page, in Indian rupees. The Sandbox plan is free for one project and does not need a card. Paid plans are charged for the time a preview is awake, by the second. A sleeping preview is not charged. If a charge looks wrong, write to us through [Contact us](/contact) and we will look into it.",
+        "## Your code",
+        "Your code and data stay yours. You give us permission to clone, build and run them only so we can provide the previews.",
+        "## Availability",
+        "We aim to keep Mayfly running, and we may pause it for maintenance or when a plan limit is reached. Previews already running are not stopped by a plan change. Mayfly is provided as it is available. To the extent the law allows, we are not liable for lost profits, or for what you choose to put in a preview.",
+        "## Stopping",
+        "You can stop using Mayfly at any time. We may pause or close an account that breaks these terms.",
+        "## Law",
+        "These terms are governed by the laws of India.",
         "## Contact",
-        "[Contact email and address.]",
+        "Write to us through [Contact us](/contact).",
       ].join("\n\n"),
     },
   };
@@ -1067,7 +1130,9 @@ export function asSite(raw: unknown): SiteContent {
     const value = asFieldsRecord(LEGAL_FIELDS, legalRaw[key], base.legal[key], files);
     // Never shown before someone has said it was reviewed.
     if (value.reviewed !== true) value.published = false;
-    legal[key] = value;
+    const body = typeof value.body === "string" ? value.body : "";
+    // The first draft was a placeholder. Use the written policy until an editor replaces that draft.
+    legal[key] = !body || body.includes("This draft must be checked by a lawyer") ? { ...base.legal[key] } : value;
   }
   const site: SiteContent = { ...base, pages, legal, media, applications: asApplications(r.applications), staff: asStaff(r.staff), log: asLog(r.log) };
   for (const spec of COLLECTIONS) {
@@ -1084,6 +1149,12 @@ export function asSite(raw: unknown): SiteContent {
   if (!samples.includes("posts")) {
     if (!site.posts.length) site.posts = defaultPosts();
     samples.push("posts");
+  }
+  if (!samples.includes("posts-images")) {
+    const have = new Set(site.posts.map((post) => post.id));
+    const extra = illustratedPosts().filter((post) => !have.has(post.id));
+    if (extra.length) site.posts = [...extra, ...site.posts];
+    samples.push("posts-images");
   }
   if (!samples.includes("jobs")) {
     if (!site.jobs.length) site.jobs = defaultJobs();

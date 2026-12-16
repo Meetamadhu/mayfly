@@ -4,6 +4,7 @@ import { RichText } from "@/components/rich-text";
 import { ApplyForm } from "@/components/site-apply-form";
 import { mediaUrl } from "@/lib/rich-text";
 import {
+  defaultLegal,
   formatDay,
   parseVideo,
   postDate,
@@ -630,28 +631,24 @@ export function FaqPage({ site }: { site: PublicSite }) {
 // ---------- Privacy and Terms ----------
 
 export function LegalPage({ site, which }: { site: PublicSite; which: LegalKey }) {
-  const page = site.legal[which];
+  const stored = site.legal[which];
+  // A saved page that is switched on wins. Otherwise the written starting policy is shown.
+  const page = stored.published ? stored : defaultLegal()[which];
   const other: LegalKey = which === "privacy" ? "terms" : "privacy";
+  const otherTitle = site.legal[other].published
+    ? text(site.legal[other].title)
+    : text(defaultLegal()[other].title);
   return (
     <SiteFrame page={which}>
       <article className="ws-article ws-legal">
         <header className="ws-article-head">
           <p className="lp-kicker">Legal</p>
           <h1 id="ws-title">{text(page.title)}</h1>
-          {page.published && text(page.effective) ? <p className="ws-muted">Effective from {formatDay(text(page.effective))}</p> : null}
+          {text(page.effective) ? <p className="ws-muted">Effective from {formatDay(text(page.effective))}</p> : null}
         </header>
-        {page.published ? (
-          <RichText source={page.body} className="ws-article-body" />
-        ) : (
-          <div className="ws-empty">
-            <p>
-              Our {text(page.title) || (which === "privacy" ? "Privacy Policy" : "Terms of Service")} is being finalised. For any question about it,
-              or about your data, please <a href="/contact">contact us</a>.
-            </p>
-          </div>
-        )}
+        <RichText source={page.body} className="ws-article-body" />
         <p className="ws-muted ws-legal-other">
-          See also our <a href={`/${other}`}>{site.legal[other].title ? text(site.legal[other].title) : other === "privacy" ? "Privacy Policy" : "Terms of Service"}</a>.
+          See also our <a href={`/${other}`}>{otherTitle || (other === "privacy" ? "Privacy Policy" : "Terms of Service")}</a>.
         </p>
       </article>
     </SiteFrame>

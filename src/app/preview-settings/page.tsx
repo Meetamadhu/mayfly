@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { PreviewSettingsPage } from "@/components/preview-settings-page";
-import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
+import { requireAdminPage } from "@/lib/admin-gate";
 
 export const metadata: Metadata = {
   title: "Preview settings · Mayfly",
@@ -12,9 +10,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PreviewSettings() {
-  const jar = await cookies();
-  const value = jar.get(ADMIN_COOKIE)?.value ?? "";
-  const token = (process.env["MAYFLY_ADMIN_TOKEN"] ?? "").trim();
-  if (!token || !sessionIsValid(value, token)) redirect("/admin/login?next=/preview-settings");
+  await requireAdminPage("/preview-settings");
   return <PreviewSettingsPage />;
 }
