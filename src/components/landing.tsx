@@ -590,7 +590,7 @@ function HomeExtras({ site }: { site: PublicSite }) {
 
 /** The top-bar menu, one rounded bar of plain links. Also used on the Contact us page. */
 export const NAV_LINKS = [
-  { href: "#how", label: "How it works" },
+  { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
   { href: "#plans", label: "Plans" },
   { href: "/blog", label: "Blog" },
@@ -714,15 +714,8 @@ export function SiteHeader({
               Your previews
             </a>
           ) : (
-            <>
-              {/* Signing in the first time creates the account, so both go to the same page. */}
-              <a className="lp-login" href="/signin">
-                Sign in
-              </a>
-              <a className="lp-signin" href="/signin?new=1">
-                Sign up
-              </a>
-            </>
+            // Sign in and Sign up in one dropdown, so the header has room.
+            <AccountDropdown />
           )}
           <button
             type="button"
@@ -771,6 +764,49 @@ export function SiteHeader({
         </div>
       ) : null}
     </header>
+  );
+}
+
+/** Signed out: one "Sign in" button that opens Sign in and Sign up. Closes on Escape, outside click or Tab away. */
+function AccountDropdown() {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function close(event: Event) {
+      const box = ref.current;
+      if (!box?.open) return;
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.contains(event.target as Node)) {
+        box.open = false;
+        if (event instanceof KeyboardEvent) box.querySelector("summary")?.focus();
+      }
+    }
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", close);
+    document.addEventListener("focusin", close);
+    return () => {
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("focusin", close);
+    };
+  }, []);
+  return (
+    <details ref={ref} className="lp-account-dd">
+      <summary className="lp-signin">
+        Sign in
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="lp-account-menu">
+        <a href="/signin">
+          <strong>Sign in</strong>
+          <span>Welcome back</span>
+        </a>
+        <a href="/signin?new=1">
+          <strong>Sign up</strong>
+          <span>Free for one project, no card</span>
+        </a>
+      </div>
+    </details>
   );
 }
 
