@@ -74,6 +74,51 @@ services:
       timeout: 5s
       retries: 30
 
+  # Optional Postgres and MySQL servers for previews' own databases (Preview settings or Repositories → Database).
+  # Started only after `setup.sh --preview-databases`. Like mongo-previews: kept apart from Mayfly's data, published
+  # only on the Docker bridge address, and each preview gets a database and a login that can use only that database.
+  postgres-previews:
+    image: postgres:17
+    profiles: ["previewpg"]
+    restart: unless-stopped
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=200"]
+    mem_limit: 512m
+    networks:
+      - previewdb
+    ports:
+      - "${PREVIEW_DB_BIND:-127.0.0.1}:5433:5432"
+    env_file:
+      - path: .env.postgres-previews
+        required: true
+    volumes:
+      - postgres_previews_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mayfly_previews", "-d", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mysql-previews:
+    image: mysql:8.4
+    profiles: ["previewmysql"]
+    restart: unless-stopped
+    command: ["--innodb-buffer-pool-size=64M", "--performance-schema=OFF", "--max-connections=200"]
+    mem_limit: 640m
+    networks:
+      - previewdb
+    ports:
+      - "${PREVIEW_DB_BIND:-127.0.0.1}:3307:3306"
+    env_file:
+      - path: .env.mysql-previews
+        required: true
+    volumes:
+      - mysql_previews_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
 networks:
   previewdb: {}
 
@@ -82,3 +127,5 @@ volumes:
   caddy_config:
   mongo_data:
   mongo_previews_data:
+  postgres_previews_data:
+  mysql_previews_data:

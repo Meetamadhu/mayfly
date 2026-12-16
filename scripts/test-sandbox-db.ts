@@ -10,7 +10,12 @@ import {
   mongoAppUrl,
   mongoSeedProblem,
   parseDbSettings,
+  parseMysqlUrl,
   parsePgUrl,
+  privateSandboxName,
+  wrapPostgresScript,
+  availableKinds,
+  type MysqlTarget,
   provisionSandbox,
   sandboxName,
   sandboxPassword,
@@ -23,7 +28,8 @@ import {
 const SECRET = "x".repeat(40);
 const PG_ADMIN = "postgres://admin:adminpw@db.internal:5433/postgres?sslmode=require";
 const MONGO_ADMIN = "mongodb://admin:adminpw@mongo.internal:27018/?replicaSet=rs0";
-const env = { MAYFLY_SECRETS_KEY: SECRET, PREVIEW_DB_POSTGRES_URL: PG_ADMIN, PREVIEW_DB_MONGO_URL: MONGO_ADMIN };
+const MYSQL_ADMIN = "mysql://root:rootpw@mysql.internal:3307/?ssl=true";
+const env = { MAYFLY_SECRETS_KEY: SECRET, PREVIEW_DB_POSTGRES_URL: PG_ADMIN, PREVIEW_DB_MONGO_URL: MONGO_ADMIN, PREVIEW_DB_MYSQL_URL: MYSQL_ADMIN };
 
 // Names and passwords: stable for one preview, different between previews, safe to put in SQL.
 const name = sandboxName("Acme/Web-Site", 42);
@@ -32,6 +38,14 @@ assert.equal(sandboxName("acme/web-site", 42), name, "repository case doesn't ma
 assert.notEqual(sandboxName("acme/web-site", 43), name);
 assert.notEqual(sandboxName("acme/web_site", 42), name, "repositories that differ only in punctuation don't collide");
 assert.ok(sandboxName("a".repeat(80) + "/b".repeat(40), 123456).length <= 60);
+const legacyName = name;
+// New Postgres and MySQL sandboxes get a private name: nothing about the repository, but stable per preview.
+const privateName = privateSandboxName("Acme/Web-Site", 42, SECRET);
+assert.match(privateName, /^pv_[0-9a-f]{24}$/);
+assert.equal(privateSandboxName("acme/web-site", 42, SECRET), privateName);
+assert.notEqual(privateSandboxName("acme/web-site", 43, SECRET), privateName);
+assert.notEqual(privateSandboxName("acme/web-site", 42, "y".repeat(40)), privateName, "another server's secret gives other names");
+assert.ok(!privateName.includes("acme"));
 const password = sandboxPassword(name, SECRET);
 assert.equal(password, sandboxPassword(name, SECRET));
 assert.notEqual(password, sandboxPassword(sandboxName("acme/web-site", 43), SECRET));
@@ -59,7 +73,8 @@ assert.deepEqual(parseDbSettings({ kind: "none" }), { ok: true, db: null });
 assert.deepEqual(parseDbSettings({ kind: "postgres" }), { ok: true, db: { kind: "postgres", envName: "DATABASE_URL", seed: "empty" } });
 assert.deepEqual(parseDbSettings({ kind: "mongo", envName: "MONGO_URL", seed: "template", template: "shop_seed" }), { ok: true, db: { kind: "mongo", envName: "MONGO_URL", seed: "template", template: "shop_seed" } });
 for (const bad of [
-  { kind: "mysql" },
+  { kind: "mysql", seed: "template", template: "shop_seed" },
+  { kind: "oracle" },
   { kind: "postgres", envName: "1BAD" },
   { kind: "postgres", seed: "template" },
   { kind: "postgres", seed: "template", template: "x; DROP DATABASE y" },
@@ -83,22 +98,38 @@ async function main() {
   const calls: PsqlCall[] = [];
   const psql = async (call: PsqlCall) => {
     calls.push(call);
-    return call.sql?.startsWith("SELECT 1 FROM pg_database") ? "" : "";
+    return "";
   };
   const script = "CREATE TABLE users (id int);\nINSERT INTO users VALUES (1);";
   const made = await provisionSandbox({ kind: "postgres", envName: "DATABASE_URL", seed: "script", script }, "acme/web-site", 42, { env, psql });
+  const pgName = privateName;
+  const pgPassword = sandboxPassword(pgName, SECRET);
   assert.equal(made.envName, "DATABASE_URL");
   assert.equal(made.created, true);
-  assert.equal(made.url, `postgres://${name}:${password}@db.internal:5433/${name}?sslmode=require`);
+  assert.equal(made.name, pgName, "a new Postgres sandbox gets the private name");
+  assert.equal(made.url, `postgres://${pgName}:${pgPassword}@db.internal:5433/${pgName}?sslmode=require`);
   const sql = calls.map((call) => call.sql ?? "<script>");
-  assert.match(sql[0], new RegExp(`CREATE ROLE "${name}" LOGIN PASSWORD '${password}'`));
-  assert.ok(sql.some((line) => line === `CREATE DATABASE "${name}" OWNER "${name}"`));
-  assert.ok(sql.some((line) => line === `REVOKE ALL ON DATABASE "${name}" FROM PUBLIC`), "other previews' logins can't connect");
+  assert.equal(sql[0], `SELECT 1 FROM pg_database WHERE datname = '${legacyName}'`, "it first looks for a database made before private names");
+  const role = sql.find((line) => line.includes("CREATE ROLE")) ?? "";
+  assert.match(role, new RegExp(`CREATE ROLE "${pgName}" NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS LOGIN CONNECTION LIMIT 20 PASSWORD '${pgPassword}'`));
+  assert.match(role, new RegExp(`ALTER ROLE "${pgName}" LOGIN CONNECTION LIMIT 20 PASSWORD '${pgPassword}'`));
+  assert.ok(sql.some((line) => line === `CREATE DATABASE "${pgName}" OWNER "${pgName}"`));
+  assert.ok(sql.some((line) => line === `REVOKE ALL ON DATABASE "${pgName}" FROM PUBLIC`), "other previews' logins can't connect");
+  assert.ok(sql.some((line) => line === `REVOKE CONNECT, TEMPORARY ON DATABASE "postgres" FROM PUBLIC`), "nor can they open the admin's database");
   const seedCall = calls.at(-1)!;
-  assert.equal(seedCall.stdin, script);
-  assert.equal(seedCall.target.user, name, "the seed runs as the preview's own login");
-  assert.equal(seedCall.target.database, name);
+  assert.equal(seedCall.sql, undefined);
+  assert.ok(seedCall.stdin?.startsWith("DO $mayfly_"), "the seed is wrapped so psql never runs its own commands");
+  assert.ok(seedCall.stdin?.includes(script));
+  assert.equal(seedCall.target.user, pgName, "the seed runs as the preview's own login");
+  assert.equal(seedCall.target.database, pgName);
   assert.ok(calls.every((call) => call.target.host === "db.internal" && call.target.port === "5433"));
+
+  // The wrapper: the script sits inside a dollar quote whose tag it doesn't contain, so `\!` is just text.
+  const sneaky = "SELECT 1;\n\\! touch /tmp/pwned\n$mayfly_aaa$ x";
+  let n = 0;
+  const wrapped = wrapPostgresScript(sneaky, () => ["aaa", "aaa", "bbb", "ccc"][n++]);
+  assert.equal(wrapped, `DO $mayfly_ccc$ BEGIN EXECUTE $mayfly_bbb$${sneaky}$mayfly_bbb$; END $mayfly_ccc$;\n`, "a tag the script contains is never used");
+  assert.ok(!wrapped.split("\n")[0].startsWith("\\"), "no line psql reads starts outside the quote");
 
   // The same preview again finds its database and doesn't seed twice.
   calls.length = 0;
@@ -106,15 +137,24 @@ async function main() {
     { kind: "postgres", envName: "DATABASE_URL", seed: "script", script },
     "acme/web-site",
     42,
-    { env, psql: async (call) => (call.sql?.startsWith("SELECT 1 FROM pg_database") ? "1" : "") },
+    { env, psql: async (call) => (call.sql === `SELECT 1 FROM pg_database WHERE datname = '${pgName}'` ? "1" : "") },
   );
   assert.equal(again.created, false);
   assert.equal(again.url, made.url);
 
-  // A template database is copied; the address can be changed for apps that reach the server another way.
+  // A preview whose database was made before private names keeps it (and its data).
+  const legacy = await provisionSandbox({ kind: "postgres", envName: "DATABASE_URL", seed: "empty" }, "acme/web-site", 42, {
+    env,
+    psql: async (call) => (call.sql?.startsWith("SELECT 1 FROM pg_database") && call.sql.includes(legacyName) ? "1" : ""),
+  });
+  assert.equal(legacy.name, legacyName);
+  assert.equal(legacy.created, false);
+
+  // A template database is copied (and closed to previews' logins); the address can be changed for apps that reach the server another way.
   calls.length = 0;
   const templated = await provisionSandbox({ kind: "postgres", envName: "DB", seed: "template", template: "shop_seed" }, "acme/web-site", 42, { env: { ...env, PREVIEW_DB_APP_HOST: "host.docker.internal" }, psql });
-  assert.ok(calls.some((call) => call.sql === `CREATE DATABASE "${name}" OWNER "${name}" TEMPLATE "shop_seed"`));
+  assert.ok(calls.some((call) => call.sql === `CREATE DATABASE "${pgName}" OWNER "${pgName}" TEMPLATE "shop_seed"`));
+  assert.ok(calls.some((call) => call.sql === `REVOKE CONNECT, TEMPORARY ON DATABASE "shop_seed" FROM PUBLIC`));
   assert.match(templated.url, /@host\.docker\.internal:5433\//);
 
   // A seed that fails removes what was made, and says why.
@@ -132,16 +172,79 @@ async function main() {
   );
   assert.equal(dropped.length, 1, "a half-made database is cleaned up");
 
-  // Removing it.
+  // Removing it: both the private and the older readable name.
   calls.length = 0;
   await dropSandbox("postgres", "acme/web-site", 42, { env, psql });
-  assert.deepEqual(calls.map((call) => call.sql), [`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`, `DROP ROLE IF EXISTS "${name}"`]);
+  assert.deepEqual(
+    calls.map((call) => call.sql),
+    [
+      `DROP DATABASE IF EXISTS "${pgName}" WITH (FORCE)`,
+      `DROP ROLE IF EXISTS "${pgName}"`,
+      `DROP DATABASE IF EXISTS "${legacyName}" WITH (FORCE)`,
+      `DROP ROLE IF EXISTS "${legacyName}"`,
+    ],
+  );
   calls.length = 0;
   await dropSandbox("postgres", "acme/web-site", 42, { env: {}, psql });
   assert.equal(calls.length, 0, "with no server configured there's nothing to remove");
 
   // Without the server settings, a deploy gets a clear message.
   await assert.rejects(provisionSandbox({ kind: "postgres", envName: "DATABASE_URL", seed: "empty" }, "acme/web-site", 1, { env: {}, psql }), /PREVIEW_DB_POSTGRES_URL/);
+
+  // MySQL, with a stand-in driver: a login limited to its own database (wildcards escaped), the seed as that login.
+  const my = { queries: [] as { purpose: string; user: string; sql: string; values?: unknown[] }[], schemas: new Set<string>(), failSeed: false };
+  const mysql = async (target: MysqlTarget, purpose: "admin" | "script") => ({
+    query: async (sqlText: string, values?: unknown[]) => {
+      my.queries.push({ purpose, user: target.user, sql: sqlText, values });
+      if (sqlText.startsWith("SELECT SCHEMA_NAME")) return my.schemas.has(String(values?.[0])) ? [{ SCHEMA_NAME: values?.[0] }] : [];
+      if (sqlText.startsWith("CREATE DATABASE")) my.schemas.add(privateSandboxName("acme/web-site", 5, SECRET));
+      if (purpose === "script" && my.failSeed) throw new Error("You have an error in your SQL syntax");
+      return [];
+    },
+    end: async () => undefined,
+  });
+  const myName = privateSandboxName("acme/web-site", 5, SECRET);
+  const myPassword = sandboxPassword(myName, SECRET);
+  const mySeed = "CREATE TABLE t (id int); INSERT INTO t VALUES (1);";
+  const myMade = await provisionSandbox({ kind: "mysql", envName: "DATABASE_URL", seed: "script", script: mySeed }, "acme/web-site", 5, { env, mysql });
+  assert.equal(myMade.url, `mysql://${myName}:${myPassword}@mysql.internal:3307/${myName}?ssl=true`);
+  assert.equal(myMade.created, true);
+  const admin = my.queries.filter((q) => q.purpose === "admin");
+  assert.deepEqual(admin[0], { purpose: "admin", user: "root", sql: "CREATE USER IF NOT EXISTS ?@'%' IDENTIFIED BY ? WITH MAX_USER_CONNECTIONS 20", values: [myName, myPassword] });
+  assert.ok(admin.some((q) => q.sql === `CREATE DATABASE \`${myName}\` CHARACTER SET utf8mb4`));
+  assert.ok(admin.some((q) => q.sql === `GRANT ALL PRIVILEGES ON \`${myName.replace(/_/g, "\\_")}\`.* TO ?@'%'` && q.values?.[0] === myName), "the grant's _ isn't a wildcard");
+  const seedQuery = my.queries.find((q) => q.purpose === "script");
+  assert.deepEqual(seedQuery, { purpose: "script", user: myName, sql: mySeed, values: undefined }, "the seed runs as the preview's login");
+  my.queries.length = 0;
+  const myAgain = await provisionSandbox({ kind: "mysql", envName: "DATABASE_URL", seed: "script", script: mySeed }, "acme/web-site", 5, { env, mysql });
+  assert.equal(myAgain.created, false);
+  assert.ok(!my.queries.some((q) => q.purpose === "script"), "not seeded twice");
+  // A failing seed drops what was made.
+  my.schemas.clear();
+  my.failSeed = true;
+  my.queries.length = 0;
+  await assert.rejects(provisionSandbox({ kind: "mysql", envName: "DATABASE_URL", seed: "script", script: "NOPE" }, "acme/web-site", 5, { env, mysql }), /The database script failed: You have an error/);
+  assert.ok(my.queries.some((q) => q.sql === `DROP DATABASE IF EXISTS \`${myName}\``));
+  my.queries.length = 0;
+  await dropSandbox("mysql", "acme/web-site", 5, { env, mysql });
+  assert.deepEqual(
+    my.queries.map((q) => q.sql),
+    [`DROP DATABASE IF EXISTS \`${myName}\``, "DROP USER IF EXISTS ?@'%'"],
+  );
+  assert.deepEqual(parseMysqlUrl("mysql://a%40b:p%3Aw@db:3306/app"), { host: "db", port: 3306, user: "a@b", password: "p:w", database: "app", ssl: false });
+  assert.equal(parseMysqlUrl("postgres://x"), null);
+  assert.match(sandboxProblem("mysql", { MAYFLY_SECRETS_KEY: SECRET }) ?? "", /PREVIEW_DB_MYSQL_URL/);
+  assert.deepEqual(availableKinds(env), ["postgres", "mysql", "mongo"]);
+  assert.deepEqual(availableKinds({ MAYFLY_SECRETS_KEY: SECRET, PREVIEW_DB_MYSQL_URL: MYSQL_ADMIN }), ["mysql"]);
+  assert.deepEqual(availableKinds({ PREVIEW_DB_MYSQL_URL: MYSQL_ADMIN }), [], "nothing without the secret");
+
+  // A client can't name a template database, but may keep the one the Mayfly team set.
+  const teamDb = { kind: "postgres" as const, envName: "DATABASE_URL", seed: "template" as const, template: "shop_seed" };
+  assert.equal(parseDbSettings({ kind: "postgres", seed: "template", template: "other_clients_db" }, undefined, { client: {} }).ok, false);
+  assert.equal(parseDbSettings({ kind: "postgres", seed: "template", template: "other_clients_db" }, undefined, { client: { existing: teamDb } }).ok, false);
+  assert.equal(parseDbSettings({ kind: "mongo", seed: "template", template: "shop_seed" }, undefined, { client: { existing: teamDb } }).ok, false);
+  assert.equal(parseDbSettings({ kind: "postgres", seed: "template", template: "shop_seed" }, undefined, { client: { existing: teamDb } }).ok, true);
+  assert.equal(parseDbSettings({ kind: "mysql", seed: "script", script: "SELECT 1" }, undefined, { client: {} }).ok, true);
 
   // MongoDB, with a stand-in driver that remembers what it was told.
   const state = { collections: new Set<string>(), commands: [] as object[], inserted: {} as Record<string, object[]>, droppedDbs: [] as string[], opened: [] as string[], closed: 0, templateDocs: { carts: [{ _id: 1, sku: "a" }] } as Record<string, object[]> };

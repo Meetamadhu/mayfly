@@ -74,7 +74,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       { h2: "3. Connect your repository" },
       {
-        p: "Your repositories are connected to your account by the Mayfly team. [Contact us](/contact) with the repository name (`owner/name`), and we'll connect it and set its preview settings with you: the folder the app is in and the size. You add its variables and secrets yourself on [Repositories](/repositories).",
+        p: "Your repositories are connected to your account by the Mayfly team. [Contact us](/contact) with the repository name (`owner/name`), and we'll connect it and set its preview settings with you: the folder the app is in and the size. You add its variables, secrets and test database yourself on [Repositories](/repositories).",
       },
       { h2: "4. Open a pull request" },
       {
@@ -315,9 +315,9 @@ export const DOC_PAGES: DocPage[] = [
     slug: "preview-settings",
     section: "Your apps",
     title: "Preview settings",
-    summary: "Variables, size, folders, a start-up command and a test database for each repository.",
+    summary: "Variables, a test database, size, folders and a start-up command for each repository.",
     blocks: [
-      { p: "Each repository has its own preview settings. You set its variables yourself; the Mayfly team sets the rest with you, so tell us what your app needs." },
+      { p: "Each repository has its own preview settings. You set its variables and test database yourself; the Mayfly team sets the rest with you, so tell us what your app needs." },
       { h2: "Variables and secrets" },
       {
         p: "Values every preview gets, such as a test database URL, test API keys or `NEXT_PUBLIC_` values. The account owner and team admins set them on [Repositories](/repositories): click **Variables** next to a repository, add a name and value (or **Paste a .env file**), then **Save variables**.",
@@ -341,7 +341,20 @@ export const DOC_PAGES: DocPage[] = [
         ],
       },
       { h2: "A database for each preview" },
-      { p: "Each preview can get its own empty or seeded Postgres or MongoDB database, so migrations and test data never touch another pull request's." },
+      {
+        p: "Each preview can get its own fresh Postgres, MySQL or MongoDB database, loaded with your test data, so migrations and test data never touch another pull request's. The account owner and team admins set it on [Repositories](/repositories): click **Database** next to a repository, pick the kind, then choose what it starts with and **Save database**.",
+      },
+      {
+        ul: [
+          "**Starts with**: nothing (an empty database), or test data. For Postgres and MySQL, paste a SQL script that creates your tables and inserts rows; it runs once on each new database. For MongoDB, paste JSON like `{ \"users\": [ { \"name\": \"Ann\" } ] }`.",
+          "Your app finds the address in `DATABASE_URL` (`MONGODB_URI` for MongoDB), or the name you choose. Migrations can run under **Run before start**.",
+          "Every preview has its own database and its own login, which can reach only that database: not another pull request's, not another client's. Both are removed when the pull request closes.",
+          "For Postgres, use plain SQL (`pg_dump --inserts` works), not psql commands such as `\\copy` or `COPY … FROM STDIN`.",
+          "New previews get the database. A preview that is already open gets it on its next commit, or when it's rebuilt. Every change shows on Team → Activity.",
+          "Which kinds you can choose depends on the server. If none show, [contact us](/contact).",
+        ],
+      },
+      { note: "Use made-up test data only. It's saved with your settings, and the preview's code can read it." },
       { h2: "Checks" },
       {
         ul: [
@@ -687,6 +700,7 @@ export const DOC_PAGES: DocPage[] = [
         ["`PREVIEW_PASSWORD`", "Optional password for every preview link."],
         ["`PREVIEW_CUSTOM_DOMAINS`", "`1` lets clients open previews on their own verified domain (needs the Caddyfile's on-demand HTTPS)."],
         ["`MONGODB_URI`", "Store state in MongoDB instead of `data/state.json`."],
+        ["`PREVIEW_DB_POSTGRES_URL`, `PREVIEW_DB_MYSQL_URL`, `PREVIEW_DB_MONGO_URL`", "Admin logins to dedicated database servers, for a database per preview. `setup.sh --preview-databases` starts Postgres and MySQL ones on AWS."],
         ["`GITHUB_WEBHOOK_SECRET`, `GITHUB_TOKEN`", "GitHub webhook signature, and posting checks and comments."],
         ["`GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`", "Turn on Sign in with GitHub."],
         ["`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`", "Payments."],

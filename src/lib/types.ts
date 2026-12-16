@@ -117,7 +117,7 @@ export interface DeploymentRecord {
   /** The backend's image, when the repository's preview settings run a backend beside the website. */
   apiImage?: string;
   /** Set when a sandbox database was made for this preview (its kind), so it's removed with the preview. */
-  sandbox?: "postgres" | "mongo";
+  sandbox?: "postgres" | "mysql" | "mongo";
 }
 
 export interface PullRequestEvent {
