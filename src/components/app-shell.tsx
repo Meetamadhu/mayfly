@@ -52,13 +52,20 @@ const SHELL_SIGNED_IN_KEY = "mayfly-shell-signed-in";
 const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "settings", "comments", "messages"];
 
 type AdminTab = "previews" | "people" | "health" | "settings" | "website";
-const ADMIN_TABS: { id: AdminTab; label: string; href: string; pages: AppPage[] }[] = [
-  { id: "previews", label: "Previews", href: "/admin", pages: [] },
-  { id: "people", label: "People & money", href: "/admin?tab=people", pages: ["payments", "messages"] },
-  { id: "health", label: "Health", href: "/ops", pages: ["ops"] },
-  { id: "settings", label: "Settings", href: "/admin?tab=settings", pages: ["settings", "policies", "comments"] },
-  { id: "website", label: "Website", href: "/admin/website", pages: ["website"] },
+/** Also the Admin group of the sidebar, one link per tab (`icon`: which sidebar icon it borrows). */
+const ADMIN_TABS: { id: AdminTab; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
+  { id: "previews", label: "Previews", href: "/admin", pages: [], icon: "admin" },
+  { id: "people", label: "People & money", href: "/admin?tab=people", pages: ["payments", "messages"], icon: "payments" },
+  { id: "health", label: "Health", href: "/ops", pages: ["ops"], icon: "ops" },
+  { id: "settings", label: "Settings", href: "/admin?tab=settings", pages: ["settings", "policies", "comments"], icon: "settings" },
+  { id: "website", label: "Website", href: "/admin/website", pages: ["website"], icon: "website" },
 ];
+
+/** The Admin tab the page belongs to (the Admin page itself says which by ?tab=). */
+function currentAdminTab(active: AppPage, adminPageTab: AdminTab): AdminTab | null {
+  if (active === "admin") return adminPageTab;
+  return ADMIN_TABS.find((item) => item.pages.includes(active))?.id ?? null;
+}
 
 /** Which Admin tab an address belongs to: ?tab=…, or an old link to a section (#accounts, #setup-check). */
 export function adminTabFrom(search: string, hash: string): AdminTab {
@@ -75,7 +82,7 @@ function AdminTabs({ active }: { active: AppPage }) {
   useEffect(() => {
     setTab(adminTabFrom(window.location.search, window.location.hash));
   }, []);
-  const current = active === "admin" ? tab : ADMIN_TABS.find((item) => item.pages.includes(active))?.id ?? "previews";
+  const current = currentAdminTab(active, tab) ?? "previews";
   return (
     <>
       {/* Phones: the page's name above its tabs (the page's own h1 stays for screen readers). */}
@@ -648,6 +655,11 @@ export function AppShell({
   /** The admin, or an account the admin gave a website role: shows the Website link (Admin → Website). */
   const [siteAccess, setSiteAccess] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  // On the Admin page, which of its tabs is open (?tab=), so the sidebar marks the right link.
+  const [adminPageTab, setAdminPageTab] = useState<AdminTab>("previews");
+  useEffect(() => {
+    setAdminPageTab(adminTabFrom(window.location.search, window.location.hash));
+  }, []);
   // On the website's pages, whether to show the app's sidebar and page bar: only for someone signed in. Starts from
   // this tab's last answer so a signed-in person's sidebar doesn't appear a moment late on every page.
   const websitePage = WEBSITE_PAGES.includes(active);
@@ -986,7 +998,15 @@ export function AppShell({
                   Admin
                 </p>
               )}
-              {NAV.filter((item) => item.side && item.group === group && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
+              {group === "admin"
+                ? ADMIN_TABS.map((item) => (
+                    <a key={item.id} href={item.href} aria-current={item.id === currentAdminTab(active, adminPageTab) ? "page" : undefined}>
+                      <NavIcon page={item.icon} />
+                      <span>{item.label}</span>
+                    </a>
+                  ))
+                : null}
+              {NAV.filter((item) => item.side && item.group === group && group !== "admin" && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || (siteAccess && !adminShown))).map((item) => (
                 <a
                   key={item.id}
                   href={item.href}
