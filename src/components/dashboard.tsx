@@ -32,6 +32,7 @@ import { ChipTick } from "@/components/previews-view";
 import { NoMatch, OfflineBanner, PreviewsError, PreviewsOffline, PreviewsSkeleton } from "@/components/previews-states";
 import { PREVIEW_SIZES, SIZE_INFO, type PreviewSize } from "@/lib/sizes";
 import { SetupGuide } from "@/components/setup-guide";
+import { WelcomeChecklist } from "@/components/welcome-checklist";
 import { NEW_PREVIEW_EVENT } from "@/components/app-shell";
 import { buildSetupSteps, setupComplete } from "@/lib/setup-guide";
 import { usualBuildMs } from "@/lib/preview-details";
@@ -250,6 +251,8 @@ export function Dashboard() {
           ) : null}
         </div>
       </header>
+
+      {overview?.viewer === "user" ? <WelcomeChecklist /> : null}
 
       {signedIn && config ? (
         <SetupGuide
