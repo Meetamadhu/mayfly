@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { ClientTwoStepCard } from "@/components/client-two-step-card";
 
-type Session = { signedIn?: boolean; hasPassword?: boolean; user?: { name: string; email?: string } };
+type Session = { signedIn?: boolean; hasPassword?: boolean; viewAs?: boolean; user?: { name: string; email?: string } };
 
 /**
  * Password (/password): a signed-in client changes their password, or sets one if they signed up with GitHub or
- * an email link. Someone who forgot theirs asks the admin, who can set a new one in Admin → Accounts.
+ * an email link. Someone who forgot theirs asks the admin, who can set a new one in Admin → Accounts. Below it,
+ * two-step sign-in (a code from an authenticator app).
  */
 export function PasswordPage() {
   const [session, setSession] = useState<Session | null>(null);
@@ -134,6 +136,7 @@ export function PasswordPage() {
             </>
           ) : null}
         </section>
+        {signedIn && !session?.viewAs ? <ClientTwoStepCard /> : null}
       </div>
     </AppShell>
   );

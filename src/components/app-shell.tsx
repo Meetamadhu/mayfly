@@ -391,7 +391,7 @@ function AccountMenu({
           ) : null}
           {user ? (
             <a className="board-account-item" href="/password">
-              Change password
+              Password and two-step
             </a>
           ) : null}
           {user ? (

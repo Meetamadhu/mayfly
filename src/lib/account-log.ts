@@ -33,6 +33,11 @@ export type AccountLogKind =
   | "domain_verified"
   | "domain_removed"
   | "promo_used"
+  | "two_step_on"
+  | "two_step_off"
+  | "two_step_codes"
+  | "two_step_recovery_used"
+  | "two_step_reset"
   | "sleep_changed";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
@@ -61,6 +66,11 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "domain_verified",
   "domain_removed",
   "promo_used",
+  "two_step_on",
+  "two_step_off",
+  "two_step_codes",
+  "two_step_recovery_used",
+  "two_step_reset",
   "sleep_changed",
 ];
 
