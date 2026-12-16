@@ -181,16 +181,18 @@ export function ContactPage({ page = {} }: { page?: Record<string, unknown> } = 
   // Inside the app shell (sidebar + top bar), like every other Mayfly page.
   return (
     <AppShell active="contact">
-    <div className="lp ct-page ct-in-shell">
-      <section className="ct-hero" aria-labelledby="ct-title">
-        <div className="ct-hero-inner">
+    <div className="lp ct-page ct-in-shell ws-in-shell">
+      {/* The same page header as About us, Services and the other website pages. */}
+      <header className="ws-hero" aria-labelledby="ct-title">
+        <div className="ws-hero-inner">
+          <p className="lp-kicker ws-kicker">Contact us</p>
           <h1 id="ct-title">{text("title") || "Contact us"}</h1>
-          <p>
+          <p className="ws-lede">
             {text("intro") ||
               "Want Mayfly for your team, a price for many repositories, or help with a preview that won't start? Tell us and we'll reply by email."}
           </p>
         </div>
-      </section>
+      </header>
 
       <section className="ct-wrap" aria-label="Write to us">
         <ContactForm />

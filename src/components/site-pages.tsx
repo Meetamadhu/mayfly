@@ -451,6 +451,12 @@ export function JobPage({ job }: { job: Item }) {
 
 const KIND_TITLES: Record<string, string> = { client: "Clients", partner: "Business partners", alliance: "Strategic alliances", collaboration: "Collaborations" };
 
+/** Up to two initials from a name, for a client without a logo: "Example Labs (sample)" → "EL". */
+function monogram(name: string) {
+  const words = name.replace(/\(.*?\)/g, " ").split(/\s+/).filter((word) => /^[\p{L}\p{N}]/u.test(word));
+  return (words.slice(0, 2).map((word) => [...word][0]).join("") || "?").toUpperCase();
+}
+
 export function ClientsPage({ site }: { site: PublicSite }) {
   const page = site.pages.clients;
   const groups = Object.keys(KIND_TITLES)
@@ -469,7 +475,14 @@ export function ClientsPage({ site }: { site: PublicSite }) {
                   const inner = (
                     <>
                       {client.sample ? <span className="ws-sample">{`Sample, not a real ${client.kind === "client" || !client.kind ? "client" : "partner"}`}</span> : null}
-                      {client.logo ? <Picture className="ws-logo" file={client.logo} alt={`${text(client.name)} logo`} /> : <span className="ws-logo ws-logo-text">{text(client.name)}</span>}
+                      {client.logo ? (
+                        <Picture className="ws-logo" file={client.logo} alt={`${text(client.name)} logo`} />
+                      ) : (
+                        // No logo yet: a small monogram, so the name isn't shown twice.
+                        <span className="ws-logo ws-logo-initial" aria-hidden="true">
+                          {monogram(text(client.name))}
+                        </span>
+                      )}
                       <h3>{text(client.name)}</h3>
                       {text(client.blurb) ? <p>{text(client.blurb)}</p> : null}
                     </>

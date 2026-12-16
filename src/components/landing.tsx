@@ -115,23 +115,6 @@ const ACTION = { awake: "Open", asleep: "Wake", building: "Logs" } as const;
  * Who uses Mayfly: three audiences (cut from six after Madhu's landing review, Dec 2026). The icon is a small line
  * drawing for the role.
  */
-const ROLES: { who: string; text: string; icon: string[] }[] = [
-  {
-    who: "Developers",
-    text: "Open a pull request and get a live preview without setting anything up. No install, no extra tooling: the link is posted on the PR.",
-    icon: ["M8 8 4 12l4 4", "M16 8l4 4-4 4", "M13.5 6l-3 12"],
-  },
-  {
-    who: "Reviewers",
-    text: "Product managers, designers, testers and clients open one link and see the real change running, on a laptop or a phone, and pin a comment on the exact spot that looks wrong.",
-    icon: ["M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z", "M12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z"],
-  },
-  {
-    who: "Team leads and admins",
-    text: "Choose which repositories get previews, keep one awake for a demo, set spend limits and see on the Cost page what sleeping previews save.",
-    icon: ["M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "M2.5 20a6.5 6.5 0 0 1 13 0", "M16 4.3a3.5 3.5 0 0 1 0 6.4", "M18.5 14.2A6.5 6.5 0 0 1 21.5 20"],
-  },
-];
 
 /**
  * The product, shown under the headline: the real Previews page (a screenshot with sample pull requests on Mayfly's
@@ -342,6 +325,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             See how it works
           </a>
         </div>
+        <VideoButton />
         <ul className="lp-hero-facts">
           {usps.map((usp) => (
             <li key={usp}>{usp}</li>
@@ -363,17 +347,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="lp-section lp-watch" id="video" aria-labelledby="lp-watch-title">
-        <div className="lp-watch-thumb">
-          <IntroVideo />
-        </div>
-        <div className="lp-watch-copy">
-          <p className="lp-kicker">Watch</p>
-          <h2 id="lp-watch-title">Mayfly in 3 minutes</h2>
-          <p>A narrated walkthrough: a pull request opens, its preview builds, sleeps, wakes for a reviewer and is removed on merge. It has sound, so press play when you&apos;re ready.</p>
-        </div>
       </section>
 
       <div className="lp-band lp-band-how">
@@ -423,32 +396,11 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               <span data-life="removed" /> removed
             </p>
           </figure>
-        </section>
-      </div>
-
-      <div className="lp-band lp-band-uses">
-        <section className="lp-section" id="who" aria-labelledby="lp-who-title">
-          {/* Old links to /#use-cases land here too. */}
+          {/* Old links to /#who and /#use-cases land here: who it is for, in one line. */}
+          <span id="who" className="lp-anchor" aria-hidden="true" />
           <span id="use-cases" className="lp-anchor" aria-hidden="true" />
-          <p className="lp-kicker">Who it is for</p>
-          <h2 id="lp-who-title">Everyone who needs to see the change</h2>
-          <ul className="lp-uses lp-roles">
-            {ROLES.map((role) => (
-              <li key={role.who}>
-                <span className="lp-role-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    {role.icon.map((d) => (
-                      <path key={d} d={d} />
-                    ))}
-                  </svg>
-                </span>
-                <h3>{role.who}</h3>
-                <p>{role.text}</p>
-              </li>
-            ))}
-          </ul>
           <p className="lp-who-note">
-            <strong>Best fit:</strong> small and mid-size teams that work on GitHub. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
+            <strong>Best fit:</strong> small and mid-size teams on GitHub, where developers, reviewers and team leads all need to see the change. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
           </p>
         </section>
       </div>
@@ -813,6 +765,7 @@ export function SiteHeader({
             )}
           </nav>
           <div className="lp-mobile-menu-row">
+            <span className="lp-mobile-menu-label">Theme</span>
             <ThemeToggle theme={theme} onChange={chooseTheme} />
           </div>
         </div>
@@ -865,7 +818,6 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     title: "Product",
     links: [
       { href: "/#how", label: "How it works" },
-      { href: "/#who", label: "Who it is for" },
       { href: "/services", label: "Services" },
       { href: "/pricing", label: "Pricing" },
       { href: "/app", label: "Get the app" },
@@ -906,6 +858,64 @@ const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }
 
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
 export const FooterSignedInContext = createContext(false);
+
+/**
+ * "Watch the 3-minute video" under the hero's buttons: opens the video in a dialog, so the home page stays short.
+ * Nothing downloads until the dialog opens and someone presses play. Old links to /#video open it too.
+ */
+function VideoButton() {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (window.location.hash === "#video") {
+      setOpen(true);
+      ref.current?.showModal();
+    }
+  }, []);
+  function close() {
+    ref.current?.querySelector("video")?.pause();
+    ref.current?.close();
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="lp-video-link"
+        onClick={() => {
+          setOpen(true);
+          ref.current?.showModal();
+        }}
+      >
+        <span className="lp-video-link-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+            <path d="M8 5.5v13l10.5-6.5z" />
+          </svg>
+        </span>
+        Watch Mayfly in 3 minutes
+      </button>
+      <dialog
+        ref={ref}
+        className="lp-video-dialog"
+        aria-label="Mayfly in 3 minutes"
+        onClose={() => ref.current?.querySelector("video")?.pause()}
+        onClick={(event) => {
+          if (event.target === ref.current) close();
+        }}
+      >
+        <div className="lp-video-dialog-head">
+          <h2>Mayfly in 3 minutes</h2>
+          <button type="button" className="lp-video-close" onClick={close} aria-label="Close video">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        {open ? <IntroVideo /> : null}
+        <p>A narrated walkthrough: a pull request opens, its preview builds, sleeps, wakes for a reviewer and is removed on merge. It has sound.</p>
+      </dialog>
+    </>
+  );
+}
 
 /** The 3-minute intro. Nothing downloads until someone presses play; it never plays by itself. */
 function IntroVideo() {

@@ -4,6 +4,8 @@ import { APP_MODE_SCRIPT } from "@/lib/app-mode";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
+import { siteForPages } from "@/lib/site-bridge";
+import { emptySiteSections } from "@/lib/site-content";
 import "./globals.css";
 
 // One grotesque with some character for everything people read; Plex Mono only for commits and branches.
@@ -45,8 +47,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // The server's script nonce (server/middleware/site-headers.ts). Reading it also renders every page per request,
   // which a nonce needs.
   const nonce = (await headers()).get("x-mayfly-nonce") ?? undefined;
+  // Website pages with nothing real to show yet (no posts, no open jobs, only sample clients or reviews): their links
+  // are left out of the header and footer until there is (globals.css, "data-site-empty").
+  const empty = emptySiteSections(await siteForPages()).join(" ");
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} data-site-empty={empty || undefined} suppressHydrationWarning>
       <body>
         <Script id="mayfly-theme" strategy="beforeInteractive" nonce={nonce}>
           {`try{var t=localStorage.getItem("mayfly-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`}

@@ -1043,6 +1043,17 @@ export function publicSite(site: SiteContent, now = Date.now()): PublicSite {
   };
 }
 
+/** Website sections with nothing real to show: no posts, no open jobs, or only sample clients or reviews. */
+export function emptySiteSections(site: PublicSite): ("blog" | "careers" | "clients" | "testimonials")[] {
+  const real = (items: Item[]) => items.some((item) => item.sample !== true);
+  const empty: ("blog" | "careers" | "clients" | "testimonials")[] = [];
+  if (!real(site.posts)) empty.push("blog");
+  if (!site.jobs.some((job) => job.open === true)) empty.push("careers");
+  if (!real(site.clients)) empty.push("clients");
+  if (!real(site.testimonials)) empty.push("testimonials");
+  return empty;
+}
+
 /** The date a post shows: the one an editor picked, else the day it was first shown. */
 export function postDate(post: Item) {
   if (typeof post.date === "string") return post.date;
