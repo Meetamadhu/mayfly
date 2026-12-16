@@ -168,7 +168,8 @@ These backups are on the server's own disk, so terminating the server deletes th
 
 - **Metadata block.** Preview containers run pull-request code, so they're kept away from AWS's metadata address (169.254.169.254), where an IAM role's keys come from. The `mayfly-block-metadata` service adds the firewall rule after Docker starts, and setup.sh checks it from a test container. For extra safety, also set the instance's metadata "hop limit" to 1: EC2 → Instances → select the server → Actions → Instance settings → **Modify instance metadata options** → IMDSv2 **Required**, hop limit **1**.
 - **Sign-in secret.** `MAYFLY_SESSION_SECRET` in `.env.local` signs users' sign-in cookies. setup.sh makes one if it's missing; everyone signs in again once when it's added.
-- **Data folder.** `data/` (state, backups) is readable only by root, which the Mayfly container runs as.
+- **Data folder.** `data/` (state, backups) is readable only by Mayfly's own user (uid 1000) and root.
+- **Mayfly without root, and a Docker guard.** The Mayfly container runs as an unprivileged user. It reaches Docker only through `docker-guard` (`docker/docker-guard.mjs`), which refuses privileged containers, host folders, added rights, the host network, devices, root users and ports open to the world, so a bug in Mayfly can't be turned into control of the server. A refusal shows in `sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml logs docker-guard`.
 
 ## Update to the latest code
 

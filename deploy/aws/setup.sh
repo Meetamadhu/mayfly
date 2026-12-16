@@ -225,8 +225,10 @@ if ! grep -q '^MAYFLY_SESSION_SECRET=.\{32,\}' .env.local; then
   mv .env.local.new .env.local
 fi
 
-# data/ holds Mayfly's state (password hashes, payments) and its backups: only root (the Mayfly container) may read it.
+# data/ holds Mayfly's state (password hashes, payments) and its backups: only Mayfly (uid 1000 in its container)
+# and root may read it. docker-compose.yml's data-owner step also hands the folder to uid 1000 at every start.
 sudo mkdir -p data
+sudo chown -R 1000:1000 data
 sudo chmod 700 data
 sudo find data -maxdepth 2 -type f \( -name '*.json' -o -name '*.json.gz' -o -name '*.before-*' \) -exec chmod 600 {} + 2>/dev/null || true
 
