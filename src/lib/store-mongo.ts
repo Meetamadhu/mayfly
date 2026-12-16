@@ -3,7 +3,7 @@ import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers, notePausedAccounts } from "./accounts";
-import { asAdminSessionVersion, noteAdminSessionVersion } from "./admin";
+import { asAdminSessionVersion, noteAdminSessionVersion, noteAdminTwoStep } from "./admin";
 import { asTeamInvites } from "./teams";
 import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
@@ -12,7 +12,7 @@ import { asPromoCodes } from "./promo-codes";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asAccountLog } from "./account-log";
-import { asAdminTwoStep, asAdminTwoStepPending } from "./two-step";
+import { asAdminTwoStep, asAdminTwoStepPending, openSecret } from "./two-step";
 import { asBudget } from "./budget";
 import { asSchedules } from "./schedule";
 import { asReportState } from "./weekly-report";
@@ -151,6 +151,7 @@ function asState(value: unknown): State {
   const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
   const adminSessionVersion = asAdminSessionVersion((value as State).adminSessionVersion);
   noteAdminSessionVersion(adminSessionVersion);
+  noteAdminTwoStep(Boolean(adminTwoStep), adminTwoStep ? openSecret(adminTwoStep.secret) : null);
   const promoCodes = asPromoCodes((value as State).promoCodes);
   return {
     environments,

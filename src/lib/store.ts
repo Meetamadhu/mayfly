@@ -3,7 +3,7 @@ import { asStoredPlan } from "./plans";
 import { asBilling } from "./billing";
 import { asMessages } from "./contact";
 import { asLoginLinks, asUsers, notePausedAccounts } from "./accounts";
-import { asAdminSessionVersion, noteAdminSessionVersion } from "./admin";
+import { asAdminSessionVersion, noteAdminSessionVersion, noteAdminTwoStep } from "./admin";
 import { asTeamInvites } from "./teams";
 import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
@@ -12,7 +12,7 @@ import { asPromoCodes } from "./promo-codes";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asAccountLog } from "./account-log";
-import { asAdminTwoStep, asAdminTwoStepPending } from "./two-step";
+import { asAdminTwoStep, asAdminTwoStepPending, openSecret } from "./two-step";
 import { asBudget } from "./budget";
 import { asRepoUsage } from "./usage-shape";
 import { asSchedules } from "./schedule";
@@ -188,6 +188,7 @@ export function asState(value: unknown): State {
   const adminTwoStepPending = asAdminTwoStepPending((value as State).adminTwoStepPending);
   const adminSessionVersion = asAdminSessionVersion((value as State).adminSessionVersion);
   noteAdminSessionVersion(adminSessionVersion);
+  noteAdminTwoStep(Boolean(adminTwoStep), adminTwoStep ? openSecret(adminTwoStep.secret) : null);
   const promoCodes = asPromoCodes((value as State).promoCodes);
   return {
     environments,
@@ -234,9 +235,10 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
  * file; only then is the old one removed first.
  */
 export async function writeJson(file: string, value: unknown): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  // Only Mayfly's own user may read it: it holds password hashes, the two-step secret and payment records.
+  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
   try {
     await rename(tmp, file);
     return;
