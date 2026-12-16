@@ -126,7 +126,7 @@ By default a preview opens at `https://<address>/p/<owner>/<repo>/<pr>/`. Apps t
 the root of the address, like Next.js (`/_next/...`), Vite builds or any `fetch("/api/...")`, then show without
 styling or data, because those requests reach Mayfly instead of the app.
 
-To give every preview its own address on the same name, such as `https://<address>:14301/`:
+To give every preview its own address, such as `https://13-202-0-130.nip.io:14301/`:
 
 1. In the server's security group, add an inbound rule: **Custom TCP**, port range **14300-14399**, from anywhere.
 2. Add a line to `~/mayfly/.env.local`:
@@ -137,14 +137,18 @@ To give every preview its own address on the same name, such as `https://<addres
 
 3. Run `bash ~/mayfly/deploy/aws/setup.sh` to restart.
 
+Previews get a host name of their own (`PREVIEW_HOST`): for Mayfly at `1-2-3-4.sslip.io`, setup.sh uses `1-2-3-4.nip.io`,
+which points at the same server. Being a different site matters: a preview's scripts can't plant cookies that Mayfly
+reads. Mayfly checks who may open a preview on its own address, as before, then sends the browser on with a pass that
+lasts two minutes and becomes a four-hour cookie for that one preview. With your own domain, set
+`PREVIEW_HOST=<a name on another domain>` in `.env.local` and point it at the server too.
+
 Links in pull request comments and on the board don't change: `/p/...` still works and takes you to the preview's
 own address. To go back, remove the line and run `setup.sh` again.
 
 Some office and school networks block ports other than 80 and 443. If a preview doesn't open from one of those, try
-another network. Previews on their own address are still on your server's name, so the browser treats them as the
-same site as Mayfly: Mayfly's sign-in cookie can't be read by a preview (it's HttpOnly and removed before the app),
-and admin actions are refused unless they come from Mayfly's own address, but keep `PREVIEW_REPOS` to repositories
-you trust.
+another network. Mayfly's sign-in cookies are never sent to a preview's own address, and admin actions are refused
+unless they come from Mayfly's own address; still, keep `PREVIEW_REPOS` to repositories you trust.
 
 ## Backups
 

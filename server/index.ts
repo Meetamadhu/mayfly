@@ -1,3 +1,4 @@
+import { previewsHaveOwnPorts, previewsOnOwnHost } from "@/lib/preview-ports";
 import { execFileSync } from "node:child_process";
 import { renewSessions } from "./middleware/renew-sessions";
 import { viewAs } from "./middleware/view-as";
@@ -207,6 +208,11 @@ async function main() {
   if (!dev && !process.env.MAYFLY_SESSION_SECRET?.trim()) {
     console.warn(
       "Warning: MAYFLY_SESSION_SECRET isn't set, so sign-in cookies are signed with another secret. Set it to a long random value (deploy/aws/setup.sh does this).",
+    );
+  }
+  if (previewsHaveOwnPorts() && !previewsOnOwnHost()) {
+    console.warn(
+      "Warning: previews with their own address share Mayfly's host name, so their scripts can plant cookies Mayfly reads. Set PREVIEW_HOST to a host name on another domain (deploy/aws/setup.sh does this for sslip.io).",
     );
   }
 }
