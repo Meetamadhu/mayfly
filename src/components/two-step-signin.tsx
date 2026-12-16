@@ -61,7 +61,7 @@ export function TwoStepSignIn() {
   }
 
   return (
-    <AppShell active="signin" bare>
+    <AppShell active="signin">
       <div className="si-page">
         <section className="si-card" aria-labelledby="tc-title">
           <h1 id="tc-title">Enter your sign-in code</h1>
