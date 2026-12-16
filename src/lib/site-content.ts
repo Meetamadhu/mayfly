@@ -165,6 +165,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "logo", label: "Logo", kind: "image" },
       { key: "url", label: "Their website", kind: "link", placeholder: "https://example.com" },
       { key: "blurb", label: "What you do together", kind: "long", max: 400, rows: 3 },
+      { key: "sample", label: "Sample (not a real client or partner)", kind: "flag", help: "Shows a \"Sample\" label on the website and keeps it off the home page. Untick only for real clients and partners." },
       PUBLISHED,
     ],
   },
@@ -373,6 +374,8 @@ export type SiteContent = {
   applications: JobApplication[];
   staff: StaffMember[];
   log: SiteLogEntry[];
+  /** Sample sets already added once (e.g. "clients"), so deleting every sample doesn't bring them back. */
+  samples: string[];
 };
 
 export const MAX_MEDIA = 500;
@@ -688,6 +691,52 @@ export function defaultTestimonials(): Item[] {
   ];
 }
 
+/**
+ * Sample clients and partners so the page isn't empty while real ones are added. Every name is made up and marked
+ * `sample`: the website labels them "Sample" and never puts them on the home page. Replace or delete them in
+ * Admin → Website → Clients and partners.
+ */
+export function defaultClients(): Item[] {
+  return [
+    seed("sample-client-1", {
+      name: "Example Labs (sample)",
+      kind: "client",
+      blurb: "Sample entry: a product team that reviews every pull request on its own preview. Replace it with a real client, with their permission.",
+      sample: true,
+    }),
+    seed("sample-client-2", {
+      name: "Demo Retail (sample)",
+      kind: "client",
+      blurb: "Sample entry: an online shop whose testers check each change before it reaches staging.",
+      sample: true,
+    }),
+    seed("sample-client-3", {
+      name: "Placeholder Apps (sample)",
+      kind: "client",
+      blurb: "Sample entry: a small startup that pays only for the hours its previews are awake.",
+      sample: true,
+    }),
+    seed("sample-partner-1", {
+      name: "Sample Studio",
+      kind: "partner",
+      blurb: "Sample entry: a design agency that shares preview links with its customers for sign-off.",
+      sample: true,
+    }),
+    seed("sample-partner-2", {
+      name: "Example Cloud (sample)",
+      kind: "alliance",
+      blurb: "Sample entry: a hosting partner. Replace it with a real alliance once it is agreed.",
+      sample: true,
+    }),
+    seed("sample-partner-3", {
+      name: "Demo Dev Community (sample)",
+      kind: "collaboration",
+      blurb: "Sample entry: a developer community that runs workshops on pull request previews.",
+      sample: true,
+    }),
+  ];
+}
+
 export function defaultServices(): Item[] {
   return [
     seed("svc-previews", {
@@ -780,7 +829,7 @@ export function defaultSite(): SiteContent {
     services: defaultServices(),
     posts: [],
     jobs: [],
-    clients: [],
+    clients: defaultClients(),
     testimonials: defaultTestimonials(),
     faqs: defaultFaqs(),
     team: [],
@@ -789,6 +838,7 @@ export function defaultSite(): SiteContent {
     applications: [],
     staff: [],
     log: [],
+    samples: ["clients"],
   };
 }
 
@@ -951,12 +1001,19 @@ export function asSite(raw: unknown): SiteContent {
     const items = asItems(spec, r[spec.key], files);
     if (items) site[spec.key] = items;
   }
+  // Content saved before the sample clients existed gets them once, if it has no clients yet.
+  const samples = Array.isArray(r.samples) ? r.samples.filter((s): s is string => typeof s === "string").slice(0, 20) : [];
+  if (!samples.includes("clients")) {
+    if (!site.clients.length) site.clients = defaultClients();
+    samples.push("clients");
+  }
+  site.samples = samples;
   return site;
 }
 
 // ---------- What the public sees ----------
 
-export type PublicSite = Omit<SiteContent, "applications" | "staff" | "log" | "media">;
+export type PublicSite = Omit<SiteContent, "applications" | "staff" | "log" | "media" | "samples">;
 
 const isShown = (item: Item) => item.published === true;
 

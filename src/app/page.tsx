@@ -17,7 +17,7 @@ export default async function HomePage() {
     pages: { ...site.pages, home: site.pages.home },
     faqs: site.faqs.filter((faq) => faq.home === true),
     testimonials: site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3),
-    clients: site.clients.slice(0, 12),
+    clients: site.clients.filter((c) => c.sample !== true).slice(0, 12),
     posts: [],
     jobs: [],
     services: [],

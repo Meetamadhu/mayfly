@@ -101,6 +101,7 @@ try {
     ["/careers", "No openings right now"],
     ["/clients", "Clients and partners"],
     ["/testimonials", "Sample review, not a real customer"],
+    ["/clients", "Sample, not a real client"],
     ["/faq", "Which pull requests get a preview?"],
     ["/privacy", "is being finalised"],
     ["/terms", "is being finalised"],
@@ -116,6 +117,7 @@ try {
   check(home.html.includes("Which pull requests get a preview?"), "the home page FAQ comes from the website content");
   const testimonials = await page("/testimonials");
   check(!/out of 5 from/.test(testimonials.html) && !home.html.includes("Asha Sample"), "sample testimonials don't make an average rating and stay off the home page");
+  check(!home.html.includes("Example Labs (sample)") && !home.html.includes("Sample Studio"), "sample clients and partners stay off the home page");
   check((await page("/blog/nothing-here")).status === 404, "an unknown blog post is a 404");
 
   // ---------- Who may edit ----------

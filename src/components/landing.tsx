@@ -237,7 +237,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   const homeFaqs = content.faqs.filter((faq) => faq.home === true);
   const usps = Array.isArray(home.usps) && home.usps.length ? (home.usps as string[]) : ["Free for one project, no card", "For teams on GitHub", "Uses your Dockerfile, or writes one"];
   const customTitle = typeof home.title === "string" && home.title !== DEFAULT_HOME_TITLE ? home.title : null;
-  const homeExtras = content.testimonials.some((t) => t.featured === true && t.sample !== true) || content.clients.length ? content : null;
+  const homeExtras = content.testimonials.some((t) => t.featured === true && t.sample !== true) || content.clients.some((c) => c.sample !== true) ? content : null;
   const [live, setLive] = useState<Live>(null);
   const [signedIn, setSignedIn] = useState(false);
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
@@ -592,7 +592,7 @@ const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
 function HomeExtras({ site }: { site: PublicSite }) {
   // Sample testimonials (made-up names) never go on the home page.
   const quotes = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3);
-  const logos = site.clients.slice(0, 12);
+  const logos = site.clients.filter((c) => c.sample !== true).slice(0, 12);
   return (
     <section className="lp-section ws-home-extras" aria-label="Customers">
       {logos.length ? (
