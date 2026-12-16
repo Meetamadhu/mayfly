@@ -535,7 +535,8 @@ siteRouter.post(
     const site = await loadSite();
     const job = site.jobs.find((item) => item.id === body.jobId && item.published === true);
     const closes = typeof job?.closes === "string" ? Date.parse(`${job.closes}T23:59:59+05:30`) : NaN;
-    if (!job || job.open !== true || (Number.isFinite(closes) && closes < Date.now())) {
+    // A sample opening never takes applications, even if "Taking applications" was ticked: nobody should send a CV to a made-up job.
+    if (!job || job.open !== true || job.sample === true || (Number.isFinite(closes) && closes < Date.now())) {
       sendJson(res, { ok: false, code: "closed", error: "This job isn't taking applications any more." }, 409);
       return;
     }

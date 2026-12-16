@@ -107,6 +107,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "video", label: "Video (YouTube or Vimeo link)", kind: "video" },
       { key: "author", label: "Author name", kind: "text", max: 80 },
       { key: "date", label: "Date shown", kind: "date", help: "Leave empty to use the day it is first shown." },
+      { key: "sample", label: "Sample (not a real post)", kind: "flag", help: "Shows a \"Sample\" label on the website. Untick only for real posts." },
       PUBLISHED,
     ],
   },
@@ -138,6 +139,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "body", label: "Role, requirements and benefits", kind: "rich", max: 20000, required: true, rows: 14 },
       { key: "closes", label: "Applications close on", kind: "date", help: "Leave empty to keep it open until you hide it." },
       { key: "open", label: "Taking applications", kind: "flag", help: "Off shows the job without the form." },
+      { key: "sample", label: "Sample (not a real opening)", kind: "flag", help: "Shows a \"Sample\" label on the website and never takes applications. Untick only for real jobs." },
       PUBLISHED,
     ],
   },
@@ -737,6 +739,77 @@ export function defaultClients(): Item[] {
   ];
 }
 
+/**
+ * Sample blog posts so the Blog page isn't empty while real posts are written. Each is marked `sample`: the website
+ * labels it "Sample". Replace or delete them in Admin → Website → Blog.
+ */
+export function defaultPosts(): Item[] {
+  return [
+    seed("sample-post-1", {
+      slug: "sample-how-previews-sleep",
+      title: "Sample post: how a preview falls asleep and wakes up",
+      category: "article",
+      summary: "Sample text showing how an article looks. It explains, in short, what happens to a preview when nobody is looking.",
+      body: "*This is a sample post. Replace it with a real article in Admin → Website → Blog.*\n\n## Asleep is free\n\nWhen nobody has opened a preview for a while, Mayfly stops it. Nothing runs and nothing is billed.\n\n## Waking up\n\nThe next visit starts it again in a few seconds, so reviewers always see the latest commit.\n\n- Builds happen when a pull request opens or changes\n- Sleeping previews keep their link\n- Merged or closed pull requests lose their preview",
+      author: "Mayfly team (sample)",
+      date: "2026-12-10",
+      sample: true,
+    }),
+    seed("sample-post-2", {
+      slug: "sample-reviewing-design-changes",
+      title: "Sample post: reviewing design changes on a real page",
+      category: "industry",
+      summary: "Sample text for an industry update: why designers and testers like clicking through a change instead of reading a diff.",
+      body: "*This is a sample post. Replace it with a real article in Admin → Website → Blog.*\n\nScreenshots miss hover states, phone layouts and slow networks. A live preview shows all of them, and feedback pins put each comment on the exact spot that looks wrong.",
+      author: "Mayfly team (sample)",
+      date: "2026-12-05",
+      sample: true,
+    }),
+    seed("sample-post-3", {
+      slug: "sample-mayfly-now-in-india",
+      title: "Sample post: paying in rupees with Razorpay",
+      category: "news",
+      summary: "Sample text for a company news item, to show how short announcements look on the Blog page.",
+      body: "*This is a sample post. Replace it with real company news in Admin → Website → Blog.*\n\nPlans are priced in Indian rupees and paid through Razorpay, with GST invoices for every payment.",
+      author: "Mayfly team (sample)",
+      date: "2026-12-01",
+      sample: true,
+    }),
+  ];
+}
+
+/**
+ * Sample job openings so the Careers page isn't empty. Each is marked `sample`, labelled "Sample" on the website,
+ * and never takes applications (the form is hidden and the server refuses them). Replace or delete them in
+ * Admin → Website → Jobs.
+ */
+export function defaultJobs(): Item[] {
+  return [
+    seed("sample-job-1", {
+      slug: "sample-full-stack-engineer",
+      title: "Full-stack engineer (sample)",
+      type: "full-time",
+      team: "Engineering",
+      location: "Remote, India",
+      summary: "Sample opening, to show how a job looks. Not a real job: it doesn't take applications.",
+      body: "*This is a sample opening. Replace it with a real job in Admin → Website → Jobs.*\n\n## What you'd do\n\n- Build the preview board and billing pages\n- Work on how previews are built, sleep and wake\n\n## What helps\n\n- TypeScript and React\n- Docker and Linux servers",
+      open: false,
+      sample: true,
+    }),
+    seed("sample-job-2", {
+      slug: "sample-design-intern",
+      title: "Product design intern (sample)",
+      type: "internship",
+      team: "Design",
+      location: "Remote, India",
+      summary: "Sample internship, to show how internships are listed. Not a real opening: it doesn't take applications.",
+      body: "*This is a sample internship. Replace it with a real one in Admin → Website → Jobs.*\n\nHelp design the Mayfly website and app, test changes on live previews and write short guides.",
+      open: false,
+      sample: true,
+    }),
+  ];
+}
+
 export function defaultServices(): Item[] {
   return [
     seed("svc-previews", {
@@ -827,8 +900,8 @@ export function defaultSite(): SiteContent {
     pages: defaultPages(),
     legal: defaultLegal(),
     services: defaultServices(),
-    posts: [],
-    jobs: [],
+    posts: defaultPosts(),
+    jobs: defaultJobs(),
     clients: defaultClients(),
     testimonials: defaultTestimonials(),
     faqs: defaultFaqs(),
@@ -838,7 +911,7 @@ export function defaultSite(): SiteContent {
     applications: [],
     staff: [],
     log: [],
-    samples: ["clients"],
+    samples: ["clients", "posts", "jobs"],
   };
 }
 
@@ -1007,6 +1080,15 @@ export function asSite(raw: unknown): SiteContent {
     if (!site.clients.length) site.clients = defaultClients();
     samples.push("clients");
   }
+  // Likewise the sample blog posts and job openings (Madhu asked for the sample content to be shown, Dec 2026).
+  if (!samples.includes("posts")) {
+    if (!site.posts.length) site.posts = defaultPosts();
+    samples.push("posts");
+  }
+  if (!samples.includes("jobs")) {
+    if (!site.jobs.length) site.jobs = defaultJobs();
+    samples.push("jobs");
+  }
   site.samples = samples;
   return site;
 }
@@ -1043,14 +1125,16 @@ export function publicSite(site: SiteContent, now = Date.now()): PublicSite {
   };
 }
 
-/** Website sections with nothing real to show: no posts, no open jobs, or only sample clients or reviews. */
+/**
+ * Website sections with nothing to show: no posts, no jobs, no clients or no reviews. Their links are left out of the
+ * menus. Labelled sample entries count, so the sample content is shown until real content replaces it.
+ */
 export function emptySiteSections(site: PublicSite): ("blog" | "careers" | "clients" | "testimonials")[] {
-  const real = (items: Item[]) => items.some((item) => item.sample !== true);
   const empty: ("blog" | "careers" | "clients" | "testimonials")[] = [];
-  if (!real(site.posts)) empty.push("blog");
-  if (!site.jobs.some((job) => job.open === true)) empty.push("careers");
-  if (!real(site.clients)) empty.push("clients");
-  if (!real(site.testimonials)) empty.push("testimonials");
+  if (!site.posts.length) empty.push("blog");
+  if (!site.jobs.length) empty.push("careers");
+  if (!site.clients.length) empty.push("clients");
+  if (!site.testimonials.length) empty.push("testimonials");
   return empty;
 }
 

@@ -286,6 +286,7 @@ function PostCard({ post }: { post: Item }) {
     <li className="ws-card ws-post-card">
       <a href={`/blog/${text(post.slug)}`} className="ws-post-link">
         {post.cover ? <Picture className="ws-post-cover" file={post.cover} alt="" /> : <span className="ws-post-cover ws-post-cover-blank" aria-hidden="true" />}
+        {post.sample ? <span className="ws-sample">Sample post, not a real article</span> : null}
         <span className="ws-post-meta">
           {CATEGORY_LABELS[text(post.category)] ?? "Article"} · <time dateTime={postDate(post)}>{formatDay(postDate(post))}</time>
         </span>
@@ -340,6 +341,7 @@ export function BlogPostPage({ site, post }: { site: PublicSite; post: Item }) {
           <a className="ws-back" href="/blog">
             ← All posts
           </a>
+          {post.sample ? <p className="ws-sample">Sample post, not a real article</p> : null}
           <p className="ws-post-meta">
             {CATEGORY_LABELS[text(post.category)] ?? "Article"} · <time dateTime={postDate(post)}>{formatDay(postDate(post))}</time>
             {text(post.author) ? ` · ${text(post.author)}` : ""}
@@ -385,6 +387,7 @@ export function CareersPage({ site }: { site: PublicSite }) {
       {items.map((job) => (
         <li key={job.id} className="ws-card ws-job">
           <div>
+            {job.sample ? <p className="ws-sample">Sample opening, not a real job</p> : null}
             <h3>
               <a href={`/careers/${text(job.slug)}`}>{text(job.title)}</a>
             </h3>
@@ -392,7 +395,7 @@ export function CareersPage({ site }: { site: PublicSite }) {
             <p>{text(job.summary)}</p>
           </div>
           <a className={job.open ? "lp-btn" : "lp-btn-ghost"} href={`/careers/${text(job.slug)}`}>
-            {job.open ? "View and apply" : "Closed"}
+            {job.sample ? "View sample" : job.open ? "View and apply" : "Closed"}
           </a>
         </li>
       ))}
@@ -432,6 +435,7 @@ export function JobPage({ job }: { job: Item }) {
           <a className="ws-back" href="/careers">
             ← All openings
           </a>
+          {job.sample ? <p className="ws-sample">Sample opening, not a real job</p> : null}
           <p className="ws-post-meta">{jobFacts(job)}</p>
           <h1 id="ws-title">{text(job.title)}</h1>
           <p className="ws-lede">{text(job.summary)}</p>
@@ -440,7 +444,13 @@ export function JobPage({ job }: { job: Item }) {
         <RichText source={job.body} className="ws-article-body" />
         <section className="ws-apply" aria-labelledby="ws-apply-title">
           <h2 id="ws-apply-title">Apply for this job</h2>
-          {job.open ? <ApplyForm jobId={job.id} /> : <p>This job isn&apos;t taking applications any more. See the other openings on the Careers page.</p>}
+          {job.sample ? (
+            <p>This is a sample opening, so it doesn&apos;t take applications. You&apos;re welcome to introduce yourself through the Contact us page.</p>
+          ) : job.open ? (
+            <ApplyForm jobId={job.id} />
+          ) : (
+            <p>This job isn&apos;t taking applications any more. See the other openings on the Careers page.</p>
+          )}
         </section>
       </article>
     </SiteFrame>

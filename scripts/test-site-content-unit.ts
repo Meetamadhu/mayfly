@@ -70,8 +70,11 @@ async function main() {
   check("sample clients are added once to content saved before they existed", () => {
     const old = c.asSite({ clients: [] });
     assert.ok(old.clients.length > 0 && old.clients.every((t) => t.sample === true), "old content with no clients gets the samples");
-    assert.deepEqual(old.samples, ["clients"]);
-    const cleared = c.asSite({ clients: [], samples: ["clients"] });
+    assert.deepEqual(old.samples, ["clients", "posts", "jobs"]);
+    assert.ok(old.posts.length > 0 && old.posts.every((t) => t.sample === true), "old content with no posts gets the sample posts");
+    assert.ok(old.jobs.length > 0 && old.jobs.every((t) => t.sample === true && t.open === false), "and closed sample jobs");
+    const cleared = c.asSite({ clients: [], posts: [], jobs: [], samples: ["clients", "posts", "jobs"] });
+    assert.equal(cleared.posts.length + cleared.jobs.length, 0, "deleted sample posts and jobs stay deleted");
     assert.equal(cleared.clients.length, 0, "deleting every sample doesn't bring them back");
     const real = c.asSite({ clients: [{ id: "real-1", name: "Real Co", kind: "client", published: true, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" }] });
     assert.deepEqual(real.clients.map((x) => x.name), ["Real Co"], "real clients are never mixed with samples");

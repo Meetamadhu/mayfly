@@ -10339,3 +10339,5 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
   .site-header .lp-mobile-menu-row .theme-toggle button { min-width: 44px; min-height: 44px; }
 }
 .lp-mobile-menu-label { color: #c0cbe0; font-weight: 600; }
+/* Sample blog posts: the label sits inside the card's padding, under the cover. */
+.ws-post-link > .ws-sample { margin: 0.6rem 1.25rem -0.1rem !important; }

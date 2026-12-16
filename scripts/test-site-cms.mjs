@@ -97,8 +97,8 @@ try {
   for (const [url, text] of [
     ["/about", "About Mayfly"],
     ["/services", "Pull request previews"],
-    ["/blog", "No posts yet"],
-    ["/careers", "No openings right now"],
+    ["/blog", "Sample post, not a real article"],
+    ["/careers", "Sample opening, not a real job"],
     ["/clients", "Clients and partners"],
     ["/testimonials", "Sample review, not a real customer"],
     ["/clients", "Sample, not a real client"],
@@ -231,7 +231,7 @@ try {
   // ---------- Careers ----------
   r = await api("POST", "/api/site/admin/items/jobs", { title: "Frontend engineer", type: "full-time", summary: "Build the dashboard.", body: "## You'll\n\n- Build things", open: true, published: true }, as("u-hire"));
   check(r.status === 200, "the hiring manager posts a job", r.json);
-  const job = r.json.site.jobs[0];
+  const job = r.json.site.jobs.find((j) => j.title === "Frontend engineer");
   p = await page(`/careers/${job.slug}`);
   check(p.status === 200 && p.html.includes("Frontend engineer") && p.html.includes("Send application"), "the job page has the application form");
   check((await page("/careers")).html.includes("Frontend engineer"), "and Careers lists it");
@@ -251,6 +251,16 @@ try {
   check(r.status === 429, "applications are rate limited per address", r.json);
   r = await api("POST", "/api/site/apply", { jobId: "nope", name: "X", email: "x@example.com", link: "https://x.example" });
   check(r.status === 409, "applying to a job that doesn't exist is refused");
+  {
+    // A sample opening never takes applications, even after "Taking applications" is ticked on it.
+    const view = await api("GET", "/api/site/admin", undefined, admin);
+    const sampleJob = view.json.site.jobs.find((j) => j.id === "sample-job-1");
+    check(sampleJob && sampleJob.sample === true && sampleJob.open === false, "the starting jobs are closed samples", sampleJob);
+    check((await api("PUT", "/api/site/admin/items/jobs/sample-job-1", { ...sampleJob, open: true }, admin)).status === 200, "the admin can tick Taking applications on a sample");
+    r = await api("POST", "/api/site/apply", { jobId: "sample-job-1", name: "X", email: "x@example.com", link: "https://x.example" });
+    check(r.status === 409, "applying to a sample opening is still refused", r.json);
+    check(!(await page("/careers/sample-full-stack-engineer")).html.includes("<form"), "a sample opening shows no application form");
+  }
   const hireView = await api("GET", "/api/site/admin", undefined, as("u-hire"));
   const apps = hireView.json.site.applications;
   check(apps.length === 3 && !apps.some((a) => a.name === "Bot") && apps.some((a) => a.resume), "the hiring manager sees the applications, without the bot's", apps.map((a) => a.name));
