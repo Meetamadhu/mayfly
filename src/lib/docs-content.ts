@@ -267,7 +267,7 @@ export const DOC_PAGES: DocPage[] = [
       ] } },
       { p: "Each repository has a size for its previews, set in its preview settings. Large isn't available on Sandbox." },
       { h2: "Sleep" },
-      { p: "Previews sleep after a quiet spell (set per repository). Asleep time is free. A preview can also be kept awake on chosen days and times, for example before a demo." },
+      { p: "Previews sleep after a quiet spell (set per repository). Asleep time is free. A preview can also be kept awake on chosen days and times, for example before a demo. To keep previews asleep at night and on weekends, set a [sleep schedule](/docs/sleep-schedules)." },
       { h2: "Lifetime" },
       {
         ul: [
@@ -476,6 +476,38 @@ export const DOC_PAGES: DocPage[] = [
         p: "Anyone with a webhook link can post to that channel, so treat it like a password. Mayfly only accepts real Discord and Slack webhook links, only shows the start of a saved link, and only the account owner can see or change it. To stop alerts, press **Turn off**. If a link leaks, delete the webhook in Discord or Slack, make a new one and save it again.",
       },
       { note: "WhatsApp alerts aren't available yet." },
+    ],
+  },
+  {
+    slug: "sleep-schedules",
+    section: "Teams and billing",
+    title: "Sleep schedules",
+    summary: "Keep previews asleep at night and on weekends, so they use less credit.",
+    blocks: [
+      { p: "You pay only for the hours a preview is awake. A sleep schedule sets quiet hours, in your own time zone, when your previews stay asleep even if someone opens one. Set it on [Billing](/billing), under **Sleep schedule**. The account owner and team admins can change it." },
+      { h2: "Setting it up" },
+      {
+        ol: [
+          "Tick **Use a sleep schedule**.",
+          "Under **Nights**, choose when previews go to sleep and when they can wake, for example 20:00 to 08:00. Nights can cross midnight.",
+          "Under **Days off**, tick the days to keep previews asleep all day, for example Sat and Sun.",
+          "Check the time zone (it starts as your browser's) and press **Save schedule**.",
+        ],
+      },
+      { p: "The card shows how many hours a week the schedule keeps previews asleep. Nights 20:00 to 08:00 plus weekends is about 108 of the week's 168 hours." },
+      { h2: "What happens in quiet hours" },
+      {
+        ul: [
+          "Within a minute of quiet hours starting, Mayfly puts your previews to sleep. Asleep time is free.",
+          "Opening a preview shows an **Asleep on schedule** page with the time it can wake, instead of waking it.",
+          "Keep awake, awake hours and planned wakes don't wake previews in quiet hours.",
+          "A push still builds its preview, so it's ready in the morning. It goes to sleep right after the build.",
+          "When quiet hours end, previews wake as usual the next time someone opens one.",
+        ],
+      },
+      { h2: "Waking early" },
+      { p: "Need a preview tonight? While previews are asleep on schedule, Billing shows **Wake for 1 h**, **2 h** and **4 h**. Previews can then wake on a visit until that time. **Back to sleep now** ends it early. Every change, and every early wake, is listed in your team's activity log." },
+      { note: "The sleep schedule works alongside your monthly spending limit. Whichever applies keeps previews asleep." },
     ],
   },
   {

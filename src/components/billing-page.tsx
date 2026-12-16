@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChatAlertsCard } from "./chat-alerts-card";
+import { SleepScheduleCard } from "./sleep-schedule-card";
 import { AppShell } from "@/components/app-shell";
 import { formatRupees, type PlanId } from "@/lib/plans";
 
@@ -355,6 +356,8 @@ export function BillingPage() {
               </p>
             </section>
           ) : null}
+
+          {data.account === "user" ? <SleepScheduleCard /> : null}
 
           {data.account === "user" && !data.teamAdmin ? <ChatAlertsCard /> : null}
 

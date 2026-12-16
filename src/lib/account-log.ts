@@ -38,7 +38,8 @@ export type AccountLogKind =
   | "two_step_off"
   | "two_step_codes"
   | "two_step_recovery_used"
-  | "two_step_reset";
+  | "two_step_reset"
+  | "sleep_changed";
 
 export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "invite_made",
@@ -72,6 +73,7 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "two_step_codes",
   "two_step_recovery_used",
   "two_step_reset",
+  "sleep_changed",
 ];
 
 export interface AccountLogEntry {
