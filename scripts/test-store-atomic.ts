@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { readJson, writeJson } from "../src/lib/store";
@@ -31,7 +31,14 @@ async function main() {
 
   await Promise.all([writer, ...readers]);
   const last = await readJson<{ n: number }>(file, { n: -1 });
+  const mode = (await stat(file)).mode & 0o777;
   await rm(dir, { recursive: true, force: true });
+
+  // It holds password hashes and payment records: only Mayfly's own user may read it (not on Windows).
+  if (process.platform !== "win32") {
+    assert.equal(mode, 0o600, `state file mode is ${mode.toString(8)}, not 600`);
+    console.log("ok - the state file is readable only by Mayfly's user (600)");
+  }
 
   assert.equal(missing, 0, `a reader found no file ${missing} times in ${reads} reads`);
   assert.equal(last.n, 400, "the last write is the one kept");
