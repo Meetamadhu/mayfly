@@ -31,6 +31,11 @@ const KIND_LABEL: Record<string, string> = {
   domain_verified: "Domain",
   domain_removed: "Domain",
   promo_used: "Promo code",
+  two_step_on: "Two-step",
+  two_step_off: "Two-step",
+  two_step_codes: "Two-step",
+  two_step_recovery_used: "Two-step",
+  two_step_reset: "Two-step",
 };
 
 function when(iso: string) {
