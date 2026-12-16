@@ -7,7 +7,7 @@
  */
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const SESSION_SECRET = randomBytes(24).toString("hex");
 const ADMIN = randomBytes(32).toString("hex");
 const KEY_SECRET = "testsecret_" + randomBytes(8).toString("hex");
+const SECRETS_KEY = randomBytes(32).toString("hex");
 
 let passed = 0;
 function check(cond, message, detail) {
@@ -65,6 +66,7 @@ function start(extraEnv = {}) {
       PREVIEW_REPOS: "",
       MAYFLY_ADMIN_TOKEN: ADMIN,
       MAYFLY_SESSION_SECRET: SESSION_SECRET,
+      MAYFLY_SECRETS_KEY: SECRETS_KEY,
       ...extraEnv,
       RAZORPAY_KEY_ID: "rzp_test_abcdefgh",
       RAZORPAY_KEY_SECRET: KEY_SECRET,
@@ -88,7 +90,7 @@ async function api(method, url, body, cookie, extra = {}) {
   try {
     json = JSON.parse(text);
   } catch {}
-  return { status: res.status, json, text, type: res.headers.get("content-type") ?? "", disposition: res.headers.get("content-disposition") ?? "" };
+  return { status: res.status, json, text, type: res.headers.get("content-type") ?? "", disposition: res.headers.get("content-disposition") ?? "", setCookie: res.headers.get("set-cookie") ?? "" };
 }
 const admin = { authorization: `Bearer ${ADMIN}` };
 const signIn = (payload) => api("POST", "/api/admin/session", payload);
@@ -125,7 +127,37 @@ try {
   check(good.status === 200, "token plus a current code signs in (spaces in the code are fine)", good.json);
   const reused = await signIn({ token: ADMIN, code: totp(secret, 1) });
   check(reused.status === 401 && reused.json.code === "two_step_wrong", "the same code can't be used twice", reused.json);
-  check((await api("GET", "/api/admin/accounts", undefined, undefined, admin)).status === 200, "the token in the Authorization header still works for scripts");
+  check((await api("GET", "/api/admin/accounts", undefined, undefined, admin)).status === 200, "the token in the Authorization header still works for scripts on the server");
+
+  // The secret is saved encrypted, never as the base32 the app was given.
+  const saved = await readFile(path.join(root, "data", "state.json"), "utf8");
+  const savedSecret = JSON.parse(saved).adminTwoStep?.secret ?? "";
+  check(savedSecret.startsWith("v1.") && !saved.includes(secret), "the two-step secret is saved encrypted", savedSecret.slice(0, 12));
+
+  // From anywhere but the server itself (here: passed on by a proxy), the token alone no longer works.
+  const remote = await api("GET", "/api/admin/accounts", undefined, undefined, { ...admin, "x-forwarded-for": "203.0.113.9" });
+  check(remote.status === 401 && remote.json.code === "two_step_token", "the token alone is refused from outside the server", remote.json);
+  const remoteHeader = await api("GET", "/api/admin/accounts", undefined, undefined, { "x-mayfly-admin": ADMIN, "x-forwarded-for": "203.0.113.9" });
+  check(remoteHeader.status === 401, "the x-mayfly-admin header too", remoteHeader.json);
+
+  // Someone with the token (and even the server's session secret) can't make an admin cookie without the code.
+  const expiry = String(Math.floor(Date.now() / 1000) + 600);
+  const forgedKeys = [
+    createHash("sha256").update(`mayfly-session:${ADMIN}`).digest(),
+    createHash("sha256").update([`mayfly-session:${ADMIN}`, `server:${SESSION_SECRET}`].join("\n")).digest(),
+  ];
+  let forgedWorked = false;
+  for (const key of forgedKeys) {
+    for (let version = 0; version < 6; version += 1) {
+      const signed = version > 0 ? `${expiry}.v${version}` : expiry;
+      const cookie = `mayfly_admin=${expiry}.${createHmac("sha256", key).update(signed).digest("hex")}`;
+      if ((await api("GET", "/api/admin/accounts", undefined, cookie)).status === 200) forgedWorked = true;
+    }
+  }
+  check(!forgedWorked, "an admin cookie worked out from the token alone is refused");
+  const browserCookie = good.setCookie.split(";")[0];
+  const viaBrowser = await api("GET", "/api/admin/accounts", undefined, browserCookie, { "x-forwarded-for": "203.0.113.9" });
+  check(browserCookie.startsWith("mayfly_admin=") && viaBrowser.status === 200, "the cookie from signing in with a code works from anywhere", viaBrowser.status);
 
   const offWrong = await api("DELETE", "/api/admin/two-step", { code: "000000" === totp(secret) ? "111111" : "000000" }, undefined, admin);
   check(offWrong.status === 400, "turning it off needs a right code", offWrong.json);

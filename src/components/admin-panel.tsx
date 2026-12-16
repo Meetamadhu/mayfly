@@ -5,6 +5,7 @@ import { AppShell, adminTabFrom } from "@/components/app-shell";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
 import { InvoiceSettingsPanel } from "@/components/invoice-settings-panel";
+import { PromoCodesPanel } from "@/components/promo-codes-panel";
 import { ResourcesPanel } from "@/components/resources-panel";
 import { TwoStepPanel } from "@/components/two-step-panel";
 import { RevenuePanel } from "@/components/revenue-panel";
@@ -773,6 +774,7 @@ export function AdminPanel() {
             <RevenuePanel />
             <AccountsPanel />
             <AdminActivityPanel />
+            <PromoCodesPanel />
             <InvoiceSettingsPanel />
           </>
         ) : null}

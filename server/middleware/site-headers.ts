@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { sendJson } from "../lib/respond";
 
@@ -15,13 +16,36 @@ function isPreviewPath(path: string) {
  * - other sites get only the site's address, not the full link, when someone follows a link out;
  * - pages can't ask for the camera, microphone or location.
  */
+/** Carries this response's script nonce to the pages (src/app/layout.tsx reads it). Never taken from a visitor. */
+export const NONCE_HEADER = "x-mayfly-nonce";
+
+/**
+ * The page's Content-Security-Policy. In production only scripts carrying this response's nonce run (Next.js adds it
+ * to its own scripts when it finds the policy on the request), plus scripts those load ('strict-dynamic', which
+ * Razorpay's checkout needs). An injected <script>, an onerror="..." attribute or a javascript: link doesn't run.
+ * The dev server needs eval, so there only frames are limited.
+ */
+export function contentSecurityPolicy(nonce: string, production = process.env.NODE_ENV === "production") {
+  if (!production) return "frame-ancestors 'self'";
+  return `frame-ancestors 'self'; script-src 'self' 'nonce-${nonce}' 'strict-dynamic'; object-src 'none'; base-uri 'self'`;
+}
+
 export function siteHeaders(req: Request, res: Response, next: NextFunction) {
+  // Only Mayfly says what the nonce is.
+  delete req.headers[NONCE_HEADER];
+  delete req.headers["content-security-policy"];
+  delete req.headers["content-security-policy-report-only"];
   if (isPreviewPath(req.path)) {
     next();
     return;
   }
+  const nonce = randomBytes(16).toString("base64");
+  const policy = contentSecurityPolicy(nonce);
+  // Next.js reads the nonce from the request's policy and puts it on every script it writes.
+  req.headers["content-security-policy"] = policy;
+  req.headers[NONCE_HEADER] = nonce;
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
-  res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
+  res.setHeader("Content-Security-Policy", policy);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");

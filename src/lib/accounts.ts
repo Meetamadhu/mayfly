@@ -447,11 +447,56 @@ export function passwordProblem(value: unknown): string | null {
   return null;
 }
 
+/**
+ * "This browser signed in to this email before": a long-lived signed cookie, sent only to /api/auth. With it, a
+ * person's right password still works while strangers' wrong tries have locked the email for everyone else.
+ */
+export const DEVICE_COOKIE = "mayfly_device";
+const DEVICE_SECONDS = 180 * 24 * 60 * 60;
+
+function deviceMac(key: Buffer, email: string, expiry: string) {
+  return createHmac("sha256", key).update(`mayfly-device:${email}.${expiry}`).digest("hex");
+}
+
+export function issueDeviceToken(email: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = sessionSecret(env);
+  if (!key) return null;
+  const expiry = String(Math.floor(nowMs / 1000) + DEVICE_SECONDS);
+  return `${expiry}.${deviceMac(key, email, expiry)}`;
+}
+
+export function deviceKnows(value: string | null | undefined, email: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+  const key = sessionSecret(env);
+  const match = /^(\d{1,12})\.([0-9a-f]{64})$/.exec(value ?? "");
+  if (!key || !match) return false;
+  const expected = Buffer.from(deviceMac(key, email, match[1]));
+  const given = Buffer.from(match[2]);
+  return given.length === expected.length && timingSafeEqual(given, expected) && Number(match[1]) * 1000 > nowMs;
+}
+
+export function deviceCookie(value: string) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${DEVICE_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/api/auth; Max-Age=${DEVICE_SECONDS}${secure}`;
+}
+
 /** A salted scrypt hash of a password, as "scrypt$salt$hash". */
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("base64url");
   const hash = scryptSync(password, salt, 64).toString("base64url");
   return `scrypt$${salt}$${hash}`;
+}
+
+/** Checked when an email has no password, so an unknown email takes as long as a wrong password (no hint either way). */
+let dummyHash = "";
+
+/** As verifyPassword, but takes the same time when there's no stored hash. */
+export function verifyPasswordEvenly(password: unknown, stored: string | undefined) {
+  if (!stored) {
+    dummyHash ||= hashPassword(randomBytes(12).toString("hex"));
+    verifyPassword(typeof password === "string" && password ? password : "x", dummyHash);
+    return false;
+  }
+  return verifyPassword(password, stored);
 }
 
 /** True when the password matches the stored hash. */

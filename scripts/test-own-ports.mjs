@@ -205,6 +205,36 @@ try {
   check(proxied.status !== 302, "a form posted to an old /p/ page is still forwarded, not redirected", proxied.status);
   await stopMayfly();
 
+  // ---------------- previews on a host name of their own (PREVIEW_HOST) ----------------
+  await startMayfly({ PREVIEW_OWN_PORTS: "1", PREVIEW_HOST: "previews.example.test" });
+  const direct = (pathAndSearch, headers = {}) =>
+    fetch(`${BASE}${pathAndSearch}`, { redirect: "manual", headers: { "x-mayfly-preview-port": String(port), ...headers } });
+  const handed = await waitFor(async () => {
+    const res = await fetch(`${BASE}/p/acme/web/42/products?page=2`, { redirect: "manual", headers: { cookie: share } });
+    return res.status === 302 ? res : null;
+  }, "Mayfly to come back with PREVIEW_HOST");
+  const handedTo = new URL(handed.headers.get("location") ?? "http://x");
+  const passValue = handedTo.searchParams.get("mayfly_pass") ?? "";
+  check(
+    handedTo.hostname === "previews.example.test" && handedTo.port === String(port) && handedTo.pathname === "/products" && handedTo.searchParams.get("page") === "2" && passValue,
+    "a /p/ visit Mayfly lets through goes to the preview host name with a pass",
+    handedTo.href,
+  );
+  const noPass = await direct("/products", { accept: "text/html", cookie: share });
+  check(noPass.status === 302 && noPass.headers.get("location") === `${BASE}/p/acme/web/42/products`, "without a pass, Mayfly's cookies don't open it there: it goes back to Mayfly", noPass.headers.get("location"));
+  const forgedPass = await direct(`/products?page=2&mayfly_pass=${passValue.replace(/.$/, (c) => (c === "A" ? "B" : "A"))}`);
+  check(forgedPass.status === 302 && !(forgedPass.headers.getSetCookie?.() ?? []).some((c) => c.startsWith("mayfly_pass_")), "a changed pass gives no cookie");
+  const usePass = await direct(`/products?page=2&mayfly_pass=${encodeURIComponent(passValue)}`);
+  const passCookie = ((usePass.headers.getSetCookie?.() ?? []).find((c) => c.startsWith("mayfly_pass_")) ?? "");
+  check(usePass.status === 302 && usePass.headers.get("location") === "/products?page=2" && passCookie, "a valid pass becomes a cookie for that preview, and the address loses it", usePass.headers.get("location"));
+  check(/HttpOnly/.test(passCookie) && /Max-Age=14400/.test(passCookie), "the pass cookie is HttpOnly and lasts four hours", passCookie);
+  const withPass = await waitFor(async () => {
+    const res = await direct("/", { accept: "text/html", cookie: passCookie.split(";")[0] });
+    return res.status === 200 ? res : null;
+  }, "the preview with a pass cookie");
+  check(withPass.status === 200, "with the pass cookie the preview opens on its own host name");
+  await stopMayfly();
+
   // ---------------- the team password ----------------
   await startMayfly({ PREVIEW_OWN_PORTS: "1", PREVIEW_PASSWORD: "open sesame please" });
   const locked = await waitFor(async () => {

@@ -87,6 +87,31 @@ export function addMessage(messages: ContactMessage[] | undefined, input: Contac
 }
 
 /** A sliding-window limit: at most `max` hits per `windowMs` for each key. */
+/**
+ * Counts only failures (such as wrong passwords) per key: blocked() is true once `max` failures fall inside the
+ * window; clear() forgets a key after a success.
+ */
+export function createFailureCounter(max: number, windowMs: number) {
+  const hits = new Map<string, number[]>();
+  const recent = (key: string, now: number) => (hits.get(key) ?? []).filter((at) => now - at < windowMs);
+  return {
+    blocked(key: string, now = Date.now()) {
+      return recent(key, now).length >= max;
+    },
+    fail(key: string, now = Date.now()) {
+      const times = recent(key, now);
+      times.push(now);
+      hits.set(key, times);
+      if (hits.size > 5000) {
+        for (const [k, list] of hits) if (!list.some((at) => now - at < windowMs)) hits.delete(k);
+      }
+    },
+    clear(key: string) {
+      hits.delete(key);
+    },
+  };
+}
+
 export function createLimiter(max: number, windowMs: number) {
   const hits = new Map<string, number[]>();
   return (key: string, now = Date.now()) => {

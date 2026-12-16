@@ -382,6 +382,10 @@ export const DOC_PAGES: DocPage[] = [
         p: "Pay as you go is paid from credit you add in advance on [Billing](/billing) (₹500, ₹1,000, ₹2,000 or your own amount), through Razorpay: UPI, cards, net banking or wallets. Each awake second comes off the credit at the size's rate. When credit runs out, new previews wait until more is added; running previews carry on.",
       },
       { p: "Set a **low-credit warning** on Billing so you hear before it runs out, and turn on [chat alerts](/docs/chat-alerts) to hear about it in Discord or Slack." },
+      { h2: "Promo codes" },
+      {
+        p: "If the Mayfly team gave you a promo code, open **Add credit** from Billing, pick the amount, press **Have a promo code?** and apply it. A discount code lowers what you pay and you still get the full credit; the receipt and invoice show the amount you paid. A free-credit code adds its credit straight away, with no payment. Each account can use a code once. The account owner and team admins can apply codes.",
+      },
       { h2: "Usage" },
       { p: "Billing shows this month's usage statement. **Download usage (CSV)** gives the last 31 days, per day and repository, for your own records." },
     ],
@@ -513,6 +517,7 @@ export const DOC_PAGES: DocPage[] = [
         ul: [
           "**Revenue**: money taken, credit used and unused, active clients and top spenders. Test payments are left out unless you include them.",
           "**Payments**: every payment, with receipts and invoices.",
+          "**Promo codes**: make a code for a percent off credit top-ups (1 to 90%) or for free credit (no payment), with an optional last day and total number of uses. Each client account can use a code once. See who used each code and how much it gave; turn a code off at any time, or delete one nobody has used.",
           "**GST invoices**: your business details, and a monthly summary for your GST return with a CSV download.",
         ],
       },

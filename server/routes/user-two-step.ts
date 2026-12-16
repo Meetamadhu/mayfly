@@ -17,7 +17,7 @@ import { accountIdOf } from "@/lib/teams";
 import { createLimiter } from "@/lib/contact";
 import { logAccount } from "@/lib/account-log";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
-import { groupedSecret, hashRecoveryCode, matchCode, matchRecoveryCode, newRecoveryCodes, newSecret, otpauthUrl, PENDING_MS } from "@/lib/two-step";
+import { groupedSecret, hashRecoveryCode, matchCode, matchRecoveryCode, needsSealing, newRecoveryCodes, newSecret, openSecret, otpauthUrl, PENDING_MS, sealSecret } from "@/lib/two-step";
 import { asyncHandler, sendJson } from "../lib/respond";
 import { currentUser } from "./auth";
 
@@ -84,8 +84,10 @@ function replaceUser(state: State, user: User) {
 function acceptCode(user: User, raw: unknown): { user: User; recovery: boolean } | null {
   const twoStep = user.twoStep;
   if (!twoStep) return null;
-  const step = matchCode(twoStep.secret, raw, twoStep.lastStep);
-  if (step !== null) return { user: { ...user, twoStep: { ...twoStep, lastStep: step } }, recovery: false };
+  const step = matchCode(openSecret(twoStep.secret), raw, twoStep.lastStep);
+  // A secret saved in plain text (no MAYFLY_SECRETS_KEY back then) is sealed now that it's read.
+  const secret = needsSealing(twoStep.secret) ? sealSecret(twoStep.secret) : twoStep.secret;
+  if (step !== null) return { user: { ...user, twoStep: { ...twoStep, secret, lastStep: step } }, recovery: false };
   const index = matchRecoveryCode(twoStep.recovery, raw);
   if (index < 0) return null;
   return { user: { ...user, twoStep: { ...twoStep, recovery: twoStep.recovery.filter((_, i) => i !== index) } }, recovery: true };
@@ -131,7 +133,8 @@ userTwoStepRouter.post(
       const found = state.users?.find((item) => item.id === user.id);
       if (!found) return "gone" as const;
       if (found.twoStep) return "already_on" as const;
-      replaceUser(state, { ...found, twoStepPending: { secret, at: new Date().toISOString() } });
+      // Sealed with MAYFLY_SECRETS_KEY when the server has it, like the admin's (see sealSecret).
+      replaceUser(state, { ...found, twoStepPending: { secret: sealSecret(secret), at: new Date().toISOString() } });
       await saveState(state);
       return "ok" as const;
     });
@@ -166,13 +169,14 @@ userTwoStepRouter.post(
       if (found.twoStep) return "already_on" as const;
       const pending = found.twoStepPending;
       if (!pending || Date.now() - Date.parse(pending.at) > PENDING_MS) return "no_setup" as const;
-      const step = matchCode(pending.secret, codeOf(req));
-      if (step === null) return "wrong" as const;
+      const pendingSecret = openSecret(pending.secret);
+      const step = matchCode(pendingSecret, codeOf(req));
+      if (step === null || !pendingSecret) return "wrong" as const;
       const { twoStepPending: _pending, ...rest } = found;
       // Sign-ins made without a code end now (this browser is signed in again below).
       const updated = withNewSessionVersion({
         ...rest,
-        twoStep: { secret: pending.secret, enabledAt: new Date().toISOString(), lastStep: step, recovery: codes.map(hashRecoveryCode) },
+        twoStep: { secret: sealSecret(pendingSecret), enabledAt: new Date().toISOString(), lastStep: step, recovery: codes.map(hashRecoveryCode) },
       } as User);
       replaceUser(state, updated);
       logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "two_step_on", detail: `${found.name} turned on two-step sign-in` });

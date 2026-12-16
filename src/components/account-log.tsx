@@ -26,6 +26,7 @@ const KIND_LABEL: Record<string, string> = {
   repo_added: "Repository",
   repo_request_declined: "Repository",
   vars_changed: "Variables",
+  promo_used: "Promo code",
   two_step_on: "Two-step",
   two_step_off: "Two-step",
   two_step_codes: "Two-step",

@@ -29,6 +29,7 @@ export type AccountLogKind =
   | "repo_request_declined"
   | "chat_alerts_changed"
   | "vars_changed"
+  | "promo_used"
   | "two_step_on"
   | "two_step_off"
   | "two_step_codes"
@@ -57,6 +58,7 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "repo_request_declined",
   "chat_alerts_changed",
   "vars_changed",
+  "promo_used",
   "two_step_on",
   "two_step_off",
   "two_step_codes",

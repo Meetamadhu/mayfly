@@ -9841,6 +9841,40 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
   .pd-observe-tabs button { padding: 0 0.6rem; }
 }
 
+/* Promo codes: the checkout field (ck-promo) and Admin → Promo codes (pc-). */
+.ck-discount { color: var(--success); }
+.ck-promo { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
+.ck-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ck-link:disabled { opacity: 0.6; cursor: default; }
+.ck-promo-form { display: flex; gap: 0.6rem; align-items: end; }
+.ck-promo-form label { display: grid; gap: 0.35rem; flex: 1; font-weight: 600; font-size: 0.9rem; }
+.ck-promo-form input { min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; letter-spacing: 0.04em; }
+.ck-promo-form input[aria-invalid="true"] { border-color: var(--danger); }
+.ck-promo-form .ck-btn { width: auto; }
+.ck-promo-applied { display: grid; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 10px; background: var(--mint-bg); line-height: 1.45; }
+.ck-promo-applied p { margin: 0; }
+.ck-promo-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.ck-promo-actions .ck-btn { width: auto; }
+.ck-promo-error { margin: 0; color: var(--danger); font-size: 0.88rem; }
+.pc-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem 1rem; margin-top: 0.75rem; }
+.pc-form label { display: grid; gap: 0.3rem; font-size: 0.9rem; }
+.pc-form label > span { font-weight: 600; }
+.pc-form label small { opacity: 0.7; font-size: 0.8rem; }
+.pc-form input, .pc-form select { box-sizing: border-box; width: 100%; height: 2.6rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.pc-form .pc-wide { grid-column: span 2; }
+.pc-form .pc-actions { grid-column: 1 / -1; }
+.pc-table-wrap { overflow-x: auto; margin-top: 1.25rem; }
+.pc-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.pc-table th, .pc-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.pc-table th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.pc-table code { font-weight: 700; }
+.pc-table .pc-note { display: block; color: var(--muted); font-size: 0.82rem; }
+.pc-status { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 650; background: var(--soft); color: var(--muted); }
+.pc-status[data-status="active"] { background: var(--mint-bg); color: var(--brand-text); }
+.pc-row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.pc-row-actions button { min-height: 2rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer; }
+@media (max-width: 720px) { .pc-form { grid-template-columns: 1fr; } .pc-form .pc-wide { grid-column: auto; } .ck-promo-form { flex-direction: column; align-items: stretch; } .ck-promo-form .ck-btn { width: 100%; } }
+
 /* Client two-step sign-in: the card under Password, the recovery codes and the sign-in code page. */
 .si-page:has(.ts-client) { gap: 1.25rem; }
 .ts-client h2 { margin: 0 0 0.4rem; font-size: 1.25rem; }
