@@ -9,7 +9,7 @@ export function ThemeToggle({
 }) {
   return (
     <div className="theme-toggle" role="group" aria-label="Color theme">
-      <button type="button" aria-label="Light" aria-pressed={theme === "light"} onClick={() => onChange("light")}>
+      <button type="button" aria-label="Light theme" title="Light theme" aria-pressed={theme === "light"} onClick={() => onChange("light")}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
           <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
           <path
@@ -21,7 +21,7 @@ export function ThemeToggle({
           />
         </svg>
       </button>
-      <button type="button" aria-label="Dark" aria-pressed={theme === "dark"} onClick={() => onChange("dark")}>
+      <button type="button" aria-label="Dark theme" title="Dark theme" aria-pressed={theme === "dark"} onClick={() => onChange("dark")}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
           <path
             d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"

@@ -40,6 +40,14 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "messages", href: "/messages", label: "Messages", group: "admin" },
 ];
 
+/**
+ * The public website's pages. Someone who isn't signed in sees them as a company website: the site header, the
+ * page and the footer, with no app sidebar, page bar or intro slides. Signed in, they keep the sidebar.
+ */
+const WEBSITE_PAGES: AppPage[] = ["home", "pricing", "contact", "about", "services", "blog", "careers", "clients", "testimonials", "faq", "legal", "app", "signin", "notfound", "error"];
+/** Remembers, for this tab, that someone was signed in, so their sidebar shows at once on the next page. */
+const SHELL_SIGNED_IN_KEY = "mayfly-shell-signed-in";
+
 /** Pages that are part of Admin: the sidebar's Admin link is current on all of them, and they show AdminTabs. */
 const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "settings", "comments", "messages"];
 
@@ -640,6 +648,19 @@ export function AppShell({
   /** The admin, or an account the admin gave a website role: shows the Website link (Admin → Website). */
   const [siteAccess, setSiteAccess] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  // On the website's pages, whether to show the app's sidebar and page bar: only for someone signed in. Starts from
+  // this tab's last answer so a signed-in person's sidebar doesn't appear a moment late on every page.
+  const websitePage = WEBSITE_PAGES.includes(active);
+  const [hadSession, setHadSession] = useState(false);
+  const [userChecked, setUserChecked] = useState(false);
+  const [adminChecked, setAdminChecked] = useState(false);
+  useEffect(() => {
+    try {
+      setHadSession(sessionStorage.getItem(SHELL_SIGNED_IN_KEY) === "1");
+    } catch {
+      // Storage blocked: the sidebar waits for the session check.
+    }
+  }, []);
   // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
   const [appMode, setAppMode] = useState(false);
   useEffect(() => {
@@ -689,10 +710,13 @@ export function AppShell({
       .then((body: { user?: SignedInUser; viewAs?: boolean; team?: { role?: string } } | null) => {
         if (cancelled) return;
         setUser(body?.user ?? null);
+        setUserChecked(true);
         setAccountOwner(body?.team?.role === "owner" && body?.viewAs !== true);
         setViewAs(body?.viewAs === true);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setUserChecked(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -791,10 +815,16 @@ export function AppShell({
     void fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
       .then((res) => res.json())
       .then((body: { signedIn?: boolean }) => {
-        if (!cancelled) setSignedIn(Boolean(body.signedIn));
+        if (!cancelled) {
+          setSignedIn(Boolean(body.signedIn));
+          setAdminChecked(true);
+        }
       })
       .catch(() => {
-        if (!cancelled) setSignedIn(false);
+        if (!cancelled) {
+          setSignedIn(false);
+          setAdminChecked(true);
+        }
       });
     return () => {
       cancelled = true;
@@ -855,6 +885,22 @@ export function AppShell({
     (group) => group === "workspace" || (group === "account" ? Boolean(user) || adminShown : adminShown),
   );
 
+  const someoneSignedIn = Boolean(user) || signedIn;
+  // A visitor on a website page gets the plain website: no sidebar or page bar, like the sign-in pages.
+  // The Android app keeps its own bar and bottom tabs on every page.
+  const plainSite = bare || (websitePage && !appMode && !someoneSignedIn && !hadSession);
+  useEffect(() => {
+    if (!someoneSignedIn && !(userChecked && adminChecked)) return;
+    try {
+      if (someoneSignedIn) sessionStorage.setItem(SHELL_SIGNED_IN_KEY, "1");
+      else sessionStorage.removeItem(SHELL_SIGNED_IN_KEY);
+    } catch {
+      // Ignore: see above.
+    }
+    // Both checks say nobody is signed in (signed out in another tab, or the session ended): back to the plain site.
+    if (!someoneSignedIn) setHadSession(false);
+  }, [someoneSignedIn, userChecked, adminChecked]);
+
   async function stopViewing() {
     await fetch("/api/admin/view-as", { method: "DELETE", credentials: "include" }).catch(() => undefined);
     window.location.assign("/admin?tab=people#accounts");
@@ -882,7 +928,7 @@ export function AppShell({
 
   const sharedSearch = !search && (active === "activity" || active === "cost");
   // Phones and tablets: the app's pages go in the header's menu (one bar instead of a second pages bar).
-  const menuPages = bare ? undefined : (
+  const menuPages = plainSite ? undefined : (
     <nav className="site-menu-pages" aria-label="App pages">
       {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
         <a
@@ -897,7 +943,7 @@ export function AppShell({
   );
 
   return (
-    <div className="app-frame" data-bare={bare ? "1" : undefined}>
+    <div className="app-frame" data-bare={plainSite ? "1" : undefined} data-site={plainSite && !bare ? "1" : undefined}>
     {/* The website's header, the same on every page; signed in, the account menu takes the place of Sign in. */}
     <SiteHeader
       offHome
@@ -908,8 +954,8 @@ export function AppShell({
       onTheme={chooseTheme}
       menuPages={menuPages}
     />
-    <div className="board-app" data-nav={navOpen ? "open" : "closed"} data-bare={bare ? "1" : undefined}>
-      {bare ? null : (
+    <div className="board-app" data-nav={navOpen ? "open" : "closed"} data-bare={plainSite ? "1" : undefined} data-site={plainSite && !bare ? "1" : undefined}>
+      {plainSite ? null : (
       <aside className="board-sidebar" aria-label="Mayfly">
         <div className="board-sidebar-brand">
           {/* The logo is in the site header; phones show the page name beside the pages button instead. */}
@@ -971,7 +1017,7 @@ export function AppShell({
 
       <div className="board-main">
         {/* The page's own bar (title and search) under the site header; one banner per page, so not a <header>. */}
-        {bare ? null : (
+        {plainSite ? null : (
         <section className="board-topbar" aria-label="Page title and search" data-search={search ? "page" : sharedSearch ? "shared" : undefined}>
           {/* App only: a compact title in place of the website's search-first bar. */}
           <div className="app-title">
@@ -1152,7 +1198,7 @@ export function AppShell({
         </div>
       ) : null}
 
-      <AppOnboarding />
+      <AppOnboarding onWebsite={websitePage} />
       <InstallSheet />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={paletteCommands} />
     </div>

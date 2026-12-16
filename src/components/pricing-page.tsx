@@ -369,11 +369,13 @@ export function PricingPage() {
 
   return (
     <AppShell active="pricing" onSignOut={signOut}>
-      <div className="pr-page">
-        <section className="board-welcome page-head-inline">
-          <div>
-            <h1 className="title-in-header">Pricing</h1>
-            <p className="lede">
+      <div className="pr-page ws-in-shell">
+        {/* The same page header as the other website pages. */}
+        <header className="ws-hero pr-ws-hero">
+          <div className="ws-hero-inner">
+            <p className="lp-kicker ws-kicker">Plans</p>
+            <h1>Pricing</h1>
+            <p className="ws-lede">
               You pay for the hours a preview is awake, billed by the second. Asleep previews are free.
               {data?.payments?.enabled
                 ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
@@ -382,7 +384,7 @@ export function PricingPage() {
                   : " Payments aren't open yet, so changing plan is free for now and nothing is charged."}
             </p>
           </div>
-        </section>
+        </header>
 
         {error ? (
           <p className="error" role="alert">

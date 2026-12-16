@@ -120,7 +120,7 @@ function Art({ kind }: { kind: Slide["art"] }) {
  * Get started; Escape skips. Shown once per visit (and on every launch of the Android app), not on every page.
  * "Show the intro again" (app More sheet) and "Show the intro" (website sidebar) bring it back.
  */
-export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = {}) {
+export function AppOnboarding({ showOnLoad = true, onWebsite = false }: { showOnLoad?: boolean; onWebsite?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -145,14 +145,17 @@ export function AppOnboarding({ showOnLoad = true }: { showOnLoad?: boolean } = 
       window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
     }
     // showOnLoad={false} leaves it to SHOW_INTRO_EVENT alone (no page does that today).
-    if (showOnLoad && ((!seen && !backFromPreview) || launchedFromIcon)) setOpen(true);
+    // The website's own pages (home, about, pricing…) never open it by themselves: a visitor reads the page first.
+    // It opens on the app's pages (the board after signing up) and on every launch of the Android app.
+    const autoOpen = showOnLoad && (!onWebsite || document.documentElement.dataset.app === "1");
+    if (autoOpen && ((!seen && !backFromPreview) || launchedFromIcon)) setOpen(true);
     const show = () => {
       setIndex(0);
       setOpen(true);
     };
     window.addEventListener(SHOW_INTRO_EVENT, show);
     return () => window.removeEventListener(SHOW_INTRO_EVENT, show);
-  }, [showOnLoad]);
+  }, [showOnLoad, onWebsite]);
 
   useEffect(() => {
     if (!open) return;

@@ -10288,3 +10288,54 @@ html[data-theme="dark"] .ws-cta { background: var(--surface); border: 1px solid 
 /* Home and Get the app inside the app shell (sidebar): the content area is narrower, so let the headline wrap. */
 .lp[data-shell] .lp-hero2 h1 { white-space: normal; font-size: clamp(1.9rem, 3.3vw, 3rem); }
 .lp[data-shell], .lp.lp-in-shell { background: transparent; min-height: 0; }
+
+/* ═════════ Website UX review (Dec 2026) ═════════ */
+/* Website pages with nothing real to show yet are left out of the header, phone menu and footer (layout.tsx). */
+html[data-site-empty~="blog"] :is(.lp-menu, .lp-mobile-menu, .lp-footer) a[href="/blog"],
+html[data-site-empty~="careers"] :is(.lp-menu, .lp-mobile-menu, .lp-footer) a[href="/careers"],
+html[data-site-empty~="clients"] :is(.lp-menu, .lp-mobile-menu, .lp-footer) a[href="/clients"],
+html[data-site-empty~="testimonials"] :is(.lp-menu, .lp-mobile-menu, .lp-footer) a[href="/testimonials"] { display: none; }
+
+/* Visitors on the website's pages: no sidebar or page bar (app-shell.tsx), so the page is centred like a website. */
+.board-app[data-site] .board-content { padding-top: 2.5rem; }
+.board-app[data-site] .board-content:has(> .lp[data-shell]) { padding-top: 0.5rem; }
+
+/* One page header on every website page: the dark band. In dark mode it gets an edge so it doesn't melt into the page. */
+html[data-theme="dark"] .ws-in-shell .ws-hero { border: 1px solid #1d293d; background: radial-gradient(ellipse 60% 140% at 90% 0%, rgba(61, 219, 176, 0.12), transparent 70%), #0b1324; }
+.ws-in-shell .ws-hero .ws-lede { color: #c0cbe0; }
+.ct-page.ws-in-shell .ws-hero { margin-bottom: 0.5rem; }
+.pr-page.ws-in-shell .pr-ws-hero { margin-bottom: 1.25rem; }
+.pr-ws-hero .lp-kicker { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.pr-ws-hero .lp-kicker::before { content: ""; display: inline-block; vertical-align: middle; width: 18px; height: 2px; margin: -2px 10px 0 0; border-radius: 2px; background: currentColor; opacity: 0.8; }
+
+/* Clients without a logo: a monogram, so the name only shows once. */
+.ws-logo-initial { display: inline-grid; place-items: center; width: 56px; height: 56px; margin: 0.35rem auto 0.25rem; border-radius: 14px; background: color-mix(in srgb, var(--brand) 18%, var(--paper)); color: var(--ink); font-size: 1.15rem; font-weight: 750; letter-spacing: 0.02em; }
+html[data-theme="dark"] .ws-logo-initial { background: #13314a; color: #8ff0cf; }
+
+/* Easier-to-read grey text on the website's light pages (was #5b6b80). */
+html:not([data-theme="dark"]) .lp { --muted: #475569; }
+
+/* Home: the 3-minute video opens in a dialog from the hero. */
+.lp-video-link { display: inline-flex; align-items: center; gap: 0.55rem; margin: 1.1rem auto 0; padding: 0.35rem 0.6rem; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; }
+.lp-video-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lp-video-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lp-video-link-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: var(--on-brand, #04261c); }
+.lp-hero2 .lp-video-link { display: flex; }
+.lp-video-dialog { width: min(960px, calc(100vw - 2rem)); padding: 1rem 1.25rem 1.25rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); }
+.lp-video-dialog::backdrop { background: rgba(2, 6, 24, 0.72); }
+.lp-video-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+.lp-video-dialog-head h2 { margin: 0; font-size: 1.2rem; }
+.lp-video-close { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
+.lp-video-dialog p { margin: 0.75rem 0 0; color: var(--muted); }
+.lp-video-dialog .lp-video-frame { aspect-ratio: 16 / 9; }
+.lp-video-dialog video { width: 100%; height: 100%; border-radius: 10px; background: #000; }
+.lp-band-how .lp-who-note { margin-top: 1.75rem; }
+
+/* Phones: the theme switch moves from beside the logo into the menu, so the header has room. */
+@media (max-width: 760px) {
+  .site-header .lp-nav-theme-mobile { display: none; }
+  .site-header .lp-mobile-menu-row { display: flex; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+  .site-header .lp-mobile-menu-row .theme-toggle { display: flex !important; }
+  .site-header .lp-mobile-menu-row .theme-toggle button { min-width: 44px; min-height: 44px; }
+}
+.lp-mobile-menu-label { color: #c0cbe0; font-weight: 600; }
