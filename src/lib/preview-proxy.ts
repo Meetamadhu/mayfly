@@ -16,6 +16,7 @@ import {
 } from "./preview-ports";
 import { PAUSED_MESSAGE, previewsPaused } from "./budget";
 import { limitMessage, repoOverLimit } from "./spend-limit";
+import { repoAsleepOnSchedule, sleepMessage } from "./sleep-schedule";
 import { hasPreviewPass, isShareCookieName, mayOpenPreview, PASS_PARAM, previewPassCookie, previewPassLink, previewPassLinkValid, SHARE_PARAM, shareCookie } from "./preview-share";
 import { feedbackKeyMatches } from "./feedback";
 import {
@@ -511,6 +512,12 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
     noPreview(res, repository, pr, limitMessage(overLimit), viewerIsAdmin(req), { status: 503, title: "Spending limit reached", word: "Paused" });
     return;
   }
+  // The account's quiet hours (its sleep schedule): a visit must not wake it until they end.
+  const quiet = target.demo ? null : repoAsleepOnSchedule(repository);
+  if (quiet) {
+    noPreview(res, repository, pr, sleepMessage(quiet), viewerIsAdmin(req), { status: 503, title: "Asleep on schedule", word: "Asleep" });
+    return;
+  }
 
   const { path, search } = upstreamTarget(req.originalUrl);
   // The client's own domain (PREVIEW_CUSTOM_DOMAINS=1): a visit that passed the checks above goes there with a
@@ -619,6 +626,15 @@ export async function proxyPreviewPort(req: Request, res: Response): Promise<voi
     }, home);
     return;
   }
+  const quiet = target.demo ? null : repoAsleepOnSchedule(target.repository);
+  if (quiet) {
+    noPreview(res, target.repository, String(target.prNumber), sleepMessage(quiet), viewerIsAdmin(req), {
+      status: 503,
+      title: "Asleep on schedule",
+      word: "Asleep",
+    }, home);
+    return;
+  }
   await forwardToPreview(req, res, target, path || "/", search, true, home);
 }
 
@@ -689,6 +705,11 @@ export async function proxyCustomDomain(req: Request, res: Response): Promise<vo
   const overLimit = repoOverLimit(repository);
   if (overLimit) {
     noPreview(res, repository, pr, limitMessage(overLimit), false, { status: 503, title: "Spending limit reached", word: "Paused" }, home);
+    return;
+  }
+  const quiet = repoAsleepOnSchedule(repository);
+  if (quiet) {
+    noPreview(res, repository, pr, sleepMessage(quiet), false, { status: 503, title: "Asleep on schedule", word: "Asleep" }, home);
     return;
   }
   const q = requested.indexOf("?");

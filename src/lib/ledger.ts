@@ -3,6 +3,7 @@ import { repoKey, usageWhere } from "./ownership";
 import { asStoredPlan, DEFAULT_PLAN, type StoredPlan } from "./plans";
 import { asInvoiceTo, type InvoiceTo } from "./invoices";
 import { asChatHooks, type ChatHooks } from "./chat-alerts";
+import { asSleepSchedule, type SleepSchedule } from "./sleep-schedule";
 import type { State } from "./store";
 import type { Environment, UsageMonth } from "./types";
 
@@ -25,6 +26,8 @@ export type AccountLedger = {
   chat?: ChatHooks;
   /** The welcome checklist (welcome.ts): when the owner hid it, and when the first preview was seen (kept ticked). */
   welcome?: WelcomeState;
+  /** Quiet hours when this client's previews stay asleep (sleep-schedule.ts). */
+  sleep?: SleepSchedule;
 };
 export type WelcomeState = { hiddenAt?: string; previewAt?: string };
 export type Accounts = Record<string, AccountLedger>;
@@ -43,6 +46,7 @@ export function asAccounts(value: unknown): Accounts | undefined {
     const removed = asRemoved((raw as AccountLedger).removed);
     const chat = asChatHooks((raw as AccountLedger).chat);
     const welcome = asWelcome((raw as AccountLedger).welcome);
+    const sleep = asSleepSchedule((raw as AccountLedger).sleep);
     out[id] = {
       ...(plan ? { plan } : {}),
       ...(billing ? { billing } : {}),
@@ -51,6 +55,7 @@ export function asAccounts(value: unknown): Accounts | undefined {
       ...(removed ? { removed } : {}),
       ...(chat ? { chat } : {}),
       ...(welcome ? { welcome } : {}),
+      ...(sleep ? { sleep } : {}),
     };
   }
   return out;
