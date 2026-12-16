@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppShell } from "@/components/app-shell";
 import { Landing } from "@/components/landing";
 import { siteForPages } from "@/lib/site-bridge";
 import type { PublicSite } from "@/lib/site-content";
@@ -16,7 +17,7 @@ export default async function HomePage() {
     pages: { ...site.pages, home: site.pages.home },
     faqs: site.faqs.filter((faq) => faq.home === true),
     testimonials: site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3),
-    clients: site.clients.slice(0, 12),
+    clients: site.clients.filter((c) => c.sample !== true).slice(0, 12),
     posts: [],
     jobs: [],
     services: [],
@@ -24,5 +25,10 @@ export default async function HomePage() {
     milestones: [],
     legal: { privacy: {}, terms: {} },
   };
-  return <Landing site={home} />;
+  // Inside the app shell, so the home page has the sidebar like every other page.
+  return (
+    <AppShell active="home">
+      <Landing site={home} inShell />
+    </AppShell>
+  );
 }

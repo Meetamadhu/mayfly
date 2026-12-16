@@ -1,4 +1,4 @@
-import { LandingFooter, SiteHeader } from "@/components/landing";
+import { AppShell } from "@/components/app-shell";
 
 /**
  * Mayfly on your phone: the Android download and the iPhone home-screen steps. This used to be a section of the home
@@ -6,8 +6,8 @@ import { LandingFooter, SiteHeader } from "@/components/landing";
  */
 export function AppDownloadPage() {
   return (
-    <main className="lp lp-app-page">
-      <SiteHeader offHome sticky />
+    <AppShell active="app">
+    <div className="lp lp-app-page lp-in-shell">
       <div className="lp-band lp-band-app">
         <section className="lp-section" id="app" aria-labelledby="lp-app-title">
           <p className="lp-kicker">Android and iPhone</p>
@@ -51,7 +51,7 @@ export function AppDownloadPage() {
           </div>
         </section>
       </div>
-      <LandingFooter />
-    </main>
+    </div>
+    </AppShell>
   );
 }

@@ -468,6 +468,7 @@ export function ClientsPage({ site }: { site: PublicSite }) {
                 {group.items.map((client) => {
                   const inner = (
                     <>
+                      {client.sample ? <span className="ws-sample">{`Sample, not a real ${client.kind === "client" || !client.kind ? "client" : "partner"}`}</span> : null}
                       {client.logo ? <Picture className="ws-logo" file={client.logo} alt={`${text(client.name)} logo`} /> : <span className="ws-logo ws-logo-text">{text(client.name)}</span>}
                       <h3>{text(client.name)}</h3>
                       {text(client.blurb) ? <p>{text(client.blurb)}</p> : null}

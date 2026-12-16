@@ -71,7 +71,7 @@ export function JoinPage() {
   const here = `/join?token=${encodeURIComponent(token)}`;
 
   return (
-    <AppShell active="join" bare>
+    <AppShell active="join">
       <div className="si-page">
         <section className="si-card" aria-labelledby="jn-title">
           <h1 id="jn-title">{view ? `Join ${view.owner.name}'s team` : "Join a team on Mayfly"}</h1>

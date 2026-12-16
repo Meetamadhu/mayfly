@@ -61,7 +61,7 @@ export function PasswordPage() {
   const hasPassword = Boolean(session?.hasPassword);
 
   return (
-    <AppShell active="password" bare>
+    <AppShell active="password">
       <div className="si-page">
         <section className="si-card" aria-labelledby="pw-title">
           <h1 id="pw-title">{hasPassword || !signedIn ? "Change password" : "Set a password"}</h1>

@@ -62,7 +62,7 @@ export function ResetPage() {
   }
 
   return (
-    <AppShell active="password" bare>
+    <AppShell active="password">
       <div className="si-page">
         <section className="si-card" aria-labelledby="rs-title">
           <h1 id="rs-title">Set a new password</h1>

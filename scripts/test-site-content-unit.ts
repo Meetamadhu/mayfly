@@ -58,12 +58,23 @@ async function main() {
 
   check("starting content: real facts only, samples marked, legal pages hidden", () => {
     const site = c.defaultSite();
-    assert.equal(site.clients.length + site.team.length + site.milestones.length, 0);
+    assert.equal(site.team.length + site.milestones.length, 0);
     assert.ok(site.testimonials.length > 0 && site.testimonials.every((t) => t.sample === true), "starting testimonials are all marked as samples");
+    assert.ok(site.clients.length > 0 && site.clients.every((t) => t.sample === true), "starting clients and partners are all marked as samples");
     assert.equal(site.legal.privacy.published, false);
     const pub = c.publicSite(site);
     assert.equal(pub.legal.privacy.published, false);
     assert.equal(pub.legal.privacy.body, undefined);
+  });
+
+  check("sample clients are added once to content saved before they existed", () => {
+    const old = c.asSite({ clients: [] });
+    assert.ok(old.clients.length > 0 && old.clients.every((t) => t.sample === true), "old content with no clients gets the samples");
+    assert.deepEqual(old.samples, ["clients"]);
+    const cleared = c.asSite({ clients: [], samples: ["clients"] });
+    assert.equal(cleared.clients.length, 0, "deleting every sample doesn't bring them back");
+    const real = c.asSite({ clients: [{ id: "real-1", name: "Real Co", kind: "client", published: true, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" }] });
+    assert.deepEqual(real.clients.map((x) => x.name), ["Real Co"], "real clients are never mixed with samples");
   });
 
   check("saved content is checked again when read", () => {

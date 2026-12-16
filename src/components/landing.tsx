@@ -231,13 +231,13 @@ function liveBadge(live: { up: number; awake: number }) {
   );
 }
 
-export function Landing({ site }: { site?: PublicSite } = {}) {
+export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?: boolean } = {}) {
   const content = site ?? publicSite(defaultSite());
   const home = content.pages.home;
   const homeFaqs = content.faqs.filter((faq) => faq.home === true);
   const usps = Array.isArray(home.usps) && home.usps.length ? (home.usps as string[]) : ["Free for one project, no card", "For teams on GitHub", "Uses your Dockerfile, or writes one"];
   const customTitle = typeof home.title === "string" && home.title !== DEFAULT_HOME_TITLE ? home.title : null;
-  const homeExtras = content.testimonials.some((t) => t.featured === true && t.sample !== true) || content.clients.length ? content : null;
+  const homeExtras = content.testimonials.some((t) => t.featured === true && t.sample !== true) || content.clients.some((c) => c.sample !== true) ? content : null;
   const [live, setLive] = useState<Live>(null);
   const [signedIn, setSignedIn] = useState(false);
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
@@ -305,16 +305,19 @@ export function Landing({ site }: { site?: PublicSite } = {}) {
 
 
   return (
-    <main className="lp">
-      <a className="lp-skip" href="#lp-title">
-        Skip to content
-      </a>
+    <div className="lp" data-shell={inShell ? "1" : undefined}>
+      {inShell ? null : (
+        <a className="lp-skip" href="#lp-title">
+          Skip to content
+        </a>
+      )}
       {typeof home.announcement === "string" && home.announcement ? (
         <p className="ws-announce">
           {typeof home.announcementHref === "string" && home.announcementHref ? <a href={home.announcementHref}>{home.announcement}</a> : home.announcement}
         </p>
       ) : null}
-      <SiteHeader current={currentSection} sticky session={{ admin: signedIn, user: userSignedIn }} />
+      {/* Inside the app shell (sidebar), the shell draws the site header and footer. */}
+      {inShell ? null : <SiteHeader current={currentSection} sticky session={{ admin: signedIn, user: userSignedIn }} />}
 
       <div className="lp-hero-band">
       <section className="lp-hero2" aria-labelledby="lp-title">
@@ -577,9 +580,9 @@ export function Landing({ site }: { site?: PublicSite } = {}) {
         </div>
       </section>
 
-      <LandingFooter signedIn={signedIn || userSignedIn} />
+      {inShell ? null : <LandingFooter signedIn={signedIn || userSignedIn} />}
       {/* The intro is not shown here: it plays on the first visit to the dashboard (/board), after sign-up. */}
-    </main>
+    </div>
   );
 }
 
@@ -589,7 +592,7 @@ const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
 function HomeExtras({ site }: { site: PublicSite }) {
   // Sample testimonials (made-up names) never go on the home page.
   const quotes = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3);
-  const logos = site.clients.slice(0, 12);
+  const logos = site.clients.filter((c) => c.sample !== true).slice(0, 12);
   return (
     <section className="lp-section ws-home-extras" aria-label="Customers">
       {logos.length ? (
