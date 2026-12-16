@@ -4,7 +4,8 @@ import { originMatchesHost } from "@/lib/admin";
 import { logAccount } from "@/lib/account-log";
 import { createLimiter } from "@/lib/contact";
 import { repoKey } from "@/lib/ownership";
-import { applyVarsUpdate, MAX_VALUE_CHARS, MAX_VARS, secretsKeyConfigured, settingsView, varsChangeSummary } from "@/lib/preview-settings";
+import { applyDatabaseUpdate, applyVarsUpdate, MAX_VALUE_CHARS, MAX_VARS, secretsKeyConfigured, settingsView, varsChangeSummary } from "@/lib/preview-settings";
+import { availableKinds, MAX_SCRIPT_CHARS, sandboxProblem } from "@/lib/sandbox-db";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import { accountIdOf, canManageTeam } from "@/lib/teams";
 import { asyncHandler, sendJson } from "../lib/respond";
@@ -53,7 +54,7 @@ async function allowed(req: Request, res: Response): Promise<{ user: User; state
     return null;
   }
   if (!canManageTeam(state.users, user.id)) {
-    sendJson(res, { ok: false, code: "team_member", error: "Only your team owner and team admins can manage variables." }, 403);
+    sendJson(res, { ok: false, code: "team_member", error: "Only your team owner and team admins can change these settings." }, 403);
     return null;
   }
   const accountId = accountIdOf(state.users, user.id);
@@ -126,5 +127,74 @@ repoVarsRouter.put(
       return;
     }
     sendJson(res, view(result.state, who.repository));
+  }),
+);
+
+/**
+ * The database each preview of a client's repository gets (owner and team admins only, like variables):
+ *   GET /api/repos/:owner/:name/database    { database, available, maxScriptChars }
+ *   PUT /api/repos/:owner/:name/database    { database: { kind, envName?, seed: "empty" | "script", script? } | null }
+ * Each preview then gets its own fresh database and login, seeded with the test data, removed with the preview.
+ * Clients can't name a template database: that would copy whatever database on the shared server they named.
+ */
+function databaseView(state: State, repository: string) {
+  const settings = state.previewSettings?.[repository];
+  const database = settings?.database ?? null;
+  return {
+    ok: true,
+    repository,
+    database,
+    available: availableKinds(),
+    problem: database ? sandboxProblem(database.kind) : null,
+    maxScriptChars: MAX_SCRIPT_CHARS,
+  };
+}
+
+// The longest script, as UTF-8, with room for the rest.
+const databaseJson = express.json({ limit: `${Math.ceil((MAX_SCRIPT_CHARS * 4 + 4096) / 1024)}kb` });
+
+repoVarsRouter.get(
+  "/api/repos/:owner/:name/database",
+  asyncHandler(async (req, res) => {
+    const who = await allowed(req, res);
+    if (!who) return;
+    sendJson(res, databaseView(who.state, who.repository));
+  }),
+);
+
+repoVarsRouter.put(
+  "/api/repos/:owner/:name/database",
+  (req, res, next) =>
+    databaseJson(req, res, (err?: unknown) => {
+      if (err) {
+        sendJson(res, { ok: false, code: "invalid", error: "Send the database settings as JSON (256 KB of test data at most)." }, 400);
+        return;
+      }
+      next();
+    }),
+  asyncHandler(async (req, res) => {
+    const who = await allowed(req, res);
+    if (!who) return;
+    if (!savesPerAccount(who.accountId)) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many saves just now. Try again later." }, 429);
+      return;
+    }
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      if (state.repoOwners?.[who.repository] !== who.accountId) return { ok: false as const, status: 404, error: "That repository isn't connected to your account." };
+      const applied = applyDatabaseUpdate(req.body, state.previewSettings?.[who.repository]);
+      if (!applied.ok) return { ok: false as const, status: 400, error: applied.error };
+      if (!applied.summary) return { ok: true as const, state };
+      state.previewSettings = { ...(state.previewSettings ?? {}), [who.repository]: applied.settings };
+      logAccount(state, { accountId: who.accountId, actorId: who.user.id, kind: "database_changed", detail: `${who.repository}: ${applied.summary}` });
+      await saveState(state);
+      console.log(`[database] account ${who.accountId} ${applied.summary} for ${who.repository}`);
+      return { ok: true as const, state };
+    });
+    if (!result.ok) {
+      sendJson(res, { ok: false, code: result.status === 404 ? "not_found" : "invalid", error: result.error }, result.status);
+      return;
+    }
+    sendJson(res, databaseView(result.state, who.repository));
   }),
 );

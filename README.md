@@ -59,7 +59,7 @@ Admins set, for each repository, the size of previews opened from GitHub and the
 
 They're used in Docker mode only. The gate hands them to the container with `-e NAME` and the build with `--build-arg NAME` (only the ones marked "Needed while building"), with the value in Docker's environment, so no value is ever on a command line; values a Dockerfile prints are hidden in the build log. Names Mayfly or Docker rely on (`PORT`, `HOST`, `PATH`, `HOME`, `DOCKER_*`, `PREVIEW_*`, `MAYFLY_*`, `LD_*`, proxy settings and a few more) are refused. Changes apply to new previews and the next commit on open pull requests. **Every pull request's code can read its preview's variables**, so use test values only.
 
-On the same page you can also: give every preview its own empty or seeded Postgres or MongoDB database (needs `PREVIEW_DB_POSTGRES_URL` or `PREVIEW_DB_MONGO_URL`, plus `MAYFLY_SECRETS_KEY`); list smoke-check pages that must answer a given status (posted on the pull request as **Mayfly — Smoke test**); and set a production address so Mayfly screenshots the preview next to production (needs Chrome or Edge on the server, or `PREVIEW_CHROME_PATH`).
+On the same page you can also: give every preview its own empty or seeded Postgres, MySQL or MongoDB database (needs `PREVIEW_DB_POSTGRES_URL`, `PREVIEW_DB_MYSQL_URL` or `PREVIEW_DB_MONGO_URL`, plus `MAYFLY_SECRETS_KEY`; see "Databases for previews" below); list smoke-check pages that must answer a given status (posted on the pull request as **Mayfly — Smoke test**); and set a production address so Mayfly screenshots the preview next to production (needs Chrome or Edge on the server, or `PREVIEW_CHROME_PATH`).
 
 ### Backend and API previews
 
@@ -138,6 +138,20 @@ Copy `.env.example` to `.env.local`. `.env.local` stays on this machine.
 | `MAYFLY_ADMIN_TOKEN` | Required for every action that changes things. Send it as `Authorization: Bearer <token>` or `x-mayfly-admin: <token>`, or paste it into the board's **Admin** field. When empty, those actions are always refused with 401. Generate one with `openssl rand -hex 32`. |
 | `DEMO_PREVIEW` | Optional. Keep one preview alive for visitors. Quote it, because `#` starts a comment: `DEMO_PREVIEW="acme/web#1"`. Empty turns it off. The branch is `demo` and the commit is `d3m0d3m0`. It is not deleted when its time limit passes, and the card does not show an expiry. |
 
+
+### Databases for previews
+
+Each preview can get its own fresh database, so a pull request's code never touches real data, another preview's or another client's. Admins choose it on **Admin → Preview settings → Database**; clients (owner and team admins) choose it for their own repositories on **Repositories → Database**. The choices are Postgres, MySQL (or MariaDB) and MongoDB, whichever the server has an admin address for, and the database starts empty, from test data pasted as a SQL script (JSON documents for MongoDB), or, set by an admin only, as a copy of a template database. Its address goes to the app in `DATABASE_URL` (`MONGODB_URI` for MongoDB) or a name you pick, and the database and its login are removed when the preview is.
+
+How previews are kept apart:
+
+- Every preview gets its own database and its own login, which can open only that database: no superuser, no creating databases or logins, at most 20 connections. Its password is derived from `MAYFLY_SECRETS_KEY`.
+- Postgres and MySQL databases are named `pv_` and 24 letters derived from the repository, pull request and `MAYFLY_SECRETS_KEY`, so the name says nothing about the client (any Postgres login can list database names). Previews made before this keep their older name until they close.
+- Seed scripts run as the preview's own login, in its own database. They never reach a shell on Mayfly's server: Postgres scripts are sent as one server-side command (psql commands like `\!` or `\copy` are just text, so use plain SQL; `pg_dump --inserts` works), MySQL scripts go through the driver with `LOAD DATA LOCAL` turned off, and MongoDB seeds are plain JSON.
+- Clients can't pick a template database, because that would copy whichever database on the shared server they named. They can keep one an admin set.
+- Test data is saved with the repository's settings, unencrypted, and the preview's code can read it, so use made-up data only.
+
+Server settings: `PREVIEW_DB_POSTGRES_URL` (an admin login, such as `postgres://admin:pw@db:5432/postgres`, plus the `psql` program, which the Docker image has), `PREVIEW_DB_MYSQL_URL` (such as `mysql://root:pw@db:3306/`), `PREVIEW_DB_MONGO_URL`, and optionally `PREVIEW_DB_APP_HOST` when apps reach the database server at another address than Mayfly does. Use dedicated servers, never the production ones. On AWS, `setup.sh --preview-databases` starts both for you (see `deploy/aws/README.md`). `npx tsx scripts/test-sandbox-db-live.ts` checks the isolation against real servers.
 ## Deploy temporarily
 
 For a test on an AWS (or any Ubuntu) server with real Docker builds and HTTPS, see [deploy/aws/README.md](deploy/aws/README.md). It sets everything up with one script.
