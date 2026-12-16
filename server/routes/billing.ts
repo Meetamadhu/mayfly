@@ -7,6 +7,7 @@ import {
   TOP_UPS,
   addOrder,
   createRazorpayOrder,
+  creditOf,
   creditLeft,
   isCreditLow,
   markPaid,
@@ -38,6 +39,8 @@ import { checkAdmin } from "@/lib/admin";
 import { creditAlert } from "@/lib/credit-alert";
 import { limitOf, limitStatus, monthLimitProblem, monthSpendOf, refreshLimitedRepos } from "@/lib/spend-limit";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
+import { confirmPromo, holdPromo, quotePromo } from "@/lib/promo-codes";
+import { promoAttemptsLeft, notePromoMiss } from "../lib/promo-attempts";
 
 /**
  * Prepaid credit through Razorpay. A signed-in user manages their own account's plan and credit; an admin without a
@@ -77,7 +80,8 @@ function applyPlanFromOrder(state: State, id: LedgerId, order: BillingOrder | nu
 function logPaid(state: State, id: LedgerId, actorId: string | null, order: BillingOrder | null | undefined) {
   if (!id || !order) return;
   const test = order.mode === "test" ? " (test)" : "";
-  logAccount(state, { accountId: id, actorId, kind: "credit_added", detail: `${rupees(order.amount)} credit added${test}` });
+  const promo = order.promo && order.discount ? `, paid ${rupees(order.amount)} with promo code ${order.promo}` : "";
+  logAccount(state, { accountId: id, actorId, kind: "credit_added", detail: `${rupees(creditOf(order))} credit added${promo}${test}` });
   if (order.purpose === "plan" && order.planId === "payg") {
     logAccount(state, { accountId: id, actorId, kind: "plan_changed", detail: "Plan changed to Pay as you go" });
   }
@@ -125,6 +129,7 @@ function view(state: State, id: LedgerId) {
         paidAt: o.paidAt,
         paymentId: o.paymentId,
         ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
+        ...(o.promo ? { promo: o.promo, credit: creditOf(o), discount: o.discount } : {}),
         receipt: receiptText(o, left),
       })),
     invoices: invoicesReady(state.invoiceSettings) ? { ready: true, mode: state.invoiceSettings.mode } : { ready: false },
@@ -174,6 +179,7 @@ billingRouter.get(
           paymentId: o.paymentId,
           account: id === null ? "Server" : (names.get(id) ?? removedName(state, id)),
           ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
+          ...(o.promo ? { promo: o.promo, discount: o.discount } : {}),
           receipt: receiptText(o, creditLeft(billing)),
         })),
     );
@@ -393,8 +399,17 @@ billingRouter.post(
   asyncHandler(async (req, res) => {
     const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
-    const body = (req.body ?? {}) as { amount?: unknown; purpose?: unknown; plan?: unknown };
+    const body = (req.body ?? {}) as { amount?: unknown; purpose?: unknown; plan?: unknown; promo?: unknown };
     const purpose = body.purpose === "plan" ? "plan" : "credit";
+    const promoInput = typeof body.promo === "string" && body.promo.trim() ? body.promo : null;
+    if (promoInput !== null && (purpose !== "credit" || who.id === null)) {
+      sendJson(res, { ok: false, code: "invalid", error: who.id === null ? "Promo codes are for client accounts." : "Promo codes apply to credit top-ups." }, 400);
+      return;
+    }
+    if (promoInput !== null && who.id && !promoAttemptsLeft(who.id)) {
+      sendJson(res, { ok: false, code: "too_many", error: "Too many promo codes tried. Wait 15 minutes and try again." }, 429);
+      return;
+    }
     if (purpose === "plan" && who.teamAdmin) {
       sendJson(res, { ok: false, code: "team_member", error: "Only the team owner can change the plan. Team admins can add credit." }, 403);
       return;
@@ -405,6 +420,7 @@ billingRouter.post(
       return;
     }
     let amount: number;
+    let promo: { code: string; off: number; credit: number } | null = null;
     let planId: "payg" | undefined;
     let description: string;
     let notes: Record<string, string>;
@@ -427,6 +443,19 @@ billingRouter.post(
       amount = body.amount as number;
       description = `₹${amount.toLocaleString("en-IN")} prepaid credit`;
       notes = { purpose: "Mayfly prepaid credit" };
+      if (promoInput !== null && who.id) {
+        // The price comes from the stored code, never from the browser.
+        const quote = quotePromo(await loadState(), who.id, promoInput, amount);
+        if (!quote.ok || quote.kind !== "percent") {
+          if (!quote.ok) notePromoMiss(who.id);
+          sendJson(res, { ok: false, code: "promo", error: quote.ok ? "That code gives free credit. Use Apply on its own, without paying." : quote.error }, 400);
+          return;
+        }
+        promo = { code: quote.code, off: quote.off, credit: quote.credit };
+        amount = quote.pay;
+        description = `₹${quote.credit.toLocaleString("en-IN")} prepaid credit, ${quote.percent}% off (${quote.code})`;
+        notes = { purpose: "Mayfly prepaid credit", promo: quote.code, credit: String(quote.credit) };
+      }
     }
 
     let order: { id: string };
@@ -436,8 +465,14 @@ billingRouter.post(
       sendJson(res, { ok: false, code: "payment_provider", error: error instanceof Error ? error.message : "Razorpay couldn't be reached." }, 502);
       return;
     }
-    await exclusive(async () => {
+    const saved = await exclusive(async () => {
       const state = await loadState();
+      if (promo && who.id) {
+        // Checked again under the lock, so two checkouts can't both take a code's last use.
+        const again = quotePromo(state, who.id, promo.code, promo.credit);
+        if (!again.ok || again.kind !== "percent" || again.pay !== amount) return again.ok ? "That promo code changed. Apply it again." : again.error;
+        holdPromo(state, who.id, promo.code, order.id, promo.off);
+      }
       const record: BillingOrder = {
         id: order.id,
         amount,
@@ -446,10 +481,17 @@ billingRouter.post(
         purpose,
         createdAt: new Date().toISOString(),
         ...(planId ? { planId } : {}),
+        ...(promo ? { credit: promo.credit, promo: promo.code, discount: promo.off } : {}),
       };
       setLedger(state, who.id, { billing: addOrder(ledgerOf(state, who.id).billing, record) });
       await saveState(state);
+      return null;
     });
+    if (saved) {
+      // Razorpay's order was made but is never shown to the client, so it can't be paid.
+      sendJson(res, { ok: false, code: "promo", error: saved }, 409);
+      return;
+    }
     sendJson(res, {
       ok: true,
       checkout: {
@@ -463,6 +505,7 @@ billingRouter.post(
       mode: settings.mode,
       purpose,
       planId: planId ?? null,
+      ...(promo ? { promo: { code: promo.code, off: promo.off, credit: promo.credit, pay: amount } } : {}),
     });
   }),
 );
@@ -498,6 +541,7 @@ billingRouter.post(
       if (paid.credited) {
         setLedger(state, who.id, { billing: paid.billing });
         applyPlanFromOrder(state, who.id, paid.order);
+        if (who.id && paid.order?.promo) confirmPromo(state, who.id, paid.order.promo, paid.order.id, paid.order.discount ?? 0);
         logPaid(state, who.id, who.userId ?? null, paid.order);
         await saveState(state);
       }
@@ -505,7 +549,8 @@ billingRouter.post(
         status: 200,
         body: {
           ...view(state, who.id),
-          added: paid.credited ? order.amount : 0,
+          added: paid.credited ? creditOf(order) : 0,
+          ...(paid.credited && order.promo ? { paid: order.amount, promo: order.promo } : {}),
           planChanged: Boolean(paid.credited && order.purpose === "plan"),
         },
       };
@@ -550,6 +595,7 @@ billingRouter.post(
       if (result.credited) {
         setLedger(state, id, { billing: result.billing });
         applyPlanFromOrder(state, id, result.order);
+        if (id && result.order?.promo) confirmPromo(state, id, result.order.promo, result.order.id, result.order.discount ?? 0);
         logPaid(state, id, null, result.order);
         await saveState(state);
       }
