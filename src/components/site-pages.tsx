@@ -632,12 +632,19 @@ export function TestimonialsPage({ site }: { site: PublicSite }) {
 
 // ---------- FAQs ----------
 
+function topicSlug(topic: string, index: number) {
+  const slug = topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `faq-${slug || index}`;
+}
+
 export function FaqList({ faqs }: { faqs: Item[] }) {
   return (
     <div className="ws-faq">
       {faqs.map((faq) => (
         <details key={faq.id}>
-          <summary>{text(faq.question)}</summary>
+          <summary>
+            <span>{text(faq.question)}</span>
+          </summary>
           <RichText source={faq.answer} />
         </details>
       ))}
@@ -652,15 +659,36 @@ export function FaqPage({ site }: { site: PublicSite }) {
     const topic = text(faq.category) || "General";
     if (!topics.includes(topic)) topics.push(topic);
   }
+  const groups = topics.map((topic, index) => ({
+    topic,
+    id: topicSlug(topic, index),
+    faqs: site.faqs.filter((faq) => (text(faq.category) || "General") === topic),
+  }));
   return (
     <SiteFrame page="faq">
-      <PageHero page={page} kicker="FAQs" />
-      <div className="ws-body ws-narrow">
-        {site.faqs.length ? (
-          topics.map((topic) => (
-            <section key={topic} className="ws-section" aria-labelledby={`ws-topic-${topic}`}>
-              {topics.length > 1 ? <h2 id={`ws-topic-${topic}`}>{topic}</h2> : null}
-              <FaqList faqs={site.faqs.filter((faq) => (text(faq.category) || "General") === topic)} />
+      <PageHero page={page} kicker="FAQs">
+        {groups.length > 1 ? (
+          <nav className="ws-faq-jumps" aria-label="Topics">
+            {groups.map((group) => (
+              <a key={group.id} href={`#${group.id}`}>
+                {group.topic}
+                <span>{group.faqs.length}</span>
+              </a>
+            ))}
+          </nav>
+        ) : null}
+      </PageHero>
+      <div className="ws-body ws-narrow ws-faq-page">
+        {groups.length ? (
+          groups.map((group) => (
+            <section key={group.id} className="ws-section ws-faq-topic" id={group.id} aria-labelledby={`${group.id}-title`}>
+              <header className="ws-faq-topic-head">
+                <h2 id={`${group.id}-title`}>{group.topic}</h2>
+                <span>
+                  {group.faqs.length} {group.faqs.length === 1 ? "question" : "questions"}
+                </span>
+              </header>
+              <FaqList faqs={group.faqs} />
             </section>
           ))
         ) : (

@@ -650,6 +650,41 @@ export function defaultFaqs(): Item[] {
       category: "Getting started",
       home: true,
     }),
+    seed("faq-asleep", {
+      question: "When does a preview fall asleep?",
+      answer: "When nobody has visited for a while. The link stays the same, the next visit wakes it, and time asleep is not billed.",
+      category: "Previews",
+    }),
+    seed("faq-link", {
+      question: "Where do I find the preview link?",
+      answer: "Mayfly posts one comment on the pull request and keeps that same link up to date when new commits are pushed.",
+      category: "Previews",
+    }),
+    seed("faq-closed", {
+      question: "What happens when the pull request is merged or closed?",
+      answer: "The preview is removed. Nothing is left running.",
+      category: "Previews",
+    }),
+    seed("faq-docker", {
+      question: "Do I need a Dockerfile?",
+      answer: "No. Mayfly uses the Dockerfile in your repository if there is one, and writes one for common web apps that don't have one.",
+      category: "Getting started",
+    }),
+    seed("faq-sizes", {
+      question: "What preview sizes are there?",
+      answer: "Small is ₹1.50 an awake hour, Standard is ₹3, and Large is ₹6. You pay only while a preview is awake, by the second (see [Pricing](/pricing)).",
+      category: "Billing",
+    }),
+    seed("faq-limit", {
+      question: "Can I cap what I spend?",
+      answer: "Yes. Set a monthly spending limit on [Billing](/billing). When that month's spend is reached, previews stay asleep until the limit resets or you raise it.",
+      category: "Billing",
+    }),
+    seed("faq-promo", {
+      question: "How do promo codes work?",
+      answer: "Sign in and enter the code when you add credit. A percent code lowers what you pay. A credit code adds rupees to your balance with no payment. Each account can use a code once.",
+      category: "Billing",
+    }),
   ];
 }
 
@@ -1159,6 +1194,13 @@ export function asSite(raw: unknown): SiteContent {
   if (!samples.includes("jobs")) {
     if (!site.jobs.length) site.jobs = defaultJobs();
     samples.push("jobs");
+  }
+  // Questions added after the first five. Append any the saved site does not already have, once.
+  if (!samples.includes("faqs-more")) {
+    const have = new Set(site.faqs.map((faq) => faq.id));
+    const extra = defaultFaqs().filter((faq) => !have.has(faq.id));
+    if (extra.length) site.faqs = [...site.faqs, ...extra];
+    samples.push("faqs-more");
   }
   site.samples = samples;
   return site;
