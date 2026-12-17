@@ -538,6 +538,8 @@ type CreditAlertBody = {
 };
 
 const CREDIT_ALERT_HIDDEN = "mayfly-credit-alert-hidden";
+/** Billing dispatches this after a warning or spending limit is saved, so the banner drops the old amount. */
+export const BILLING_CHANGED_EVENT = "mayfly-billing-changed";
 
 function rupeesShort(amount: number) {
   const sign = amount < 0 ? "-" : "";
@@ -571,9 +573,11 @@ function CreditBanner({ active }: { active: AppPage }) {
     }
     load();
     const timer = window.setInterval(load, 5 * 60 * 1000);
+    window.addEventListener(BILLING_CHANGED_EVENT, load);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener(BILLING_CHANGED_EVENT, load);
     };
   }, []);
 
@@ -583,7 +587,7 @@ function CreditBanner({ active }: { active: AppPage }) {
   const limit = body.limit ?? null;
   const asked = body.repoRequests ?? 0;
   if (!account && clients === 0 && !limit && asked === 0) return null;
-  const key = `${account ? `${account.level}:${Math.floor(account.credit)}` : "ok"}|${clients}|${limit ? limit.limit : 0}|${asked}`;
+  const key = `${account ? `${account.level}:${Math.floor(account.credit)}:${account.warnBelow}` : "ok"}|${clients}|${limit ? limit.limit : 0}|${asked}`;
   if (hidden === key) return null;
 
   function hide() {
