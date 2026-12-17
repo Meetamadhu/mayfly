@@ -42,8 +42,8 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
 ];
 
 /**
- * Sidebar on every website page. The header already lists these under Company; the sidebar repeats them
- * so a long page does not depend on the menu. The Android app and the app's own pages keep the app sidebar.
+ * Sidebar on every website page. Clients, testimonials and careers are only here, not in the Company menu.
+ * The Android app and the app's own pages keep the app sidebar.
  */
 const SITE_SIDE: { title?: string; links: { href: string; label: string }[] }[] = [
   {
@@ -55,7 +55,6 @@ const SITE_SIDE: { title?: string; links: { href: string; label: string }[] }[] 
       { href: "/clients", label: "Clients and partners" },
       { href: "/testimonials", label: "Testimonials" },
       { href: "/careers", label: "Careers" },
-      { href: "/faq", label: "FAQs" },
     ],
   },
   {

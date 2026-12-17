@@ -629,29 +629,34 @@ function HomeExtras({ site }: { site: PublicSite }) {
   );
 }
 
-/** Primary header links. Company pages sit in the Company menu. */
+/** Primary header links. About us and FAQs sit here; the other company pages sit in the Company menu. */
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
+  { href: "/about", label: "About us" },
   { href: "/services", label: "Services" },
   { href: "/pricing", label: "Pricing" },
   { href: "/docs", label: "Docs" },
+  { href: "/faq", label: "FAQs" },
 ];
 
-/** About, clients, stories, blog, jobs, questions and contact. */
+/** Blog and contact. About us and FAQs are header links. Clients, testimonials and careers stay in the sidebar. */
 const COMPANY_LINKS = [
-  { href: "/about", label: "About us", text: "The company, the team and the story" },
-  { href: "/clients", label: "Clients and partners", text: "Teams we work with" },
-  { href: "/testimonials", label: "Testimonials", text: "What customers say" },
   { href: "/blog", label: "Blog", text: "Product news and updates" },
-  { href: "/careers", label: "Careers", text: "Open roles" },
-  { href: "/faq", label: "FAQs", text: "Answers to common questions" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
+];
+
+/** In the sidebar on wide screens. The phone menu lists them too, because that sidebar is hidden. */
+const SIDEBAR_LINKS = [
+  { href: "/clients", label: "Clients and partners" },
+  { href: "/testimonials", label: "Testimonials" },
+  { href: "/careers", label: "Careers" },
 ];
 
 /** Phone menu: every public page, including the legal pages. */
 const MOBILE_LINKS = [
   ...NAV_LINKS,
   ...COMPANY_LINKS.map(({ href, label }) => ({ href, label })),
+  ...SIDEBAR_LINKS,
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms of Service" },
 ];
@@ -963,10 +968,7 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     title: "Company",
     links: [
       { href: "/about", label: "About us" },
-      { href: "/clients", label: "Clients and partners" },
-      { href: "/testimonials", label: "Testimonials" },
       { href: "/blog", label: "Blog" },
-      { href: "/careers", label: "Careers" },
       { href: "/faq", label: "FAQs" },
       { href: "/contact", label: "Contact us" },
     ],
