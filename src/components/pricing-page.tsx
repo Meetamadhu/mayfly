@@ -215,6 +215,10 @@ export function PricingPage() {
   const [busy, setBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  /** True while the plan dialog is closed so Razorpay's window can sit on top. Closing a modal dialog otherwise clears the plan. */
+  const payOpen = useRef(false);
+  /** "done" once Razorpay confirms, "failed" once it reports a failure, so closing its window doesn't say the payment was cancelled. */
+  const payResult = useRef<"open" | "done" | "failed">("open");
 
   async function reload() {
     const res = await fetch("/api/plan", { cache: "no-store" });
@@ -244,9 +248,23 @@ export function PricingPage() {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (picked && !dialog.open) dialog.showModal();
+    if (picked && !dialog.open && !payOpen.current) dialog.showModal();
     if (!picked && dialog.open) dialog.close();
   }, [picked]);
+
+  /** Drop the plan dialog out of the top layer so Razorpay's window, which is not a dialog, can be used. */
+  function revealCheckout() {
+    payOpen.current = true;
+    payResult.current = "open";
+    dialogRef.current?.close();
+  }
+
+  /** Bring the plan dialog back after Razorpay closes without a confirmed payment. */
+  function returnToCheckout() {
+    payOpen.current = false;
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }
 
   async function confirm() {
     if (!picked) return;
@@ -294,10 +312,17 @@ export function PricingPage() {
           modal: {
             ondismiss: () => {
               setBusy(false);
-              setCheckoutError("Payment cancelled. The plan wasn't changed.");
+              if (payResult.current === "done") {
+                payOpen.current = false;
+                return;
+              }
+              if (payResult.current !== "failed") setCheckoutError("Payment cancelled. The plan wasn't changed.");
+              payResult.current = "open";
+              returnToCheckout();
             },
           },
           handler: async (response: CheckoutResponse) => {
+            payResult.current = "done";
             const check = await fetch("/api/billing/verify", {
               method: "POST",
               credentials: "include",
@@ -308,9 +333,12 @@ export function PricingPage() {
             if (check.ok && result.ok) {
               await reload();
               setNotice(`You're on Pay as you go. ${formatRupees(result.added || data?.payments?.planStartCredit || 500)} added to credit.`);
+              payOpen.current = false;
               setPicked(null);
             } else {
+              payResult.current = "failed";
               setCheckoutError(result.error ?? "The payment couldn't be confirmed. If money left your account, credit will show once Razorpay confirms it.");
+              returnToCheckout();
             }
             setBusy(false);
           },
@@ -321,10 +349,19 @@ export function PricingPage() {
             detail.includes("upi") || detail.includes("vpa") || detail.includes("not available")
               ? " In test mode skip PhonePe/GPay (often not available) — use Enter UPI ID → success@razorpay, or a test card."
               : "";
+          payResult.current = "failed";
           setCheckoutError(`Payment failed: ${resp.error?.description ?? "try again or use another method"}.${upiHint}`);
           setBusy(false);
         });
-        rzp.open();
+        revealCheckout();
+        try {
+          rzp.open();
+        } catch {
+          payOpen.current = false;
+          setBusy(false);
+          setCheckoutError("Razorpay's payment window didn't open. Try again.");
+          returnToCheckout();
+        }
         return;
       }
 
@@ -526,7 +563,10 @@ export function PricingPage() {
         ref={dialogRef}
         className="np pr-checkout"
         aria-labelledby="pr-checkout-title"
-        onClose={() => setPicked(null)}
+        onClose={() => {
+          if (payOpen.current) return;
+          setPicked(null);
+        }}
         onCancel={(event) => {
           event.preventDefault();
           if (!busy) setPicked(null);
