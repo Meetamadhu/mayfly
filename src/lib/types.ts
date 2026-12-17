@@ -225,6 +225,8 @@ export interface Overview {
   currency: string;
   /** Who this overview is for: an admin (everything), a signed-in user (their repositories) or a visitor (demo only). */
   viewer?: "admin" | "user" | "visitor";
+  /** Repositories given to an account. The board uses this when a repository has no preview yet. */
+  repoAccounts?: { repository: string; account: string }[];
 }
 
 export type LifecycleResult =

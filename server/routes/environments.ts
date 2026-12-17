@@ -66,20 +66,41 @@ function withDemo(shown: Overview, overview: Overview): Overview {
   return { ...shown, environments, deployments };
 }
 
+/** Repositories given to an account, with that account's name. An admin sees every allotment; a client sees their own. */
+function repoAccountsOf(state: Awaited<ReturnType<typeof loadState>>, userId: string | null) {
+  const owners = state.repoOwners ?? {};
+  const users = state.users ?? [];
+  const nameOf = (id: string) => users.find((user) => user.id === id)?.name ?? "An account";
+  if (userId) {
+    const id = accountIdOf(users, userId);
+    return [...reposOf(owners, id)].sort().map((repository) => ({ repository, account: nameOf(id) }));
+  }
+  return Object.entries(owners)
+    .filter(([, id]) => !id.startsWith("gh:"))
+    .map(([repository, id]) => ({ repository, account: nameOf(id) }))
+    .sort((a, b) => a.repository.localeCompare(b.repository));
+}
+
 environmentsRouter.get(
   "/api/environments",
   asyncHandler(async (req, res) => {
     const overview = await getOverview();
     if (isAdmin(req)) {
-      sendJson(res, { ...overview, viewer: "admin" });
+      const state = await loadState();
+      sendJson(res, { ...overview, viewer: "admin", repoAccounts: repoAccountsOf(state, null) });
       return;
     }
     // A signed-in user sees only their own repositories' previews; visitors keep the public board.
     const user = await currentUser(req);
     if (user) {
       const state = await loadState();
+      const accountId = accountIdOf(state.users, user.id);
       // Their own previews (totals and usage are theirs only), plus the demo preview to try.
-      sendJson(res, { ...publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, accountIdOf(state.users, user.id))), overview)), viewer: "user" });
+      sendJson(res, {
+        ...publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, accountId)), overview)),
+        viewer: "user",
+        repoAccounts: repoAccountsOf(state, user.id),
+      });
       return;
     }
     // Visitors don't see customers' previews: only the built-in demo, if there is one, and a sign-in prompt.
