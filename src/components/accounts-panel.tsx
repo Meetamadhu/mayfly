@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type AccountRow = {
   id: string;
@@ -144,6 +144,10 @@ export function AccountsPanel() {
   const [requests, setRequests] = useState<RepoRequestRow[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AccountFilter>("all");
+  const [deleteFor, setDeleteFor] = useState<AccountRow | null>(null);
+  const [deleteTyped, setDeleteTyped] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!fresh) return;
@@ -154,6 +158,13 @@ export function AccountsPanel() {
   useEffect(() => {
     setFilter(filterFromUrl());
   }, []);
+
+  useEffect(() => {
+    const dialog = deleteRef.current;
+    if (!dialog || !deleteFor || dialog.open) return;
+    dialog.showModal();
+    dialog.querySelector("input")?.focus();
+  }, [deleteFor]);
 
   const load = useCallback(async () => {
     try {
@@ -411,21 +422,25 @@ export function AccountsPanel() {
     }
   }
 
-  /** Delete a client for good: repositories go back to the server, previews sleep, paid orders are kept. */
-  async function deleteUser(user: AccountRow) {
+  /** Opens the delete popup. The account is removed only after DELETE is typed there. */
+  function askDelete(user: AccountRow) {
     if (busy) return;
-    const typed = window.prompt(
-      `Delete ${user.name}${user.email ? ` (${user.email})` : ""} for good?\n\n` +
-        "They can't sign in any more. Their repositories go back to the server's own plan and running previews are put to sleep. " +
-        "Their payments stay in Revenue and GST invoices.\n\nThis can't be undone. Type DELETE to confirm.",
-    );
-    if (typed === null) return;
-    if (typed.trim().toUpperCase() !== "DELETE") {
-      setError(`${user.name} wasn't deleted. Type DELETE to confirm.`);
+    setDeleteTyped("");
+    setDeleteError(null);
+    setDeleteFor(user);
+  }
+
+  /** Delete a client for good: repositories go back to the server, previews sleep, paid orders are kept. */
+  async function deleteUser() {
+    const user = deleteFor;
+    if (!user || busy) return;
+    if (deleteTyped.trim().toUpperCase() !== "DELETE") {
+      setDeleteError("Type DELETE to confirm.");
       return;
     }
     setBusy(`delete:${user.id}`);
     setNotice(null);
+    setDeleteError(null);
     try {
       const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}`, { method: "DELETE", credentials: "include" });
       const body = await response.json().catch(() => null);
@@ -438,9 +453,10 @@ export function AccountsPanel() {
       );
       setError(null);
       if (resetFor?.id === user.id) setResetFor(null);
+      deleteRef.current?.close();
       await load();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : `${user.name} wasn't deleted.`);
+      setDeleteError(problem instanceof Error ? problem.message : `${user.name} wasn't deleted.`);
     } finally {
       setBusy(null);
     }
@@ -801,7 +817,7 @@ export function AccountsPanel() {
                   className="secondary ac-take ac-danger"
                   disabled={Boolean(busy)}
                   title="Delete this account for good (payments are kept for your records)"
-                  onClick={() => void deleteUser(user)}
+                  onClick={() => askDelete(user)}
                 >
                   {busy === `delete:${user.id}` ? "Deleting…" : "Delete"}
                 </button>
@@ -976,6 +992,55 @@ export function AccountsPanel() {
           />
         </div>
       ) : null}
+      <dialog
+        ref={deleteRef}
+        className="ac-delete"
+        aria-labelledby="ac-delete-title"
+        onClose={() => {
+          setDeleteFor(null);
+          setDeleteTyped("");
+          setDeleteError(null);
+        }}
+        onCancel={(event) => {
+          if (busy?.startsWith("delete:")) event.preventDefault();
+        }}
+        onClick={(event) => {
+          if (event.target === deleteRef.current && !busy?.startsWith("delete:")) deleteRef.current.close();
+        }}
+      >
+        {deleteFor ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void deleteUser();
+            }}
+          >
+            <h2 id="ac-delete-title">Delete {deleteFor.name}?</h2>
+            {deleteFor.email ? <p className="ac-delete-who">{deleteFor.email}</p> : null}
+            <p>
+              They can&apos;t sign in any more. Their repositories go back to the server&apos;s own plan and running previews are put to sleep. Their payments stay in Revenue and GST invoices.
+            </p>
+            <p className="ac-delete-warn">This can&apos;t be undone. Type DELETE to confirm.</p>
+            <input
+              value={deleteTyped}
+              onChange={(event) => setDeleteTyped(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="DELETE"
+              aria-label="Type DELETE to confirm"
+            />
+            {deleteError ? <p className="ac-delete-error" role="alert">{deleteError}</p> : null}
+            <div className="ac-delete-actions">
+              <button type="button" className="secondary" disabled={busy?.startsWith("delete:")} onClick={() => deleteRef.current?.close()}>
+                Cancel
+              </button>
+              <button type="submit" className="ac-delete-go" disabled={Boolean(busy) || deleteTyped.trim().toUpperCase() !== "DELETE"}>
+                {busy === `delete:${deleteFor.id}` ? "Deleting…" : "Delete account"}
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </dialog>
     </section>
   );
 }

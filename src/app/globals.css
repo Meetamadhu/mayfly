@@ -10653,3 +10653,54 @@ html:not([data-theme="dark"]) [data-page="about"] .ws-ticks li {
 [data-page="about"] .ws-team .ws-person,
 [data-page="about"] .ws-achievements .ws-card { border-radius: 16px; }
 [data-page="about"] .ws-cta { padding: 1.6rem 1.7rem; border-radius: 16px; }
+
+/* Delete account: a centered popup, instead of the browser's own prompt. */
+.ac-delete {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+.ac-delete::backdrop { background: rgba(2, 6, 23, 0.55); }
+.ac-delete form { display: grid; gap: 0.7rem; padding: 1.35rem 1.4rem 1.2rem; }
+.ac-delete h2 { margin: 0; font-size: 1.3rem; letter-spacing: -0.02em; }
+.ac-delete-who { margin: -0.2rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.ac-delete p { margin: 0; color: var(--muted); line-height: 1.5; }
+.ac-delete-warn { color: var(--ink); font-weight: 650; }
+.ac-delete input {
+  width: 100%;
+  height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: 0.06em;
+}
+.ac-delete input:focus { outline: 2px solid #14b8a6; outline-offset: 1px; border-color: #14b8a6; }
+.ac-delete-error { color: var(--danger); font-weight: 600; }
+.ac-delete-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.35rem; }
+.ac-delete-actions .secondary { min-height: 40px; padding: 0 1rem; border-radius: 999px; }
+.ac-delete-go {
+  min-height: 40px;
+  padding: 0 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: #b42318;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ac-delete-go:hover:not(:disabled) { background: #912018; }
+.ac-delete-go:disabled { opacity: 0.45; cursor: not-allowed; }
+.ac-delete-go:focus-visible, .ac-delete-actions .secondary:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+html[data-theme="dark"] .ac-delete { background: #111c33; border-color: #243352; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2a3b5c; }
