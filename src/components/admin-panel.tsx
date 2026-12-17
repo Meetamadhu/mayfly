@@ -768,7 +768,12 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
 
         {tab === "people" ? (
           <>
-            <nav className="adm-sublinks" aria-label="More on people and money">
+            <nav className="adm-sublinks" aria-label="People and money">
+              <a href="#revenue">Revenue</a>
+              <a href="#accounts">Accounts</a>
+              <a href="#account-activity">Activity</a>
+              <a href="#promo-codes">Promo codes</a>
+              <a href="#invoices">Invoices</a>
               <a href="/payments">Payments</a>
               <a href="/messages">Messages</a>
             </nav>

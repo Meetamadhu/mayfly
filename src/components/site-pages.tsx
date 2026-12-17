@@ -1,14 +1,21 @@
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import { AppShell, type AppPage } from "@/components/app-shell";
 import { RichText } from "@/components/rich-text";
 import { ApplyForm } from "@/components/site-apply-form";
+import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
+import { USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { mediaUrl } from "@/lib/rich-text";
+import { loadSite } from "@/lib/site-store";
+import { loadState } from "@/lib/store";
 import {
+  canEditCollection,
   defaultLegal,
   formatDay,
   parseVideo,
   postDate,
   videoEmbedUrl,
+  type CollectionKey,
   type Item,
   type LegalKey,
   type PageKey,
@@ -87,8 +94,45 @@ export function VideoEmbed({ url, title }: { url: unknown; title: string }) {
   );
 }
 
-function Empty({ children }: { children: ReactNode }) {
-  return <div className="ws-empty">{children}</div>;
+const PUBLISH: Partial<Record<CollectionKey, { hash: string; where: string }>> = {
+  services: { hash: "services", where: "Services and products" },
+  posts: { hash: "blog", where: "Blog" },
+  jobs: { hash: "careers", where: "Careers" },
+  clients: { hash: "clients", where: "Clients and partners" },
+  testimonials: { hash: "testimonials", where: "Testimonials" },
+  faqs: { hash: "faq", where: "FAQs" },
+};
+
+/** True when this visitor can add the missing entries in Admin → Website. Everyone else sees only the public sentence. */
+async function canPublish(key: CollectionKey) {
+  try {
+    await loadState();
+    const jar = await cookies();
+    const token = (process.env["MAYFLY_ADMIN_TOKEN"] ?? "").trim();
+    if (token && sessionIsValid(jar.get(ADMIN_COOKIE)?.value ?? "", token)) return true;
+    const userId = userIdFromSession(jar.get(USER_COOKIE)?.value ?? "");
+    if (!userId) return false;
+    const staff = (await loadSite()).staff.find((item) => item.userId === userId);
+    if (!staff) return false;
+    return canEditCollection({ admin: false, role: staff.role, label: staff.role, userId }, key);
+  } catch {
+    return false;
+  }
+}
+
+async function Empty({ collection, children }: { collection?: CollectionKey; children: ReactNode }) {
+  const place = collection ? PUBLISH[collection] : undefined;
+  const hint = Boolean(place && collection && (await canPublish(collection)));
+  return (
+    <div className="ws-empty">
+      <p>{children}</p>
+      {hint && place ? (
+        <p>
+          <a href={`/admin/website#${place.hash}`}>Publish this in Admin → Website</a>, on {place.where}. Turn on Show on the website.
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function Cta({ title, text: body, href = "/contact", label = "Contact us" }: { title: string; text: string; href?: string; label?: string }) {
@@ -270,7 +314,7 @@ export function ServicesPage({ site }: { site: PublicSite }) {
             })}
           </div>
         ) : (
-          <Empty>Our services are being updated. Contact us to hear what we can do for you.</Empty>
+          <Empty collection="services">Our services are being updated. Contact us to hear what we can do for you.</Empty>
         )}
         <Cta title="Not sure what fits?" text="Tell us about your team and projects, and we'll suggest a plan." />
       </div>
@@ -326,7 +370,7 @@ export function BlogPage({ site, kind }: { site: PublicSite; kind: string | null
             ))}
           </ul>
         ) : (
-          <Empty>No posts yet. Check back soon for product news and how-tos.</Empty>
+          <Empty collection={kind ? undefined : "posts"}>No posts yet. Check back soon for product news and how-tos.</Empty>
         )}
       </div>
     </SiteFrame>
@@ -414,7 +458,7 @@ export function CareersPage({ site }: { site: PublicSite }) {
         ) : null}
         <section className="ws-section" aria-labelledby="ws-openings">
           <h2 id="ws-openings">Current openings</h2>
-          {roles.length ? list(roles) : <Empty>No openings right now. You&apos;re welcome to introduce yourself through the Contact us page.</Empty>}
+          {roles.length ? list(roles) : <Empty collection={internships.length ? undefined : "jobs"}>No openings right now. You&apos;re welcome to introduce yourself through the Contact us page.</Empty>}
         </section>
         {internships.length ? (
           <section className="ws-section" aria-labelledby="ws-interns">
@@ -514,7 +558,7 @@ export function ClientsPage({ site }: { site: PublicSite }) {
             </section>
           ))
         ) : (
-          <Empty>We&apos;re adding the teams we work with. Interested in working together?</Empty>
+          <Empty collection="clients">We&apos;re adding the teams we work with. Interested in working together?</Empty>
         )}
         <Cta title="Partner with us" text="Agencies, cloud providers and dev-tool makers: let's talk about working together." />
       </div>
@@ -564,7 +608,7 @@ export function TestimonialsPage({ site }: { site: PublicSite }) {
             ))}
           </div>
         ) : (
-          <Empty>Customer stories are on their way. Using Mayfly? We&apos;d love to hear how it&apos;s going.</Empty>
+          <Empty collection="testimonials">Customer stories are on their way. Using Mayfly? We&apos;d love to hear how it&apos;s going.</Empty>
         )}
         {stories.length ? (
           <section className="ws-section" aria-labelledby="ws-stories">
@@ -620,7 +664,7 @@ export function FaqPage({ site }: { site: PublicSite }) {
             </section>
           ))
         ) : (
-          <Empty>Questions and answers are coming soon.</Empty>
+          <Empty collection="faqs">Questions and answers are coming soon.</Empty>
         )}
         <Cta title="Still have a question?" text="Write to us and we'll reply by email." />
       </div>

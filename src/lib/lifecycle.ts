@@ -2224,7 +2224,7 @@ export async function reap(): Promise<ReapResult> {
   for (const notice of lowCreditNotices) {
     void sendAlert(`credit-low:${notice.warnBelow}:${Math.floor(notice.left)}`, "prepaid credit is running low", [
       `${formatRupees(notice.left)} left (warn at ${formatRupees(notice.warnBelow)}).`,
-      "Add credit on Pricing or Billing before new Pay as you go previews are blocked.",
+      "Repositories that aren't on a client account use this ledger. Move them onto an account; that account adds credit on Billing.",
     ]);
   }
   for (const notice of clientChatNotices) {

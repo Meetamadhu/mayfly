@@ -1,15 +1,15 @@
 /**
  * Prepaid credit through Razorpay end to end, against a mock Razorpay API, a mock GitHub API and signed webhooks:
- * admins only, out of credit stops new previews (with a note on the PR), creating an order (keys and paise checked),
+ * a client account pays (the admin account cannot), out of credit stops new previews (with a note on the PR), creating an order (keys and paise checked),
  * Checkout's signature checked before credit is added (bad, unknown and repeated payments add nothing), the signed
  * webhook adding credit once, Razorpay refusing the keys, secrets never sent to the browser, credit kept on restart.
  * Run: npm run build && node scripts/test-billing.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and ports 13031/18787/18788. Run it on a dev machine, not
  * where Mayfly is live. MONGODB_URI is ignored, so it never touches the real database.
  */
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -185,7 +185,24 @@ async function close(repo, pr) {
 }
 const setPlan = (plan, headers) => api("POST", "/api/plan", { plan }, headers);
 
+function userSession(id) {
+  const key = createHash("sha256").update(`mayfly-user-session:${ADMIN}`).digest();
+  const payload = `${id}.${Math.floor(Date.now() / 1000) + 3600}`;
+  return `mayfly_user=${payload}.${createHmac("sha256", key).update(payload).digest("hex")}`;
+}
+const payer = { cookie: userSession("user-payer"), origin: BASE };
+
 await rm(path.join(root, "data"), { recursive: true, force: true });
+await mkdir(path.dirname(stateFile), { recursive: true });
+await writeFile(
+  stateFile,
+  JSON.stringify({
+    environments: [],
+    users: [{ id: "user-payer", name: "Payer", email: "payer@example.com", createdAt: new Date().toISOString() }],
+    repoOwners: { "acme/web": "user-payer" },
+    accounts: { "user-payer": { plan: { id: "payg", since: new Date().toISOString(), demo: false } } },
+  }),
+);
 try {
   await startMayfly();
 
@@ -204,11 +221,12 @@ try {
   check(/credit has run out/.test(note.body), "and the pull request says credit has run out", note.body);
 
   // ---- starting a payment ----
-  check((await api("POST", "/api/billing/orders", { amount: 500 }, { origin: BASE })).status === 401, "starting a payment needs an admin");
-  check((await api("POST", "/api/billing/orders", { amount: 0 })).status === 400, "₹0 is below the smallest top-up");
-  const one = await api("POST", "/api/billing/orders", { amount: 1 });
+  check((await api("POST", "/api/billing/orders", { amount: 500 }, { origin: BASE })).status === 401, "a visitor can't start a payment");
+  check((await api("POST", "/api/billing/orders", { amount: 500 })).status === 403, "the admin account doesn't take payments");
+  check((await api("POST", "/api/billing/orders", { amount: 0 }, payer)).status === 400, "₹0 is below the smallest top-up");
+  const one = await api("POST", "/api/billing/orders", { amount: 1 }, payer);
   check(one.status === 200 && one.json.checkout.amount === 100, "₹1 starts a payment of 100 paise for Checkout", one.json);
-  const order = await api("POST", "/api/billing/orders", { amount: 500 });
+  const order = await api("POST", "/api/billing/orders", { amount: 500 }, payer);
   check(order.status === 200 && order.json.checkout.key === RZP_KEY && order.json.checkout.amount === 50000 && order.json.checkout.currency === "INR", "₹500 starts a payment of 50000 paise for Checkout", order.json);
   const call = rzpCalls.at(-1);
   check(call.path === "/v1/orders" && call.body.amount === 50000 && call.body.currency === "INR", "Mayfly asked Razorpay for the order with its keys, in paise", call.body);
@@ -216,13 +234,13 @@ try {
 
   // ---- confirming it ----
   const paymentId = "pay_MOCKPAY00001";
-  const bad = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign("wrong-secret", `${orderId}|${paymentId}`) });
+  const bad = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign("wrong-secret", `${orderId}|${paymentId}`) }, payer);
   check(bad.status === 400 && bad.json.code === "bad_signature", "a payment with a wrong signature adds no credit", bad.json);
   const stranger = await api("POST", "/api/billing/verify", { razorpay_order_id: "order_NOTOURS0001", razorpay_payment_id: paymentId, razorpay_signature: sign(RZP_SECRET, `order_NOTOURS0001|${paymentId}`) });
   check(stranger.status === 404, "a correctly signed payment for an order Mayfly didn't start is refused", stranger.json);
-  const good = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign(RZP_SECRET, `${orderId}|${paymentId}`) });
+  const good = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign(RZP_SECRET, `${orderId}|${paymentId}`) }, payer);
   check(good.status === 200 && good.json.added === 500 && good.json.credit === 500, "a properly signed payment adds ₹500", good.json);
-  const again = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign(RZP_SECRET, `${orderId}|${paymentId}`) });
+  const again = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign(RZP_SECRET, `${orderId}|${paymentId}`) }, payer);
   check(again.status === 200 && again.json.added === 0 && again.json.credit === 500, "reporting the same payment again adds nothing", again.json);
   check(again.json.orders.length === 1 && again.json.orders[0].paymentId === paymentId && again.json.orders[0].mode === "test", "it's listed under payments, marked test", again.json.orders);
 
@@ -232,7 +250,7 @@ try {
   check(true, "with credit, a new preview starts");
 
   // ---- the webhook ----
-  const second = await api("POST", "/api/billing/orders", { amount: 1000 });
+  const second = await api("POST", "/api/billing/orders", { amount: 1000 }, payer);
   const event = JSON.stringify({ event: "order.paid", payload: { order: { entity: { id: second.json.checkout.orderId, status: "paid" } }, payment: { entity: { id: "pay_MOCKPAY00002", order_id: second.json.checkout.orderId } } } });
   const hook = (body, signature) => fetch(`${BASE}/api/webhooks/razorpay`, { method: "POST", headers: { "content-type": "application/json", "x-razorpay-signature": signature }, body });
   check((await hook(event, sign("wrong-secret", event))).status === 401, "a webhook with a wrong signature is refused");
@@ -243,16 +261,17 @@ try {
   const ignored = JSON.stringify({ event: "payment.failed", payload: {} });
   check((await (await hook(ignored, sign(RZP_WEBHOOK, ignored))).json()).ignored === true, "other events are ignored");
   const nearly = (credit) => credit > 1499 && credit <= 1500; // a few awake seconds may already have come off
-  check(nearly((await api("GET", "/api/billing")).json.credit), "credit is now ₹1,500 (less any awake seconds since)");
+  check(nearly((await api("GET", "/api/billing", undefined, payer)).json.credit), "credit is now ₹1,500 (less any awake seconds since)");
+  check((await api("GET", "/api/billing")).json.credit === 0, "the server ledger stays at ₹0");
 
   // ---- Razorpay refusing ----
-  const refused = await api("POST", "/api/billing/orders", { amount: 777 });
+  const refused = await api("POST", "/api/billing/orders", { amount: 777 }, payer);
   check(refused.status === 502 && /didn't accept the keys/.test(refused.json.error), "if Razorpay refuses the keys, the admin is told plainly", refused.json);
 
   // ---- kept on restart ----
   await stopMayfly();
   await startMayfly();
-  const after = await api("GET", "/api/billing");
+  const after = await api("GET", "/api/billing", undefined, payer);
   check(nearly(after.json.credit) && after.json.orders.length === 2, "credit and payments are still there after a restart", after.json);
 
   await close("acme/web", 2);

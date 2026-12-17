@@ -615,6 +615,19 @@ export function CheckoutPage() {
         </p>
       ) : !billing ? (
         <p className="help">Loading checkout…</p>
+      ) : billing.account === "server" ? (
+        <section className="ck-card ck-signin" role="status">
+          <h1>Add credit</h1>
+          <p>Add credit is for a client account. Sign in as that client to pay. Payments from every account are on the Payments page.</p>
+          <div className="ck-actions">
+            <a className="ck-btn ck-btn-primary" href="/payments">
+              Payments
+            </a>
+            <a className="ck-btn ck-btn-secondary" href="/billing">
+              Back to billing
+            </a>
+          </div>
+        </section>
       ) : (
         <div className="ck-grid">
           <section className="ck-card" aria-labelledby="ck-title">
@@ -764,11 +777,7 @@ export function CheckoutPage() {
                 <InfoIcon />
                 <div>
                   <strong>Demo checkout — nothing is charged</strong>
-                  <p>
-                    {billing?.account === "server"
-                      ? payments?.problem ?? "No payment is taken and no real credit is added. Add Razorpay keys to enable real payments."
-                      : "Payments aren't open yet, so no payment is taken and no real credit is added."}
-                  </p>
+                  <p>Payments aren&apos;t open yet, so no payment is taken and no real credit is added.</p>
                 </div>
               </div>
             ) : null}

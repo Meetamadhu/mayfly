@@ -3,7 +3,7 @@
  * GitHub API and signed webhooks: each signed-in user pays into their own credit, an order is credited to the account
  * that started it (Checkout or the webhook), one user can't confirm another's order, a user's changes must come from
  * this site, plan limits and credit are checked against the account that owns the repository, users can't give
- * themselves Enterprise, and admins still manage the server's own plan and credit.
+ * themselves Enterprise. The admin account can see the server ledger, and cannot start a payment.
  * Run: npm run build && node scripts/test-account-billing.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and ports 13032/18789/18790.
  */
@@ -226,6 +226,7 @@ try {
   check(r0.status === 200 && r0.json.plan === "sandbox", "another user starts on the Sandbox", r0.json);
   const s0 = await api("GET", "/api/billing");
   check(s0.status === 200 && s0.json.account === "server" && s0.json.plan === "payg", "an admin still sees the server's own plan and credit", s0.json);
+  check((await api("POST", "/api/billing/orders", { amount: 500 })).status === 403, "the admin account can't start a payment");
   check((await api("GET", "/api/billing", undefined, {})).status === 401, "visitors get nothing");
 
   // ---- Asha adds ₹500 through Checkout ----
