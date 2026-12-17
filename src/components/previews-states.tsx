@@ -125,8 +125,27 @@ export function PreviewsOffline({ retrying, onRetry }: { retrying: boolean; onRe
   );
 }
 
-export function NoMatch({ query, onClear }: { query: string; onClear: () => void }) {
+export function NoMatch({ query, onClear, owned }: { query: string; onClear: () => void; owned?: { repository: string; account: string }[] }) {
   const q = query.trim();
+  if (owned && owned.length > 0) {
+    const one = owned.length === 1 ? owned[0] : null;
+    return (
+      <section className="pv-state" aria-labelledby="pv-nomatch-title">
+        <span className="pv-state-icon" data-tone="brand" aria-hidden="true">
+          <GridIcon />
+        </span>
+        <h2 id="pv-nomatch-title">{one ? one.repository : "These repositories are connected"}</h2>
+        <p>
+          {owned.map((item) => `${item.repository} belongs to ${item.account}`).join(". ")}. No preview is running yet. One appears here when a pull request is opened.
+        </p>
+        <div className="pv-state-actions pv-state-inline">
+          <button type="button" className="pv-state-btn" onClick={onClear}>
+            Clear filters
+          </button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="pv-state" aria-labelledby="pv-nomatch-title">
       <span className="pv-state-icon" data-tone="brand" aria-hidden="true">

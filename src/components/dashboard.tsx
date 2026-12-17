@@ -181,6 +181,10 @@ export function Dashboard() {
     (env) => matchesBoardSearch(env, boardQuery) && matchesBoardAuthor(env, boardAuthor) && (sizeFilter === "all" || sizeOf(env) === sizeFilter),
   );
   const hasAny = current.length > 0 || removed.length > 0;
+  const search = boardQuery.trim().toLowerCase();
+  const allotted = search
+    ? (overview?.repoAccounts ?? []).filter((item) => item.repository.toLowerCase().includes(search))
+    : [];
 
   function clearFilters() {
     setBoardQuery("");
@@ -383,6 +387,11 @@ export function Dashboard() {
           </button>
         </p>
       ) : null}
+      {allotted.length > 0 && visible.length > 0 ? (
+        <p className="pv-filter-note">
+          {allotted.map((item) => `${item.repository} belongs to ${item.account}`).join(". ")}.
+        </p>
+      ) : null}
 
       {loadError && overview ? <p className="error" role="alert">{loadError}</p> : null}
       {error ? <p className="error" role="alert">{error}</p> : null}
@@ -397,7 +406,7 @@ export function Dashboard() {
         )
       ) : removedOnly ? (
         removedMatching.length === 0 ? (
-          <NoMatch query={boardQuery} onClear={clearFilters} />
+          <NoMatch query={boardQuery} owned={allotted} onClear={clearFilters} />
         ) : (
           <div className="stack env-card-stack" data-view="list">
             {removedMatching.map((env) => (
@@ -422,7 +431,7 @@ export function Dashboard() {
           onNewPreview={signedIn ? () => setNewOpen(true) : undefined}
         />
       ) : visible.length === 0 ? (
-        <NoMatch query={boardQuery} onClear={clearFilters} />
+        <NoMatch query={boardQuery} owned={allotted} onClear={clearFilters} />
       ) : view === "table" && visible.length > 0 ? (
         <PreviewsTable
           previews={visible}
