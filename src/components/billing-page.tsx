@@ -219,10 +219,13 @@ export function BillingPage() {
       </section>
 
       {needsSignIn ? (
-        <p className="bl-signin" role="status">
-          Sign in to see your billing.{" "}
-          <a href="/signin?next=/billing">Sign in</a>
-        </p>
+        <section className="board-rail-card bl-card bl-gate" aria-labelledby="bl-gate-title">
+          <h2 id="bl-gate-title">Sign in to see your billing</h2>
+          <p>Credit, the low-credit warning, your plan and receipts are on this page once you sign in.</p>
+          <a className="btn bl-gate-go" href="/signin?next=/billing">
+            Sign in
+          </a>
+        </section>
       ) : null}
       {error ? (
         <p className="error" role="alert">
@@ -370,6 +373,7 @@ export function BillingPage() {
 
           {data.account === "user" && !data.teamAdmin ? <ChatAlertsCard /> : null}
 
+          <div className="bl-pair">
           <section className="board-rail-card bl-card" aria-labelledby="bl-stmt-title">
             <div className="bl-head">
               <h2 id="bl-stmt-title">Usage statement</h2>
@@ -426,6 +430,7 @@ export function BillingPage() {
               </a>
             )}
           </section>
+          </div>
 
           {data.account === "user" ? (
             <section className="board-rail-card bl-card pm-card" id="payments" aria-labelledby="bl-pay-title">

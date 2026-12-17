@@ -9783,6 +9783,23 @@ html[data-theme="dark"] .bl-mode[data-mode="live"] { color: #a7f3d0; }
 .bl-warncard .error { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
 .bl-warncard .error a { color: inherit; }
 
+/* Billing page: sign-in as a card, statement figures as tiles, Add credit as the main action. */
+.bl-gate { align-items: flex-start; gap: 0.75rem; max-width: 36rem; padding: 1.35rem 1.4rem; }
+.bl-gate h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+.bl-gate p { margin: 0; color: var(--muted); line-height: 1.5; }
+.bl-gate-go { background: #f5892a; border-color: #f5892a; color: #2b1300; font-weight: 700; }
+.bl-gate-go:hover { background: #ffa04a; border-color: #ffa04a; color: #2b1300; }
+.bl-card { border-radius: 16px; padding: 1.15rem 1.25rem; }
+.bl-head h2 { font-size: 1.08rem; letter-spacing: -0.02em; }
+.bl-stmt { gap: 0.7rem; }
+.bl-stmt div { padding: 0.75rem 0.85rem; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.bl-stmt dd { font-size: 1.05rem; }
+.bl-credit .btn { background: #f5892a; border-color: #f5892a; color: #2b1300; font-weight: 700; }
+.bl-credit .btn:hover { background: #ffa04a; border-color: #ffa04a; color: #2b1300; }
+.bl-payments { gap: 0.55rem; }
+.bl-payments li { padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; }
+.bl-payments li:first-child { padding-top: 0.8rem; }
+
 /* Docs polish (Dec 14): phone layout uses the full width, plain left-aligned page titles,
    sidebar navy runs the full height, steps line up with the text. */
 .dc-side-label { display: none; }
