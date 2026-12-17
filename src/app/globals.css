@@ -8506,7 +8506,7 @@ html[data-theme="dark"] .bl-warncard {
 
 /* Billing: Credit and Low-credit warning side by side in one row; stacked on narrow screens. */
 .bl-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: stretch; margin: 0 0 1.25rem; }
-.bl-pair > .bl-credit, .bl-pair > .bl-warncard { margin: 0; }
+.bl-pair > .bl-credit, .bl-pair > .bl-warncard, .bl-pair > .bl-limitcard, .bl-pair > .ss-card { margin: 0; }
 .bl-pair > .bl-credit { flex-direction: column; align-items: flex-start; justify-content: space-between; }
 @media (max-width: 900px) { .bl-pair { grid-template-columns: 1fr; } }
 /* Billing cards: plain navy, colour only on the border (yellow for Credit, red for the warning). */

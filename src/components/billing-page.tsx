@@ -319,7 +319,9 @@ export function BillingPage() {
           </section>
           </div>
 
-          {data.account === "user" && typeof data.monthSpend === "number" ? (
+          {data.account === "user" ? (
+          <div className="bl-pair">
+          {typeof data.monthSpend === "number" ? (
             <section className="board-rail-card bl-card bl-limitcard" aria-labelledby="bl-limit-title" data-reached={data.limitReached ? "1" : undefined}>
               <div className="bl-head">
                 <h2 id="bl-limit-title">Monthly spending limit</h2>
@@ -362,8 +364,9 @@ export function BillingPage() {
               </p>
             </section>
           ) : null}
-
-          {data.account === "user" ? <SleepScheduleCard /> : null}
+          <SleepScheduleCard />
+          </div>
+          ) : null}
 
           {data.account === "user" && !data.teamAdmin ? <ChatAlertsCard /> : null}
 
