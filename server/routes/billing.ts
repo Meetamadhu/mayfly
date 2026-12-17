@@ -45,8 +45,8 @@ import { confirmPromo, holdPromo, quotePromo } from "@/lib/promo-codes";
 import { promoAttemptsLeft, notePromoMiss } from "../lib/promo-attempts";
 
 /**
- * Prepaid credit through Razorpay. A signed-in user manages their own account's plan and credit; an admin without a
- * user session manages the server's own (for repositories nobody owns). The webhook is signed by Razorpay.
+ * Prepaid credit through Razorpay. A signed-in user manages their own account's plan and credit. An admin without a
+ * user session can see the server ledger (repositories nobody owns) but cannot start a payment. The webhook is signed by Razorpay.
  *   GET  /api/billing                credit, payments setup, recent payments, warn threshold, usage statement
  *   PATCH /api/billing               { warnBelow?, monthLimit? } low-credit warning and monthly spending limit (0 = off)
  *   POST /api/billing/orders         credit top-up { amount } or plan start { purpose:"plan", plan:"payg" }
@@ -211,7 +211,7 @@ billingRouter.get(
 
 /**
  * The credit banner for whoever is looking: their account's (a team member sees their owner's, without the Add
- * credit button), or the server's own for an admin without a user session. Admins also get how many client accounts
+ * credit button), or the server's own for an admin without a user session (also without Add credit). Admins also get how many client accounts
  * are low or out. Anyone else gets nothing to show, never a 401, because every app page asks.
  */
 billingRouter.get(
@@ -243,7 +243,7 @@ billingRouter.get(
       // The server's own credit only matters while it's in use (before "Move here", or for repositories nobody owns).
       const server = ledgerOf(state, null);
       const alert = (server.billing?.credited ?? 0) > 0 ? creditAlert(server, paymentsOn) : null;
-      if (alert) account = { ...alert, canAdd: true, server: true };
+      if (alert) account = { ...alert, canAdd: false, server: true };
     }
     const clients = admin
       ? (state.users ?? []).filter((item) => !item.teamOwnerId && !item.suspendedAt && creditAlert(ledgerOf(state, item.id), paymentsOn)).length
@@ -402,6 +402,11 @@ billingRouter.post(
   asyncHandler(async (req, res) => {
     const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
+    // The admin session uses the server ledger. Clients pay for their own credit and plans.
+    if (who.id === null) {
+      sendJson(res, { ok: false, code: "client_account", error: "Add credit from a client account. The admin account doesn't take payments." }, 403);
+      return;
+    }
     const body = (req.body ?? {}) as { amount?: unknown; purpose?: unknown; plan?: unknown; promo?: unknown };
     const purpose = body.purpose === "plan" ? "plan" : "credit";
     const promoInput = typeof body.promo === "string" && body.promo.trim() ? body.promo : null;

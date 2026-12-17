@@ -414,10 +414,10 @@ export function PricingPage() {
             <h1>Pricing</h1>
             <p className="ws-lede">
               You pay for the hours a preview is awake, billed by the second. Asleep previews are free.
-              {data?.payments?.enabled
-                ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
-                : signedIn && !isUser
-                  ? " Without Razorpay keys, plan changes are a demo checkout and nothing is charged."
+              {signedIn && !isUser
+                ? " Each client adds credit and chooses a plan on their own account."
+                : data?.payments?.enabled
+                  ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
                   : " Payments aren't open yet, so changing plan is free for now and nothing is charged."}
             </p>
           </div>
@@ -497,7 +497,7 @@ export function PricingPage() {
                         <a className="np-secondary pr-pick" href="/contact">
                           Talk to us about Enterprise
                         </a>
-                      ) : signedIn ? (
+                      ) : signedIn && isUser ? (
                         <button
                           type="button"
                           className={`${up ? "np-primary" : "np-secondary"} pr-pick`}
@@ -509,6 +509,8 @@ export function PricingPage() {
                         >
                           {plan.id === "enterprise" ? "Switch to Enterprise" : up ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`}
                         </button>
+                      ) : signedIn ? (
+                        <p className="help">Chosen on each client account.</p>
                       ) : (
                         <a className="np-secondary pr-pick" href="/signin?next=/pricing">
                           Sign in to change plan

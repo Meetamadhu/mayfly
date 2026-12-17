@@ -711,24 +711,28 @@ export function AccountsPanel() {
                 {user.teamOf ? <span className="ac-meta">Member of {user.teamOf}&apos;s team</span> : null}
               </div>
               <div className="ac-ledger">
-                {user.suspendedAt ? <span className="adm-chip ac-paused">Paused</span> : null}
-                {user.twoStep ? (
-                  <span className="adm-chip ac-two-step" title="This person signs in with a code from an authenticator app too">
-                    Two-step on
-                  </span>
-                ) : null}
-                <span className="adm-chip">{user.plan}</span>
                 <span className="ac-credit" data-alert={user.creditAlert}>{rupees(user.credit)} credit</span>
-                {user.creditAlert ? (
-                  <span className={`adm-chip ac-low`} data-level={user.creditAlert}>
-                    {user.creditAlert === "out" ? "Credit used up" : "Low credit"}
-                  </span>
-                ) : null}
-                {user.monthLimit ? (
-                  <span className={`adm-chip ac-limit`} data-reached={user.limitReached ? "1" : undefined} title="Monthly spending limit">
-                    {user.limitReached ? "Limit reached" : `${rupees(user.monthSpend ?? 0)} of ${rupees(user.monthLimit)} limit`}
-                  </span>
-                ) : null}
+                <span className="ac-chips">
+                  {user.suspendedAt ? <span className="adm-chip ac-paused">Paused</span> : null}
+                  {user.twoStep ? (
+                    <span className="adm-chip ac-two-step" title="This person signs in with a code from an authenticator app too">
+                      Two-step on
+                    </span>
+                  ) : null}
+                  <span className="adm-chip ac-plan">{user.plan}</span>
+                  {user.creditAlert ? (
+                    <span className="adm-chip ac-low" data-level={user.creditAlert}>
+                      {user.creditAlert === "out" ? "Credit used up" : "Low credit"}
+                    </span>
+                  ) : null}
+                  {user.monthLimit ? (
+                    <span className="adm-chip ac-limit" data-reached={user.limitReached ? "1" : undefined} title="Monthly spending limit">
+                      {user.limitReached ? "Limit reached" : `${rupees(user.monthSpend ?? 0)} of ${rupees(user.monthLimit)} limit`}
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+              <div className="ac-actions">
                 {!user.teamOf ? (
                   <button
                     type="button"

@@ -303,7 +303,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         </p>
       ) : null}
       {/* Inside the app shell (sidebar), the shell draws the site header and footer. */}
-      {inShell ? null : <SiteHeader current={currentSection} sticky session={{ admin: signedIn, user: userSignedIn }} />}
+      {inShell ? null : <SiteHeader current={currentSection} sticky pagePath="/" session={{ admin: signedIn, user: userSignedIn }} />}
 
       <div className="lp-hero-band">
       <section className="lp-hero2" aria-labelledby="lp-title">
@@ -629,33 +629,29 @@ function HomeExtras({ site }: { site: PublicSite }) {
   );
 }
 
-/** Primary header links. About us stands on its own. Resources is the only dropdown. */
+/** Primary header links. Company pages sit in the Company menu. */
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/contact", label: "Contact us" },
-  { href: "/about", label: "About us" },
+  { href: "/docs", label: "Docs" },
 ];
 
-/** Pages that are not in the header bar. The phone menu and the sidebar still list them. */
-const MORE_LINKS = [
-  { href: "/clients", label: "Clients and partners" },
-  { href: "/testimonials", label: "Testimonials" },
-  { href: "/careers", label: "Careers" },
-  { href: "/faq", label: "FAQs" },
-];
-
-const RESOURCE_LINKS = [
-  { href: "/docs", label: "Docs", text: "Set up and use Mayfly" },
+/** About, clients, stories, blog, jobs, questions and contact. */
+const COMPANY_LINKS = [
+  { href: "/about", label: "About us", text: "The company, the team and the story" },
+  { href: "/clients", label: "Clients and partners", text: "Teams we work with" },
+  { href: "/testimonials", label: "Testimonials", text: "What customers say" },
   { href: "/blog", label: "Blog", text: "Product news and updates" },
+  { href: "/careers", label: "Careers", text: "Open roles" },
+  { href: "/faq", label: "FAQs", text: "Answers to common questions" },
+  { href: "/contact", label: "Contact us", text: "Write to the team" },
 ];
 
 /** Phone menu: every public page, including the legal pages. */
 const MOBILE_LINKS = [
   ...NAV_LINKS,
-  ...MORE_LINKS,
-  ...RESOURCE_LINKS.map(({ href, label }) => ({ href, label })),
+  ...COMPANY_LINKS.map(({ href, label }) => ({ href, label })),
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms of Service" },
 ];
@@ -802,7 +798,6 @@ export function SiteHeader({
                 key={link.href}
                 href={sectionHref(link.href)}
                 onClick={() => setMenuOpen(false)}
-                {...(link.href === "/contact" && !onContactPage ? { target: "_blank", rel: "noopener" } : {})}
               >
                 {link.label}
               </a>
@@ -934,23 +929,18 @@ export function NavLinks({
   return (
     <nav className="lp-menu" aria-label="Site">
       {NAV_LINKS.map((link) => {
-        const isContact = link.href === "/contact";
-        const isPage = link.href.startsWith("/");
-        const href = (onContactPage || offHome) && !isPage ? `/${link.href}` : link.href;
-        const onThisPage = isPage && Boolean(pagePath) && (pagePath === link.href || pagePath?.startsWith(`${link.href}/`));
-        const active = isContact ? onContactPage : onThisPage || (!isPage && !onContactPage && !offHome && current === link.href.slice(1));
+        const here = pagePath ?? "";
+        const isPage = link.href.startsWith("/") && link.href !== "/";
+        const href = (onContactPage || offHome) && link.href.startsWith("#") ? `/${link.href}` : link.href;
+        const onThisPage = link.href === "/" ? here === "/" : isPage && (here === link.href || here.startsWith(`${link.href}/`));
+        const active = onThisPage || (!isPage && link.href !== "/" && !onContactPage && !offHome && current === link.href.slice(1));
         return (
-          <a
-            key={link.href}
-            href={href}
-            aria-current={active ? (isContact || onThisPage ? "page" : "location") : undefined}
-            {...(isContact && !onContactPage ? { target: "_blank", rel: "noopener" } : {})}
-          >
+          <a key={link.href} href={href} aria-current={active ? (onThisPage ? "page" : "location") : undefined}>
             {link.label}
           </a>
         );
       })}
-      <NavDropdown label="Resources" items={RESOURCE_LINKS} pagePath={pagePath} />
+      <NavDropdown label="Company" items={COMPANY_LINKS} pagePath={pagePath} />
     </nav>
   );
 }
@@ -970,11 +960,21 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     ],
   },
   {
+    title: "Company",
+    links: [
+      { href: "/about", label: "About us" },
+      { href: "/clients", label: "Clients and partners" },
+      { href: "/testimonials", label: "Testimonials" },
+      { href: "/blog", label: "Blog" },
+      { href: "/careers", label: "Careers" },
+      { href: "/faq", label: "FAQs" },
+      { href: "/contact", label: "Contact us" },
+    ],
+  },
+  {
     title: "Resources",
     links: [
       { href: "/docs", label: "Docs" },
-      { href: "/blog", label: "Blog" },
-      { href: "/faq", label: "FAQs" },
       { href: "/pricing#calculator", label: "Estimate your bill" },
     ],
   },

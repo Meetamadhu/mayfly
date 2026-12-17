@@ -87,10 +87,10 @@ export function OpsPage() {
       ) : null}
 
       <section className="cost-cards ops-cards" aria-label="Status">
-        <div className="cost-hero" data-tone={health?.ok ? "ok" : "bad"}>
-          <p className="cost-hero-label">This host</p>
-          <strong className="cost-hero-value">{health ? (health.ok ? "OK" : "Degraded") : "…"}</strong>
-          <span className="cost-hero-pill">{health?.instance ?? "…"}</span>
+        <div className="cost-card" data-tone={health?.ok ? "ok" : health ? "bad" : undefined}>
+          <strong>{health ? (health.ok ? "OK" : "Degraded") : "…"}</strong>
+          <span className="cost-card-label">This host</span>
+          <span className="cost-card-sub">{health?.instance ?? "…"}</span>
         </div>
         <div className="cost-card">
           <strong>{metrics ? metrics.live : "…"}</strong>

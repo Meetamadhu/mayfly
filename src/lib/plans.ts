@@ -226,7 +226,7 @@ export function checkNewPreview(
   if (plan.billed && typeof request.credit === "number" && request.credit <= 0) {
     return {
       ok: false,
-      error: `Pay as you go credit has run out (${request.credit < 0 ? "-" : ""}${formatRupees(Math.abs(request.credit))} left). An admin can add credit on the Pricing page; running previews carry on meanwhile.`,
+      error: `Pay as you go credit has run out (${request.credit < 0 ? "-" : ""}${formatRupees(Math.abs(request.credit))} left). Add credit on Billing; running previews carry on meanwhile.`,
     };
   }
   if (plan.freeHours !== null && (request.standardHours ?? 0) >= plan.freeHours) {

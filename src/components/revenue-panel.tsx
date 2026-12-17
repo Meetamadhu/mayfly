@@ -21,15 +21,21 @@ function monthLabel(key: string) {
 /** Admin: money taken through Razorpay, credit used and unused, active clients and the top spenders. */
 export function RevenuePanel() {
   const [revenue, setRevenue] = useState<Revenue | null>(null);
-  const [includeTest, setIncludeTest] = useState(false);
+  /** null until the first load: if every payment is a test payment, show those so the chart is not blank. */
+  const [includeTest, setIncludeTest] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (test: boolean) => {
+  const load = useCallback(async (test: boolean | null) => {
     try {
       const response = await fetch(`/api/admin/revenue${test ? "?test=1" : ""}`, { cache: "no-store", credentials: "include" });
-      const body = await response.json().catch(() => null);
+      const body = (await response.json().catch(() => null)) as (Revenue & { ok?: boolean; error?: string }) | null;
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "Couldn't load revenue.");
-      setRevenue(body as Revenue);
+      // No live payments yet: chart the test ones instead of an empty six months and an empty spender list.
+      if (test === null && body.payments === 0 && body.testPayments > 0) {
+        setIncludeTest(true);
+        return;
+      }
+      setRevenue(body);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't load revenue.");
@@ -46,9 +52,13 @@ export function RevenuePanel() {
     <section className="panel config-check rev-panel" id="revenue" aria-label="Revenue">
       <div className="rev-head">
         <h2>Revenue</h2>
+        <label className="rev-test">
+          <input type="checkbox" checked={includeTest === true} onChange={(event) => setIncludeTest(event.target.checked)} />
+          <span>Include test payments</span>
+        </label>
       </div>
       <p className="help">
-        {includeTest ? "Including test payments." : "Live Razorpay payments."}
+        {includeTest ? "Including test payments. These are not live charges." : "Live Razorpay payments."}
       </p>
       {error ? (
         <p className="error" role="alert">
@@ -66,10 +76,6 @@ export function RevenuePanel() {
               <small>
                 {revenue.payments} {revenue.payments === 1 ? "payment" : "payments"}
               </small>
-              <label className="rev-test">
-                <input type="checkbox" checked={includeTest} onChange={(event) => setIncludeTest(event.target.checked)} />
-                <span>Include test payments</span>
-              </label>
             </div>
             <div className="rev-tile">
               <span>This month</span>
@@ -97,7 +103,11 @@ export function RevenuePanel() {
 
           <h3>Last six months</h3>
           {revenue.months.every((month) => month.amount === 0) ? (
-            <p className="act-empty chart-empty">No payments in the last six months, so there's nothing to chart yet.</p>
+            <p className="act-empty chart-empty">
+              {revenue.testPayments > 0 && !includeTest
+                ? `${revenue.testPayments} test ${revenue.testPayments === 1 ? "payment is" : "payments are"} hidden. Include test payments to chart ${revenue.testPayments === 1 ? "it" : "them"}.`
+                : "No payments in the last six months, so there's nothing to chart yet."}
+            </p>
           ) : (
           <ol className="rev-months" aria-label="Money taken per month">
             {revenue.months.map((month) => (
@@ -112,7 +122,9 @@ export function RevenuePanel() {
 
           <h3>Top spenders</h3>
           {revenue.topSpenders.length === 0 ? (
-            <p className="chart-empty">No payments yet.</p>
+            <p className="chart-empty">
+              {revenue.testPayments > 0 && !includeTest ? "Test payments are hidden. Include them to see who paid." : "No payments yet."}
+            </p>
           ) : (
             <div className="rev-table-wrap">
               <table className="rev-table">

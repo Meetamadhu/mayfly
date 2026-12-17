@@ -210,8 +210,8 @@ export function BillingPage() {
               </>
             ) : (
               <>
-                Credit, usage and warnings. Past payments and receipts are on <a href="/payments">Payments</a>; add credit below, or
-                start Pay as you go on <a href="/pricing">Pricing</a>.
+                The server ledger, for repositories that are not on a client account yet. Clients add their own credit and choose a plan.
+                Every payment is on <a href="/payments">Payments</a>.
               </>
             )}
           </p>
@@ -273,9 +273,15 @@ export function BillingPage() {
                 </p>
               ) : null}
             </div>
-            <a className="btn" href="/checkout">
-              Add credit
-            </a>
+            {data.account === "user" ? (
+              <a className="btn" href="/checkout">
+                Add credit
+              </a>
+            ) : (
+              <a className="btn" href="/payments">
+                Payments
+              </a>
+            )}
           </section>
           {/* The warning only counts once payments are on: before that there is no credit to run low. */}
           <section
@@ -316,7 +322,13 @@ export function BillingPage() {
             </div>
             {data.low && data.payments.enabled ? (
               <p className="error" role="status">
-                Credit is at or below the warning amount. <a href="/checkout">Add credit</a> before new Pay as you go previews are blocked.
+                {data.account === "user" ? (
+                  <>
+                    Credit is at or below the warning amount. <a href="/checkout">Add credit</a> before new Pay as you go previews are blocked.
+                  </>
+                ) : (
+                  <>Credit is at or below the warning amount. Repositories on a client account use that account&apos;s credit.</>
+                )}
               </p>
             ) : null}
           </section>
@@ -333,6 +345,16 @@ export function BillingPage() {
                 Stop spending past a set amount each month. When this month&apos;s awake time reaches it, your previews go to
                 sleep and don&apos;t wake until the 1st, or until you raise it. Use 0 for no limit.
               </p>
+              <p className={data.limitReached ? "error" : "help"} role={data.limitReached ? "status" : undefined}>
+                {formatRupees(data.monthSpend)}
+                {data.monthLimit ? ` of ${formatRupees(data.monthLimit)}` : ""} spent this month.
+                {data.limitReached ? " The limit is reached: your previews are asleep until the 1st. Raise the limit to wake them." : ""}
+              </p>
+              {data.monthLimit ? (
+                <div className="bl-limit-meter" aria-label="This month's spend against the limit">
+                  <span style={{ width: `${Math.min(100, Math.round(((data.monthSpend ?? 0) / data.monthLimit) * 100))}%` }} />
+                </div>
+              ) : null}
               <div className="bl-warn-row">
                 <label>
                   <span>Limit per month</span>
@@ -353,18 +375,8 @@ export function BillingPage() {
                   <button type="button" className="np-primary" disabled={limitBusy} onClick={() => void saveLimit()}>
                     {limitBusy ? "Saving…" : "Save"}
                   </button>
-                )}
-              </div>
-              {data.monthLimit ? (
-                <div className="bl-limit-meter" aria-label="This month's spend against the limit">
-                  <span style={{ width: `${Math.min(100, Math.round(((data.monthSpend ?? 0) / data.monthLimit) * 100))}%` }} />
-                </div>
-              ) : null}
-              <p className={data.limitReached ? "error" : "help"} role={data.limitReached ? "status" : undefined}>
-                {formatRupees(data.monthSpend)}
-                {data.monthLimit ? ` of ${formatRupees(data.monthLimit)}` : ""} spent this month.
-                {data.limitReached ? " The limit is reached: your previews are asleep until the 1st. Raise the limit to wake them." : ""}
-              </p>
+              )}
+            </div>
             </section>
           ) : null}
           <SleepScheduleCard />
@@ -414,15 +426,23 @@ export function BillingPage() {
               <h2 id="bl-plan-title">Paying for a plan</h2>
             </div>
             <p>
-              Sandbox is free. Enterprise stays custom. Pay as you go starts with a ₹{data.planStartCredit.toLocaleString("en-IN")} Razorpay
-              payment that also adds the same amount as prepaid credit.
+              {data.account === "user" ? (
+                <>
+                  Sandbox is free. Enterprise stays custom. Pay as you go starts with a ₹{data.planStartCredit.toLocaleString("en-IN")} Razorpay
+                  payment that also adds the same amount as prepaid credit.
+                </>
+              ) : (
+                <>Each client chooses Sandbox, Pay as you go or Enterprise on their own account. This ledger is only for repositories that are not on a client yet.</>
+              )}
             </p>
             <p className="help">
               Current plan: <strong>{data.statement.planName}</strong>
               {data.planSince ? ` since ${day(data.planSince)}` : ""}
               {data.plan === "payg" ? (data.planDemo ? " · nothing charged yet" : " · paid through Razorpay") : ""}
             </p>
-            {data.teamAdmin ? (
+            {data.account === "server" ? (
+              <p className="help">Plans and checkout stay on the client account.</p>
+            ) : data.teamAdmin ? (
               <p className="help">Only the team owner can change the plan.</p>
             ) : (
               <a className="btn" href="/pricing">

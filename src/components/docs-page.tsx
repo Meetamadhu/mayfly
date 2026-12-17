@@ -297,7 +297,7 @@ export function DocsPage({ slug }: { slug: string }) {
       <a className="lp-skip" href="#dc-main">
         Skip to content
       </a>
-      <SiteHeader offHome session={{ admin: false, user: signedIn }} theme={theme} onTheme={chooseTheme} />
+      <SiteHeader offHome pagePath="/docs" session={{ admin: false, user: signedIn }} theme={theme} onTheme={chooseTheme} />
       <div className="dc-progress" aria-hidden="true">
         <span style={{ transform: `scaleX(${progress})` }} />
       </div>

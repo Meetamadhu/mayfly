@@ -42,8 +42,8 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
 ];
 
 /**
- * Sidebar on every website page. Home, Services, Pricing, Contact us, About us, Docs and Blog stay in the header.
- * The Android app and the app's own pages keep the app sidebar.
+ * Sidebar on every website page. The header already lists these under Company; the sidebar repeats them
+ * so a long page does not depend on the menu. The Android app and the app's own pages keep the app sidebar.
  */
 const SITE_SIDE: { title?: string; links: { href: string; label: string }[] }[] = [
   {
@@ -92,7 +92,7 @@ function SiteSidebar() {
   );
 }
 const WEBSITE_PAGES: AppPage[] = ["home", "pricing", "contact", "about", "services", "blog", "careers", "clients", "testimonials", "faq", "legal", "app", "signin", "notfound", "error"];
-/** The header menu marks the website page you're on (About us and the Resources dropdown). */
+/** The header menu marks the website page you're on when the shell is not on a public page (Docs uses its own path). */
 const SITE_PATHS: Partial<Record<AppPage, string>> = { home: "/", services: "/services", about: "/about", blog: "/blog", docs: "/docs" };
 
 /** Pages that are part of Admin: the sidebar's Admin link is current on all of them, and they show AdminTabs. */
@@ -700,6 +700,7 @@ export function AppShell({
   search?: { value: string; onChange: (value: string) => void; placeholder: string };
   onSignOut?: () => void | Promise<void>;
 }) {
+  const path = usePathname() || "/";
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
   const [user, setUser] = useState<SignedInUser | null>(null);
@@ -981,7 +982,7 @@ export function AppShell({
     <SiteHeader
       offHome
       onContactPage={active === "contact"}
-      pagePath={SITE_PATHS[active]}
+      pagePath={websitePage ? path : SITE_PATHS[active]}
       session={{ admin: adminShown, user: Boolean(user) }}
       account={adminShown || user ? accountMenu : undefined}
       theme={theme}
