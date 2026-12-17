@@ -249,11 +249,9 @@ export function PreviewViewer({
                 Rebuild
               </button>
             ) : null}
-            {fromAdmin ? (
-              <Link className="vw-btn" href={review}>
-                Comment
-              </Link>
-            ) : null}
+            <Link className="vw-btn" href={review}>
+              Comment
+            </Link>
             <a className="vw-btn" href={framePath} target="_blank" rel="noopener noreferrer">
               Full screen <span aria-hidden="true">↗</span>
               <span className="visually-hidden"> (opens in a new tab)</span>
