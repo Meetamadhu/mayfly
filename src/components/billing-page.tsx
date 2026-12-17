@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BILLING_CHANGED_EVENT } from "./app-shell";
 import { ChatAlertsCard } from "./chat-alerts-card";
 import { SleepScheduleCard } from "./sleep-schedule-card";
 import { AppShell } from "@/components/app-shell";
@@ -154,6 +155,7 @@ export function BillingPage() {
         return;
       }
       setData(body);
+      window.dispatchEvent(new Event(BILLING_CHANGED_EVENT));
       setNotice(
         monthLimit <= 0
           ? "No monthly limit: previews keep running while you have credit."
@@ -171,6 +173,7 @@ export function BillingPage() {
   async function saveWarn() {
     setBusy(true);
     setNotice(null);
+    setError(null);
     try {
       const res = await fetch("/api/billing", {
         method: "PATCH",
@@ -184,6 +187,7 @@ export function BillingPage() {
         return;
       }
       setData(body);
+      window.dispatchEvent(new Event(BILLING_CHANGED_EVENT));
       setNotice(warnBelow <= 0 ? "Low-credit warnings are off." : `You'll be warned at ${formatRupees(warnBelow)}.`);
     } catch {
       setError("Mayfly couldn't be reached.");
