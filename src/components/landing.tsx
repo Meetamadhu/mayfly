@@ -613,6 +613,11 @@ function monogram(name: string) {
   return (words.slice(0, 2).map((word) => [...word][0]).join("") || "?").toUpperCase();
 }
 
+/** Drop a trailing card so every row on the home page is a pair. */
+function fullRows<T>(items: T[]) {
+  return items.slice(0, items.length - (items.length % 2));
+}
+
 /** Real clients and partners when they exist; otherwise the mock set, labelled as samples. */
 function HomeClients({ site }: { site: PublicSite }) {
   const real = site.clients.filter((c) => c.sample !== true).slice(0, 6);
@@ -627,13 +632,13 @@ function HomeClients({ site }: { site: PublicSite }) {
         logo: typeof client.logo === "string" ? client.logo : "",
       }));
   const groups = [
-    { id: "client", title: "Clients", items: items.filter((item) => item.kind === "client") },
-    { id: "partner", title: "Partners", items: items.filter((item) => item.kind !== "client") },
+    { id: "client", title: "Clients", items: fullRows(items.filter((item) => item.kind === "client")) },
+    { id: "partner", title: "Partners", items: fullRows(items.filter((item) => item.kind !== "client")) },
   ].filter((group) => group.items.length);
   return (
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
-      <p className="lp-kicker">{sample ? "Sample clients and partners" : "Clients and partners"}</p>
-      <h2 id="lp-clients-title">{sample ? "Example teams" : "Teams we work with"}</h2>
+      {sample ? null : <p className="lp-kicker">Clients and partners</p>}
+      <h2 id="lp-clients-title">{sample ? "Testimonials" : "Teams we work with"}</h2>
       {sample ? <p className="lp-app-lede">These names are mock data. They show how clients and partners look, and they are not real customers.</p> : null}
       {groups.map((group) => (
         <div key={group.id} className="lp-client-group">
@@ -664,13 +669,13 @@ function HomeClients({ site }: { site: PublicSite }) {
 
 /** Real featured reviews when they exist; otherwise the mock set, labelled as samples. */
 function HomeQuotes({ site }: { site: PublicSite }) {
-  const real = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3);
+  const real = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 4);
   const sample = real.length === 0;
-  const quotes = sample ? MOCK_TESTIMONIALS : real;
+  const quotes = sample ? fullRows(MOCK_TESTIMONIALS) : fullRows(real);
   return (
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
-      <p className="lp-kicker">{sample ? "Sample testimonials" : "What customers say"}</p>
-      <h2 id="lp-quotes-title">{sample ? "Example reviews" : "What customers say"}</h2>
+      {sample ? null : <p className="lp-kicker">What customers say</p>}
+      <h2 id="lp-quotes-title">{sample ? "Reviews" : "What customers say"}</h2>
       {sample ? <p className="lp-app-lede">These quotes are mock data. They show how a review looks, and they are not from real customers.</p> : null}
       <div className="ws-grid ws-quotes">
         {quotes.map((item) => (

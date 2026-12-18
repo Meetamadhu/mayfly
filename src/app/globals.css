@@ -10313,10 +10313,8 @@ html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 .lp-clients .ws-logo-card h3 { margin: 0.15rem 0 0.35rem; font-size: 1.05rem; }
 .lp-clients .ws-logo-card p:not(.ws-sample) { margin: 0; color: var(--muted); }
 .lp-clients .ws-logo-initial { margin-left: 0; }
-@media (min-width: 761px) {
-  .lp-quotes .ws-quotes,
-  .lp-clients .ws-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.lp-quotes .ws-quotes,
+.lp-clients .ws-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lp-quotes .ws-quote,
 .lp-clients .ws-logo-card { padding: 1.6rem 1.75rem; }
 
@@ -10616,6 +10614,8 @@ html[data-theme="dark"] .ws-faq summary::after { background: #16233f; color: #8f
 .wa-section-actions { display: inline-flex; align-items: center; gap: 0.85rem; }
 @media (max-width: 720px) {
   .ws-pair, .ws-grid, .ws-posts { grid-template-columns: minmax(0, 1fr); }
+  .lp-quotes .ws-quotes,
+  .lp-clients .ws-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ws-cta { align-items: stretch; }
   .ws-hero-inner, .ws-in-shell .ws-hero-inner { padding-top: 2rem; padding-bottom: 1.75rem; }
 }
