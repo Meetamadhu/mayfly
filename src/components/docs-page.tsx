@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { LandingFooter, SiteHeader } from "@/components/landing";
+import { AppShell } from "@/components/app-shell";
 import { DOC_PAGES, DOC_SECTIONS, docHeadings, docHref, docText, headingId, type DocBlock, type DocPage } from "@/lib/docs-content";
 
 /** **bold**, `code` and [text](/link) inside a line. Everything else is plain text (React escapes it). */
@@ -149,35 +149,47 @@ function CodeBlock({ code }: { code: string }) {
   );
 }
 
-function Sidebar({ current, query, onNavigate }: { current: string; query: string; onNavigate?: () => void }) {
+function pageLabel(page: DocPage) {
+  return page.slug === "" ? "Introduction" : page.title;
+}
+
+function sectionHref(section: string) {
+  const first = DOC_PAGES.find((page) => page.section === section);
+  return first ? docHref(first) : "/docs";
+}
+
+/** Sections across the top, and the pages of the open section as a second row. Search filters the page row. */
+function DocTabs({ current, query }: { current: DocPage; query: string }) {
   const q = query.trim().toLowerCase();
-  const matches = (page: DocPage) => !q || docText(page).toLowerCase().includes(q);
-  const shown = DOC_SECTIONS.map((section) => ({ section, pages: DOC_PAGES.filter((page) => page.section === section && matches(page)) })).filter(
-    (group) => group.pages.length > 0,
-  );
-  if (!shown.length) return <p className="dc-empty">Nothing matches “{query.trim()}”.</p>;
+  const matches = DOC_PAGES.filter((page) => !q || docText(page).toLowerCase().includes(q));
+  const pages = q ? matches : matches.filter((page) => page.section === current.section);
   return (
     <>
-      <p className="dc-side-label">Browse</p>
-      {shown.map((group) => (
-        <div className="dc-group" key={group.section}>
-          <p className="dc-group-title">{group.section}</p>
-          <ul>
-            {group.pages.map((page) => (
-              <li key={page.slug}>
-                <a href={docHref(page)} aria-current={page.slug === current ? "page" : undefined} onClick={onNavigate}>
-                  {page.slug === "" ? "Introduction" : page.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div className="dc-tabs">
+        <nav className="dc-tab-sections" aria-label="Docs sections">
+          {DOC_SECTIONS.map((section) => (
+            <a key={section} href={sectionHref(section)} aria-current={section === current.section ? "page" : undefined}>
+              {section}
+            </a>
+          ))}
+        </nav>
+      </div>
+      {pages.length ? (
+        <nav className="dc-tab-pages" aria-label={q ? "Matching pages" : "Pages in this section"}>
+          {pages.map((page) => (
+            <a key={page.slug || "index"} href={docHref(page)} aria-current={page.slug === current.slug ? "page" : undefined}>
+              {q && page.section !== current.section ? `${page.section}: ${pageLabel(page)}` : pageLabel(page)}
+            </a>
+          ))}
+        </nav>
+      ) : (
+        <p className="dc-empty">Nothing matches “{query.trim()}”.</p>
+      )}
     </>
   );
 }
 
-/** One docs page: top bar, sections on the left, the page, and "On this page" on the right. */
+/** One docs page, inside the site shell: section tabs, the page, and "On this page" on the right. */
 export function DocsPage({ slug }: { slug: string }) {
   const page = DOC_PAGES.find((item) => item.slug === slug) ?? DOC_PAGES[0];
   const index = DOC_PAGES.indexOf(page);
@@ -189,53 +201,9 @@ export function DocsPage({ slug }: { slug: string }) {
     return page.blocks.map((block) => ("h2" in block ? headingId(block.h2, seen) : undefined));
   }, [page]);
 
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [query, setQuery] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
   const [progress, setProgress] = useState(0);
-  // On phones the page list slides in just under the docs bar, which sits lower when the site header is in view.
-  const [sideTop, setSideTop] = useState<number | null>(null);
-
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-    let cancelled = false;
-    // Signed in either way counts: a client account, or the admin token.
-    fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { user?: unknown } | null) => {
-        if (!cancelled && body?.user) setSignedIn(true);
-      })
-      .catch(() => {});
-    fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { signedIn?: unknown } | null) => {
-        if (!cancelled && body?.signedIn === true) setSignedIn(true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const bar = document.querySelector(".dc-top");
-    const place = () => setSideTop(bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : null);
-    place();
-    window.addEventListener("scroll", place, { passive: true });
-    window.addEventListener("resize", place);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", place);
-      window.removeEventListener("resize", place);
-    };
-  }, [menuOpen]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -282,42 +250,17 @@ export function DocsPage({ slug }: { slug: string }) {
     return () => observer.disconnect();
   }, [headings]);
 
-  function chooseTheme(next: "light" | "dark") {
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("mayfly-theme", next);
-    } catch {
-      // Storage can be blocked. The choice still applies to this page.
-    }
-    setTheme(next);
-  }
-
   return (
-    <div className="dc">
+    <AppShell active="docs">
+    <div className="dc dc-in-shell">
       <a className="lp-skip" href="#dc-main">
         Skip to content
       </a>
-      <SiteHeader offHome pagePath="/docs" session={{ admin: false, user: signedIn }} theme={theme} onTheme={chooseTheme} />
       <div className="dc-progress" aria-hidden="true">
         <span style={{ transform: `scaleX(${progress})` }} />
       </div>
-      <div className="dc-top" role="region" aria-label="Docs pages and search">
-        <div className="dc-top-inner">
-          <button
-            type="button"
-            className="dc-menu-btn"
-            aria-label={menuOpen ? "Close pages" : "Pages"}
-            aria-expanded={menuOpen}
-            aria-controls="dc-side"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
-          <a className="dc-brand-docs" href="/docs">
-            Docs
-          </a>
+      <div className="dc-tabs-bar">
+        <div className="dc-tabs-head">
           <label className="dc-search">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="7" />
@@ -329,38 +272,19 @@ export function DocsPage({ slug }: { slug: string }) {
               placeholder="Search docs"
               aria-label="Search docs"
               value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                if (event.target.value && window.matchMedia("(max-width: 900px)").matches) setMenuOpen(true);
-              }}
+              onChange={(event) => setQuery(event.target.value)}
             />
             <kbd className="dc-search-kbd">/</kbd>
           </label>
+          <h1 className="dc-docs-title">{page.title}</h1>
         </div>
+        <DocTabs current={page} query={query} />
       </div>
 
       <div className="dc-body">
-        <nav
-          id="dc-side"
-          className={`dc-side${menuOpen ? " dc-side-open" : ""}`}
-          aria-label="Docs pages"
-          style={menuOpen && sideTop !== null ? { top: sideTop } : undefined}
-        >
-          <Sidebar current={page.slug} query={query} onNavigate={() => setMenuOpen(false)} />
-        </nav>
-        {menuOpen ? <button
-            type="button"
-            className="dc-scrim"
-            aria-label="Close pages"
-            style={sideTop !== null ? { top: sideTop } : undefined}
-            onClick={() => setMenuOpen(false)}
-          /> : null}
-
         <main id="dc-main" className="dc-main">
           <article className="dc-article">
             <header className="dc-hero">
-              <p className="dc-crumb">{page.section}</p>
-              <h1>{page.title}</h1>
               <p className="dc-lede">{page.summary}</p>
             </header>
             <div className="dc-content">
@@ -412,7 +336,7 @@ export function DocsPage({ slug }: { slug: string }) {
           ) : null}
         </main>
       </div>
-      <LandingFooter signedIn={signedIn} />
     </div>
+    </AppShell>
   );
 }

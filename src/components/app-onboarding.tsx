@@ -54,30 +54,33 @@ const SLIDES: Slide[] = [
   },
 ];
 
-function Art({ kind }: { kind: Slide["art"] }) {
-  if (kind === "previews") {
-    const cards = [
-      { pos: "back", pr: "PR #41", branch: "fix/login-copy", tone: "asleep", label: "Asleep" },
-      { pos: "mid", pr: "PR #43", branch: "feat/rates", tone: "work", label: "Building" },
-      { pos: "front", pr: "PR #42", branch: "feat/checkout", tone: "ready", label: "Ready" },
-    ] as const;
-    return (
-      <div className="onb-art" aria-hidden="true">
-        {cards.map((card) => (
-          <div key={card.pr} className={`onb-card onb-card-${card.pos}`}>
-            <span className="onb-row">
-              <span className="onb-pr">{card.pr}</span>
-              <span className="onb-pill" data-tone={card.tone}>
-                {card.label}
-              </span>
+/** The stacked preview cards from the first intro slide. The landing page shows the same cards. */
+export function IntroPreviewCards() {
+  const cards = [
+    { pos: "back", pr: "PR #41", branch: "fix/login-copy", tone: "asleep", label: "Asleep" },
+    { pos: "mid", pr: "PR #43", branch: "feat/rates", tone: "work", label: "Building" },
+    { pos: "front", pr: "PR #42", branch: "feat/checkout", tone: "ready", label: "Ready" },
+  ] as const;
+  return (
+    <div className="onb-art" aria-hidden="true">
+      {cards.map((card) => (
+        <div key={card.pr} className={`onb-card onb-card-${card.pos}`}>
+          <span className="onb-row">
+            <span className="onb-pr">{card.pr}</span>
+            <span className="onb-pill" data-tone={card.tone}>
+              {card.label}
             </span>
-            <span className="onb-branch">{card.branch}</span>
-            {card.pos === "front" ? <span className="onb-link">pr-42.preview ↗</span> : null}
-          </div>
-        ))}
-      </div>
-    );
-  }
+          </span>
+          <span className="onb-branch">{card.branch}</span>
+          {card.pos === "front" ? <span className="onb-link">pr-42.preview ↗</span> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Art({ kind }: { kind: Slide["art"] }) {
+  if (kind === "previews") return <IntroPreviewCards />;
   if (kind === "sleep") {
     return (
       <div className="onb-art" aria-hidden="true">
