@@ -61,20 +61,23 @@ async function main() {
     assert.equal(site.team.length + site.milestones.length, 0);
     assert.ok(site.testimonials.length > 0 && site.testimonials.every((t) => t.sample === true), "starting testimonials are all marked as samples");
     assert.ok(site.clients.length > 0 && site.clients.every((t) => t.sample === true), "starting clients and partners are all marked as samples");
-    assert.equal(site.legal.privacy.published, false);
+    assert.equal(site.legal.privacy.published, true);
     const pub = c.publicSite(site);
-    assert.equal(pub.legal.privacy.published, false);
-    assert.equal(pub.legal.privacy.body, undefined);
+    assert.equal(pub.legal.privacy.published, true);
+    assert.equal(typeof pub.legal.privacy.body, "string");
+    assert.equal(pub.clients.length + pub.jobs.length + pub.testimonials.length, 0, "sample clients, jobs and reviews stay off the public site");
   });
 
   check("sample clients are added once to content saved before they existed", () => {
     const old = c.asSite({ clients: [] });
     assert.ok(old.clients.length > 0 && old.clients.every((t) => t.sample === true), "old content with no clients gets the samples");
-    assert.deepEqual(old.samples, ["clients", "posts", "jobs"]);
-    assert.ok(old.posts.length > 0 && old.posts.every((t) => t.sample === true), "old content with no posts gets the sample posts");
+    assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more"]);
+    assert.ok(old.posts.some((t) => t.sample === true), "old content with no posts gets the sample posts");
+    assert.ok(old.posts.some((t) => t.id === "post-asleep"), "and the illustrated articles");
     assert.ok(old.jobs.length > 0 && old.jobs.every((t) => t.sample === true && t.open === false), "and closed sample jobs");
     const cleared = c.asSite({ clients: [], posts: [], jobs: [], samples: ["clients", "posts", "jobs"] });
-    assert.equal(cleared.posts.length + cleared.jobs.length, 0, "deleted sample posts and jobs stay deleted");
+    assert.equal(cleared.jobs.length, 0, "deleted sample jobs stay deleted");
+    assert.deepEqual(cleared.posts.map((post) => post.id).sort(), ["post-asleep", "post-awake-hours", "post-review-the-page"], "illustrated articles stay after sample posts are removed");
     assert.equal(cleared.clients.length, 0, "deleting every sample doesn't bring them back");
     const real = c.asSite({ clients: [{ id: "real-1", name: "Real Co", kind: "client", published: true, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" }] });
     assert.deepEqual(real.clients.map((x) => x.name), ["Real Co"], "real clients are never mixed with samples");
@@ -94,11 +97,11 @@ async function main() {
     });
     assert.equal(site.pages.about.title, "About Mayfly", "a missing heading falls back");
     assert.equal(site.legal.terms.published, false, "never shown unreviewed");
-    assert.deepEqual(site.posts.map((p) => p.id), ["p1", "p2"]);
+    assert.deepEqual(site.posts.map((p) => p.id), ["post-awake-hours", "post-review-the-page", "post-asleep", "p1", "p2"]);
     assert.notEqual(site.posts[0].slug, site.posts[1].slug, "addresses stay unique");
     assert.equal(site.media.length, 0);
     const pub = c.publicSite(site);
-    assert.deepEqual(pub.posts.map((p) => p.id), ["p1"], "drafts are not public");
+    assert.deepEqual(pub.posts.map((p) => p.id), ["post-awake-hours", "post-review-the-page", "post-asleep", "p1"], "drafts are not public");
     assert.equal((pub as Record<string, unknown>).applications, undefined);
     assert.equal((pub as Record<string, unknown>).staff, undefined);
   });

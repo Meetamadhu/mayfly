@@ -72,7 +72,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "summary", label: "One-line summary", kind: "text", max: 200, required: true },
       { key: "body", label: "Details", kind: "rich", max: 8000, rows: 8 },
       { key: "features", label: "Features (one per line)", kind: "lines", max: 12, maxEach: 120 },
-      { key: "priceNote", label: "Price note", kind: "text", max: 80, placeholder: "From ₹3 an awake hour" },
+      { key: "priceNote", label: "Price note", kind: "text", max: 80, placeholder: "From ₹1.50 an awake hour" },
       { key: "ctaLabel", label: "Button text", kind: "text", max: 40, placeholder: "Start free" },
       { key: "ctaHref", label: "Button link", kind: "link", placeholder: "/signin?new=1" },
       { key: "image", label: "Picture", kind: "image" },
@@ -634,7 +634,7 @@ export function defaultFaqs(): Item[] {
     }),
     seed("faq-cost", {
       question: "What does it cost?",
-      answer: "Only the time a preview is awake, from ₹3 an hour for a Standard preview, billed by the second. Asleep previews are free, and the Sandbox includes 30 awake hours a month (see [Pricing](/pricing)).",
+      answer: "Only the time a preview is awake, from ₹1.50 an hour (Small ₹1.50, Standard ₹3, Large ₹6), billed by the second. Asleep previews are free, and the Sandbox includes 30 awake hours a month (see [Pricing](/pricing)).",
       category: "Billing",
       home: true,
     }),
@@ -696,17 +696,17 @@ export function defaultFaqs(): Item[] {
 export function defaultTestimonials(): Item[] {
   return [
     seed("sample-1", {
-      name: "Asha Sample",
+      name: "Asha Raman",
       role: "Engineering lead",
-      company: "Example Labs (sample)",
-      quote: "Our reviewers open the preview link straight from the pull request. We stopped scheduling demo calls just to show a change.",
+      company: "Cedar Labs (sample)",
+      quote: "Our reviewers open the preview link straight from the pull request. We stopped scheduling walkthrough calls just to show a change.",
       rating: 5,
       sample: true,
       story:
         "## Sample success story\n\nThis is sample text to show how a longer story looks. Replace it with a real customer's story, with their permission.\n\n- **The problem:** reviewers waited for a shared staging server\n- **What changed:** every pull request got its own preview\n- **The result:** faster reviews and fewer surprises after release",
     }),
     seed("sample-2", {
-      name: "Rohan Demo",
+      name: "Rohan Mehta",
       role: "Product designer",
       company: "Sample Studio",
       quote: "I can check spacing and copy on a real page before anything is merged, and pin feedback right where it belongs.",
@@ -714,15 +714,15 @@ export function defaultTestimonials(): Item[] {
       sample: true,
     }),
     seed("sample-3", {
-      name: "Meera Placeholder",
+      name: "Meera Iyer",
       role: "QA engineer",
-      company: "Demo Retail (sample)",
+      company: "Harbor Retail (sample)",
       quote: "Testing each change on its own preview means bugs are found before they reach staging.",
       rating: 4,
       sample: true,
     }),
     seed("sample-4", {
-      name: "Vikram Example",
+      name: "Vikram Shah",
       role: "Founder",
       company: "Placeholder Apps",
       quote: "Paying only for the hours a preview is awake keeps our bill small.",
@@ -788,7 +788,7 @@ export function illustratedPosts(): Item[] {
       summary: "Mayfly bills the time a preview is actually open. Here is how an awake hour is counted, and why a sleeping preview stays at ₹0.",
       cover: "/blog/awake-hours.jpg",
       body: [
-        "A preview that nobody is looking at should not cost anything. Mayfly stops it after a quiet half hour, and the clock stops with it.",
+        "A preview that nobody is looking at should not cost anything. Mayfly stops it when nobody has visited for a while, and the clock stops with it.",
         "![A clock, an hourglass and a sun, for the time a preview is awake](/blog/awake-hours.jpg)",
         "## What you pay for",
         "Paid plans are priced in Indian rupees and billed by the second while a preview is awake. The Sandbox plan includes 30 awake hours a month on one project, with no card.",
@@ -821,13 +821,13 @@ export function illustratedPosts(): Item[] {
       slug: "how-a-preview-falls-asleep",
       title: "How a preview falls asleep",
       category: "article",
-      summary: "After a quiet half hour Mayfly stops the preview. The link stays, and the next visit wakes it in a few seconds.",
+      summary: "When nobody has visited for a while, Mayfly stops the preview. The link stays, and the next visit wakes it in a few seconds.",
       cover: "/blog/preview-asleep.jpg",
       body: [
         "Most of a pull request's life is waiting. Someone opens it in the morning, a reviewer looks in the afternoon, and it sits there overnight. Keeping a server on for all of that is what makes preview environments expensive.",
         "![A quiet server with one light still on](/blog/preview-asleep.jpg)",
         "## Asleep",
-        "If nobody visits for half an hour, Mayfly stops the preview. The link on the pull request stays the same. Nothing is running and nothing is billed.",
+        "When nobody has visited for a while, Mayfly stops the preview. The link on the pull request stays the same. Nothing is running and nothing is billed.",
         "## Awake again",
         "The next person who opens the link starts it again. They see the latest commit on that branch, usually within a few seconds.",
         "- A new push builds again and updates the same link\n- A sleeping preview keeps its address\n- Merge or close the pull request and the preview is removed",
@@ -918,7 +918,7 @@ export function defaultServices(): Item[] {
       summary: "A live preview of every pull request, with its own link posted on the pull request.",
       body: "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link and click through the change.\n\n- Previews sleep when nobody visits and wake on the next visit\n- Feedback pins let reviewers comment on the page itself\n- Previews are removed when the pull request is merged or closed",
       features: ["A link on each pull request", "Sleeps when idle, wakes on visit", "Removed when the pull request closes"],
-      priceNote: "From ₹3 an awake hour",
+      priceNote: "From ₹1.50 an awake hour",
       ctaLabel: "Start free",
       ctaHref: "/signin?new=1",
     }),
@@ -1203,6 +1203,33 @@ export function asSite(raw: unknown): SiteContent {
     samples.push("faqs-more");
   }
   site.samples = samples;
+  // Older saved copy still quoted Standard as the starting price. Keep a custom note if an editor changed it.
+  site.services = site.services.map((service) =>
+    service.priceNote === "From ₹3 an awake hour" ? { ...service, priceNote: "From ₹1.50 an awake hour" } : service,
+  );
+  site.faqs = site.faqs.map((faq) =>
+    faq.id === "faq-cost" &&
+    faq.answer ===
+      "Only the time a preview is awake, from ₹3 an hour for a Standard preview, billed by the second. Asleep previews are free, and the Sandbox includes 30 awake hours a month (see [Pricing](/pricing))."
+      ? {
+          ...faq,
+          answer:
+            "Only the time a preview is awake, from ₹1.50 an hour (Small ₹1.50, Standard ₹3, Large ₹6), billed by the second. Asleep previews are free, and the Sandbox includes 30 awake hours a month (see [Pricing](/pricing)).",
+        }
+      : faq,
+  );
+  // Older saved posts still named a half-hour sleep. Keep a custom sentence if an editor changed it.
+  site.posts = site.posts.map((post) => {
+    const summary = typeof post.summary === "string" ? post.summary : "";
+    const body = typeof post.body === "string" ? post.body : "";
+    const nextSummary = summary
+      .replaceAll("After a quiet half hour Mayfly stops the preview.", "When nobody has visited for a while, Mayfly stops the preview.")
+      .replaceAll("Mayfly stops it after a quiet half hour, and the clock stops with it.", "Mayfly stops it when nobody has visited for a while, and the clock stops with it.");
+    const nextBody = body
+      .replaceAll("Mayfly stops it after a quiet half hour, and the clock stops with it.", "Mayfly stops it when nobody has visited for a while, and the clock stops with it.")
+      .replaceAll("If nobody visits for half an hour, Mayfly stops the preview.", "When nobody has visited for a while, Mayfly stops the preview.");
+    return nextSummary === summary && nextBody === body ? post : { ...post, summary: nextSummary, body: nextBody };
+  });
   return site;
 }
 
@@ -1215,10 +1242,13 @@ const isShown = (item: Item) => item.published === true;
 /** Only what is switched on for the website: no drafts, applications, staff, change log or upload details. */
 export function publicSite(site: SiteContent, now = Date.now()): PublicSite {
   const shown = (items: Item[]) => items.filter(isShown);
-  const jobs = shown(site.jobs).map((job) => {
-    const closes = typeof job.closes === "string" ? Date.parse(`${job.closes}T23:59:59+05:30`) : NaN;
-    return { ...job, open: job.open === true && !(Number.isFinite(closes) && closes < now) };
-  });
+  const real = (item: Item) => item.sample !== true;
+  const jobs = shown(site.jobs)
+    .filter(real)
+    .map((job) => {
+      const closes = typeof job.closes === "string" ? Date.parse(`${job.closes}T23:59:59+05:30`) : NaN;
+      return { ...job, open: job.open === true && !(Number.isFinite(closes) && closes < now) };
+    });
   const legal = {} as Record<LegalKey, Record<string, unknown>>;
   for (const key of LEGAL_KEYS) {
     const page = site.legal[key];
@@ -1230,8 +1260,8 @@ export function publicSite(site: SiteContent, now = Date.now()): PublicSite {
     services: shown(site.services),
     posts: shown(site.posts).sort((a, b) => postDate(b).localeCompare(postDate(a))),
     jobs,
-    clients: shown(site.clients),
-    testimonials: shown(site.testimonials),
+    clients: shown(site.clients).filter(real),
+    testimonials: shown(site.testimonials).filter(real),
     faqs: shown(site.faqs),
     team: shown(site.team),
     milestones: shown(site.milestones),
@@ -1239,8 +1269,8 @@ export function publicSite(site: SiteContent, now = Date.now()): PublicSite {
 }
 
 /**
- * Website sections with nothing to show: no posts, no jobs, no clients or no reviews. Their links are left out of the
- * menus. Labelled sample entries count, so the sample content is shown until real content replaces it.
+ * Website sections with nothing real to show: no posts, no jobs, no clients or no reviews. Their links are left out of
+ * the menus. Sample entries stay in the editor and off the public site until real ones replace them.
  */
 export function emptySiteSections(site: PublicSite): ("blog" | "careers" | "clients" | "testimonials")[] {
   const empty: ("blog" | "careers" | "clients" | "testimonials")[] = [];

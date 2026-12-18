@@ -98,10 +98,9 @@ try {
     ["/about", "About Mayfly"],
     ["/services", "Pull request previews"],
     ["/blog", "Sample post, not a real article"],
-    ["/careers", "Sample opening, not a real job"],
-    ["/clients", "Clients and partners"],
-    ["/testimonials", "Sample review, not a real customer"],
-    ["/clients", "Sample, not a real client"],
+    ["/careers", "No openings right now"],
+    ["/clients", "Interested in working together"],
+    ["/testimonials", "Customer stories are on their way"],
     ["/faq", "Which pull requests get a preview?"],
     ["/privacy", "is being finalised"],
     ["/terms", "is being finalised"],
@@ -111,13 +110,16 @@ try {
     check(p.status === 200 && p.html.includes(text), `${url} loads with its starting content`, { status: p.status });
   }
   const home = await page("/");
-  for (const href of ["/about", "/services", "/blog", "/careers", "/clients", "/testimonials", "/faq", "/privacy", "/terms", "/contact"]) {
+  for (const href of ["/about", "/services", "/blog", "/faq", "/privacy", "/terms", "/contact"]) {
     check(home.html.includes(`href="${href}"`), `the home page links to ${href}`);
+  }
+  for (const href of ["/careers", "/clients", "/testimonials"]) {
+    check(!home.html.includes(`href="${href}"`), `the home page leaves ${href} out while only sample content exists`);
   }
   check(home.html.includes("Which pull requests get a preview?"), "the home page FAQ comes from the website content");
   const testimonials = await page("/testimonials");
-  check(!/out of 5 from/.test(testimonials.html) && !home.html.includes("Asha Sample"), "sample testimonials don't make an average rating and stay off the home page");
-  check(!home.html.includes("Example Labs (sample)") && !home.html.includes("Sample Studio"), "sample clients and partners stay off the home page");
+  check(!/out of 5 from/.test(testimonials.html) && home.html.includes("Asha Raman") && home.html.includes("Sample review, not a real customer"), "sample testimonials stay out of the average rating and appear on the home page as mock reviews");
+  check(home.html.includes("Example Labs") && home.html.includes("Northline Studio") && home.html.includes("Sample, not a real client") && home.html.includes("Sample, not a real partner"), "mock clients and partners appear on the home page, labelled as samples");
   check((await page("/blog/nothing-here")).status === 404, "an unknown blog post is a 404");
 
   // ---------- Who may edit ----------

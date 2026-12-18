@@ -4,16 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import {
   HOURLY_RATES,
+  USD_RUPEES,
+  approxUsd,
   estimateBill,
   formatRupees,
   overLimits,
-  planLines,
+  planCardPrice,
   type MonthBill,
   type Plan,
   type PlanId,
   type PlanUsage,
 } from "@/lib/plans";
 import { PREVIEW_SIZES, SIZE_INFO, type PreviewSize } from "@/lib/sizes";
+import { PlanCardDetails } from "@/components/plan-card";
 
 /**
  * Pricing: usage-based plans (Sandbox, Pay as you go, Enterprise), what this month has cost so far, the rates by
@@ -67,14 +70,6 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
       <strong>{value}</strong>
       {note ? <small>{note}</small> : null}
     </div>
-  );
-}
-
-function Tick() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
   );
 }
 
@@ -420,6 +415,10 @@ export function PricingPage() {
                   ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
                   : " Payments aren't open yet, so changing plan is free for now and nothing is charged."}
             </p>
+            <p className="lp-currency-note">
+              Prices are in Indian rupees (₹). Also in USD, as a comparison at ₹{USD_RUPEES} to $1: Small about {approxUsd(HOURLY_RATES.small)}, Standard
+              about {approxUsd(HOURLY_RATES.standard)}, and Large about {approxUsd(HOURLY_RATES.large)} an awake hour. Those dollar amounts are not a price.
+            </p>
           </div>
         </header>
 
@@ -472,23 +471,7 @@ export function PricingPage() {
                 const up = order(plan.id) > order(data.current.id);
                 return (
                   <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined} data-featured={featured ? "1" : undefined}>
-                    <div className="pr-card-head">
-                      <h2>{plan.name}</h2>
-                      {isCurrent ? <span className="pr-tag">Your plan</span> : featured ? <span className="pr-tag">Most popular</span> : null}
-                    </div>
-                    <p className="pr-price">
-                      <strong>{plan.price}</strong>
-                      <span>{plan.per}</span>
-                    </p>
-                    <p className="pr-blurb">{plan.blurb}</p>
-                    <ul className="pr-lines">
-                      {planLines(plan).map((line) => (
-                        <li key={line}>
-                          <Tick />
-                          {line}
-                        </li>
-                      ))}
-                    </ul>
+                    <PlanCardDetails plan={plan} lines badge={isCurrent ? "Your plan" : featured ? "Most popular" : null} />
                     <div className="pr-card-foot">
                       {isCurrent ? (
                         <button type="button" className="np-secondary pr-pick" disabled>
@@ -622,7 +605,8 @@ export function PricingPage() {
               <div>
                 <dt>Price</dt>
                 <dd>
-                  {picked.price} {picked.per}
+                  {planCardPrice(picked).from ? "from " : ""}
+                  {planCardPrice(picked).amount} {planCardPrice(picked).per}
                 </dd>
               </div>
               <div>

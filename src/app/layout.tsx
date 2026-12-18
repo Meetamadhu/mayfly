@@ -21,16 +21,42 @@ const mono = IBM_Plex_Mono({
   variable: "--font-mono",
 });
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   // Icons are listed only once their files exist in public/icons (see src/lib/app-icons.ts).
   const icon = [iconUrl("faviconSvg"), iconUrl("favicon32"), iconUrl("favicon16")].filter((url): url is string => Boolean(url));
   const apple = iconUrl("apple");
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
+  const proto = headerList.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  const metadataBase = new URL(`${proto}://${host}`);
+  const title = "Mayfly: Sleeping preview environments for pull requests";
+  const description = "Pull request previews that sleep when nobody has visited, wake on the next visit, and are removed when the pull request closes.";
+  const image = {
+    url: "/media/mayfly-intro-poster.jpg",
+    width: 848,
+    height: 480,
+    alt: "Mayfly: every pull request deserves its own environment.",
+  };
   return {
-    title: "Mayfly",
-    description: "Pull request previews that sleep when idle, wake on visit, and clean up when the PR closes.",
+    metadataBase,
+    title,
+    description,
     applicationName: "Mayfly",
     manifest: "/manifest.webmanifest",
     appleWebApp: { capable: true, title: "Mayfly", statusBarStyle: "black-translucent" },
+    openGraph: {
+      title,
+      description,
+      siteName: "Mayfly",
+      type: "website",
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image.url],
+    },
     ...(icon.length || apple ? { icons: { ...(icon.length ? { icon } : {}), ...(apple ? { apple } : {}) } } : {}),
   };
 }
@@ -47,7 +73,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // The server's script nonce (server/middleware/site-headers.ts). Reading it also renders every page per request,
   // which a nonce needs.
   const nonce = (await headers()).get("x-mayfly-nonce") ?? undefined;
-  // Website pages with nothing real to show yet (no posts, no open jobs, only sample clients or reviews): their links
+  // Website pages with nothing real to show yet (no posts, no real jobs, clients or reviews): their links
   // are left out of the header and footer until there is (globals.css, "data-site-empty").
   const empty = emptySiteSections(await siteForPages()).join(" ");
   return (

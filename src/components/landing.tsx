@@ -3,13 +3,14 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
-import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
+import { CONTACT_EMAIL, CONTACT_WHATSAPP, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { IntroPreviewCards } from "@/components/app-onboarding";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
 import { mediaUrl } from "@/lib/rich-text";
-import { HOURLY_RATES, PLAN_IDS, PLANS, estimateBill, formatRupees, planLines } from "@/lib/plans";
+import { HOURLY_RATES, PLAN_IDS, PLANS, USD_RUPEES, approxUsd, estimateBill, formatRupees } from "@/lib/plans";
+import { PlanCardDetails } from "@/components/plan-card";
 
 /** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
 const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, daysOpen: 4 };
@@ -23,7 +24,7 @@ const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, da
 const STATES: { tone: string; glyph: string; title: string; text: string }[] = [
   { tone: "building", glyph: "building", title: "Building", text: "A pull request opens. Mayfly builds it and posts one link on the PR." },
   { tone: "awake", glyph: "awake", title: "Awake", text: "Reviewers click the link and see the change running in seconds." },
-  { tone: "asleep", glyph: "asleep", title: "Asleep", text: "After a quiet half hour the preview stops. Nothing runs, nothing bills." },
+  { tone: "asleep", glyph: "asleep", title: "Asleep", text: "When nobody has visited for a while, the preview stops. Nothing runs, nothing bills." },
   { tone: "removed", glyph: "failed", title: "Removed", text: "Merge or close the PR and the preview is deleted for you." },
 ];
 
@@ -48,7 +49,7 @@ const MOMENTS: { at: number; when: string; what: string }[] = [
   { at: 100, when: "Tue 16:15", what: "Merged, and the preview is gone" },
 ];
 
-type SocialId = "github" | "linkedin" | "x" | "whatsapp" | "email";
+type SocialId = "linkedin" | "x" | "whatsapp" | "email";
 
 /**
  * Footer icons: the social profiles, then WhatsApp and email (the same settings as the Contact us page). An icon
@@ -56,7 +57,6 @@ type SocialId = "github" | "linkedin" | "x" | "whatsapp" | "email";
  */
 const SOCIAL: { id: SocialId; label: string; href: string; sameTab?: boolean }[] = [
   { id: "linkedin", label: "LinkedIn", href: LINKEDIN_URL },
-  { id: "github", label: "GitHub", href: GITHUB_URL },
   ...(X_URL ? [{ id: "x" as const, label: "X", href: X_URL }] : []),
   { id: "whatsapp", label: "WhatsApp", href: CONTACT_WHATSAPP ? `https://wa.me/${CONTACT_WHATSAPP}` : "" },
   { id: "email", label: "Email", href: CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : "", sameTab: true },
@@ -76,13 +76,6 @@ function SocialIcon({ id }: { id: SocialId }) {
       <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="M3.5 6.5 12 13l8.5-6.5" />
-      </svg>
-    );
-  }
-  if (id === "github") {
-    return (
-      <svg {...common} fill="currentColor">
-        <path d="M12 .5C5.73.5.75 5.48.75 11.76c0 4.97 3.22 9.18 7.69 10.66.56.1.77-.24.77-.54 0-.27-.01-1.15-.02-2.09-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 .1.72 2.64 2.72 1.9.08-.74.39-1.25.71-1.54-2.5-.28-5.12-1.25-5.12-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.7 10.7 0 0 1 2.82-.38c.96 0 1.92.13 2.82.38 2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08 0 1.5-.01 2.71-.01 3.08 0 .3.2.65.77.54A11.02 11.02 0 0 0 23.25 11.76C23.25 5.48 18.27.5 12 .5z" />
       </svg>
     );
   }
@@ -119,14 +112,13 @@ const ACTION = { awake: "Open", asleep: "Wake", building: "Logs" } as const;
 
 /**
  * The product, shown under the headline: the real Previews page (a screenshot with sample pull requests on Mayfly's
- * own sample repos, light and dark to match the site's theme) and, over its corner, the comment Mayfly posts on a
- * pull request. The comment copies the layout of readyComment() in src/lib/lifecycle.ts; its values are an example.
+ * own sample repos, light and dark to match the site's theme).
  */
 function ProductPicture() {
   const alt =
     "Mayfly's Previews page: five pull requests across three repositories, three awake and two asleep, each with its status, last visit, cost and an Open or Wake button.";
   return (
-    <figure className="lp-product" aria-label="What Mayfly looks like: the Previews page and the comment it posts on a pull request">
+    <figure className="lp-product" aria-label="What Mayfly looks like: the Previews page">
       <div className="lp-shot lp-shot-real">
         <div className="lp-shot-bar" aria-hidden="true">
           <span className="lp-shot-dots">
@@ -140,43 +132,7 @@ function ProductPicture() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="lp-shot-img lp-shot-img-dark" src="/screens/board-dark.webp" width={1920} height={1140} alt={alt} loading="lazy" />
       </div>
-      <PrComment />
     </figure>
-  );
-}
-
-/** The comment on the pull request, drawn like GitHub shows it. Example values; the wording is Mayfly's own. */
-function PrComment() {
-  return (
-    <div className="lp-prc" role="img" aria-label="The comment Mayfly posts on a pull request: Mayfly preview ready, with an Open preview link, the commit, and when it sleeps.">
-      <div className="lp-prc-head">
-        <span className="lp-prc-avatar" aria-hidden="true">
-          <MayflyMark className="lp-prc-mark" />
-        </span>
-        <span>
-          <b>mayfly</b> <span className="lp-prc-bot">bot</span> commented on <b>#42</b>
-        </span>
-      </div>
-      <div className="lp-prc-body">
-        <p className="lp-prc-title">Mayfly preview ready</p>
-        <p className="lp-prc-open">
-          <span>Open preview</span>
-        </p>
-        <dl>
-          <div>
-            <dt>Commit</dt>
-            <dd>
-              <code>9f2c1a7e</code> on <code>feat/export</code>
-            </dd>
-          </div>
-          <div>
-            <dt>Sleep</dt>
-            <dd>Sleeps when nobody visits and wakes on the next visit.</dd>
-          </div>
-        </dl>
-        <p className="lp-prc-foot">Removed when the pull request is closed or merged.</p>
-      </div>
-    </div>
   );
 }
 
@@ -224,7 +180,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   const vision = (typeof home.vision === "string" && home.vision.trim()) || aboutVision || "Let everyone on a team see a change working before it ships, without paying for servers that sit idle.";
   const serviceCards = content.services.filter((item) => item.published !== false).slice(0, 3);
   const customTitle = typeof home.title === "string" && home.title !== DEFAULT_HOME_TITLE ? home.title : null;
-  const homeExtras = content.testimonials.some((t) => t.featured === true && t.sample !== true) || content.clients.some((c) => c.sample !== true) ? content : null;
   const [live, setLive] = useState<Live>(null);
   const [signedIn, setSignedIn] = useState(false);
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
@@ -309,28 +264,39 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       <div className="lp-hero-band">
         <div className="lp-hero-grid">
           <section className="lp-hero2" aria-labelledby="lp-title">
-            <p className="lp-badge">
-              <i aria-hidden="true" />
-              <span>{live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}</span>
-            </p>
-            <h1 id="lp-title">
-              {customTitle ?? (
-                <>
-                  A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
-                  nobody&apos;s looking.
-                </>
-              )}
-            </h1>
-            {typeof home.intro === "string" && home.intro ? <p className="lp-lede2">{home.intro}</p> : null}
-            <div className="lp-cta">
-              <a className="lp-btn lp-btn-lg" href={startHref}>
-                Start free
-              </a>
-              <a className="lp-btn-ghost lp-btn-lg" href="#how">
-                See how it works
-              </a>
+            <div className="lp-hero-lead">
+              <p className="lp-badge">
+                <i aria-hidden="true" />
+                <span>{live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}</span>
+              </p>
+              <h1 id="lp-title">
+                {customTitle ?? (
+                  <>
+                    A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
+                    nobody&apos;s looking.
+                  </>
+                )}
+              </h1>
+              {typeof home.intro === "string" && home.intro ? <p className="lp-lede2">{home.intro}</p> : null}
             </div>
-            <VideoButton />
+            <div className="lp-hero-actions">
+              <a className="lp-video-link lp-hero-watch" href="#video">
+                <span className="lp-video-link-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                    <path d="M8 5.5v13l10.5-6.5z" />
+                  </svg>
+                </span>
+                Watch Mayfly in 3 minutes
+              </a>
+              <div className="lp-cta">
+                <a className="lp-btn lp-btn-lg" href={startHref}>
+                  Start free
+                </a>
+                <a className="lp-btn-ghost lp-btn-lg" href="#how">
+                  See how it works
+                </a>
+              </div>
+            </div>
             <ul className="lp-hero-facts">
               {usps.map((usp) => (
                 <li key={usp}>{usp}</li>
@@ -339,12 +305,22 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           </section>
           <div className="lp-shot-wrap lp-product-wrap">
             <ProductPicture />
+            <HeroVideo />
+            <details className="lp-video-summary lp-hero-video-summary">
+              <summary>Read a summary</summary>
+              <ol>
+                <li>A pull request opens and Mayfly builds a preview.</li>
+                <li>When nobody visits, the preview sleeps and costs nothing.</li>
+                <li>A reviewer opens the link and the preview wakes.</li>
+                <li>When the pull request is merged or closed, the preview is removed.</li>
+              </ol>
+            </details>
           </div>
         </div>
       </div>
 
       <section className="lp-proof" aria-labelledby="lp-proof-title">
-        <h2 id="lp-proof-title">Why teams can rely on it</h2>
+        <h2 id="lp-proof-title">What Mayfly does</h2>
         <ul>
           {PROOF.map((item) => (
             <li key={item.title}>
@@ -369,7 +345,11 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             <p className="lp-kicker">What we offer</p>
             <h2 id="lp-services-title">Services</h2>
           </div>
-          <a href="/services">See all services</a>
+          <div className="lp-services-actions">
+            <a className="lp-btn" href="/contact">
+              Book a demo
+            </a>
+          </div>
         </div>
         <div className="lp-services-body">
           <figure className="lp-service-previews">
@@ -378,22 +358,25 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             </div>
             <figcaption>Three pull request previews: one asleep, one building, and one ready to open.</figcaption>
           </figure>
-          {serviceCards.length ? (
-            <ul className="lp-service-cards">
-              {serviceCards.map((item) => {
-                const href = typeof item.ctaHref === "string" && item.ctaHref ? item.ctaHref : `/services#${String(item.slug ?? "")}`;
-                const label = typeof item.ctaLabel === "string" && item.ctaLabel ? item.ctaLabel : "Learn more";
-                return (
-                  <li key={item.id}>
-                    <h3>{String(item.name)}</h3>
-                    <p>{String(item.summary ?? "")}</p>
-                    {typeof item.priceNote === "string" && item.priceNote ? <p className="lp-service-price">{item.priceNote}</p> : null}
-                    <a href={href}>{label}</a>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
+          <div className="lp-services-copy">
+            {serviceCards.length ? (
+              <ul className="lp-service-cards">
+                {serviceCards.map((item) => {
+                  const href = typeof item.ctaHref === "string" && item.ctaHref ? item.ctaHref : `/services#${String(item.slug ?? "")}`;
+                  const label = typeof item.ctaLabel === "string" && item.ctaLabel ? item.ctaLabel : "Learn more";
+                  const price = typeof item.priceNote === "string" ? item.priceNote : "";
+                  return (
+                    <li key={item.id}>
+                      <h3>{String(item.name ?? "")}</h3>
+                      <p>{String(item.summary ?? "")}</p>
+                      {price ? <p className="lp-service-price">{price}</p> : null}
+                      <a href={label === "Start free" ? startHref : href}>{label}</a>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
         </div>
       </section>
 
@@ -424,7 +407,9 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               aria-label="A preview builds in seconds, is awake while people look at it, sleeps for most of its life, and is removed when the pull request is merged."
             >
               {LIFE.map((part, index) => (
-                <span key={index} data-life={part.state} style={{ flexGrow: part.share }} />
+                <span key={index} data-life={part.state} style={{ flexGrow: part.share }}>
+                  <span className="visually-hidden">{part.state === "build" ? "Building" : part.state === "awake" ? "Awake" : "Asleep"}</span>
+                </span>
               ))}
               {MOMENTS.map((moment) => (
                 <i key={moment.what} className="lp-tick" style={{ left: `${moment.at}%` }} />
@@ -440,8 +425,18 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               ))}
             </ol>
             <p className="lp-key">
-              <span data-life="build" /> building <span data-life="awake" /> awake <span data-life="asleep" /> asleep{" "}
-              <span data-life="removed" /> removed
+              <span>
+                <i data-life="build" aria-hidden="true" /> Building
+              </span>
+              <span>
+                <i data-life="awake" aria-hidden="true" /> Awake
+              </span>
+              <span>
+                <i data-life="asleep" aria-hidden="true" /> Asleep
+              </span>
+              <span>
+                <i data-life="removed" aria-hidden="true" /> Removed
+              </span>
             </p>
           </figure>
           {/* Old links to /#who and /#use-cases land here: who it is for, in one line. */}
@@ -458,50 +453,33 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           <p className="lp-kicker">Plans</p>
           <h2 id="lp-plans-title">Pay for the hours someone is looking.</h2>
           <p className="lp-app-lede">
-            Idle previews sleep and cost nothing, so you pay only while a preview is awake, billed by the second.
+            Pay as you go starts at ₹1.50 an awake hour. Small is ₹1.50, Standard is ₹3, and Large is ₹6. Previews sleep when nobody has visited for a while, so you pay only while someone is looking, billed by the second.
           </p>
-          <ul className="lp-plans">
+          <ul className="pr-grid">
             {PLAN_IDS.map((id) => {
               const plan = PLANS[id];
               return (
-                <li key={plan.id} data-plan={plan.id}>
-                  {plan.id === "payg" ? <span className="lp-plan-badge">Most popular</span> : null}
-                  <h3>{plan.name}</h3>
-                  <p className="lp-plan-price">
-                    {plan.id === "payg" ? (
-                      <>
-                        <span>from</span> <strong>{formatRupees(HOURLY_RATES.small)}</strong> <span>{plan.per}</span>
-                      </>
+                <li key={plan.id} className="pr-card" data-plan={plan.id} data-featured={plan.id === "payg" ? "1" : undefined}>
+                  <PlanCardDetails plan={plan} heading="h3" badge={plan.id === "payg" ? "Most popular" : null} />
+                  {plan.id === "sandbox" ? null : (
+                  <div className="pr-card-foot">
+                    {plan.id === "enterprise" ? (
+                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href="/contact">
+                        Contact sales
+                      </a>
                     ) : (
-                      <>
-                        <strong>{plan.price}</strong> <span>{plan.per}</span>
-                      </>
+                      <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?new=1"}>
+                        {signedIn || userSignedIn ? "Choose this plan" : "Sign up"}
+                      </a>
                     )}
-                  </p>
-                  <p className="lp-plan-blurb">{plan.blurb}</p>
-                  <ul>
-                    {planLines(plan).map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                  {plan.id === "enterprise" ? (
-                    <a className="lp-btn-ghost lp-plan-cta" href="/contact" target="_blank" rel="noopener">
-                      Contact sales
-                    </a>
-                  ) : plan.id === "payg" ? (
-                    <a className="lp-btn lp-plan-cta" href={signedIn || userSignedIn ? "/pricing" : "/signin?new=1"}>
-                      {signedIn || userSignedIn ? "Choose this plan" : "Sign up"}
-                    </a>
-                  ) : (
-                    <a className="lp-btn-ghost lp-plan-cta" href={startHref}>
-                      Start free
-                    </a>
+                  </div>
                   )}
                 </li>
               );
             })}
           </ul>
           <div className="lp-est-grid" id="estimate">
+            <div className="lp-est-col">
             <div className="lp-est-card">
               <p className="lp-est-kicker">Example estimate — illustrative, not a quote</p>
               <div className="lp-est-row">
@@ -519,14 +497,25 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 <span style={{ width: "100%" }} />
               </span>
               <p className="lp-est-foot">
-                Assumes {EXAMPLE.pullRequests} pull requests a month, Standard size at ₹3 per awake hour, {EXAMPLE.hoursAwake} awake hours each, and{" "}
+                Assumes {EXAMPLE.pullRequests} pull requests a month, Standard size at {formatRupees(HOURLY_RATES.standard)} per awake hour, {EXAMPLE.hoursAwake} awake hours each, and{" "}
                 {EXAMPLE.daysOpen} days open. Your numbers will differ.
               </p>
+            </div>
+            <p className="lp-currency-note">
+              Prices are in Indian rupees (₹) and paid through Razorpay. Also in USD, as a comparison at ₹{USD_RUPEES} to $1: Small about{" "}
+              {approxUsd(HOURLY_RATES.small)}, Standard about {approxUsd(HOURLY_RATES.standard)}, and Large about {approxUsd(HOURLY_RATES.large)} an awake
+              hour. Those dollar amounts are not a price. Working in another currency?{" "}
+              <a href="/contact" target="_blank" rel="noopener">Contact us</a>.
+            </p>
+            <a className="lp-btn lp-btn-lg lp-plans-cta" href="/pricing#calculator">
+              Estimate your bill
+            </a>
             </div>
   
             <div className="lp-includes-wrap">
               <h3 className="lp-includes-title">Every plan includes</h3>
               <ul className="lp-includes">
+                <li>Previews sleep when nobody visits and wake on the next visit</li>
                 <li>A link on each pull request</li>
                 <li>Feedback pins on the preview</li>
                 <li>Previews removed when the pull request closes</li>
@@ -536,20 +525,12 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               </p>
             </div>
           </div>
-          <p className="lp-currency-note">
-            Prices are in Indian rupees (₹) and paid through Razorpay. Working in another currency?{" "}
-            <a href="/contact" target="_blank" rel="noopener">
-              Ask us
-            </a>
-            .
-          </p>
-          <a className="lp-btn lp-btn-lg lp-plans-cta" href="/pricing#calculator">
-            Estimate your bill
-          </a>
         </section>
       </div>
 
-      {homeExtras ? <HomeExtras site={homeExtras} /> : null}
+      <HomeClients site={content} />
+
+      <HomeQuotes site={content} />
 
       <section className="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
         <div className="lp-faq-intro">
@@ -574,17 +555,11 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
           <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
           <div className="lp-final-actions">
-            <a className="lp-btn lp-btn-lg" href={startHref}>
-              Start free
-            </a>
             <a className="lp-btn-ghost lp-btn-lg" href="/docs">
               Read the docs
             </a>
             <a className="lp-btn-ghost lp-btn-lg" href="/contact">
               Contact us
-            </a>
-            <a className="lp-btn-ghost lp-btn-lg" href="/careers">
-              Careers
             </a>
           </div>
         </div>
@@ -598,50 +573,120 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
 const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
 
-/** Featured testimonials and client logos from Admin → Website, shown only once there are some. */
-function HomeExtras({ site }: { site: PublicSite }) {
-  // Sample testimonials (made-up names) never go on the home page.
-  const quotes = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3);
-  const logos = site.clients.filter((c) => c.sample !== true).slice(0, 12);
+/** Mock reviews for the home page until a real customer can be named. */
+const MOCK_TESTIMONIALS = [
+  {
+    id: "mock-1",
+    name: "Asha Raman",
+    role: "Engineering lead",
+    company: "Cedar Labs",
+    quote: "Our reviewers open the preview link straight from the pull request. We stopped scheduling walkthrough calls just to show a change.",
+  },
+  {
+    id: "mock-2",
+    name: "Rohan Mehta",
+    role: "Product designer",
+    company: "Northline Studio",
+    quote: "I can check spacing and copy on a real page before anything is merged, and pin feedback right where it belongs.",
+  },
+  {
+    id: "mock-3",
+    name: "Meera Iyer",
+    role: "QA engineer",
+    company: "Harbor Retail",
+    quote: "Testing each change on its own preview means bugs are found before they reach staging.",
+  },
+];
+
+/** Mock clients and partners for the home page until a real team can be named. */
+const MOCK_CLIENTS: { id: string; name: string; kind: "client" | "partner"; blurb: string; logo: string }[] = [
+  { id: "mock-client-1", name: "Example Labs", kind: "client", blurb: "A product team that reviews every pull request on its own preview.", logo: "" },
+  { id: "mock-client-2", name: "Demo Retail", kind: "client", blurb: "Testers check each change before it reaches staging.", logo: "" },
+  { id: "mock-client-3", name: "Placeholder Apps", kind: "client", blurb: "A small team that pays only for the hours its previews are awake.", logo: "" },
+  { id: "mock-partner-1", name: "Northline Studio", kind: "partner", blurb: "A design agency that shares preview links for sign-off.", logo: "" },
+  { id: "mock-partner-2", name: "Example Cloud", kind: "partner", blurb: "A hosting partner for teams that want previews close to their apps.", logo: "" },
+  { id: "mock-partner-3", name: "Demo Dev Community", kind: "partner", blurb: "A developer community that runs workshops on pull request previews.", logo: "" },
+];
+
+function monogram(name: string) {
+  const words = name.split(/\s+/).filter((word) => /^[\p{L}\p{N}]/u.test(word));
+  return (words.slice(0, 2).map((word) => [...word][0]).join("") || "?").toUpperCase();
+}
+
+/** Real clients and partners when they exist; otherwise the mock set, labelled as samples. */
+function HomeClients({ site }: { site: PublicSite }) {
+  const real = site.clients.filter((c) => c.sample !== true).slice(0, 6);
+  const sample = real.length === 0;
+  const items = sample
+    ? MOCK_CLIENTS
+    : real.map((client) => ({
+        id: client.id,
+        name: String(client.name),
+        kind: client.kind === "client" || !client.kind ? "client" : "partner",
+        blurb: typeof client.blurb === "string" ? client.blurb : "",
+        logo: typeof client.logo === "string" ? client.logo : "",
+      }));
+  const groups = [
+    { id: "client", title: "Clients", items: items.filter((item) => item.kind === "client") },
+    { id: "partner", title: "Partners", items: items.filter((item) => item.kind !== "client") },
+  ].filter((group) => group.items.length);
   return (
-    <section className="lp-section ws-home-extras" aria-label="Customers">
-      {logos.length ? (
-        <div className="ws-home-logos">
-          <p className="lp-kicker">Teams we work with</p>
-          <ul>
-            {logos.map((client) => (
-              <li key={client.id}>
-                {typeof client.logo === "string" ? (
+    <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
+      <p className="lp-kicker">{sample ? "Sample clients and partners" : "Clients and partners"}</p>
+      <h2 id="lp-clients-title">{sample ? "Example teams" : "Teams we work with"}</h2>
+      {sample ? <p className="lp-app-lede">These names are mock data. They show how clients and partners look, and they are not real customers.</p> : null}
+      {groups.map((group) => (
+        <div key={group.id} className="lp-client-group">
+          <h3>{group.title}</h3>
+          <ul className="ws-grid ws-logos">
+            {group.items.map((item) => (
+              <li key={item.id} className="ws-card ws-logo-card">
+                {sample ? <p className="ws-sample">{item.kind === "client" ? "Sample, not a real client" : "Sample, not a real partner"}</p> : null}
+                {item.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={mediaUrl(client.logo)} alt={String(client.name)} loading="lazy" />
+                  <img className="ws-logo" src={mediaUrl(item.logo)} alt="" />
                 ) : (
-                  <span>{String(client.name)}</span>
+                  <span className="ws-logo ws-logo-initial" aria-hidden="true">
+                    {monogram(item.name)}
+                  </span>
                 )}
+                <h3>{item.name}</h3>
+                {item.blurb ? <p>{item.blurb}</p> : null}
               </li>
             ))}
           </ul>
-          <a href="/clients">See our clients and partners</a>
         </div>
-      ) : null}
-      {quotes.length ? (
-        <div className="ws-home-quotes">
-          <p className="lp-kicker">What customers say</p>
-          <div className="ws-grid ws-quotes">
-            {quotes.map((item) => (
-              <figure key={item.id} className="ws-card ws-quote">
-                <blockquote>“{String(item.quote)}”</blockquote>
-                <figcaption>
-                  <span>
-                    <strong>{String(item.name)}</strong>
-                    {item.company || item.role ? <small>{[item.role, item.company].filter(Boolean).map(String).join(", ")}</small> : null}
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-          <a href="/testimonials">Read more reviews</a>
-        </div>
-      ) : null}
+      ))}
+      {sample ? null : <a href="/clients">See our clients and partners</a>}
+    </section>
+  );
+}
+
+/** Real featured reviews when they exist; otherwise the mock set, labelled as samples. */
+function HomeQuotes({ site }: { site: PublicSite }) {
+  const real = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3);
+  const sample = real.length === 0;
+  const quotes = sample ? MOCK_TESTIMONIALS : real;
+  return (
+    <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
+      <p className="lp-kicker">{sample ? "Sample testimonials" : "What customers say"}</p>
+      <h2 id="lp-quotes-title">{sample ? "Example reviews" : "What customers say"}</h2>
+      {sample ? <p className="lp-app-lede">These quotes are mock data. They show how a review looks, and they are not from real customers.</p> : null}
+      <div className="ws-grid ws-quotes">
+        {quotes.map((item) => (
+          <figure key={item.id} className="ws-card ws-quote" data-sample={sample ? "1" : undefined}>
+            {sample ? <p className="ws-sample">Sample review, not a real customer</p> : null}
+            <blockquote>“{String(item.quote)}”</blockquote>
+            <figcaption>
+              <span>
+                <strong>{String(item.name)}</strong>
+                {item.company || item.role ? <small>{[item.role, item.company].filter(Boolean).map(String).join(", ")}</small> : null}
+              </span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {sample ? null : <a href="/testimonials">Read more reviews</a>}
     </section>
   );
 }
@@ -656,16 +701,14 @@ export const NAV_LINKS = [
   { href: "/faq", label: "FAQs" },
 ];
 
-/** Company menu: the pages that are not already in the header row. */
+/** Company pages in the header menu, on desktop and on a phone. About us and FAQs are header links. */
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
-  { href: "/clients", label: "Clients and partners", text: "Companies on the site" },
-  { href: "/testimonials", label: "Testimonials", text: "Reviews from teams" },
-  { href: "/careers", label: "Careers", text: "Jobs and internships" },
-  { href: "/app", label: "Get the app", text: "Mayfly on your phone" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
-  { href: "/privacy", label: "Privacy Policy", text: "What we collect and why" },
-  { href: "/terms", label: "Terms of Service", text: "The terms for using Mayfly" },
+  { href: "/clients", label: "Clients and partners", text: "Teams we work with" },
+  { href: "/testimonials", label: "Testimonials", text: "What customers say" },
+  { href: "/careers", label: "Careers", text: "Open roles" },
+  { href: "/app", label: "Phone app", text: "Mayfly on your phone" },
 ];
 
 /** Phone menu: the same pages as the header, in short groups. */
@@ -673,7 +716,7 @@ const MOBILE_GROUPS: { title: string; links: { href: string; label: string }[] }
   { title: "Pages", links: NAV_LINKS },
   {
     title: "Company",
-    links: COMPANY_LINKS.filter((link) => link.href !== "/privacy" && link.href !== "/terms").map(({ href, label }) => ({ href, label })),
+    links: COMPANY_LINKS.map(({ href, label }) => ({ href, label })),
   },
   {
     title: "Legal",
@@ -995,7 +1038,7 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
       { href: "/#how", label: "How it works" },
       { href: "/services", label: "Services" },
       { href: "/pricing", label: "Pricing" },
-      { href: "/app", label: "Get the app" },
+      { href: "/app", label: "Phone app" },
     ],
   },
   {
@@ -1042,88 +1085,109 @@ const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }
 export const FooterSignedInContext = createContext(false);
 
 /**
- * "Watch the 3-minute video" under the hero's buttons: opens the video in a dialog, so the home page stays short.
- * Nothing downloads until the dialog opens and someone presses play. Old links to /#video open it too.
+ * The intro plays once over the hero picture, then the picture is shown. It does not loop or replay.
+ * Browsers may block sound until someone unmutes. Reduced motion waits for Play. Old links to /#video still land here.
  */
-function VideoButton() {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (window.location.hash === "#video") {
-      setOpen(true);
-      ref.current?.showModal();
-    }
-  }, []);
-  function close() {
-    ref.current?.querySelector("video")?.pause();
-    ref.current?.close();
-  }
-  return (
-    <>
-      <button
-        type="button"
-        className="lp-video-link"
-        onClick={() => {
-          setOpen(true);
-          ref.current?.showModal();
-        }}
-      >
-        <span className="lp-video-link-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-            <path d="M8 5.5v13l10.5-6.5z" />
-          </svg>
-        </span>
-        Watch Mayfly in 3 minutes
-      </button>
-      <dialog
-        ref={ref}
-        className="lp-video-dialog"
-        aria-label="Mayfly in 3 minutes"
-        onClose={() => ref.current?.querySelector("video")?.pause()}
-        onClick={(event) => {
-          if (event.target === ref.current) close();
-        }}
-      >
-        <div className="lp-video-dialog-head">
-          <h2>Mayfly in 3 minutes</h2>
-          <button type="button" className="lp-video-close" onClick={close} aria-label="Close video">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </div>
-        {open ? <IntroVideo /> : null}
-        <p>A narrated walkthrough: a pull request opens, its preview builds, sleeps, wakes for a reviewer and is removed on merge. It has sound.</p>
-      </dialog>
-    </>
-  );
-}
+function HeroVideo() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const started = useRef(false);
+  const finished = useRef(false);
+  const [active, setActive] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [needsPlay, setNeedsPlay] = useState(false);
 
-/** The 3-minute intro. Nothing downloads until someone presses play; it never plays by itself. */
-function IntroVideo() {
-  const ref = useRef<HTMLVideoElement>(null);
-  const [started, setStarted] = useState(false);
+  function showPicture() {
+    finished.current = true;
+    const video = videoRef.current;
+    if (video) {
+      video.loop = false;
+      video.pause();
+    }
+    wrapRef.current?.parentElement?.setAttribute("data-video", "done");
+    setActive(false);
+    setMuted(false);
+    setNeedsPlay(false);
+  }
+
+  async function playVideo(fromGesture: boolean) {
+    const video = videoRef.current;
+    if (!video || finished.current || video.ended) return;
+    started.current = true;
+    setActive(true);
+    setNeedsPlay(false);
+    video.loop = false;
+    video.muted = false;
+    try {
+      await video.play();
+      setMuted(false);
+    } catch {
+      if (fromGesture) {
+        setNeedsPlay(true);
+        return;
+      }
+      video.muted = true;
+      try {
+        await video.play();
+        setMuted(true);
+      } catch {
+        started.current = false;
+        setActive(false);
+        setNeedsPlay(true);
+      }
+    }
+  }
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const video = videoRef.current;
+    const observed = wrap?.parentElement ?? wrap;
+    if (!wrap || !video || !observed) return;
+    video.loop = false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (window.location.hash === "#video") wrap.scrollIntoView({ block: "center" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (finished.current || video.ended) return;
+        const visible = entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.35);
+        if (!visible) {
+          if (!video.paused) video.pause();
+          return;
+        }
+        if (!started.current) {
+          if (reduce && window.location.hash !== "#video") {
+            setNeedsPlay(true);
+            return;
+          }
+          void playVideo(false);
+          return;
+        }
+        if (video.paused) void video.play().catch(() => {});
+      },
+      { threshold: [0.35] },
+    );
+    observer.observe(observed);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, []);
+
   return (
-    <div className="lp-video-frame" data-started={started ? "1" : undefined}>
+    <div className="lp-hero-video" id="video" ref={wrapRef} data-active={active ? "1" : undefined}>
       <video
-        ref={ref}
+        ref={videoRef}
         src="/media/mayfly-intro.mp4"
         poster="/media/mayfly-intro-poster.jpg"
-        preload="none"
+        preload="metadata"
         playsInline
-        controls={started}
-        onPlay={() => setStarted(true)}
+        controls={active}
+        loop={false}
+        onEnded={showPicture}
         aria-label="Mayfly in 3 minutes, a narrated video"
       />
-      {started ? null : (
-        <button
-          type="button"
-          className="lp-video-play"
-          onClick={() => {
-            setStarted(true);
-            void ref.current?.play().catch(() => {});
-          }}
-        >
+      {needsPlay ? (
+        <button type="button" className="lp-video-play" onClick={() => void playVideo(true)}>
           <span className="lp-video-play-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
               <path d="M8 5.5v13l10.5-6.5z" />
@@ -1134,7 +1198,22 @@ function IntroVideo() {
             <small>3:02 · with sound</small>
           </span>
         </button>
-      )}
+      ) : null}
+      {muted && active ? (
+        <button
+          type="button"
+          className="lp-hero-unmute"
+          onClick={() => {
+            const video = videoRef.current;
+            if (!video) return;
+            video.muted = false;
+            setMuted(false);
+            void video.play().catch(() => {});
+          }}
+        >
+          Unmute
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -1198,7 +1277,7 @@ export function LandingFooter(props: { signedIn?: boolean }) {
 }
 
 /**
- * The footer inside the app: one quiet line. The full site footer (How it works, Who it is for, Get the app…) is for
+ * The footer inside the app: one quiet line. The full site footer (How it works, Who it is for, Phone app…) is for
  * the website; inside the app it only pushed the page down.
  */
 export function AppFooter() {
