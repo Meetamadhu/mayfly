@@ -11129,6 +11129,19 @@ html[data-theme="dark"] .lp > .lp-band-plans .lp-plans > li,
 html[data-theme="dark"] .lp > .lp-band-plans .lp-est-card,
 html[data-theme="dark"] .lp > .lp-band-plans .lp-includes li { background: #0f172b; }
 
+/* Light mode: bands alternate and sit flush, so each section is a stripe you can scan. */
+html:not([data-theme="dark"]) .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) {
+  margin-top: 0;
+  border-top: 1px solid #c9d5e2;
+}
+html:not([data-theme="dark"]) .lp .lp-hero-band { background-color: #ffffff; }
+html:not([data-theme="dark"]) .lp > :is(.lp-proof, .lp-services, .lp-band-plans, .lp-quotes) { background: #e8f1f6; }
+html:not([data-theme="dark"]) .lp > :is(.lp-vision, .lp-band-how, .lp-clients, .lp-faq) { background: #ffffff; }
+html:not([data-theme="dark"]) .lp :is(.lp-proof li, .lp-states > li, .lp-service-cards > li, .ws-card, .lp-band-plans .pr-card, .lp-includes > li) {
+  background: #ffffff;
+  border-color: #c5d2e0;
+}
+
 /* Type scale. The page title leads. Section titles step down. A sentence is not a headline. */
 .lp .lp-hero2 h1,
 .lp[data-shell] .lp-hero2 h1,

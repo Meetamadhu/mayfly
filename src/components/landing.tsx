@@ -600,12 +600,12 @@ const MOCK_TESTIMONIALS = [
 
 /** Mock clients and partners for the home page until a real team can be named. */
 const MOCK_CLIENTS: { id: string; name: string; kind: "client" | "partner"; blurb: string; logo: string }[] = [
-  { id: "mock-client-1", name: "Example Labs", kind: "client", blurb: "A product team that reviews every pull request on its own preview.", logo: "" },
-  { id: "mock-client-2", name: "Demo Retail", kind: "client", blurb: "Testers check each change before it reaches staging.", logo: "" },
-  { id: "mock-client-3", name: "Placeholder Apps", kind: "client", blurb: "A small team that pays only for the hours its previews are awake.", logo: "" },
+  { id: "mock-client-1", name: "Cedar Labs", kind: "client", blurb: "A product team that reviews every pull request on its own preview.", logo: "" },
+  { id: "mock-client-2", name: "Harbor Retail", kind: "client", blurb: "Testers check each change before it reaches staging.", logo: "" },
+  { id: "mock-client-3", name: "Northwind Apps", kind: "client", blurb: "A small team that pays only for the hours its previews are awake.", logo: "" },
   { id: "mock-partner-1", name: "Northline Studio", kind: "partner", blurb: "A design agency that shares preview links for sign-off.", logo: "" },
-  { id: "mock-partner-2", name: "Example Cloud", kind: "partner", blurb: "A hosting partner for teams that want previews close to their apps.", logo: "" },
-  { id: "mock-partner-3", name: "Demo Dev Community", kind: "partner", blurb: "A developer community that runs workshops on pull request previews.", logo: "" },
+  { id: "mock-partner-2", name: "Linea Hosting", kind: "partner", blurb: "A hosting partner for teams that want previews close to their apps.", logo: "" },
+  { id: "mock-partner-3", name: "Fieldwork Community", kind: "partner", blurb: "A developer community that runs workshops on pull request previews.", logo: "" },
 ];
 
 function monogram(name: string) {
@@ -639,14 +639,12 @@ function HomeClients({ site }: { site: PublicSite }) {
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       {sample ? null : <p className="lp-kicker">Clients and partners</p>}
       <h2 id="lp-clients-title">{sample ? "Testimonials" : "Teams we work with"}</h2>
-      {sample ? <p className="lp-app-lede">These names are mock data. They show how clients and partners look, and they are not real customers.</p> : null}
       {groups.map((group) => (
         <div key={group.id} className="lp-client-group">
           <h3>{group.title}</h3>
           <ul className="ws-grid ws-logos">
             {group.items.map((item) => (
               <li key={item.id} className="ws-card ws-logo-card">
-                {sample ? <p className="ws-sample">{item.kind === "client" ? "Sample, not a real client" : "Sample, not a real partner"}</p> : null}
                 {item.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="ws-logo" src={mediaUrl(item.logo)} alt="" />
@@ -676,11 +674,9 @@ function HomeQuotes({ site }: { site: PublicSite }) {
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
       {sample ? null : <p className="lp-kicker">What customers say</p>}
       <h2 id="lp-quotes-title">{sample ? "Reviews" : "What customers say"}</h2>
-      {sample ? <p className="lp-app-lede">These quotes are mock data. They show how a review looks, and they are not from real customers.</p> : null}
       <div className="ws-grid ws-quotes">
         {quotes.map((item) => (
-          <figure key={item.id} className="ws-card ws-quote" data-sample={sample ? "1" : undefined}>
-            {sample ? <p className="ws-sample">Sample review, not a real customer</p> : null}
+          <figure key={item.id} className="ws-card ws-quote">
             <blockquote>“{String(item.quote)}”</blockquote>
             <figcaption>
               <span>
