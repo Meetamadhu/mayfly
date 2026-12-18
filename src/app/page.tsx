@@ -6,7 +6,20 @@ import type { PublicSite } from "@/lib/site-content";
 
 export async function generateMetadata(): Promise<Metadata> {
   const home = (await siteForPages()).pages.home;
-  return typeof home.description === "string" && home.description ? { description: home.description } : {};
+  const title = "Mayfly: Sleeping preview environments for pull requests";
+  const description = typeof home.description === "string" && home.description ? home.description : undefined;
+  const image = {
+    url: "/media/mayfly-intro-poster.jpg",
+    width: 848,
+    height: 480,
+    alt: "Mayfly: every pull request deserves its own environment.",
+  };
+  return {
+    title,
+    ...(description ? { description } : {}),
+    openGraph: { title, images: [image], ...(description ? { description } : {}) },
+    twitter: { card: "summary_large_image", title, images: [image.url], ...(description ? { description } : {}) },
+  };
 }
 
 export default async function HomePage() {
@@ -25,7 +38,7 @@ export default async function HomePage() {
     milestones: [],
     legal: { privacy: {}, terms: {} },
   };
-  // Inside the app shell, so the home page has the sidebar like every other page.
+  // Inside the app shell, so the home page shares the site header and footer.
   return (
     <AppShell active="home">
       <Landing site={home} inShell />

@@ -4083,9 +4083,9 @@ html[data-theme="dark"] .admin-card-head .card-repo { color: #b9d8cf; }
 .lp-moments li { display: grid; gap: 0.2rem; font-size: 0.92rem; line-height: 1.4; }
 .lp-moments li:last-child { text-align: right; }
 .lp-when { color: var(--muted); font-size: 0.82rem; }
-.lp-key { display: flex; align-items: center; gap: 0.4rem; margin: 1.1rem 0 0; color: var(--muted); font-size: 0.82rem; }
-.lp-key span { display: inline-block; width: 1.4rem; height: 0.45rem; margin-left: 0.6rem; border-radius: 2px; }
-.lp-key span:first-child { margin-left: 0; }
+.lp-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 1rem; margin: 1.1rem 0 0; color: var(--ink); font-size: 0.82rem; }
+.lp-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.lp-key i { display: inline-block; width: 1.4rem; height: 0.45rem; border-radius: 2px; }
 .lp-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4265,7 +4265,8 @@ html[data-app="1"] .board-content {
 }
 
 /* Bottom tabs */
-html[data-app="1"] .app-tabbar {
+html[data-app="1"] .app-tabbar,
+html[data-app="1"] .app-tabbar[hidden] {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 20;
@@ -6881,10 +6882,13 @@ html[data-theme="dark"] .pr-card[data-plan="sandbox"][data-current="1"] { box-sh
 html[data-theme="dark"] .pr-card[data-plan="payg"][data-current="1"] { box-shadow: inset 0 0 0 1px #3ddbb0; }
 html[data-theme="dark"] .pr-card[data-plan="enterprise"][data-current="1"] { box-shadow: inset 0 0 0 1px #facc15; }
 .pr-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pr-card[data-plan="enterprise"] .pr-card-head { justify-content: flex-start; align-items: baseline; flex-wrap: nowrap; }
+.pr-card[data-plan="enterprise"] .pr-tag { margin-left: auto; }
+.pr-inline-price { font-size: 1.4rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 .pr-card-head h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.01em; }
 .pr-tag { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-size: 0.78rem; font-weight: 700; }
 .pr-price { display: flex; align-items: baseline; gap: 0.45rem; margin: 0; }
-.pr-price strong { font-size: 2.4rem; line-height: 1; letter-spacing: -0.02em; }
+.pr-price strong { font-size: 1.4rem; line-height: 1; letter-spacing: -0.02em; }
 .pr-price span { color: var(--muted); }
 .pr-blurb { margin: 0; color: var(--muted); min-height: 2.9em; }
 .pr-lines { display: grid; gap: 0.55rem; margin: 0; padding: 0.9rem 0 0; border-top: 1px solid var(--line); list-style: none; }
@@ -6908,6 +6912,10 @@ html[data-theme="dark"] .pr-card[data-plan="enterprise"][data-current="1"] { box
 .pr-checkout-foot { display: flex; justify-content: flex-end; gap: 0.6rem; }
 .pr-checkout-foot .np-primary { margin-left: 0; }
 
+/* Tablet landscape: the sidebar leaves a narrow content column, so three plan cards wrap their titles. */
+@media (min-width: 961px) and (max-width: 1199px) {
+  .pr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 960px) {
   .pr-grid { grid-template-columns: minmax(0, 1fr); }
   .pr-blurb { min-height: 0; }
@@ -7757,7 +7765,7 @@ html[data-theme="dark"] .pv-toolbar2 .pv-tab[aria-selected="true"] { border-colo
 .lp-includes { display: grid; gap: 0.6rem; max-width: 40rem; margin: 0; padding: 0; list-style: none; }
 .lp-includes li { display: flex; align-items: center; gap: 0.7rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .lp-includes li::before { content: "✓"; color: var(--brand-text); font-weight: 700; }
-.lp-final { display: grid; justify-items: start; gap: 1.25rem; padding: 3rem max(1rem, calc((100% - 64rem) / 2)); background: #0b1633; color: #fff; }
+.lp-final { display: grid; justify-items: start; gap: 1.25rem; margin-top: 15px; padding: 4.75rem max(1rem, calc((100% - 64rem) / 2)); background: #0b1633; color: #fff; }
 .lp-final h2 { margin: 0; max-width: 34rem; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -0.02em; }
 .lp-final .lp-btn { background: var(--brand); color: var(--on-brand); }
 .lp-final .lp-btn:hover { background: var(--brand-hover); }
@@ -7825,8 +7833,8 @@ html[data-app="1"] .pv-head-actions { gap: 0.5rem; }
   .lp-nav .lp-btn { background: var(--brand); color: var(--on-brand); }
   .lp-band-how .lp-kicker { display: none; }
   .lp-states li { border-top-width: 1px !important; border-top-color: var(--line) !important; }
-  .lp-states li .act-icon { display: none; }
-  .lp-step-num { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-bottom: 0.6rem; border-radius: 50%; background: var(--mint-bg); color: var(--brand-text); font-weight: 700; }
+  .lp-states li .act-icon { display: inline-grid; }
+  .lp-step-num { display: none; }
 }
 @media (max-width: 760px) {
   .lp-nav .lp-brand > span { display: inline !important; color: #fff; font-size: 1.35rem; font-weight: 700; }
@@ -7894,14 +7902,18 @@ html[data-theme="dark"] .lp-nav { background: #0b1322; backdrop-filter: none; }
   .lp-states li > p { align-self: start; }
 }
 @media (max-width: 760px) {
-  .lp-states li { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; align-content: start; column-gap: 0.75rem; padding: 1rem; }
-  .lp-states li > .lp-step-num { margin: 0; }
+  .lp-states li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; align-content: start; column-gap: 0.75rem; padding: 1rem; }
+  .lp-states li > .act-icon { align-self: center; }
   .lp-states li > h3 { margin: 0; min-height: 30px; display: flex; align-items: center; line-height: 1.25; }
   .lp-states li > p { grid-column: 1 / -1; margin: 0.6rem 0 0; }
 }
 
 /* Example estimate: a wide card beside "Every plan includes", amounts in the page font. */
 .lp-est-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem 2rem; align-items: start; margin-top: 1.25rem; }
+.lp-est-col { display: grid; gap: 1rem; align-content: start; justify-items: start; }
+.lp-est-col .lp-est-card { width: 100%; }
+.lp-est-col .lp-currency-note,
+.lp-est-col .lp-plans-cta { margin: 0; }
 .lp-est-card { max-width: none; padding: 1.5rem; gap: 0.6rem; }
 .lp-est-row { align-items: baseline; }
 .lp-est-row > span { min-width: 0; }
@@ -8925,17 +8937,17 @@ a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: cente
 /* Header: Sign up is the one filled button; Contact us is in the menu bar and the phone menu. */
 .site-header .lp-signin { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; font-weight: 650; }
 .site-header .lp-signin:hover { background: #5fe6c2; border-color: #5fe6c2; color: #04130f; }
-/* Hero: three short facts under the buttons. */
+/* Hero: three short facts under the picture and the buttons. */
 .lp-hero-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.92rem; }
 .lp-hero-facts li { display: inline-flex; align-items: center; gap: 0.45rem; }
 .lp-hero-facts li::before { content: ""; width: 0.75rem; height: 0.4rem; margin-top: -0.2rem; border-left: 2px solid var(--brand-line); border-bottom: 2px solid var(--brand-line); transform: rotate(-45deg); }
 @media (max-width: 760px) {
   .lp-cta .lp-btn-ghost.lp-btn-lg { flex: 1 1 100%; }
-  .lp-hero-facts { flex-direction: column; align-items: center; gap: 0.4rem; }
+  .lp-hero-facts { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0.45rem 1rem; }
 }
 /* How it works: the bar and legend use the same colours as the state cards, and removal has a key too. */
 .lp-line > [data-life="asleep"], .lp-key [data-life="asleep"] { background: var(--chart-asleep); }
-.lp-key [data-life="removed"] { width: 3px; height: 0.9rem; background: var(--danger); }
+.lp-key i[data-life="removed"] { width: 3px; height: 0.9rem; background: var(--danger); }
 .lp-line .lp-tick:last-of-type { background: var(--danger); }
 /* Timeline labels start under their tick; the last one ends at the right edge. Phones keep the plain list. */
 @media (min-width: 761px) {
@@ -10075,28 +10087,6 @@ html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 /* ---------- Landing review (Dec 2026): product under the headline, proof row, video as a thumbnail ---------- */
 .lp-product-wrap { margin-top: 0.5rem; }
 .lp-product { position: relative; margin: 0; }
-.lp-prc {
-  position: absolute; right: -1.75rem; top: 5.5rem; width: min(23rem, 40%);
-  border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
-  box-shadow: 0 24px 50px -18px rgba(7, 19, 34, 0.45); font-size: 0.86rem; text-align: left; overflow: hidden;
-}
-.lp-prc-head { display: flex; align-items: center; gap: 0.55rem; padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--line); background: var(--soft); color: var(--muted); }
-.lp-prc-head b { color: var(--ink); font-weight: 650; }
-.lp-prc-avatar { display: grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: #0b1322; }
-.lp-prc-mark { width: 1.05rem; height: 1.05rem; --ink: #fff; --mint: #3ddbb0; }
-.lp-prc-bot { padding: 0 0.4rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.72rem; }
-.lp-prc-body { padding: 0.8rem 0.95rem 0.85rem; }
-.lp-prc-title { margin: 0 0 0.5rem; font-size: 1.02rem; font-weight: 700; }
-.lp-prc-open { margin: 0 0 0.65rem; }
-.lp-prc-open span { color: #0969da; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
-html[data-theme="dark"] .lp-prc-open span { color: #58a6ff; }
-.lp-prc dl { display: grid; margin: 0; border: 1px solid var(--line); border-radius: 6px; }
-.lp-prc dl > div { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0.6rem; padding: 0.4rem 0.6rem; }
-.lp-prc dl > div + div { border-top: 1px solid var(--line); }
-.lp-prc dt { font-weight: 700; }
-.lp-prc dd { margin: 0; color: var(--muted); line-height: 1.45; }
-.lp-prc code { padding: 0.05rem 0.3rem; border-radius: 4px; background: var(--soft); font-size: 0.8rem; }
-.lp-prc-foot { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.8rem; }
 
 .lp-vision, .lp-services { width: min(1100px, calc(100% - 2rem)); margin: 3.25rem auto 0; }
 .lp-vision { display: grid; justify-items: start; gap: 0.65rem; padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
@@ -10137,8 +10127,11 @@ html[data-theme="dark"] .lp-prc-open span { color: #58a6ff; }
   .lp-watch { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   .lp-watch-thumb { max-width: 34rem; }
 }
+/* Tablet: three proof cards are too narrow once the sidebar or the portrait width is in play. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .lp-proof ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
-  .lp-prc { position: static; width: auto; margin: 0.6rem 0 0; box-shadow: none; }
   .lp-proof { margin-top: 2.25rem; }
   .lp-proof ul { grid-template-columns: minmax(0, 1fr); }
   .lp-service-cards { grid-template-columns: minmax(0, 1fr); }
@@ -10311,6 +10304,21 @@ html[data-theme="dark"] .lp-prc-open span { color: #58a6ff; }
 .ws-home-logos img { height: 40px; width: auto; max-width: 160px; object-fit: contain; filter: grayscale(1); opacity: 0.8; }
 .ws-home-logos span { font-weight: 700; color: var(--muted); }
 .ws-home-quotes .ws-quotes { margin: 0.5rem 0 1rem; }
+.lp-quotes .ws-quotes { margin: 0.25rem 0 0; }
+.lp-quotes .lp-app-lede,
+.lp-clients .lp-app-lede { margin-top: 0; }
+.lp-client-group { margin-top: 1.35rem; }
+.lp-client-group > h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.lp-clients .ws-logo-card { text-align: left; }
+.lp-clients .ws-logo-card h3 { margin: 0.15rem 0 0.35rem; font-size: 1.05rem; }
+.lp-clients .ws-logo-card p:not(.ws-sample) { margin: 0; color: var(--muted); }
+.lp-clients .ws-logo-initial { margin-left: 0; }
+@media (min-width: 761px) {
+  .lp-quotes .ws-quotes,
+  .lp-clients .ws-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.lp-quotes .ws-quote,
+.lp-clients .ws-logo-card { padding: 1.6rem 1.75rem; }
 
 /* ── Admin → Website (the content manager). Prefix wa-. ── */
 .wa { display: grid; gap: 1.25rem; }
@@ -10432,8 +10440,8 @@ html[data-theme="dark"] .ws-cta { background: var(--surface); border: 1px solid 
 .ws-in-shell .ws-hero[data-banner] .ws-hero-inner { padding-top: 4.5rem; padding-bottom: 3.75rem; }
 .ws-in-shell .ws-body { width: 100%; padding: 2rem 0 1rem; }
 .ws-in-shell .ws-article { width: min(760px, 100%); padding: 1rem 0 2rem; }
-/* Home and Get the app inside the app shell (sidebar): the content area is narrower, so let the headline wrap. */
-.lp[data-shell] .lp-hero2 h1 { white-space: normal; font-size: clamp(1.45rem, 2vw, 1.85rem); }
+/* Home and Get the app inside the site shell: let the headline wrap. */
+.lp[data-shell] .lp-hero2 h1 { white-space: normal; }
 .lp[data-shell], .lp.lp-in-shell { background: transparent; min-height: 0; }
 
 /* ═════════ Website UX review (Dec 2026) ═════════ */
@@ -10443,10 +10451,14 @@ html[data-site-empty~="careers"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .boa
 html[data-site-empty~="clients"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/clients"],
 html[data-site-empty~="testimonials"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/testimonials"] { display: none; }
 
-/* Website pages: no sidebar, so the page uses the full width and starts a little below the header. */
+/* Public pages use the full width. The sidebar stays on the signed-in product. */
 .board-app[data-site] { grid-template-columns: minmax(0, 1fr); }
 .board-app[data-site] .board-content { padding-top: 2.5rem; }
-.board-app[data-site] .board-content:has(> .lp[data-shell]) { padding-top: 0.5rem; }
+.board-app[data-site] .board-content:has(> .lp[data-shell]) {
+  width: 100%;
+  max-width: none;
+  padding-top: 0.5rem;
+}
 
 /* One page header on every website page: the dark band. In dark mode it gets an edge so it doesn't melt into the page. */
 html[data-theme="dark"] .ws-in-shell .ws-hero { border: 1px solid #1d293d; background: radial-gradient(ellipse 60% 140% at 90% 0%, rgba(61, 219, 176, 0.12), transparent 70%), #0b1324; }
@@ -10454,6 +10466,7 @@ html[data-theme="dark"] .ws-in-shell .ws-hero { border: 1px solid #1d293d; backg
 .ct-page.ws-in-shell .ws-hero { margin-bottom: 0.5rem; }
 .pr-page.ws-in-shell .pr-ws-hero { margin-bottom: 1.25rem; }
 .pr-ws-hero .lp-kicker { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.pr-ws-hero .lp-currency-note { margin: 0.85rem 0 0; max-width: 42rem; color: #c0cbe0; }
 .pr-ws-hero .lp-kicker::before { content: ""; display: inline-block; vertical-align: middle; width: 18px; height: 2px; margin: -2px 10px 0 0; border-radius: 2px; background: currentColor; opacity: 0.8; }
 
 /* Clients without a logo: a monogram, so the name only shows once. */
@@ -10475,6 +10488,9 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
 .lp-video-dialog-head h2 { margin: 0; font-size: 1.2rem; }
 .lp-video-close { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
 .lp-video-dialog p { margin: 0.75rem 0 0; color: var(--muted); }
+.lp-video-summary { margin: 0.75rem 0 0; }
+.lp-video-summary summary { cursor: pointer; font-weight: 650; }
+.lp-video-summary ol { margin: 0.55rem 0 0; padding-left: 1.2rem; color: var(--muted); line-height: 1.5; }
 .lp-video-dialog .lp-video-frame { aspect-ratio: 16 / 9; }
 .lp-video-dialog video { width: 100%; height: 100%; border-radius: 10px; background: #000; }
 .lp-band-how .lp-who-note { margin-top: 1.75rem; }
@@ -10912,8 +10928,12 @@ html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2
 .lp-services { padding-top: 0; margin-top: 2.75rem; }
 .lp-services-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .lp-services-head h2 { margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.3rem); letter-spacing: -0.025em; }
+.lp-services-actions { display: flex; align-items: center; gap: 1rem; }
+.lp-services-actions .lp-btn { text-decoration: none; }
 .lp-services-head a { color: var(--brand-text); font-weight: 650; text-decoration: none; white-space: nowrap; }
 .lp-services-head a:hover { text-decoration: underline; }
+.lp-services-head .lp-btn { color: var(--paper); }
+.lp-services-head .lp-btn:hover { text-decoration: none; }
 .lp-service-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr)); }
 .lp .lp-faq {
   display: grid;
@@ -10968,6 +10988,11 @@ html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2
   text-align: center;
 }
 .lp-services-body .lp-service-cards { grid-template-columns: minmax(0, 1fr); }
+.lp-services-copy { display: grid; gap: 0.9rem; align-content: center; }
+.lp-services-lede { margin: 0; color: var(--muted); line-height: 1.55; }
+.lp-setup-note { margin: 0; color: var(--muted); line-height: 1.5; }
+.lp-setup-note a { color: var(--brand-text); font-weight: 650; text-decoration: none; }
+.lp-setup-note a:hover { text-decoration: underline; }
 @media (max-width: 860px) {
   .lp-services-body { grid-template-columns: minmax(0, 1fr); }
   .lp-service-previews .onb-stage { height: 18.5rem; min-height: 18.5rem; }
@@ -10989,38 +11014,103 @@ html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2
 .lp .lp-hero-grid .lp-lede2 { margin-left: 0; margin-right: 0; }
 .lp .lp-hero-grid .lp-cta,
 .lp .lp-hero-grid .lp-hero-facts { justify-content: flex-start; }
-.lp .lp-hero-grid .lp-video-link { display: inline-flex; margin-left: 0; }
-.lp .lp-hero-grid .lp-product-wrap { width: 100%; margin: 0; }
-.lp .lp-hero-grid .lp-prc {
-  top: auto; right: 0.45rem; bottom: 0.45rem; width: min(16rem, 72%);
-  transform: scale(0.82); transform-origin: bottom right;
+@media (min-width: 981px) {
+  .lp .lp-hero-grid .lp-hero-facts { flex-wrap: nowrap; gap: 0.35rem 0.7rem; font-size: 0.82rem; }
+  .lp .lp-hero-grid .lp-hero-facts li { white-space: nowrap; }
 }
+.lp .lp-hero-grid .lp-video-link { display: inline-flex; margin-left: 0; }
+.lp .lp-hero-grid .lp-product-wrap { position: relative; display: grid; width: 100%; margin: 0; }
+.lp .lp-hero-grid .lp-product,
+.lp .lp-hero-grid .lp-hero-video { grid-area: 1 / 1; }
+.lp .lp-hero-grid .lp-hero-video-summary { grid-area: 2 / 1; }
+.lp-product-wrap:not([data-video="done"]) .lp-product { visibility: hidden; }
+.lp-hero-video {
+  position: relative;
+  z-index: 2;
+  display: block;
+  align-self: stretch;
+  justify-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #071a16;
+}
+.lp-product-wrap[data-video="done"] .lp-hero-video { display: none; }
+.lp-hero-video video { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; background: #071a16; }
+.lp-hero-unmute {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  z-index: 3;
+  min-height: 36px;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: #3ddbb0;
+  color: #06281f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lp-hero-video-summary { margin: 0.75rem 0 0; }
+.lp .lp-hero-grid .lp-hero-watch { display: none; }
 @media (max-width: 980px) {
   .lp-hero-grid { grid-template-columns: minmax(0, 1fr); }
   .lp .lp-hero-grid .lp-product-wrap { width: min(46rem, 100%); justify-self: center; }
 }
-
+/* Tablet: picture, then the video link with the buttons beside it, then the facts. */
+@media (min-width: 761px) and (max-width: 980px) {
+  .lp .lp-hero-grid { row-gap: 0; }
+  .lp .lp-hero-grid .lp-hero2 { display: contents; }
+  .lp .lp-hero-grid .lp-hero-lead { order: 1; }
+  .lp .lp-hero-grid .lp-product-wrap { order: 2; margin-top: 1.25rem; }
+  .lp .lp-hero-grid .lp-hero-actions {
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1rem;
+  }
+  .lp .lp-hero-grid .lp-hero-watch { display: inline-flex; margin: 0; }
+  .lp .lp-hero-grid .lp-hero-actions .lp-cta { margin-top: 0; }
+  .lp .lp-hero-grid .lp-hero-facts {
+    order: 4;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.45rem 1.15rem;
+    margin-top: 0.9rem;
+  }
+  .lp .lp-hero-grid .lp-hero-facts li { white-space: nowrap; }
+}
 /* Each landing section is its own band, so the page can be scanned by the colour change. */
 .lp > .lp-proof,
 .lp > .lp-vision,
 .lp > .lp-services,
 .lp > .lp-band,
+.lp > .lp-clients,
+.lp > .lp-quotes,
 .lp > .lp-faq {
   width: auto;
   max-width: none;
-  margin: 0;
+  margin: 15px 0 0;
   border-radius: 0;
   box-sizing: border-box;
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, #94a3b8);
   border-left: 0;
   border-right: 0;
   border-bottom: 0;
-  padding: 3rem max(1rem, calc((100% - 1100px) / 2));
+  padding: 4.75rem max(1rem, calc((100% - 1100px) / 2));
 }
 .lp > .lp-band > .lp-section { width: auto; max-width: none; margin: 0; padding-top: 0; }
 .lp > .lp-proof,
 .lp > .lp-services,
-.lp > .lp-band-plans { background: #e6eef2; }
+.lp > .lp-band-plans,
+.lp > .lp-clients { background: #e6eef2; }
+.lp > .lp-quotes,
 .lp > .lp-faq,
 .lp > .lp-band-how { background: #ffffff; }
 .lp > .lp-vision { background: #ffffff; }
@@ -11029,7 +11119,9 @@ html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2
 .lp > .lp-band-plans .lp-includes li { background: var(--paper); }
 html[data-theme="dark"] .lp > .lp-proof,
 html[data-theme="dark"] .lp > .lp-services,
-html[data-theme="dark"] .lp > .lp-band-plans { background: #15243f; border-top-color: #2a3b5c; }
+html[data-theme="dark"] .lp > .lp-band-plans,
+html[data-theme="dark"] .lp > .lp-clients { background: #15243f; border-top-color: #2a3b5c; }
+html[data-theme="dark"] .lp > .lp-quotes,
 html[data-theme="dark"] .lp > .lp-faq,
 html[data-theme="dark"] .lp > .lp-band-how { background: #0b1322; border-top-color: #1c2a44; }
 html[data-theme="dark"] .lp > .lp-vision { background: #0b1322; border-top-color: #1c2a44; }
@@ -11039,10 +11131,12 @@ html[data-theme="dark"] .lp > .lp-band-plans .lp-includes li { background: #0f17
 
 /* Type scale. The page title leads. Section titles step down. A sentence is not a headline. */
 .lp .lp-hero2 h1,
-.lp[data-shell] .lp-hero2 h1 {
-  font-size: clamp(1.7rem, 2.4vw, 2rem);
-  line-height: 1.18;
+.lp[data-shell] .lp-hero2 h1,
+.lp .lp-hero-grid h1 {
+  font-size: clamp(1.7rem, 2.4vw, 1.92rem);
+  line-height: 1.12;
   font-weight: 750;
+  white-space: normal;
 }
 .lp .lp-lede2 { font-size: 1rem; line-height: 1.6; margin-top: 0.85rem; }
 .lp .lp-section > h2,
@@ -11067,9 +11161,9 @@ html[data-theme="dark"] .lp > .lp-band-plans .lp-includes li { background: #0f17
 .lp .lp-plan-price strong { font-size: 1.65rem; }
 .lp .lp-proof > h2 { margin-top: 0; }
 
-/* Docs sits in the site shell. The main sidebar stays; doc sections and pages are tabs. */
+/* Docs sits in the site shell. Doc sections and pages are tabs; the title sits with the article. */
 .dc.dc-in-shell { min-height: 0; background: transparent; }
-.board-app[data-site] .board-content:has(.dc-in-shell) { width: min(100% - 1.5rem, 1100px); padding-top: 0.75rem; }
+.board-app[data-site] .board-content:has(.dc-in-shell) { width: min(100% - 2rem, 1100px); padding-top: 0.75rem; }
 .dc.dc-in-shell .dc-progress { top: var(--site-header-h, 81px); z-index: 35; }
 .dc.dc-in-shell .dc-body { display: block; width: 100%; max-width: none; margin: 0; grid-template-columns: minmax(0, 1fr); }
 .dc.dc-in-shell .dc-body { background: none; }
@@ -11115,7 +11209,7 @@ html[data-theme="dark"] .lp > .lp-band-plans .lp-includes li { background: #0f17
   border-color: var(--line);
   color: var(--muted);
 }
-.dc-docs-title { margin: 0; font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-align: right; }
+.dc-docs-title { margin: 0 0 0.65rem; font-size: clamp(1.9rem, 3.4vw, 2.5rem); font-weight: 750; letter-spacing: -0.03em; line-height: 1.15; text-align: left; }
 .dc-tabs-bar .dc-search input { color: var(--ink); background: transparent; }
 .dc-tabs { background: #0b1322; border-radius: 20px; padding: 0.55rem; }
 .dc-tab-sections {
@@ -11186,22 +11280,15 @@ html[data-theme="dark"] .lp > .lp-band-plans .lp-includes li { background: #0f17
 }
 @media (max-width: 760px) {
   .lp-hero-grid { gap: 1rem; padding: 1rem 0 1.25rem; }
+  .lp .lp-hero-grid .lp-product-wrap { position: relative; }
   .lp > .lp-proof,
   .lp > .lp-vision,
   .lp > .lp-services,
   .lp > .lp-band,
-  .lp > .lp-faq { padding-top: 2rem; padding-bottom: 2rem; }
-  .lp .lp-hero-grid .lp-product-wrap { position: relative; }
-  .lp .lp-hero-grid .lp-prc {
-    position: absolute;
-    top: auto;
-    right: 0.35rem;
-    bottom: 0.35rem;
-    width: min(14.5rem, 78%);
-    margin: 0;
-    transform: scale(0.78);
-    transform-origin: bottom right;
-  }
+  .lp > .lp-clients,
+  .lp > .lp-quotes,
+  .lp > .lp-faq,
+  .lp > .lp-final { padding-top: 3.25rem; padding-bottom: 3.25rem; }
   .lp .lp-plans .lp-plan-cta,
   .lp .lp-plans-cta { min-height: 44px; }
   .lp-footer-social a { width: 44px; height: 44px; }
@@ -11211,18 +11298,25 @@ html[data-theme="dark"] .lp > .lp-band-plans .lp-includes li { background: #0f17
   .dc-tab-pages::-webkit-scrollbar { display: none; }
   .dc-tabs-bar .dc-tab-pages a { display: inline-flex; align-items: center; flex: none; min-height: 44px; }
   .dc-tabs-head { flex-wrap: wrap; }
-  .dc-docs-title { text-align: left; }
   .dc-tabs-bar .dc-search { max-width: none; }
 }
 .dc-tabs-bar .dc-empty { margin: 0.7rem 0 0.2rem; }
 
-/* Pricing: the page title leads, then the plan price, then the plan name. */
+/* Pricing: the page title leads, then the plan price, then the plan name. Landing uses the same cards. */
 .pr-page.ws-in-shell .pr-ws-hero .ws-lede { margin-top: 0.7rem; font-size: 1rem; line-height: 1.55; }
-.pr-page .pr-card { border-width: 1px; gap: 0.7rem; }
-.pr-page .pr-card-head h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
-.pr-page .pr-price strong { font-size: 1.7rem; font-weight: 750; }
-.pr-page .pr-price span { font-size: 0.92rem; }
-.pr-page .pr-blurb { font-size: 0.95rem; }
+.pr-page .pr-card,
+.lp-band-plans .pr-card { border-width: 1px; gap: 0.7rem; }
+.pr-page .pr-card-head h2,
+.lp-band-plans .pr-card-head h3 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+.pr-page .pr-price strong,
+.lp-band-plans .pr-price strong { font-size: 1.4rem; font-weight: 750; }
+.pr-page .pr-price span,
+.lp-band-plans .pr-price span { font-size: 0.92rem; }
+.pr-page .pr-blurb,
+.lp-band-plans .pr-blurb { font-size: 0.95rem; }
+.lp-band-plans .pr-grid { margin: 0 0 1.75rem; }
+.lp-band-plans .pr-card { background: var(--paper); }
+html[data-theme="dark"] .lp-band-plans .pr-card { background: #0f172b; }
 .pr-page .pr-rates h2,
 .pr-page .pc h2 { font-size: 1.15rem; font-weight: 700; }
 .pr-page .pc-total { font-size: clamp(1.7rem, 2.4vw, 2rem); }

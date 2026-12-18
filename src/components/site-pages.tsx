@@ -44,7 +44,7 @@ const SHELL_PAGES: Record<string, AppPage> = {
   terms: "legal",
 };
 
-/** Inside the app shell (header, sidebar and footer), like Contact us and Pricing. */
+/** Inside the site shell (header and footer), like Contact us and Pricing. */
 export function SiteFrame({ children, page }: { children: ReactNode; page?: string }) {
   return (
     <AppShell active={(page && SHELL_PAGES[page]) || "home"}>
@@ -458,7 +458,7 @@ export function CareersPage({ site }: { site: PublicSite }) {
         ) : null}
         <section className="ws-section" aria-labelledby="ws-openings">
           <h2 id="ws-openings">Current openings</h2>
-          {roles.length ? list(roles) : <Empty collection={internships.length ? undefined : "jobs"}>No openings right now. You&apos;re welcome to introduce yourself through the Contact us page.</Empty>}
+          {roles.length ? list(roles) : <Empty collection={internships.length ? undefined : "jobs"}>No openings right now. You&apos;re welcome to introduce yourself through the <a href="/contact">Contact us</a> page.</Empty>}
         </section>
         {internships.length ? (
           <section className="ws-section" aria-labelledby="ws-interns">

@@ -97,6 +97,12 @@ async function main() {
     assert.equal(plans.planLines(PLANS.enterprise)[1], "Everything in Pay as you go");
   });
 
+  check("public plan cards start Pay as you go at the Small rate", () => {
+    assert.deepEqual(plans.planCardPrice(PLANS.sandbox), { from: false, amount: "₹0", per: "a month" });
+    assert.deepEqual(plans.planCardPrice(PLANS.payg), { from: true, amount: "₹1.50", per: "per awake hour" });
+    assert.deepEqual(plans.planCardPrice(PLANS.enterprise), { from: false, amount: "Custom", per: "rates and terms" });
+  });
+
   check("moving to the Sandbox names what's over its limits", () => {
     assert.deepEqual(plans.overLimits(PLANS.sandbox, { previews: 1, repositories: 1, standardHours: 3, awakeHours: 3 }), []);
     const over = plans.overLimits(PLANS.sandbox, { previews: 5, repositories: 2, standardHours: 40, awakeHours: 40 });

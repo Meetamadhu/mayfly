@@ -17,6 +17,17 @@ export type PlanId = "sandbox" | "payg" | "enterprise";
 
 export const PLAN_IDS: PlanId[] = ["sandbox", "payg", "enterprise"];
 
+/**
+ * Comparison only: rupees per US dollar, rounded from the 18 Dec 2026 close (about ₹92.38). Not a billed rate.
+ * Charges stay in rupees.
+ */
+export const USD_RUPEES = 92;
+
+/** A dollar amount for the comparison note, such as "$0.03". */
+export function approxUsd(rupees: number) {
+  return `$${(rupees / USD_RUPEES).toFixed(2)}`;
+}
+
 /** Rupees per awake hour, by size. Billed by the second. Asleep time is free. */
 //
 // Set from the AWS server's cost (Dec 2026): an m7i-flex.large in Mumbai with its fixed IP and disk is about
@@ -128,6 +139,12 @@ export function formatRupees(amount: number) {
 /** "₹1.50/hr" for a size's rate. */
 export function rateLabel(size: PreviewSize) {
   return `${formatRupees(HOURLY_RATES[size])}/hr`;
+}
+
+/** The price on a public plan card. Pay as you go starts at the Small rate. */
+export function planCardPrice(plan: Plan): { from: boolean; amount: string; per: string } {
+  if (plan.id === "payg") return { from: true, amount: formatRupees(HOURLY_RATES.small), per: plan.per };
+  return { from: false, amount: plan.price, per: plan.per };
 }
 
 // ---- what's running ----

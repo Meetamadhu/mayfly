@@ -276,7 +276,6 @@ export function DocsPage({ slug }: { slug: string }) {
             />
             <kbd className="dc-search-kbd">/</kbd>
           </label>
-          <h1 className="dc-docs-title">{page.title}</h1>
         </div>
         <DocTabs current={page} query={query} />
       </div>
@@ -285,6 +284,7 @@ export function DocsPage({ slug }: { slug: string }) {
         <main id="dc-main" className="dc-main">
           <article className="dc-article">
             <header className="dc-hero">
+              <h1 className="dc-docs-title">{page.title}</h1>
               <p className="dc-lede">{page.summary}</p>
             </header>
             <div className="dc-content">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { MayflyMark } from "@/components/admin-header";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
@@ -138,7 +138,7 @@ const TITLES: Record<AppPage, string> = {
   testimonials: "Testimonials",
   faq: "FAQs",
   legal: "Legal",
-  app: "Get the app",
+  app: "Phone app",
   notfound: "Page not found",
   error: "Something went wrong",
 };
@@ -669,7 +669,7 @@ export function AppShell({
   const websitePage = WEBSITE_PAGES.includes(active);
   // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
   const [appMode, setAppMode] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setAppMode(document.documentElement.dataset.app === "1");
   }, []);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -882,8 +882,8 @@ export function AppShell({
     (group) => group === "workspace" || (group === "account" ? Boolean(user) || adminShown : adminShown),
   );
 
-  // Website pages use the header and the phone menu. The sidebar stays on the signed-in app.
-  const websiteShell = websitePage && !bare && !appMode;
+  // Public pages use the header menu only. The sidebar stays on the signed-in product.
+  const websiteChrome = websitePage && !bare && !appMode;
 
   async function stopViewing() {
     await fetch("/api/admin/view-as", { method: "DELETE", credentials: "include" }).catch(() => undefined);
@@ -912,7 +912,7 @@ export function AppShell({
 
   const sharedSearch = !search && (active === "activity" || active === "cost");
   // Phones and tablets: the app's pages go in the header's menu (one bar instead of a second pages bar).
-  const menuPages = websiteShell || bare ? undefined : (
+  const menuPages = websiteChrome || bare ? undefined : (
     <nav className="site-menu-pages" aria-label="App pages">
       {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
         <a
@@ -927,7 +927,7 @@ export function AppShell({
   );
 
   return (
-    <div className="app-frame" data-bare={bare ? "1" : undefined} data-site={websiteShell ? "1" : undefined}>
+    <div className="app-frame" data-bare={bare ? "1" : undefined} data-site={websiteChrome ? "1" : undefined}>
     {/* The website's header, the same on every page; signed in, the account menu takes the place of Sign in. */}
     <SiteHeader
       offHome
@@ -939,8 +939,8 @@ export function AppShell({
       onTheme={chooseTheme}
       menuPages={menuPages}
     />
-    <div className="board-app" data-nav={navOpen ? "open" : "closed"} data-bare={bare ? "1" : undefined} data-site={websiteShell ? "1" : undefined}>
-      {websiteShell || bare ? null : (
+    <div className="board-app" data-nav={navOpen ? "open" : "closed"} data-bare={bare ? "1" : undefined} data-site={websiteChrome ? "1" : undefined}>
+      {websiteChrome || bare ? null : (
       <aside className="board-sidebar" aria-label="Mayfly">
         <div className="board-sidebar-brand">
           {/* The logo is in the site header; phones show the page name beside the pages button instead. */}
@@ -1010,7 +1010,7 @@ export function AppShell({
 
       <div className="board-main">
         {/* The page's own bar (title and search) under the site header; one banner per page, so not a <header>. */}
-        {bare || websiteShell ? null : (
+        {bare || websiteChrome ? null : (
         <section className="board-topbar" aria-label="Page title and search" data-search={search ? "page" : sharedSearch ? "shared" : undefined}>
           {/* App only: a compact title in place of the website's search-first bar. */}
           <div className="app-title">
@@ -1098,8 +1098,9 @@ export function AppShell({
         ) : null}
       </div>
 
-      {/* App only (hidden on the website): bottom tabs and the More sheet. */}
-      <nav className="app-tabbar" aria-label="App pages">
+      {/* App only: website pages leave this bar out, so a logged-out visitor never sees Previews, Cost, Activity or Billing. */}
+      {websiteChrome || bare ? null : (
+      <nav className="app-tabbar" hidden={!appMode} aria-label="App pages">
         {TABS.map((tab) => (
           <a key={tab.id} href={tab.href} aria-current={tab.id === active ? "page" : undefined}>
             <NavIcon page={tab.id} />
@@ -1121,8 +1122,9 @@ export function AppShell({
           <span>More</span>
         </button>
       </nav>
+      )}
 
-      {moreOpen ? (
+      {appMode && moreOpen ? (
         <div className="app-sheet-backdrop" onClick={() => setMoreOpen(false)}>
           <div
             id="app-more"
