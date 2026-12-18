@@ -1091,10 +1091,10 @@ export const FooterSignedInContext = createContext(false);
 function HeroVideo() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const started = useRef(false);
   const finished = useRef(false);
+  const playing = useRef(false);
   const [active, setActive] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [needsPlay, setNeedsPlay] = useState(false);
 
   function showPicture() {
@@ -1113,29 +1113,41 @@ function HeroVideo() {
   async function playVideo(fromGesture: boolean) {
     const video = videoRef.current;
     if (!video || finished.current || video.ended) return;
-    started.current = true;
+    if (playing.current && !video.paused && !fromGesture) return;
+    playing.current = true;
     setActive(true);
     setNeedsPlay(false);
     video.loop = false;
-    video.muted = false;
+    // Browsers only autoplay when the video starts muted. A click can start with sound.
+    video.muted = !fromGesture;
     try {
       await video.play();
-      setMuted(false);
     } catch {
-      if (fromGesture) {
-        setNeedsPlay(true);
-        return;
-      }
       video.muted = true;
       try {
         await video.play();
-        setMuted(true);
       } catch {
-        started.current = false;
+        playing.current = false;
         setActive(false);
         setNeedsPlay(true);
+        return;
       }
     }
+    if (!fromGesture && video.muted) {
+      video.muted = false;
+      if (video.paused) {
+        video.muted = true;
+        try {
+          await video.play();
+        } catch {
+          playing.current = false;
+          setActive(false);
+          setNeedsPlay(true);
+          return;
+        }
+      }
+    }
+    setMuted(video.muted);
   }
 
   useEffect(() => {
@@ -1144,27 +1156,25 @@ function HeroVideo() {
     const observed = wrap?.parentElement ?? wrap;
     if (!wrap || !video || !observed) return;
     video.loop = false;
+    video.muted = true;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (window.location.hash === "#video") wrap.scrollIntoView({ block: "center" });
+    if (reduce && window.location.hash !== "#video") {
+      setNeedsPlay(true);
+    } else {
+      void playVideo(false);
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (finished.current || video.ended) return;
-        const visible = entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.35);
+        const visible = entries.some((entry) => entry.isIntersecting);
         if (!visible) {
           if (!video.paused) video.pause();
           return;
         }
-        if (!started.current) {
-          if (reduce && window.location.hash !== "#video") {
-            setNeedsPlay(true);
-            return;
-          }
-          void playVideo(false);
-          return;
-        }
-        if (video.paused) void video.play().catch(() => {});
+        if (playing.current && video.paused) void playVideo(false);
       },
-      { threshold: [0.35] },
+      { threshold: [0] },
     );
     observer.observe(observed);
     return () => {
@@ -1179,7 +1189,9 @@ function HeroVideo() {
         ref={videoRef}
         src="/media/mayfly-intro.mp4"
         poster="/media/mayfly-intro-poster.jpg"
-        preload="metadata"
+        preload="auto"
+        muted
+        autoPlay
         playsInline
         controls={active}
         loop={false}
