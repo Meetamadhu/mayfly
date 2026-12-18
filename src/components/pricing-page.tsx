@@ -438,7 +438,7 @@ export function PricingPage() {
           error ? null : <p className="help">Loading plans…</p>
         ) : (
           <>
-            {current ? (
+            {isUser && current ? (
               <section className="board-rail-card pr-now" aria-label="Your plan this month">
                 <div className="pr-now-name">
                   <span className="help">Your plan</span>
@@ -467,13 +467,14 @@ export function PricingPage() {
 
             <ul className="pr-grid">
               {data.plans.map((plan) => {
-                const isCurrent = plan.id === data.current.id;
+                const isCurrent = isUser && plan.id === data.current.id;
+                const featured = plan.id === "payg" && !isCurrent;
                 const up = order(plan.id) > order(data.current.id);
                 return (
-                  <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined}>
+                  <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined} data-featured={featured ? "1" : undefined}>
                     <div className="pr-card-head">
                       <h2>{plan.name}</h2>
-                      {isCurrent ? <span className="pr-tag">Your plan</span> : null}
+                      {isCurrent ? <span className="pr-tag">Your plan</span> : featured ? <span className="pr-tag">Most popular</span> : null}
                     </div>
                     <p className="pr-price">
                       <strong>{plan.price}</strong>
@@ -511,9 +512,17 @@ export function PricingPage() {
                         </button>
                       ) : signedIn ? (
                         <p className="help">Chosen on each client account.</p>
+                      ) : plan.id === "enterprise" ? (
+                        <a className="np-secondary pr-pick" href="/contact">
+                          Contact sales
+                        </a>
+                      ) : plan.id === "payg" ? (
+                        <a className="np-primary pr-pick" href="/signin?new=1">
+                          Sign up
+                        </a>
                       ) : (
-                        <a className="np-secondary pr-pick" href="/signin?next=/pricing">
-                          Sign in to change plan
+                        <a className="np-secondary pr-pick" href="/signin?new=1">
+                          Start free
                         </a>
                       )}
                     </div>

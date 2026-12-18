@@ -41,56 +41,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "messages", href: "/messages", label: "Messages", group: "admin" },
 ];
 
-/**
- * Sidebar on every website page. Clients, testimonials and careers are only here, not in the Company menu.
- * The Android app and the app's own pages keep the app sidebar.
- */
-const SITE_SIDE: { title?: string; links: { href: string; label: string }[] }[] = [
-  {
-    title: "Product",
-    links: [{ href: "/app", label: "Get the app" }],
-  },
-  {
-    links: [
-      { href: "/clients", label: "Clients and partners" },
-      { href: "/testimonials", label: "Testimonials" },
-      { href: "/careers", label: "Careers" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { href: "/privacy", label: "Privacy Policy" },
-      { href: "/terms", label: "Terms of Service" },
-    ],
-  },
-];
-
-function siteLinkCurrent(href: string, path: string) {
-  if (href === "/") return path === "/";
-  return path === href || path.startsWith(`${href}/`);
-}
-
-function SiteSidebar() {
-  const path = usePathname() || "/";
-  return (
-    <aside className="board-sidebar" aria-label="Website">
-      <nav className="board-side-nav" aria-label="Pages">
-        {SITE_SIDE.map((group) => (
-          <div key={group.title ?? group.links[0].href} className="board-side-group">
-            {group.title ? <p className="board-side-heading">{group.title}</p> : null}
-            {group.links.map((link) => (
-              <a key={link.href} href={link.href} aria-current={siteLinkCurrent(link.href, path) ? "page" : undefined}>
-                {link.label}
-              </a>
-            ))}
-          </div>
-        ))}
-      </nav>
-    </aside>
-  );
-}
-const WEBSITE_PAGES: AppPage[] = ["home", "pricing", "contact", "about", "services", "blog", "careers", "clients", "testimonials", "faq", "legal", "app", "signin", "notfound", "error"];
+const WEBSITE_PAGES: AppPage[] = ["home", "pricing", "contact", "about", "services", "blog", "careers", "clients", "testimonials", "faq", "legal", "app", "signin", "notfound", "error", "docs"];
 /** The header menu marks the website page you're on when the shell is not on a public page (Docs uses its own path). */
 const SITE_PATHS: Partial<Record<AppPage, string>> = { home: "/", services: "/services", about: "/about", blog: "/blog", docs: "/docs" };
 
@@ -931,8 +882,8 @@ export function AppShell({
     (group) => group === "workspace" || (group === "account" ? Boolean(user) || adminShown : adminShown),
   );
 
-  // Website pages share one sidebar of the public pages. The Android app and the app's own pages keep the app sidebar.
-  const showSiteSidebar = websitePage && !bare && !appMode;
+  // Website pages use the header and the phone menu. The sidebar stays on the signed-in app.
+  const websiteShell = websitePage && !bare && !appMode;
 
   async function stopViewing() {
     await fetch("/api/admin/view-as", { method: "DELETE", credentials: "include" }).catch(() => undefined);
@@ -961,7 +912,7 @@ export function AppShell({
 
   const sharedSearch = !search && (active === "activity" || active === "cost");
   // Phones and tablets: the app's pages go in the header's menu (one bar instead of a second pages bar).
-  const menuPages = showSiteSidebar || bare ? undefined : (
+  const menuPages = websiteShell || bare ? undefined : (
     <nav className="site-menu-pages" aria-label="App pages">
       {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
         <a
@@ -976,7 +927,7 @@ export function AppShell({
   );
 
   return (
-    <div className="app-frame" data-bare={bare ? "1" : undefined} data-site={showSiteSidebar ? "1" : undefined}>
+    <div className="app-frame" data-bare={bare ? "1" : undefined} data-site={websiteShell ? "1" : undefined}>
     {/* The website's header, the same on every page; signed in, the account menu takes the place of Sign in. */}
     <SiteHeader
       offHome
@@ -988,8 +939,8 @@ export function AppShell({
       onTheme={chooseTheme}
       menuPages={menuPages}
     />
-    <div className="board-app" data-nav={navOpen ? "open" : "closed"} data-bare={bare ? "1" : undefined} data-site={showSiteSidebar ? "1" : undefined}>
-      {showSiteSidebar ? <SiteSidebar /> : bare ? null : (
+    <div className="board-app" data-nav={navOpen ? "open" : "closed"} data-bare={bare ? "1" : undefined} data-site={websiteShell ? "1" : undefined}>
+      {websiteShell || bare ? null : (
       <aside className="board-sidebar" aria-label="Mayfly">
         <div className="board-sidebar-brand">
           {/* The logo is in the site header; phones show the page name beside the pages button instead. */}
@@ -1059,7 +1010,7 @@ export function AppShell({
 
       <div className="board-main">
         {/* The page's own bar (title and search) under the site header; one banner per page, so not a <header>. */}
-        {bare || showSiteSidebar ? null : (
+        {bare || websiteShell ? null : (
         <section className="board-topbar" aria-label="Page title and search" data-search={search ? "page" : sharedSearch ? "shared" : undefined}>
           {/* App only: a compact title in place of the website's search-first bar. */}
           <div className="app-title">

@@ -5665,7 +5665,7 @@ html[data-theme="dark"] .act-icon[data-tone="failed"] { background: #3b1518; col
 /* Home: the headline on a single line on wide screens; it wraps on phones. */
 @media (min-width: 900px) {
   .lp-hero2 { width: min(1240px, calc(100% - 2rem)); }
-  .lp-hero2 h1 { font-size: clamp(1.9rem, 2.75vw, 2.9rem); white-space: nowrap; letter-spacing: -0.03em; }
+  .lp-hero2 h1 { font-size: clamp(1.45rem, 2vw, 1.85rem); white-space: nowrap; letter-spacing: -0.03em; }
 }
 
 /* ═════════════════════════ Preview details panel ═════════════════════════ */
@@ -10099,7 +10099,7 @@ html[data-theme="dark"] .lp-prc-open span { color: #58a6ff; }
 .lp-prc-foot { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.8rem; }
 
 .lp-vision, .lp-services { width: min(1100px, calc(100% - 2rem)); margin: 3.25rem auto 0; }
-.lp-vision { display: grid; justify-items: start; gap: 0.65rem; padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--mint-bg) 45%, var(--paper)); }
+.lp-vision { display: grid; justify-items: start; gap: 0.65rem; padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
 .lp-vision h2 { margin: 0; max-width: 40rem; font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.35; letter-spacing: -0.02em; }
 .lp-vision-more { color: var(--brand-text); font-weight: 650; text-decoration: none; }
 .lp-vision-more:hover { text-decoration: underline; }
@@ -10433,7 +10433,7 @@ html[data-theme="dark"] .ws-cta { background: var(--surface); border: 1px solid 
 .ws-in-shell .ws-body { width: 100%; padding: 2rem 0 1rem; }
 .ws-in-shell .ws-article { width: min(760px, 100%); padding: 1rem 0 2rem; }
 /* Home and Get the app inside the app shell (sidebar): the content area is narrower, so let the headline wrap. */
-.lp[data-shell] .lp-hero2 h1 { white-space: normal; font-size: clamp(1.9rem, 3.3vw, 3rem); }
+.lp[data-shell] .lp-hero2 h1 { white-space: normal; font-size: clamp(1.45rem, 2vw, 1.85rem); }
 .lp[data-shell], .lp.lp-in-shell { background: transparent; min-height: 0; }
 
 /* ═════════ Website UX review (Dec 2026) ═════════ */
@@ -10443,7 +10443,8 @@ html[data-site-empty~="careers"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .boa
 html[data-site-empty~="clients"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/clients"],
 html[data-site-empty~="testimonials"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/testimonials"] { display: none; }
 
-/* Website pages: the public sidebar is on the left, and the page starts a little below the header. */
+/* Website pages: no sidebar, so the page uses the full width and starts a little below the header. */
+.board-app[data-site] { grid-template-columns: minmax(0, 1fr); }
 .board-app[data-site] .board-content { padding-top: 2.5rem; }
 .board-app[data-site] .board-content:has(> .lp[data-shell]) { padding-top: 0.5rem; }
 
@@ -10486,6 +10487,9 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
   .site-header .lp-mobile-menu-row .theme-toggle button { min-width: 44px; min-height: 44px; }
 }
 .lp-mobile-menu-label { color: #c0cbe0; font-weight: 600; }
+.lp-mobile-group { margin: 0.85rem 0 0; padding: 0.35rem 0.25rem 0; color: #8aa0c0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.lp-mobile-menu nav > div:first-child .lp-mobile-group { margin-top: 0; }
+.lp-mobile-menu nav a[aria-current="page"] { color: #3ddbb0; }
 /* Sample blog posts: the label sits inside the card's padding, under the cover. */
 .ws-post-link > .ws-sample { margin: 0.6rem 1.25rem -0.1rem !important; }
 
@@ -10889,3 +10893,346 @@ html:not([data-theme="dark"]) [data-page="about"] .ws-ticks li {
 .ac-delete-go:focus-visible, .ac-delete-actions .secondary:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
 html[data-theme="dark"] .ac-delete { background: #111c33; border-color: #243352; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
 html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2a3b5c; }
+
+/* Landing layout: even section rhythm, cards that fill the row, FAQ heading beside the questions. */
+.lp-proof li {
+  padding: 1rem 1.05rem 1rem 2.35rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.lp-proof li::before { top: 1.05rem; }
+.lp-vision {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1.5rem;
+}
+.lp-vision .lp-kicker, .lp-vision h2 { grid-column: 1; }
+.lp-vision-more { grid-column: 2; grid-row: 1 / span 2; align-self: center; white-space: nowrap; }
+.lp-services { padding-top: 0; margin-top: 2.75rem; }
+.lp-services-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.lp-services-head h2 { margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.3rem); letter-spacing: -0.025em; }
+.lp-services-head a { color: var(--brand-text); font-weight: 650; text-decoration: none; white-space: nowrap; }
+.lp-services-head a:hover { text-decoration: underline; }
+.lp-service-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr)); }
+.lp .lp-faq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem 2.5rem;
+  align-items: start;
+}
+.lp .lp-faq > h2 { grid-row: auto; grid-column: auto; }
+.lp-faq-intro h2 { margin: 0; max-width: 16rem; font-size: clamp(1.55rem, 2.4vw, 2.05rem); line-height: 1.15; letter-spacing: -0.025em; }
+.lp-faq-list { display: grid; gap: 0.65rem; }
+.lp-faq-list details, html .lp .lp-faq-list details { margin-top: 0; }
+@media (min-width: 900px) {
+  .lp .lp-faq { grid-template-columns: minmax(12rem, 0.75fr) minmax(0, 1.4fr); }
+}
+@media (max-width: 760px) {
+  .lp-vision { grid-template-columns: minmax(0, 1fr); }
+  .lp-vision-more { grid-column: 1; grid-row: auto; }
+  .lp-services-head { align-items: flex-start; flex-direction: column; }
+  .lp-faq-intro h2 { max-width: none; }
+}
+/* The home page sits beside the sidebar, so four narrow state cards and three plan cards get a wider layout. */
+@media (max-width: 1499px) {
+  .lp[data-shell] .lp-states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1180px) {
+  .lp[data-shell] .lp-plans { grid-template-columns: minmax(0, 1fr); }
+  .lp[data-shell] .lp-est-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .lp[data-shell] .lp-states { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Services: the same stacked preview cards as the intro, beside the service cards. */
+.lp-services-body {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.15fr);
+  gap: 1.25rem 1.5rem;
+  align-items: center;
+}
+.lp-service-previews { margin: 0; }
+.lp-service-previews .onb-stage {
+  flex: none;
+  height: 20rem;
+  min-height: 20rem;
+  max-height: none;
+}
+.lp-service-previews figcaption {
+  margin: 0.7rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.lp-services-body .lp-service-cards { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 860px) {
+  .lp-services-body { grid-template-columns: minmax(0, 1fr); }
+  .lp-service-previews .onb-stage { height: 18.5rem; min-height: 18.5rem; }
+}
+
+/* Hero: the copy on the left, the Previews picture on the right. */
+.lp-hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(16rem, 0.95fr);
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.5rem 0 1.75rem;
+}
+.lp .lp-hero-grid .lp-hero2 { width: auto; margin: 0; padding: 0.5rem 0; text-align: left; }
+.lp .lp-hero-grid .lp-lede2 { margin-left: 0; margin-right: 0; }
+.lp .lp-hero-grid .lp-cta,
+.lp .lp-hero-grid .lp-hero-facts { justify-content: flex-start; }
+.lp .lp-hero-grid .lp-video-link { display: inline-flex; margin-left: 0; }
+.lp .lp-hero-grid .lp-product-wrap { width: 100%; margin: 0; }
+.lp .lp-hero-grid .lp-prc {
+  top: auto; right: 0.45rem; bottom: 0.45rem; width: min(16rem, 72%);
+  transform: scale(0.82); transform-origin: bottom right;
+}
+@media (max-width: 980px) {
+  .lp-hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .lp .lp-hero-grid .lp-product-wrap { width: min(46rem, 100%); justify-self: center; }
+}
+
+/* Each landing section is its own band, so the page can be scanned by the colour change. */
+.lp > .lp-proof,
+.lp > .lp-vision,
+.lp > .lp-services,
+.lp > .lp-band,
+.lp > .lp-faq {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, #94a3b8);
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  padding: 3rem max(1rem, calc((100% - 1100px) / 2));
+}
+.lp > .lp-band > .lp-section { width: auto; max-width: none; margin: 0; padding-top: 0; }
+.lp > .lp-proof,
+.lp > .lp-services,
+.lp > .lp-band-plans { background: #e6eef2; }
+.lp > .lp-faq,
+.lp > .lp-band-how { background: #ffffff; }
+.lp > .lp-vision { background: #ffffff; }
+.lp > .lp-band-plans .lp-plans > li,
+.lp > .lp-band-plans .lp-est-card,
+.lp > .lp-band-plans .lp-includes li { background: var(--paper); }
+html[data-theme="dark"] .lp > .lp-proof,
+html[data-theme="dark"] .lp > .lp-services,
+html[data-theme="dark"] .lp > .lp-band-plans { background: #15243f; border-top-color: #2a3b5c; }
+html[data-theme="dark"] .lp > .lp-faq,
+html[data-theme="dark"] .lp > .lp-band-how { background: #0b1322; border-top-color: #1c2a44; }
+html[data-theme="dark"] .lp > .lp-vision { background: #0b1322; border-top-color: #1c2a44; }
+html[data-theme="dark"] .lp > .lp-band-plans .lp-plans > li,
+html[data-theme="dark"] .lp > .lp-band-plans .lp-est-card,
+html[data-theme="dark"] .lp > .lp-band-plans .lp-includes li { background: #0f172b; }
+
+/* Type scale. The page title leads. Section titles step down. A sentence is not a headline. */
+.lp .lp-hero2 h1,
+.lp[data-shell] .lp-hero2 h1 {
+  font-size: clamp(1.7rem, 2.4vw, 2rem);
+  line-height: 1.18;
+  font-weight: 750;
+}
+.lp .lp-lede2 { font-size: 1rem; line-height: 1.6; margin-top: 0.85rem; }
+.lp .lp-section > h2,
+.lp .lp-services-head h2,
+.lp .lp-faq-intro h2,
+.lp .lp-proof > h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.85rem;
+}
+.lp .lp-vision h2 {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.lp .lp-final h2 { font-size: clamp(1.45rem, 2.2vw, 1.7rem); line-height: 1.25; }
+.lp .lp-plan-price strong { font-size: 1.65rem; }
+.lp .lp-proof > h2 { margin-top: 0; }
+
+/* Docs sits in the site shell. The main sidebar stays; doc sections and pages are tabs. */
+.dc.dc-in-shell { min-height: 0; background: transparent; }
+.board-app[data-site] .board-content:has(.dc-in-shell) { width: min(100% - 1.5rem, 1100px); padding-top: 0.75rem; }
+.dc.dc-in-shell .dc-progress { top: var(--site-header-h, 81px); z-index: 35; }
+.dc.dc-in-shell .dc-body { display: block; width: 100%; max-width: none; margin: 0; grid-template-columns: minmax(0, 1fr); }
+.dc.dc-in-shell .dc-body { background: none; }
+.dc.dc-in-shell .dc-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  gap: 1.25rem 2.25rem;
+  padding: 1.1rem 0 2.5rem;
+}
+.dc.dc-in-shell .dc-main:has(.dc-toc) { grid-template-columns: minmax(0, 1fr) 13.5rem; }
+.dc.dc-in-shell .dc-article { flex: none; width: auto; max-width: 46rem; }
+.dc.dc-in-shell .dc-main:has(.dc-toc) .dc-article { max-width: none; }
+.dc.dc-in-shell .dc-toc {
+  top: calc(var(--site-header-h, 81px) + 15rem);
+  width: auto;
+  max-height: calc(100vh - var(--site-header-h, 81px) - 16rem);
+}
+.dc.dc-in-shell .dc-article h2 { scroll-margin-top: calc(var(--site-header-h, 81px) + 15rem); }
+.dc.dc-in-shell .dc-lede { margin-bottom: 0; font-size: 1.08rem; line-height: 1.55; }
+@media (max-width: 1200px) {
+  .dc.dc-in-shell .dc-main,
+  .dc.dc-in-shell .dc-main:has(.dc-toc) { grid-template-columns: minmax(0, 1fr); }
+  .dc.dc-in-shell .dc-main:has(.dc-toc) .dc-article { max-width: 46rem; }
+}
+.dc-tabs-bar {
+  position: sticky;
+  top: var(--site-header-h, 81px);
+  z-index: 6;
+  margin: 0;
+  padding: 0.35rem 0 0.85rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.dc-tabs-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 0.85rem; }
+.dc-tabs-bar .dc-search {
+  margin: 0;
+  flex: 1 1 16rem;
+  max-width: 22rem;
+  height: 42px;
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--muted);
+}
+.dc-docs-title { margin: 0; font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-align: right; }
+.dc-tabs-bar .dc-search input { color: var(--ink); background: transparent; }
+.dc-tabs { background: #0b1322; border-radius: 20px; padding: 0.55rem; }
+.dc-tab-sections {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 0.15rem;
+}
+.dc-tab-sections::-webkit-scrollbar { display: none; }
+.dc-tabs .dc-tab-sections a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 1.05rem;
+  border: 1px solid #3d5278;
+  border-radius: 14px;
+  background: #0b1322;
+  color: #e6edf7;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dc-tabs .dc-tab-sections a:hover { border-color: #3ddbb0; background: #0b1322; color: #fff; }
+.dc-tabs .dc-tab-sections a[aria-current="page"] {
+  border-color: #3ddbb0;
+  background: #0b1322;
+  color: #fff;
+}
+.dc-tab-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0;
+  margin: 0.8rem 0 0;
+  padding: 0 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.dc-tabs-bar .dc-tab-pages a {
+  display: inline;
+  padding: 0 0 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.98rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.dc-tabs-bar .dc-tab-pages a + a::before {
+  content: "·";
+  margin: 0 0.7rem;
+  color: var(--line);
+  font-weight: 500;
+}
+.dc-tabs-bar .dc-tab-pages a:hover { color: var(--ink); }
+.dc-tabs-bar .dc-tab-pages a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  background: none;
+  border: 0;
+  box-shadow: inset 0 -2px 0 var(--brand-line);
+}
+@media (max-width: 760px) {
+  .lp-hero-grid { gap: 1rem; padding: 1rem 0 1.25rem; }
+  .lp > .lp-proof,
+  .lp > .lp-vision,
+  .lp > .lp-services,
+  .lp > .lp-band,
+  .lp > .lp-faq { padding-top: 2rem; padding-bottom: 2rem; }
+  .lp .lp-hero-grid .lp-product-wrap { position: relative; }
+  .lp .lp-hero-grid .lp-prc {
+    position: absolute;
+    top: auto;
+    right: 0.35rem;
+    bottom: 0.35rem;
+    width: min(14.5rem, 78%);
+    margin: 0;
+    transform: scale(0.78);
+    transform-origin: bottom right;
+  }
+  .lp .lp-plans .lp-plan-cta,
+  .lp .lp-plans-cta { min-height: 44px; }
+  .lp-footer-social a { width: 44px; height: 44px; }
+  .dc-tabs { padding: 0.4rem; border-radius: 16px; }
+  .dc-tabs .dc-tab-sections a { min-height: 40px; padding: 0.4rem 0.8rem; font-size: 0.88rem; border-radius: 12px; }
+  .dc-tab-pages { flex-wrap: nowrap; overflow-x: auto; margin-top: 0.55rem; scrollbar-width: none; }
+  .dc-tab-pages::-webkit-scrollbar { display: none; }
+  .dc-tabs-bar .dc-tab-pages a { display: inline-flex; align-items: center; flex: none; min-height: 44px; }
+  .dc-tabs-head { flex-wrap: wrap; }
+  .dc-docs-title { text-align: left; }
+  .dc-tabs-bar .dc-search { max-width: none; }
+}
+.dc-tabs-bar .dc-empty { margin: 0.7rem 0 0.2rem; }
+
+/* Pricing: the page title leads, then the plan price, then the plan name. */
+.pr-page.ws-in-shell .pr-ws-hero .ws-lede { margin-top: 0.7rem; font-size: 1rem; line-height: 1.55; }
+.pr-page .pr-card { border-width: 1px; gap: 0.7rem; }
+.pr-page .pr-card-head h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+.pr-page .pr-price strong { font-size: 1.7rem; font-weight: 750; }
+.pr-page .pr-price span { font-size: 0.92rem; }
+.pr-page .pr-blurb { font-size: 0.95rem; }
+.pr-page .pr-rates h2,
+.pr-page .pc h2 { font-size: 1.15rem; font-weight: 700; }
+.pr-page .pc-total { font-size: clamp(1.7rem, 2.4vw, 2rem); }
+.pr-page .pr-now-name strong { font-size: 1.25rem; }
+.pr-page .pr-card[data-featured="1"],
+html[data-theme="dark"] .pr-page .pr-card[data-featured="1"] {
+  border-color: var(--accent) !important;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+html[data-theme="dark"] .pr-page .pr-card[data-featured="1"] { border-color: #3ddbb0 !important; box-shadow: inset 0 0 0 1px #3ddbb0; }
+@media (max-width: 760px) {
+  .pr-page .pr-pick { min-height: 44px; }
+}

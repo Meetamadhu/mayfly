@@ -5,6 +5,7 @@ import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, GITHUB_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { IntroPreviewCards } from "@/components/app-onboarding";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
 import { mediaUrl } from "@/lib/rich-text";
@@ -306,42 +307,44 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       {inShell ? null : <SiteHeader current={currentSection} sticky pagePath="/" session={{ admin: signedIn, user: userSignedIn }} />}
 
       <div className="lp-hero-band">
-      <section className="lp-hero2" aria-labelledby="lp-title">
-        <p className="lp-badge">
-          <i aria-hidden="true" />
-          <span>{live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}</span>
-        </p>
-        <h1 id="lp-title">
-          {customTitle ?? (
-            <>
-              A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
-              nobody&apos;s looking.
-            </>
-          )}
-        </h1>
-        {typeof home.intro === "string" && home.intro ? <p className="lp-lede2">{home.intro}</p> : null}
-        <div className="lp-cta">
-          <a className="lp-btn lp-btn-lg" href={startHref}>
-            Start free
-          </a>
-          <a className="lp-btn-ghost lp-btn-lg" href="#how">
-            See how it works
-          </a>
+        <div className="lp-hero-grid">
+          <section className="lp-hero2" aria-labelledby="lp-title">
+            <p className="lp-badge">
+              <i aria-hidden="true" />
+              <span>{live && live.up > 0 ? liveBadge(live) : "Preview environments for pull requests"}</span>
+            </p>
+            <h1 id="lp-title">
+              {customTitle ?? (
+                <>
+                  A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
+                  nobody&apos;s looking.
+                </>
+              )}
+            </h1>
+            {typeof home.intro === "string" && home.intro ? <p className="lp-lede2">{home.intro}</p> : null}
+            <div className="lp-cta">
+              <a className="lp-btn lp-btn-lg" href={startHref}>
+                Start free
+              </a>
+              <a className="lp-btn-ghost lp-btn-lg" href="#how">
+                See how it works
+              </a>
+            </div>
+            <VideoButton />
+            <ul className="lp-hero-facts">
+              {usps.map((usp) => (
+                <li key={usp}>{usp}</li>
+              ))}
+            </ul>
+          </section>
+          <div className="lp-shot-wrap lp-product-wrap">
+            <ProductPicture />
+          </div>
         </div>
-        <VideoButton />
-        <ul className="lp-hero-facts">
-          {usps.map((usp) => (
-            <li key={usp}>{usp}</li>
-          ))}
-        </ul>
-      </section>
       </div>
 
-      <div className="lp-shot-wrap lp-product-wrap">
-        <ProductPicture />
-      </div>
-
-      <section className="lp-proof" aria-label="Why teams can rely on it">
+      <section className="lp-proof" aria-labelledby="lp-proof-title">
+        <h2 id="lp-proof-title">Why teams can rely on it</h2>
         <ul>
           {PROOF.map((item) => (
             <li key={item.title}>
@@ -360,29 +363,39 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         </a>
       </section>
 
-      {serviceCards.length ? (
-        <section className="lp-section lp-services" aria-labelledby="lp-services-title">
-          <p className="lp-kicker">What we offer</p>
-          <h2 id="lp-services-title">Services</h2>
-          <ul className="lp-service-cards">
-            {serviceCards.map((item) => {
-              const href = typeof item.ctaHref === "string" && item.ctaHref ? item.ctaHref : `/services#${String(item.slug ?? "")}`;
-              const label = typeof item.ctaLabel === "string" && item.ctaLabel ? item.ctaLabel : "Learn more";
-              return (
-                <li key={item.id}>
-                  <h3>{String(item.name)}</h3>
-                  <p>{String(item.summary ?? "")}</p>
-                  {typeof item.priceNote === "string" && item.priceNote ? <p className="lp-service-price">{item.priceNote}</p> : null}
-                  <a href={href}>{label}</a>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="lp-faq-more">
-            <a href="/services">See all services</a>
-          </p>
-        </section>
-      ) : null}
+      <section className="lp-section lp-services" aria-labelledby="lp-services-title">
+        <div className="lp-services-head">
+          <div>
+            <p className="lp-kicker">What we offer</p>
+            <h2 id="lp-services-title">Services</h2>
+          </div>
+          <a href="/services">See all services</a>
+        </div>
+        <div className="lp-services-body">
+          <figure className="lp-service-previews">
+            <div className="onb-stage">
+              <IntroPreviewCards />
+            </div>
+            <figcaption>Three pull request previews: one asleep, one building, and one ready to open.</figcaption>
+          </figure>
+          {serviceCards.length ? (
+            <ul className="lp-service-cards">
+              {serviceCards.map((item) => {
+                const href = typeof item.ctaHref === "string" && item.ctaHref ? item.ctaHref : `/services#${String(item.slug ?? "")}`;
+                const label = typeof item.ctaLabel === "string" && item.ctaLabel ? item.ctaLabel : "Learn more";
+                return (
+                  <li key={item.id}>
+                    <h3>{String(item.name)}</h3>
+                    <p>{String(item.summary ?? "")}</p>
+                    {typeof item.priceNote === "string" && item.priceNote ? <p className="lp-service-price">{item.priceNote}</p> : null}
+                    <a href={href}>{label}</a>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </div>
+      </section>
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
@@ -539,17 +552,21 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       {homeExtras ? <HomeExtras site={homeExtras} /> : null}
 
       <section className="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
-        <p className="lp-kicker">FAQ</p>
-        <h2 id="lp-faq-title">Questions people ask first</h2>
-        {homeFaqs.map((faq) => (
-          <details key={faq.id}>
-            <summary>{String(faq.question)}</summary>
-            <RichText source={faq.answer} />
-          </details>
-        ))}
-        <p className="lp-faq-more">
-          <a href="/faq">See all questions</a>
-        </p>
+        <div className="lp-faq-intro">
+          <p className="lp-kicker">FAQ</p>
+          <h2 id="lp-faq-title">Questions people ask first</h2>
+          <p className="lp-faq-more">
+            <a href="/faq">See all questions</a>
+          </p>
+        </div>
+        <div className="lp-faq-list">
+          {homeFaqs.map((faq) => (
+            <details key={faq.id}>
+              <summary>{String(faq.question)}</summary>
+              <RichText source={faq.answer} />
+            </details>
+          ))}
+        </div>
       </section>
 
       <section className="lp-final" aria-labelledby="lp-final-title">
@@ -639,26 +656,32 @@ export const NAV_LINKS = [
   { href: "/faq", label: "FAQs" },
 ];
 
-/** Blog and contact. About us and FAQs are header links. Clients, testimonials and careers stay in the sidebar. */
+/** Company menu: the pages that are not already in the header row. */
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
+  { href: "/clients", label: "Clients and partners", text: "Companies on the site" },
+  { href: "/testimonials", label: "Testimonials", text: "Reviews from teams" },
+  { href: "/careers", label: "Careers", text: "Jobs and internships" },
+  { href: "/app", label: "Get the app", text: "Mayfly on your phone" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
+  { href: "/privacy", label: "Privacy Policy", text: "What we collect and why" },
+  { href: "/terms", label: "Terms of Service", text: "The terms for using Mayfly" },
 ];
 
-/** In the sidebar on wide screens. The phone menu lists them too, because that sidebar is hidden. */
-const SIDEBAR_LINKS = [
-  { href: "/clients", label: "Clients and partners" },
-  { href: "/testimonials", label: "Testimonials" },
-  { href: "/careers", label: "Careers" },
-];
-
-/** Phone menu: every public page, including the legal pages. */
-const MOBILE_LINKS = [
-  ...NAV_LINKS,
-  ...COMPANY_LINKS.map(({ href, label }) => ({ href, label })),
-  ...SIDEBAR_LINKS,
-  { href: "/privacy", label: "Privacy Policy" },
-  { href: "/terms", label: "Terms of Service" },
+/** Phone menu: the same pages as the header, in short groups. */
+const MOBILE_GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
+  { title: "Pages", links: NAV_LINKS },
+  {
+    title: "Company",
+    links: COMPANY_LINKS.filter((link) => link.href !== "/privacy" && link.href !== "/terms").map(({ href, label }) => ({ href, label })),
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/privacy", label: "Privacy Policy" },
+      { href: "/terms", label: "Terms of Service" },
+    ],
+  },
 ];
 
 /**
@@ -797,15 +820,26 @@ export function SiteHeader({
         <div id="lp-mobile-menu" className="lp-mobile-menu">
           {menuPages}
           <nav aria-label="Menu">
-            {/* In the app, Docs is already among its pages above. */}
-            {MOBILE_LINKS.filter((link) => !(menuPages && (link.href === "/docs" || link.href === "/pricing"))).map((link) => (
-              <a
-                key={link.href}
-                href={sectionHref(link.href)}
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </a>
+            {MOBILE_GROUPS.map((group) => (
+              <div key={group.title}>
+                <p className="lp-mobile-group">{group.title}</p>
+                {group.links
+                  .filter((link) => !(menuPages && (link.href === "/docs" || link.href === "/pricing")))
+                  .map((link) => {
+                    const here = pagePath ?? "";
+                    const currentPage = link.href === "/" ? here === "/" : here === link.href || here.startsWith(`${link.href}/`);
+                    return (
+                      <a
+                        key={link.href}
+                        href={sectionHref(link.href)}
+                        aria-current={currentPage ? "page" : undefined}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {link.label}
+                      </a>
+                    );
+                  })}
+              </div>
             ))}
             {menuPages && (who.admin || who.user) ? null : who.admin ? (
               <a href="/admin">Admin</a>
@@ -969,6 +1003,9 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     links: [
       { href: "/about", label: "About us" },
       { href: "/blog", label: "Blog" },
+      { href: "/clients", label: "Clients and partners" },
+      { href: "/testimonials", label: "Testimonials" },
+      { href: "/careers", label: "Careers" },
       { href: "/faq", label: "FAQs" },
       { href: "/contact", label: "Contact us" },
     ],
