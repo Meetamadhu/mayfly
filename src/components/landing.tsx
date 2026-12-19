@@ -9,7 +9,7 @@ import { IntroPreviewCards } from "@/components/app-onboarding";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
 import { mediaUrl } from "@/lib/rich-text";
-import { HOURLY_RATES, PLAN_IDS, PLANS, USD_RUPEES, approxUsd, estimateBill, formatRupees } from "@/lib/plans";
+import { HOURLY_RATES, PLAN_IDS, PLANS, estimateBill, formatRupees } from "@/lib/plans";
 import { PlanCardDetails } from "@/components/plan-card";
 
 /** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
@@ -26,6 +26,38 @@ const STATES: { tone: string; glyph: string; title: string; text: string }[] = [
   { tone: "awake", glyph: "awake", title: "Awake", text: "Reviewers click the link and see the change running in seconds." },
   { tone: "asleep", glyph: "asleep", title: "Asleep", text: "When nobody has visited for a while, the preview stops. Nothing runs, nothing bills." },
   { tone: "removed", glyph: "failed", title: "Removed", text: "Merge or close the PR and the preview is deleted for you." },
+];
+
+const BUILD_FEATURES: [string, string][] = [
+  [
+    "A preview for every pull request",
+    "Opening a pull request builds the repository’s Dockerfile and posts a preview link on the pull request. Closing or merging it removes the preview.",
+  ],
+  ["Sleep and wake", "Previews nobody is looking at go to sleep. Opening the link wakes the preview in a few seconds."],
+  [
+    "Feedback pins",
+    "Reviewers drop a pin on the preview page and type a comment, and it reaches the pull request with the spot they pinned.",
+  ],
+  [
+    "Board, admin and Cost pages",
+    "One board shows every preview and its state, and the Cost page shows awake hours and an estimate of what they cost.",
+  ],
+  [
+    "Plans and prepaid credit",
+    "Sandbox, Pay as you go and Enterprise, with credit added through Razorpay in test mode. Demo pricing: nothing is charged.",
+  ],
+  [
+    "Phone app",
+    "An Android app for the board, and on iPhone and iPad Mayfly installs from Safari with Add to Home Screen, so the team can check previews from a phone.",
+  ],
+  [
+    "Contact us and an inbox",
+    "Visitors write to the team from the Contact us page; admins read, answer by email and tidy the messages on a Messages page.",
+  ],
+  [
+    "Locked down",
+    "Every GitHub webhook is checked against its signature, forks are refused, preview settings are stored encrypted, and previews open only for the signed-in team and Mayfly admins, or through a share link.",
+  ],
 ];
 
 const LIFE: { state: "build" | "awake" | "asleep"; share: number }[] = [
@@ -277,7 +309,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                   </>
                 )}
               </h1>
-              {typeof home.intro === "string" && home.intro ? <p className="lp-lede2">{home.intro}</p> : null}
             </div>
             <div className="lp-hero-actions">
               <a className="lp-video-link lp-hero-watch" href="#video">
@@ -334,8 +365,11 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       <section className="lp-section lp-vision" aria-labelledby="lp-vision-title">
         <p className="lp-kicker">The company</p>
         <h2 id="lp-vision-title">{vision}</h2>
+        <p className="lp-vision-text">
+          Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next visit. You pay only for the hours a preview is awake.
+        </p>
         <a className="lp-vision-more" href="/about">
-          About us
+          Read more
         </a>
       </section>
 
@@ -345,18 +379,12 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             <p className="lp-kicker">What we offer</p>
             <h2 id="lp-services-title">Services</h2>
           </div>
-          <div className="lp-services-actions">
-            <a className="lp-btn" href="/contact">
-              Book a demo
-            </a>
-          </div>
         </div>
         <div className="lp-services-body">
           <figure className="lp-service-previews">
             <div className="onb-stage">
               <IntroPreviewCards />
             </div>
-            <figcaption>Three pull request previews: one asleep, one building, and one ready to open.</figcaption>
           </figure>
           <div className="lp-services-copy">
             {serviceCards.length ? (
@@ -442,9 +470,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           {/* Old links to /#who and /#use-cases land here: who it is for, in one line. */}
           <span id="who" className="lp-anchor" aria-hidden="true" />
           <span id="use-cases" className="lp-anchor" aria-hidden="true" />
-          <p className="lp-who-note">
-            <strong>Best fit:</strong> small and mid-size teams on GitHub, where developers, reviewers and team leads all need to see the change. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
-          </p>
         </section>
       </div>
 
@@ -452,9 +477,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         <section className="lp-section" id="plans" aria-labelledby="lp-plans-title">
           <p className="lp-kicker">Plans</p>
           <h2 id="lp-plans-title">Pay for the hours someone is looking.</h2>
-          <p className="lp-app-lede">
-            Pay as you go starts at ₹1.50 an awake hour. Small is ₹1.50, Standard is ₹3, and Large is ₹6. Previews sleep when nobody has visited for a while, so you pay only while someone is looking, billed by the second.
-          </p>
           <ul className="pr-grid">
             {PLAN_IDS.map((id) => {
               const plan = PLANS[id];
@@ -480,8 +502,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           </ul>
           <div className="lp-est-grid" id="estimate">
             <div className="lp-est-col">
+            <h3 className="lp-includes-title">Example estimate — illustrative, not a quote</h3>
             <div className="lp-est-card">
-              <p className="lp-est-kicker">Example estimate — illustrative, not a quote</p>
               <div className="lp-est-row">
                 <span>Mayfly · Pay as you go</span>
                 <strong>{formatRupees(estimateBill(EXAMPLE).mayfly)} a month</strong>
@@ -501,15 +523,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 {EXAMPLE.daysOpen} days open. Your numbers will differ.
               </p>
             </div>
-            <p className="lp-currency-note">
-              Prices are in Indian rupees (₹) and paid through Razorpay. Also in USD, as a comparison at ₹{USD_RUPEES} to $1: Small about{" "}
-              {approxUsd(HOURLY_RATES.small)}, Standard about {approxUsd(HOURLY_RATES.standard)}, and Large about {approxUsd(HOURLY_RATES.large)} an awake
-              hour. Those dollar amounts are not a price. Working in another currency?{" "}
-              <a href="/contact" target="_blank" rel="noopener">Contact us</a>.
-            </p>
-            <a className="lp-btn lp-btn-lg lp-plans-cta" href="/pricing#calculator">
-              Estimate your bill
-            </a>
             </div>
   
             <div className="lp-includes-wrap">
@@ -520,9 +533,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 <li>Feedback pins on the preview</li>
                 <li>Previews removed when the pull request closes</li>
               </ul>
-              <p className="lp-est-foot">
-                Plan limits apply when a new preview would start. Previews already running are never stopped by a plan change.
-              </p>
             </div>
           </div>
         </section>
@@ -552,15 +562,29 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
       <section className="lp-final" aria-labelledby="lp-final-title">
         <div className="lp-final-copy">
-          <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+          <div className="lp-final-head">
+            <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+            <div className="lp-final-actions">
+              <a className="lp-btn lp-btn-lg" href="/contact">
+                Book a demo
+              </a>
+              {process.env.NEXT_PUBLIC_LIVE_DEMO_URL ? (
+                <a className="lp-btn-ghost lp-btn-lg" href={process.env.NEXT_PUBLIC_LIVE_DEMO_URL}>
+                  Open the live demo
+                </a>
+              ) : null}
+            </div>
+          </div>
           <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
-          <div className="lp-final-actions">
-            <a className="lp-btn-ghost lp-btn-lg" href="/docs">
-              Read the docs
-            </a>
-            <a className="lp-btn-ghost lp-btn-lg" href="/contact">
-              Contact us
-            </a>
+          <div className="lp-build">
+            <ul className="lp-build-list" aria-label="What Mayfly does today">
+              {BUILD_FEATURES.map(([title, text]) => (
+                <li key={title}>
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -631,35 +655,27 @@ function HomeClients({ site }: { site: PublicSite }) {
         blurb: typeof client.blurb === "string" ? client.blurb : "",
         logo: typeof client.logo === "string" ? client.logo : "",
       }));
-  const groups = [
-    { id: "client", title: "Clients", items: fullRows(items.filter((item) => item.kind === "client")) },
-    { id: "partner", title: "Partners", items: fullRows(items.filter((item) => item.kind !== "client")) },
-  ].filter((group) => group.items.length);
+  const shown = fullRows(items).slice(0, 4);
   return (
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       {sample ? null : <p className="lp-kicker">Clients and partners</p>}
       <h2 id="lp-clients-title">{sample ? "Testimonials" : "Teams we work with"}</h2>
-      {groups.map((group) => (
-        <div key={group.id} className="lp-client-group">
-          <h3>{group.title}</h3>
-          <ul className="ws-grid ws-logos">
-            {group.items.map((item) => (
-              <li key={item.id} className="ws-card ws-logo-card">
-                {item.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="ws-logo" src={mediaUrl(item.logo)} alt="" />
-                ) : (
-                  <span className="ws-logo ws-logo-initial" aria-hidden="true">
-                    {monogram(item.name)}
-                  </span>
-                )}
-                <h3>{item.name}</h3>
-                {item.blurb ? <p>{item.blurb}</p> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <ul className="ws-grid ws-logos">
+        {shown.map((item) => (
+          <li key={item.id} className="ws-card ws-logo-card">
+            {item.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="ws-logo" src={mediaUrl(item.logo)} alt="" />
+            ) : (
+              <span className="ws-logo ws-logo-initial" aria-hidden="true">
+                {monogram(item.name)}
+              </span>
+            )}
+            <h3>{item.name}</h3>
+            {item.blurb ? <p>{item.blurb}</p> : null}
+          </li>
+        ))}
+      </ul>
       {sample ? null : <a href="/clients">See our clients and partners</a>}
     </section>
   );

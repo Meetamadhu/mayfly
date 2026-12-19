@@ -416,8 +416,9 @@ export function PricingPage() {
                   : " Payments aren't open yet, so changing plan is free for now and nothing is charged."}
             </p>
             <p className="lp-currency-note">
-              Prices are in Indian rupees (₹). Also in USD, as a comparison at ₹{USD_RUPEES} to $1: Small about {approxUsd(HOURLY_RATES.small)}, Standard
-              about {approxUsd(HOURLY_RATES.standard)}, and Large about {approxUsd(HOURLY_RATES.large)} an awake hour. Those dollar amounts are not a price.
+              Prices are in Indian rupees (₹) and paid through Razorpay. Also in USD, as a comparison at ₹{USD_RUPEES} to $1: Small about{" "}
+              {approxUsd(HOURLY_RATES.small)}, Standard about {approxUsd(HOURLY_RATES.standard)}, and Large about {approxUsd(HOURLY_RATES.large)} an awake
+              hour. Those dollar amounts are not a price. Working in another currency? <a href="/contact">Contact us</a>.
             </p>
           </div>
         </header>
@@ -513,6 +514,10 @@ export function PricingPage() {
                 );
               })}
             </ul>
+
+            <p className="pr-fit-note">
+              <strong>Best fit:</strong> small and mid-size teams on GitHub, where developers, reviewers and team leads all need to see the change. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
+            </p>
 
             <section className="board-rail-card pr-rates" aria-labelledby="pr-rates-title">
               <h2 id="pr-rates-title">Pay as you go rates</h2>

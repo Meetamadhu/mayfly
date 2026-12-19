@@ -10831,7 +10831,7 @@ html[data-theme="dark"] .al-panel .al-list li { border-left: 3px solid #f0c27a; 
   background: var(--paper);
 }
 [data-page="about"] .ws-split h2 { margin: 0; font-size: 1.65rem; letter-spacing: -0.03em; }
-[data-page="about"] .ws-split .ws-rich { max-width: 44rem; font-size: 1.05rem; }
+[data-page="about"] .ws-split .ws-rich { max-width: none; width: 100%; font-size: 1.05rem; }
 [data-page="about"] .ws-pair { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) {
   [data-page="about"] .ws-pair:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -10855,9 +10855,80 @@ html:not([data-theme="dark"]) [data-page="about"] .ws-ticks li {
   border-radius: 12px;
   background: var(--paper);
 }
+@media (min-width: 760px) {
+  [data-page="about"] .ws-ticks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  [data-page="about"] .ws-ticks li {
+    padding: 0.75rem 0.85rem 0.75rem 2.2rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background-color: var(--paper);
+  }
+}
 [data-page="about"] .ws-team .ws-person,
 [data-page="about"] .ws-achievements .ws-card { border-radius: 16px; }
+[data-page="about"] .ws-about-lead-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  object-fit: cover;
+}
 [data-page="about"] .ws-cta { padding: 1.6rem 1.7rem; border-radius: 16px; }
+[data-page="about"] .ws-about-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+[data-page="about"] .ws-about-nav a {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+[data-page="about"] .ws-about-nav a:hover { border-color: var(--brand-line); color: var(--brand-text); }
+[data-page="about"] .ws-section { scroll-margin-top: 6rem; }
+[data-page="about"] .ws-about-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-page="about"] .ws-about-facts li {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+[data-page="about"] .ws-about-facts strong { font-size: 0.98rem; }
+[data-page="about"] .ws-about-facts span { color: var(--muted); line-height: 1.5; }
+[data-page="about"] .ws-split .ws-timeline { margin-top: 1.4rem; }
+[data-page="about"] .ws-about-note { margin: 0; max-width: none; color: var(--muted); line-height: 1.6; }
+[data-page="about"] .ws-about-note a,
+[data-page="about"] .ws-card a { color: var(--brand-text); font-weight: 650; text-decoration: none; }
+[data-page="about"] .ws-card a { display: inline-block; margin-top: 0.7rem; }
+[data-page="about"] .ws-about-partners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-page="about"] .ws-about-logo { display: block; max-width: 8rem; max-height: 2.5rem; object-fit: contain; }
+@media (max-width: 720px) {
+  [data-page="about"] .ws-about-facts { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Delete account: a centered popup, instead of the browser's own prompt. */
 .ac-delete {
@@ -11343,3 +11414,649 @@ html[data-theme="dark"] .pr-page .pr-card[data-featured="1"] { border-color: #3d
 @media (max-width: 760px) {
   .pr-page .pr-pick { min-height: 44px; }
 }
+
+/* Landing design: dark navy page, video beside the headline, board shot below, company beside services. */
+html .lp,
+html:not([data-theme="dark"]) .lp,
+html[data-theme="dark"] .lp {
+  --lp-navy: #070e1c;
+  --lp-navy-2: #0c1730;
+  --lp-line: #1c2c4a;
+  --lp-text: #f4f7fb;
+  --lp-muted: #9aabc4;
+  --ink: #f4f7fb;
+  --text: #f4f7fb;
+  --muted: #9aabc4;
+  --line: #1c2c4a;
+  --border: #1c2c4a;
+  --paper: #0c1730;
+  --surface: #0c1730;
+  --soft: #12203a;
+  --brand-text: #3ddbb0;
+  background-color: var(--lp-navy);
+  color: var(--lp-text);
+}
+html:has(.lp) body,
+.board-app[data-site]:has(.lp) { background-color: #070e1c; }
+.lp .lp-hero-band,
+html:not([data-theme="dark"]) .lp .lp-hero-band {
+  background-color: var(--lp-navy);
+  background-image: none;
+}
+.lp .lp-hero-band::before { display: none; }
+.lp .lp-hero2 h1,
+.lp .lp-hero-grid h1 { color: #ffffff; }
+.lp .lp-live-word { color: #3ddbb0; }
+.lp .lp-sleep-word { color: #c5d0e0; }
+.lp .lp-lede2,
+.lp .lp-hero-facts,
+.lp .lp-app-lede,
+.lp .lp-who-note,
+.lp .lp-est-kicker,
+.lp .lp-est-foot,
+.lp .lp-currency-note,
+.lp .pr-blurb,
+.lp .pr-price span,
+.lp .lp-when,
+.lp .lp-service-previews figcaption { color: var(--lp-muted); }
+.lp .lp-kicker,
+html .lp #how .lp-kicker { color: #3ddbb0; }
+.lp .lp-btn { background-color: #3ddbb0; border-color: #3ddbb0; color: #04130f; }
+.lp .lp-btn-ghost,
+html .lp .lp-btn-ghost {
+  background-color: transparent;
+  border-color: #2a3b5e;
+  color: #f4f7fb;
+}
+.lp .lp-btn-ghost:hover,
+html .lp .lp-btn-ghost:hover { border-color: #3ddbb0; color: #ffffff; }
+.lp .lp-shot-img-light { display: none; }
+.lp .lp-shot-img-dark { display: block; }
+.lp-board-shot {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0.5rem auto 4.75rem;
+  padding: 0;
+}
+.lp-board-shot .lp-product { display: block; width: 100%; border-radius: 16px; overflow: hidden; border: 1px solid var(--lp-line); }
+.lp > .lp-proof,
+.lp > .lp-vision,
+.lp > .lp-services,
+.lp > .lp-band,
+.lp > .lp-clients,
+.lp > .lp-quotes,
+.lp > .lp-faq,
+html:not([data-theme="dark"]) .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq),
+html[data-theme="dark"] .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 4.75rem max(1rem, calc((100% - 1120px) / 2));
+  border: 0;
+  border-top: 1px solid var(--lp-line);
+  border-radius: 0;
+  background-color: var(--lp-navy);
+}
+.lp .lp-proof > h2,
+.lp .lp-section > h2,
+.lp .lp-services-head h2,
+.lp .lp-faq-intro h2,
+.lp .lp-includes-title { color: #ffffff; }
+.lp .lp-proof ul { gap: 1.5rem 2rem; }
+.lp .lp-proof li,
+html .lp .lp-proof li,
+html:not([data-theme="dark"]) .lp .lp-proof li {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+.lp .lp-proof li::before { display: none; }
+.lp .lp-proof b { color: #ffffff; }
+.lp .lp-proof span { color: var(--lp-muted); }
+.lp .lp-vision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1.5rem;
+}
+.lp .lp-vision h2 { margin: 0.4rem 0 0; font-size: clamp(1.45rem, 2.4vw, 1.9rem); line-height: 1.25; font-weight: 700; color: #ffffff; }
+.lp .lp-vision-more { color: #3ddbb0; grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.lp .lp-services { margin-top: 0; }
+.lp .lp-services-head { align-items: flex-end; }
+.lp .lp-services-body {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.15fr);
+  gap: 1.25rem 1.5rem;
+  align-items: center;
+}
+.lp .lp-services-actions { margin-top: 0.35rem; }
+.lp .lp-service-cards a,
+.lp .lp-faq-more a,
+.lp .lp-currency-note a { color: #3ddbb0; }
+.lp .lp-service-cards > li,
+.lp .lp-states > li,
+.lp .ws-card,
+.lp .lp-band-plans .pr-card,
+.lp .lp-includes > li,
+.lp .lp-est-card,
+.lp .lp-life,
+html .lp .lp-life,
+html .lp .lp-est-card,
+html:not([data-theme="dark"]) .lp :is(.lp-service-cards > li, .lp-states > li, .ws-card, .lp-band-plans .pr-card, .lp-includes > li) {
+  background-color: var(--lp-navy-2);
+  background-image: none;
+  border-color: var(--lp-line);
+  color: var(--lp-text);
+}
+.lp .lp-service-cards h3,
+.lp .lp-states h3,
+.lp .ws-card h3,
+.lp .lp-band-plans .pr-card h3,
+.lp .lp-life figcaption,
+.lp .lp-moments { color: #ffffff; }
+.lp .lp-service-cards p,
+.lp .lp-states p,
+.lp .ws-card p,
+.lp .ws-quote blockquote,
+.lp .lp-est-row { color: var(--lp-muted); }
+.lp .lp-states { gap: 1rem; }
+.lp .lp-states li { border-radius: 0 0 12px 12px; }
+.lp .lp-band-plans .pr-card { border-width: 1px; }
+.lp .lp-clients .ws-logos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lp .lp-quotes .ws-quotes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lp .ws-logo-initial { background-color: #13314a; color: #8ff0cf; }
+.lp .lp-faq {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.8fr) minmax(0, 1.2fr);
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+}
+.lp .lp-faq details,
+html .lp .lp-faq details {
+  background-color: transparent;
+  border-color: var(--lp-line);
+  color: var(--lp-text);
+}
+.lp .lp-faq details p { color: var(--lp-muted); }
+.lp .lp-final {
+  justify-items: start;
+  text-align: left;
+  background-color: #08101f;
+  background-image: none;
+  border-top: 1px solid var(--lp-line);
+}
+.lp[data-shell] > .lp-final {
+  margin-top: 0;
+  padding-top: 4.75rem;
+  padding-bottom: 4.75rem;
+}
+@media (max-width: 760px) {
+  .lp-board-shot { margin-bottom: 4.25rem; }
+  .lp > .lp-proof,
+  .lp > .lp-vision,
+  .lp > .lp-services,
+  .lp > .lp-band,
+  .lp > .lp-clients,
+  .lp > .lp-quotes,
+  .lp > .lp-faq,
+  html:not([data-theme="dark"]) .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq),
+  html[data-theme="dark"] .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) {
+    padding-top: 4.25rem;
+    padding-bottom: 4.25rem;
+  }
+  .lp[data-shell] > .lp-final {
+    padding-top: 4.25rem;
+    padding-bottom: 4.25rem;
+  }
+}
+.lp .lp-final h2 { max-width: 18ch; color: #ffffff; }
+.lp .lp-final-actions { justify-content: flex-start; }
+.lp .lp-final .lp-btn { background-color: #ffffff; border-color: #ffffff; color: #0b1633; box-shadow: none; }
+.lp .lp-final .lp-btn:hover { background-color: #e8eef6; }
+.lp .lp-footer { background-color: #070e1c; color: #d5deea; border-top: 1px solid var(--lp-line); }
+@media (min-width: 981px) {
+  html .lp[data-shell] .lp-states { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .lp .lp-faq { grid-template-columns: minmax(0, 1fr); }
+  .lp .lp-clients .ws-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .lp .lp-quotes .ws-quotes,
+  .lp .lp-clients .ws-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .lp .lp-quotes .ws-quotes,
+  .lp .lp-clients .ws-logos { grid-template-columns: minmax(0, 1fr); }
+}
+/* The light-mode card rule uses :is(), so its specificity follows the longest selector in that list. */
+html:not([data-theme="dark"]) .lp :is(.lp-proof li, .lp-states > li, .lp-service-cards > li, .ws-card, .lp-band-plans .pr-card, .lp-includes > li) {
+  background-color: var(--lp-navy-2);
+  border-color: var(--lp-line);
+}
+html:not([data-theme="dark"]) .lp .lp-proof :is(.lp-proof li, .lp-states > li, .lp-service-cards > li, .ws-card, .lp-band-plans .pr-card, .lp-includes > li) {
+  background-color: transparent;
+  border-color: transparent;
+  border-width: 0;
+  padding: 0;
+}
+
+/* Light mode follows the theme switch. The landing layout stays; only the colours change. */
+html:not([data-theme="dark"]) .lp {
+  --lp-navy: #f4f6f8;
+  --lp-navy-2: #ffffff;
+  --lp-line: #c5d2e0;
+  --lp-text: #0f172a;
+  --lp-muted: #475569;
+  --ink: #0f172a;
+  --text: #0f172a;
+  --muted: #475569;
+  --line: #c5d2e0;
+  --border: #c5d2e0;
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --soft: #eef2f6;
+  --brand-text: #0e5f52;
+  background-color: #f4f6f8;
+  color: #0f172a;
+}
+html:not([data-theme="dark"]):has(.lp) body,
+html:not([data-theme="dark"]) .board-app[data-site]:has(.lp) { background-color: #f4f6f8; }
+html:not([data-theme="dark"]) .lp .lp-hero-band { background-color: #ffffff; }
+html:not([data-theme="dark"]) .lp .lp-hero2 h1,
+html:not([data-theme="dark"]) .lp .lp-hero-grid h1 { color: #0f172a; }
+html:not([data-theme="dark"]) .lp .lp-sleep-word { color: #475569; }
+html:not([data-theme="dark"]) .lp .lp-lede2,
+html:not([data-theme="dark"]) .lp .lp-hero-facts,
+html:not([data-theme="dark"]) .lp .lp-app-lede,
+html:not([data-theme="dark"]) .lp .lp-who-note,
+html:not([data-theme="dark"]) .lp .lp-est-kicker,
+html:not([data-theme="dark"]) .lp .lp-est-foot,
+html:not([data-theme="dark"]) .lp .lp-currency-note,
+html:not([data-theme="dark"]) .lp .pr-blurb,
+html:not([data-theme="dark"]) .lp .pr-price span,
+html:not([data-theme="dark"]) .lp .lp-when,
+html:not([data-theme="dark"]) .lp .lp-service-previews figcaption { color: #475569; }
+html:not([data-theme="dark"]) .lp .lp-kicker,
+html:not([data-theme="dark"]) .lp #how .lp-kicker { color: #0e5f52; }
+html:not([data-theme="dark"]) .lp .lp-btn-ghost,
+html:not([data-theme="dark"]) .lp .lp-btn-ghost:hover {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #64748b;
+}
+html:not([data-theme="dark"]) .lp .lp-btn-ghost:hover { border-color: #1aa57f; color: #0e5f52; }
+html:not([data-theme="dark"]) .lp .lp-shot-img-light { display: block; }
+html:not([data-theme="dark"]) .lp .lp-shot-img-dark { display: none; }
+html:not([data-theme="dark"]) .lp > .lp-proof,
+html:not([data-theme="dark"]) .lp > .lp-vision,
+html:not([data-theme="dark"]) .lp > .lp-services,
+html:not([data-theme="dark"]) .lp > .lp-band,
+html:not([data-theme="dark"]) .lp > .lp-clients,
+html:not([data-theme="dark"]) .lp > .lp-quotes,
+html:not([data-theme="dark"]) .lp > .lp-faq {
+  background-color: #f4f6f8;
+  border-top-color: #c5d2e0;
+}
+html:not([data-theme="dark"]) .lp > .lp-proof,
+html:not([data-theme="dark"]) .lp > .lp-services,
+html:not([data-theme="dark"]) .lp > .lp-band-plans,
+html:not([data-theme="dark"]) .lp > .lp-quotes { background-color: #e8f1f6; }
+html:not([data-theme="dark"]) .lp > .lp-vision,
+html:not([data-theme="dark"]) .lp > .lp-band-how,
+html:not([data-theme="dark"]) .lp > .lp-clients,
+html:not([data-theme="dark"]) .lp > .lp-faq { background-color: #ffffff; }
+html:not([data-theme="dark"]) .lp .lp-proof > h2,
+html:not([data-theme="dark"]) .lp .lp-section > h2,
+html:not([data-theme="dark"]) .lp .lp-services-head h2,
+html:not([data-theme="dark"]) .lp .lp-faq-intro h2,
+html:not([data-theme="dark"]) .lp .lp-includes-title,
+html:not([data-theme="dark"]) .lp .lp-vision h2,
+html:not([data-theme="dark"]) .lp .lp-proof b,
+html:not([data-theme="dark"]) .lp .lp-service-cards h3,
+html:not([data-theme="dark"]) .lp .lp-states h3,
+html:not([data-theme="dark"]) .lp .ws-card h3,
+html:not([data-theme="dark"]) .lp .lp-band-plans .pr-card h3,
+html:not([data-theme="dark"]) .lp .lp-life figcaption,
+html:not([data-theme="dark"]) .lp .lp-moments { color: #0f172a; }
+html:not([data-theme="dark"]) .lp .lp-proof span,
+html:not([data-theme="dark"]) .lp .lp-service-cards p,
+html:not([data-theme="dark"]) .lp .lp-states p,
+html:not([data-theme="dark"]) .lp .ws-card p,
+html:not([data-theme="dark"]) .lp .ws-quote blockquote,
+html:not([data-theme="dark"]) .lp .lp-est-row,
+html:not([data-theme="dark"]) .lp .lp-faq details p { color: #475569; }
+html:not([data-theme="dark"]) .lp .lp-service-cards > li,
+html:not([data-theme="dark"]) .lp .lp-states > li,
+html:not([data-theme="dark"]) .lp .ws-card,
+html:not([data-theme="dark"]) .lp .lp-band-plans .pr-card,
+html:not([data-theme="dark"]) .lp .lp-includes > li,
+html:not([data-theme="dark"]) .lp .lp-est-card,
+html:not([data-theme="dark"]) .lp .lp-life {
+  background-color: #ffffff;
+  border-color: #c5d2e0;
+  color: #0f172a;
+}
+html:not([data-theme="dark"]) .lp :is(.lp-proof li, .lp-states > li, .lp-service-cards > li, .ws-card, .lp-band-plans .pr-card, .lp-includes > li) {
+  background-color: #ffffff;
+  border-color: #c5d2e0;
+}
+html:not([data-theme="dark"]) .lp .lp-proof :is(.lp-proof li, .lp-states > li, .lp-service-cards > li, .ws-card, .lp-band-plans .pr-card, .lp-includes > li) {
+  background-color: transparent;
+  border-color: transparent;
+}
+html:not([data-theme="dark"]) .lp .lp-service-cards a,
+html:not([data-theme="dark"]) .lp .lp-faq-more a,
+html:not([data-theme="dark"]) .lp .lp-currency-note a,
+html:not([data-theme="dark"]) .lp .lp-vision-more { color: #0e5f52; }
+html:not([data-theme="dark"]) .lp .ws-logo-initial { background-color: #d8f3e8; color: #0e5f52; }
+html:not([data-theme="dark"]) .lp .lp-faq details { background-color: transparent; border-color: #c5d2e0; color: #0f172a; }
+html:not([data-theme="dark"]) [data-page="about"] .ws-split,
+html:not([data-theme="dark"]) [data-page="about"] .ws-about-facts li,
+html:not([data-theme="dark"]) [data-page="about"] .ws-ticks li {
+  background-color: #ffffff;
+  border-color: #c5d2e0;
+  color: #0f172a;
+}
+html:not([data-theme="dark"]) [data-page="about"] h2,
+html:not([data-theme="dark"]) [data-page="about"] h3 { color: #0f172a; }
+html:not([data-theme="dark"]) [data-page="about"] .ws-rich,
+html:not([data-theme="dark"]) [data-page="about"] .ws-about-note,
+html:not([data-theme="dark"]) [data-page="about"] .ws-about-facts span { color: #475569; }
+html:not([data-theme="dark"]) [data-page="about"] .ws-about-nav a { color: #0f172a; border-color: #64748b; background-color: #ffffff; }
+/* Navy bands keep light ghost buttons. The light-mode rule above would otherwise paint dark text on navy. */
+html:not([data-theme="dark"]) .lp .ws-hero .lp-btn-ghost,
+html:not([data-theme="dark"]) .lp .ws-hero .lp-btn-ghost:hover,
+html:not([data-theme="dark"]) .lp .lp-final .lp-btn-ghost,
+html:not([data-theme="dark"]) .lp .lp-final .lp-btn-ghost:hover {
+  background-color: transparent;
+  color: #f4f7fb;
+  border-color: #8ea0bb;
+}
+html:not([data-theme="dark"]) .lp .ws-hero .lp-btn-ghost:hover,
+html:not([data-theme="dark"]) .lp .lp-final .lp-btn-ghost:hover {
+  border-color: #3ddbb0;
+  color: #ffffff;
+}
+html:not([data-theme="dark"]) [data-page="about"] .ws-cta {
+  background-color: #0b1324;
+  border-color: #1d293d;
+  color: #f5faf7;
+}
+html:not([data-theme="dark"]) [data-page="about"] .ws-cta h2 { color: #ffffff; }
+html:not([data-theme="dark"]) [data-page="about"] .ws-cta p { color: #c0cbe0; }
+html:not([data-theme="dark"]) .pr-page .np-secondary.pr-pick,
+html:not([data-theme="dark"]) .pr-page .pc-size:not([aria-checked="true"]),
+html:not([data-theme="dark"]) .lp .ct-topic:not([aria-pressed="true"]) {
+  background-color: #ffffff;
+  border-color: #64748b;
+  color: #0f172a;
+}
+
+/* Home landing, drawn from the live site: a washed hero, quiet facts, proof cards, and a soft close. */
+.lp .lp-hero-band,
+html:not([data-theme="dark"]) .lp .lp-hero-band {
+  background-color: #ffffff;
+  background-image: radial-gradient(55% 75% at 85% 25%, rgba(61, 219, 176, 0.16), transparent 62%), radial-gradient(30% 45% at 0% 45%, rgba(245, 137, 42, 0.08), transparent 70%);
+}
+.lp .lp-hero-band::before {
+  display: block;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(11, 19, 43, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(11, 19, 43, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(70% 70% at 70% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(70% 70% at 70% 40%, #000 20%, transparent 75%);
+}
+html[data-theme="dark"] .lp .lp-hero-band {
+  background-color: #070e1c;
+  background-image: radial-gradient(55% 75% at 85% 25%, rgba(61, 219, 176, 0.14), transparent 62%), radial-gradient(30% 45% at 0% 45%, rgba(245, 137, 42, 0.08), transparent 70%);
+}
+html[data-theme="dark"] .lp .lp-hero-band::before {
+  display: block;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+.lp .lp-final {
+  background-color: #0b1633;
+  background-image: radial-gradient(45% 90% at 50% 100%, rgba(61, 219, 176, 0.2), transparent 70%), radial-gradient(30% 60% at 85% 0%, rgba(245, 137, 42, 0.08), transparent 70%);
+}
+.lp[data-shell] .lp-hero-grid .lp-hero-facts {
+  flex-wrap: wrap;
+  gap: 0.45rem 1.15rem;
+}
+.lp[data-shell] .lp-hero-grid .lp-hero-facts li {
+  white-space: normal;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font-size: 0.92rem;
+}
+.lp[data-shell] .lp-vision h2 {
+  max-width: 40rem;
+  margin: 0.35rem 0 1rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.lp[data-shell] .lp-proof ul { gap: 0.9rem; }
+.lp[data-shell] .lp-proof li,
+html .lp[data-shell] .lp-proof li,
+html:not([data-theme="dark"]) .lp[data-shell] .lp-proof li,
+html:not([data-theme="dark"]) .lp[data-shell] .lp-proof :is(.lp-proof li, .lp-states > li, .lp-service-cards > li, .ws-card, .lp-band-plans .pr-card, .lp-includes > li) {
+  position: relative;
+  padding: 1.15rem 1.15rem 1.2rem 2.7rem;
+  border: 1px solid var(--lp-line);
+  border-width: 1px;
+  border-radius: 14px;
+  background-color: var(--lp-navy-2);
+}
+.lp[data-shell] .lp-proof li::before,
+html .lp[data-shell] .lp-proof li::before {
+  display: block;
+  content: "";
+  position: absolute;
+  left: 1.05rem;
+  top: 1.35rem;
+  width: 0.75rem;
+  height: 0.4rem;
+  border-left: 2.5px solid #3ddbb0;
+  border-bottom: 2.5px solid #3ddbb0;
+  transform: rotate(-45deg);
+}
+.lp[data-shell] .lp-states li { border-radius: 4px 4px 12px 12px; }
+.lp[data-shell] .lp-faq details,
+html .lp[data-shell] .lp-faq details {
+  background-color: var(--lp-navy-2);
+}
+.lp[data-shell] .lp-board-shot .lp-product {
+  box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.4);
+}
+html:not([data-theme="dark"]) .lp[data-shell] .lp-proof li::before {
+  border-left-color: #0e5f52;
+  border-bottom-color: #0e5f52;
+}
+html:not([data-theme="dark"]) .lp[data-shell] .lp-hero-grid .lp-hero-facts li {
+  background-color: transparent;
+  border-color: transparent;
+  color: #475569;
+}
+html:not([data-theme="dark"]) .lp[data-shell] .lp-faq details {
+  background-color: #f8fafc;
+  border-color: #c5d2e0;
+}
+
+/* Hero, drawn from the live site: the product sits beside the headline, and the facts stay on one line. */
+html:not([data-theme="dark"]) .lp .lp-live-word { color: #0e6b57; }
+html:not([data-theme="dark"]) .lp .lp-hero-grid .lp-product-wrap {
+  background-color: rgba(226, 232, 240, 0.7);
+}
+@media (min-width: 981px) {
+  .lp[data-shell] .lp-hero-grid .lp-hero-facts {
+    flex-wrap: nowrap;
+    gap: 0.35rem 0.7rem;
+  }
+  .lp[data-shell] .lp-hero-grid .lp-hero-facts li {
+    white-space: nowrap;
+    font-size: 0.82rem;
+  }
+}
+@media (max-width: 860px) {
+  .lp .lp-services-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .lp .lp-vision { grid-template-columns: minmax(0, 1fr); }
+  .lp .lp-vision-more { grid-column: 1; grid-row: auto; }
+}
+
+/* Taller hero, and more space between the landing sections. */
+.lp .lp-hero-band {
+  min-height: 34rem;
+  display: grid;
+  align-items: center;
+}
+.lp .lp-hero-grid {
+  padding-top: 3.5rem;
+  padding-bottom: 3.75rem;
+}
+.lp > .lp-proof,
+.lp > .lp-vision,
+.lp > .lp-services,
+.lp > .lp-band,
+.lp > .lp-clients,
+.lp > .lp-quotes,
+.lp > .lp-faq,
+html:not([data-theme="dark"]) .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq),
+html[data-theme="dark"] .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq),
+.lp[data-shell] > .lp-final {
+  padding-top: calc(6rem + 7.5px);
+  padding-bottom: calc(6rem + 7.5px);
+}
+@media (max-width: 760px) {
+  .lp .lp-hero-band { min-height: 0; }
+  .lp .lp-hero-grid {
+    padding-top: 2rem;
+    padding-bottom: 2.25rem;
+  }
+  .lp > .lp-proof,
+  .lp > .lp-vision,
+  .lp > .lp-services,
+  .lp > .lp-band,
+  .lp > .lp-clients,
+  .lp > .lp-quotes,
+  .lp > .lp-faq,
+  html:not([data-theme="dark"]) .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq),
+  html[data-theme="dark"] .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq),
+  .lp[data-shell] > .lp-final {
+    padding-top: calc(5.25rem + 7.5px);
+    padding-bottom: calc(5.25rem + 7.5px);
+  }
+}
+
+.lp .lp-vision-text {
+  grid-column: 1;
+  max-width: 44rem;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--lp-muted);
+}
+html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
+@media (min-width: 761px) {
+  .lp .lp-vision-more { grid-row: 1 / span 3; }
+}
+
+.lp > .lp-proof > h2,
+.lp .lp-band-how .lp-section > .lp-kicker,
+.lp .lp-band-how .lp-section > h2 {
+  position: relative;
+  top: -15px;
+}
+
+.pr-fit-note {
+  margin: 0;
+  padding: 1rem 1.2rem;
+  border-left: 3px solid #3ddbb0;
+  border-radius: 10px;
+  background-color: rgba(61, 219, 176, 0.08);
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+.pr-fit-note strong { color: var(--ink); }
+
+/* The estimate's title sits above its card, like "Every plan includes", and both columns share one height. */
+.lp .lp-est-grid { align-items: stretch; }
+.lp .lp-est-col {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.75rem;
+}
+.lp .lp-est-col .lp-includes-title { margin: 0 !important; font-size: 1.15rem; }
+.lp .lp-est-col .lp-est-card { height: 100%; align-content: center; }
+
+/* Pricing page: the header's lede and currency note span the header's full width. */
+.pr-ws-hero .ws-hero-inner > :is(.ws-lede, .lp-currency-note) { max-width: none; }
+
+/* Pricing page: more space between the rows of cards. */
+.pr-page { row-gap: calc(2.5rem + 30px); }
+.pr-page .pr-grid { row-gap: calc(1.5rem + 30px); }
+
+/* Website pages: the header lines up with the page content instead of the window edges. */
+.app-frame[data-site]:not([data-bare]) > .site-header .lp-nav-inner {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 0;
+}
+
+/* The header menu starts 63px after the logo (the header row already has a 16px gap). */
+@media (min-width: 1100px) {
+  .lp-nav-inner > .lp-menu { margin-left: 47px; margin-right: auto; }
+}
+
+/* Plans: more space between the plan cards and the estimate row, and between stacked cards. */
+.lp[data-shell] .lp-band-plans .pr-grid { margin-bottom: 0; row-gap: 1.5rem; }
+.lp[data-shell] .lp-band-plans .lp-est-grid { margin-top: 4rem; row-gap: 3rem; }
+
+/* More space between each section heading and its content. */
+.lp[data-shell] > :is(.lp-proof, .lp-clients, .lp-quotes) > h2,
+.lp[data-shell] > .lp-band > .lp-section > h2 {
+  margin-bottom: calc(0.85rem + 20px);
+}
+.lp[data-shell] > :is(.lp-clients, .lp-quotes) > h2 { margin-bottom: calc(0.85rem + 36px); }
+.lp[data-shell] > .lp-vision > h2 { margin-bottom: calc(1rem + 20px); }
+.lp[data-shell] > .lp-services > .lp-services-head { margin-bottom: calc(1rem + 20px); }
+.lp[data-shell] > .lp-faq .lp-faq-intro h2 { margin-bottom: calc(0.85rem + 20px); }
+.lp[data-shell] > .lp-final h2 { margin-bottom: 20px; }
+
+/* More air between the hero badge, headline, buttons and facts. */
+.lp[data-shell] .lp-hero-grid .lp-badge { margin-bottom: 2.25rem; position: relative; top: -15px; }
+.lp[data-shell] .lp-hero-grid .lp-hero-actions > .lp-cta { margin-top: 3rem; }
+.lp[data-shell] .lp-hero-grid .lp-hero-facts { margin-top: 2rem; flex-wrap: wrap; position: relative; top: 15px; }
+.lp[data-shell] .lp-hero-grid .lp-hero-facts li:last-child { flex-basis: 100%; }
+@media (min-width: 761px) and (max-width: 980px) {
+  .lp[data-shell] .lp-hero-grid .lp-hero-actions { margin-top: 1.75rem; }
+  .lp[data-shell] .lp-hero-grid .lp-hero-actions > .lp-cta { margin-top: 0; }
+  .lp[data-shell] .lp-hero-grid .lp-hero-facts { margin-top: 1.5rem; }
+}
+@media (max-width: 760px) {
+  .lp[data-shell] .lp-hero-grid .lp-badge { margin-bottom: 1.75rem; }
+  .lp[data-shell] .lp-hero-grid .lp-hero-actions > .lp-cta { margin-top: 2.25rem; }
+  .lp[data-shell] .lp-hero-grid .lp-hero-facts { margin-top: 1.75rem; margin-bottom: 15px; }
+}
+
+/* Closing section: what the current build does, between the intro and the button. */
+.lp .lp-final .lp-final-copy { width: 100%; justify-items: start; }
+.lp .lp-final .lp-final-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 60px; margin-bottom: 20px; }
+.lp[data-shell] > .lp-final .lp-final-head h2 { margin: 0; }
+.lp .lp-final .lp-final-head .lp-final-actions { justify-content: flex-start; margin: 0; }
+.lp .lp-final .lp-final-head .lp-btn { background-color: #3ddbb0; border-color: #3ddbb0; color: #0b1633; }
+.lp .lp-final .lp-final-head .lp-btn:hover { background-color: #5fe6c1; border-color: #5fe6c1; }
+.lp .lp-build { display: grid; gap: 1rem; width: 100%; margin-top: 1.5rem; text-align: left; }
+.lp .lp-build-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.lp .lp-build-list li { display: grid; align-content: start; gap: 0.5rem; padding: 1.1rem 1.2rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background-color: rgba(255, 255, 255, 0.04); }
+.lp .lp-build-list strong { color: #ffffff; font-size: 1rem; }
+.lp .lp-build-list span { color: #b9c6d8; font-size: 0.92rem; line-height: 1.55; }
