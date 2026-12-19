@@ -83,7 +83,7 @@ const BOARDS: Board[] = [
 
 const BOARD_HELP: Partial<Record<string, string>> = {
   home: "Headings, the company line and the announcement. FAQs, reviews and client logos you mark for the home page show there too.",
-  about: "The story, mission and vision, then the people and the timeline.",
+  about: "The company introduction, story, mission, values, services, and commitment, then the people and the timeline.",
   services: "The introduction, then each service or product, its picture and the price visitors read. The amounts people are charged are set in Billing.",
   blog: "The introduction, then each article, announcement or company news post. Add a cover picture or a video on the post.",
   careers: "The introduction and each opening. People apply on the job page; their applications are under Job applications.",

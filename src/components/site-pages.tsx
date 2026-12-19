@@ -162,22 +162,113 @@ function Stars({ rating }: { rating: unknown }) {
 
 // ---------- About us ----------
 
+const ABOUT_SECTIONS = [
+  { href: "#ws-intro", label: "Company" },
+  { href: "#ws-story", label: "Story" },
+  { href: "#ws-mission", label: "Mission" },
+  { href: "#ws-values", label: "Values" },
+  { href: "#ws-work", label: "What we do" },
+  { href: "#ws-usp", label: "Why Mayfly" },
+  { href: "#ws-team", label: "Leadership" },
+  { href: "#ws-achievements", label: "Milestones" },
+  { href: "#ws-approach", label: "Approach" },
+  { href: "#ws-future", label: "Commitment" },
+] as const;
+
+const ABOUT_FACTS = [
+  { label: "For teams on GitHub", text: "A live preview of each pull request, with one link on the pull request." },
+  { label: "Sleeps when idle", text: "When nobody has visited for a while, the preview stops. Sleeping time is not billed." },
+  { label: "From ₹1.50 an awake hour", text: "Small is ₹1.50, Standard is ₹3, and Large is ₹6, billed by the second." },
+  { label: "Sandbox, no card", text: "One project, free, with 30 awake hours a month." },
+] as const;
+
+const PRODUCT_JOURNEY = [
+  { when: "On the pull request", title: "A preview link", text: "Mayfly builds the pull request and posts one link, kept up to date when new commits are pushed." },
+  { when: "While people look", title: "The preview is awake", text: "Reviewers, designers and testers open the link and click through the change." },
+  { when: "When nobody visits", title: "The preview sleeps", text: "When nobody has visited for a while, the preview stops. The link stays the same." },
+  { when: "When the work ends", title: "The preview is removed", text: "Merge or close the pull request and the preview is deleted." },
+] as const;
+
 export function AboutPage({ site }: { site: PublicSite }) {
   const page = site.pages.about;
   const values = Array.isArray(page.values) ? (page.values as string[]) : [];
   const achievements = site.milestones.filter((m) => m.achievement === true);
+  const partners = site.clients.filter((client) => client.sample !== true);
   return (
     <SiteFrame page="about">
-      <PageHero page={page} kicker="About us" />
+      <PageHero page={page} kicker="About us">
+        <div className="ws-hero-actions">
+          <a className="lp-btn lp-btn-lg" href="/signin?new=1">
+            Start free
+          </a>
+          <a className="lp-btn-ghost lp-btn-lg" href="/contact">
+            Contact us
+          </a>
+        </div>
+      </PageHero>
       <div className="ws-body">
-        {text(page.story) ? (
-          <section className="ws-section ws-split" aria-labelledby="ws-story">
-            <h2 id="ws-story">Our story</h2>
-            <RichText source={page.story} />
+        <nav className="ws-about-nav" aria-label="About Mayfly">
+          {ABOUT_SECTIONS.map((section) => (
+            <a key={section.href} href={section.href}>
+              {section.label}
+            </a>
+          ))}
+        </nav>
+
+        {text(page.introduction) ? (
+          <section className="ws-section ws-split" id="ws-intro" aria-labelledby="ws-intro-title">
+            <h2 id="ws-intro-title">Company introduction</h2>
+            <div>
+              <RichText source={page.introduction} />
+              <ul className="ws-about-facts">
+                {ABOUT_FACTS.map((fact) => (
+                  <li key={fact.label}>
+                    <strong>{fact.label}</strong>
+                    <span>{fact.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         ) : null}
+
+        {text(page.story) ? (
+          <section className="ws-section ws-split" id="ws-story" aria-labelledby="ws-story">
+            <h2 id="ws-story">Our story and journey</h2>
+            <div>
+              <RichText source={page.story} />
+              {site.milestones.length ? (
+                <ol className="ws-timeline">
+                  {site.milestones.map((item) => (
+                    <li key={item.id}>
+                      <span className="ws-when">{text(item.when)}</span>
+                      <div>
+                        <h3>{text(item.title)}</h3>
+                        {text(item.text) ? <p>{text(item.text)}</p> : null}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <ol className="ws-timeline">
+                  {PRODUCT_JOURNEY.map((item) => (
+                    <li key={item.title}>
+                      <span className="ws-when">{item.when}</span>
+                      <div>
+                        <h3>{item.title}</h3>
+                        <p>{item.text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </section>
+        ) : null}
+
         {text(page.mission) || text(page.vision) ? (
-          <section className="ws-section" aria-label="Mission and vision">
+          <section className="ws-section" id="ws-mission" aria-labelledby="ws-mission-title">
+            <h2 id="ws-mission-title">Mission and vision</h2>
             <div className="ws-pair">
               {text(page.mission) ? (
                 <article className="ws-card ws-card-accent">
@@ -194,9 +285,10 @@ export function AboutPage({ site }: { site: PublicSite }) {
             </div>
           </section>
         ) : null}
+
         {values.length ? (
-          <section className="ws-section" aria-labelledby="ws-values">
-            <h2 id="ws-values">What we value</h2>
+          <section className="ws-section" id="ws-values" aria-labelledby="ws-values">
+            <h2 id="ws-values">Our core values</h2>
             <ul className="ws-ticks">
               {values.map((value) => (
                 <li key={value}>{value}</li>
@@ -204,14 +296,52 @@ export function AboutPage({ site }: { site: PublicSite }) {
             </ul>
           </section>
         ) : null}
+
         {page.video ? (
           <section className="ws-section" aria-label="Video">
             <VideoEmbed url={page.video} title={`${text(page.title)} video`} />
           </section>
         ) : null}
-        {site.team.length ? (
-          <section className="ws-section" aria-labelledby="ws-team">
-            <h2 id="ws-team">Our team</h2>
+
+        <section className="ws-section" id="ws-work" aria-labelledby="ws-work-title">
+          <h2 id="ws-work-title">What we do</h2>
+          {site.services.length ? (
+            <ul className="ws-grid">
+              {site.services.map((service) => (
+                <li key={service.id} className="ws-card">
+                  <h3>{text(service.name)}</h3>
+                  <p>{text(service.summary)}</p>
+                  {text(service.priceNote) ? <p className="ws-price">{text(service.priceNote)}</p> : null}
+                  {text(service.ctaHref) ? (
+                    <a href={text(service.ctaHref)}>{text(service.ctaLabel) || "Find out more"}</a>
+                  ) : (
+                    <a href={`/services#${text(service.slug)}`}>Find out more</a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Mayfly builds a live preview of each pull request, and helps teams connect their repositories.</p>
+          )}
+        </section>
+
+        {text(page.usp) ? (
+          <section className="ws-section ws-split" id="ws-usp" aria-labelledby="ws-usp-title">
+            <h2 id="ws-usp-title">Why teams choose Mayfly</h2>
+            <RichText source={page.usp} />
+          </section>
+        ) : null}
+
+        <section className="ws-section" id="ws-team" aria-labelledby="ws-team-title">
+          <h2 id="ws-team-title">Leadership and management</h2>
+          <img
+            className="ws-about-lead-photo"
+            src="/media/about-leadership.jpg"
+            alt="People reviewing a website preview together"
+            width={1280}
+            height={720}
+          />
+          {site.team.length ? (
             <ul className="ws-grid ws-team">
               {site.team.map((person) => (
                 <li key={person.id} className="ws-card ws-person">
@@ -227,11 +357,17 @@ export function AboutPage({ site }: { site: PublicSite }) {
                 </li>
               ))}
             </ul>
-          </section>
-        ) : null}
-        {achievements.length ? (
-          <section className="ws-section" aria-labelledby="ws-achievements">
-            <h2 id="ws-achievements">Achievements</h2>
+          ) : (
+            <p className="ws-about-note">
+              Leadership profiles and photographs are published here when they are ready. To speak with the team, use{" "}
+              <a href="/contact">Contact us</a>.
+            </p>
+          )}
+        </section>
+
+        <section className="ws-section" id="ws-achievements" aria-labelledby="ws-achievements-title">
+          <h2 id="ws-achievements-title">Achievements and milestones</h2>
+          {achievements.length ? (
             <ul className="ws-grid ws-achievements">
               {achievements.map((item) => (
                 <li key={item.id} className="ws-card">
@@ -241,25 +377,58 @@ export function AboutPage({ site }: { site: PublicSite }) {
                 </li>
               ))}
             </ul>
-          </section>
-        ) : null}
-        {site.milestones.length ? (
-          <section className="ws-section" aria-labelledby="ws-journey">
-            <h2 id="ws-journey">Our journey</h2>
-            <ol className="ws-timeline">
-              {site.milestones.map((item) => (
-                <li key={item.id}>
-                  <span className="ws-when">{text(item.when)}</span>
-                  <div>
-                    <h3>{text(item.title)}</h3>
-                    {text(item.text) ? <p>{text(item.text)}</p> : null}
-                  </div>
+          ) : (
+            <ul className="ws-grid ws-achievements">
+              <li className="ws-card">
+                <h3>A preview on the pull request</h3>
+                <p>Each preview gets its own link, posted on the pull request and kept up to date.</p>
+              </li>
+              <li className="ws-card">
+                <h3>Sleep, wake, and removal</h3>
+                <p>A preview sleeps when nobody visits, wakes on the next visit, and is removed when the pull request closes.</p>
+              </li>
+              <li className="ws-card">
+                <h3>Pay for awake hours</h3>
+                <p>Billing is by the second while a preview is awake. Prices are in Indian rupees and paid through Razorpay.</p>
+              </li>
+            </ul>
+          )}
+          {partners.length ? (
+            <ul className="ws-about-partners">
+              {partners.map((partner) => (
+                <li key={partner.id}>
+                  {partner.logo ? <Picture className="ws-about-logo" file={partner.logo} alt={text(partner.name)} /> : <span>{text(partner.name)}</span>}
                 </li>
               ))}
-            </ol>
+            </ul>
+          ) : (
+            <p className="ws-about-note">
+              Client and partner names are listed when those teams agree to be shown. Partnership enquiries go through{" "}
+              <a href="/contact">Contact us</a>.
+            </p>
+          )}
+        </section>
+
+        {text(page.approach) ? (
+          <section className="ws-section ws-split" id="ws-approach" aria-labelledby="ws-approach-title">
+            <h2 id="ws-approach-title">Our business approach</h2>
+            <RichText source={page.approach} />
           </section>
         ) : null}
-        <Cta title="Work with us" text="Want Mayfly for your team, or to partner with us? We'd like to hear from you." />
+
+        {text(page.future) ? (
+          <section className="ws-section ws-split" id="ws-future" aria-labelledby="ws-future-title">
+            <h2 id="ws-future-title">Future goals and commitment</h2>
+            <RichText source={page.future} />
+          </section>
+        ) : null}
+
+        <Cta
+          title="Let's Build Something Great Together"
+          text="Start with one project, or tell us about your team and repositories. We would like to hear from you."
+          href="/signin?new=1"
+          label="Start free"
+        />
       </div>
     </SiteFrame>
   );

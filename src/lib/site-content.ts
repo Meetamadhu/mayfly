@@ -304,10 +304,14 @@ export const PAGE_EXTRA: Partial<Record<PageKey, FieldSpec[]>> = {
     { key: "vision", label: "Company line on the home page", kind: "long", max: 280, rows: 2, help: "A short line under the product picture. Leave empty to use the About page vision." },
   ],
   about: [
-    { key: "story", label: "Company background", kind: "rich", max: 8000, rows: 8 },
+    { key: "introduction", label: "Company introduction", kind: "rich", max: 4000, rows: 6 },
+    { key: "story", label: "Our story and journey", kind: "rich", max: 8000, rows: 8 },
     { key: "mission", label: "Mission", kind: "long", max: 600, rows: 3 },
     { key: "vision", label: "Vision", kind: "long", max: 600, rows: 3 },
-    { key: "values", label: "What we value (one per line)", kind: "lines", max: 8, maxEach: 120 },
+    { key: "values", label: "Core values (one per line)", kind: "lines", max: 8, maxEach: 120 },
+    { key: "usp", label: "Why teams choose Mayfly", kind: "rich", max: 4000, rows: 6 },
+    { key: "approach", label: "Business approach", kind: "rich", max: 4000, rows: 6 },
+    { key: "future", label: "Future goals and commitment", kind: "rich", max: 4000, rows: 6 },
     { key: "video", label: "Video (YouTube or Vimeo link)", kind: "video" },
   ],
   careers: [{ key: "culture", label: "Working with us", kind: "rich", max: 6000, rows: 6 }],
@@ -568,11 +572,27 @@ export function defaultPages(): Record<PageKey, Record<string, unknown>> {
     about: {
       title: "About Mayfly",
       intro: "Mayfly gives every pull request its own live preview, so the people who review work can click through it instead of reading code.",
-      description: "Who we are, what we're building and why.",
+      description: "Who Mayfly is, what the company builds, and how preview environments work.",
+      introduction:
+        "Mayfly is a software company that builds preview environments for teams on GitHub. The work sits in developer tools and software delivery: each pull request gets a running copy of the change, with its own link posted on the pull request.\n\nThe core business is that preview. Reviewers, designers and testers open the link and click through the change. The preview sleeps when nobody visits, wakes on the next visit, and is removed when the pull request is merged or closed. Teams pay only for the hours a preview is awake. Mayfly also helps teams connect repositories and get their first previews running.",
       story:
-        "Reviewing a change is easier when you can open it. Mayfly builds each pull request into a running preview with its own link, posted on the pull request.\n\nPreviews sleep when nobody visits and wake on the next visit, so teams pay only for the hours a preview is awake. When the pull request is merged or closed, its preview is removed.",
+        "Reviewing a change is easier when you can open it. A pull request describes the work, but the people who approve it often cannot click through the running page. A screenshot misses behaviour, and a shared staging server mixes several changes together.\n\nMayfly was built around that review. Each pull request becomes a live preview with its own link. The same link stays on the pull request when new commits are pushed.\n\nThe next step was cost. A preview that keeps running after everyone has finished looking still uses a server. Mayfly puts the preview to sleep when nobody has visited for a while, wakes it on the next visit, and removes it when the pull request closes. Sleeping time is not billed.",
       mission: "Let everyone on a team see a change working before it ships, without paying for servers that sit idle.",
       vision: "A preview for every pull request, that costs nothing while it sleeps.",
+      values: [
+        "See the change running before it ships",
+        "Pay only while a preview is awake",
+        "A sleeping preview costs nothing",
+        "Use the repository Dockerfile, or write one for common apps",
+        "Remove the preview when the pull request closes",
+        "Keep previews private to the signed-in team",
+      ],
+      usp:
+        "Mayfly is for teams that want every pull request to have its own preview, without paying for a server that sits idle.\n\nThe difference is the sleep and wake cycle. The link stays the same. A sleeping preview costs nothing. While someone is looking, billing is by the second. Mayfly uses the Dockerfile in the repository, or writes one for common web apps that do not have one. Reviewers can pin feedback on the page itself. The Sandbox plan is free for one project, with no card needed.",
+      approach:
+        "Mayfly works from the pull request. The pull request opens, Mayfly builds the preview, and one link is posted on the pull request. Reviewers open that link. When nobody has visited for a while, the preview sleeps. The next visit wakes it. When the pull request is merged or closed, the preview is removed.\n\nThe approach is built around the people who review work. Designers and testers should be able to click the change, not only read the diff. Quality means using the repository's own Dockerfile when it has one, and keeping a preview private to the signed-in team unless someone creates a share link.\n\nThe useful improvement is practical: a preview that stops when nobody is looking, and a bill that follows the hours someone is looking.",
+      future:
+        "Mayfly's aim is a preview for every pull request, with a bill that follows the hours someone is looking. The commitment to customers is straightforward. Sleeping time is not charged. Prices stay in Indian rupees. Setup help is available when a team wants it.\n\nProduct work continues on making a preview easy to start, safe to share with a reviewer, and simple to remove when the work is done.",
     },
     services: {
       title: "Services and products",
@@ -1147,6 +1167,10 @@ function asLog(raw: unknown): SiteLogEntry[] {
     .slice(0, MAX_LOG);
 }
 
+/** The About story saved before the page was rewritten. A custom story is left as the editor wrote it. */
+const OLD_ABOUT_STORY =
+  "Reviewing a change is easier when you can open it. Mayfly builds each pull request into a running preview with its own link, posted on the pull request.\n\nPreviews sleep when nobody visits and wake on the next visit, so teams pay only for the hours a preview is awake. When the pull request is merged or closed, its preview is removed.";
+
 /** Saved content, checked again on the way in; anything missing or damaged falls back to the starting content. */
 export function asSite(raw: unknown): SiteContent {
   const base = defaultSite();
@@ -1158,6 +1182,13 @@ export function asSite(raw: unknown): SiteContent {
   const pages = {} as Record<PageKey, Record<string, unknown>>;
   for (const key of PAGE_KEYS) {
     pages[key] = asFieldsRecord([...PAGE_FIELDS, ...(PAGE_EXTRA[key] ?? [])], pagesRaw[key], base.pages[key], files);
+    // Older About pages were saved before the later sections existed. Fill only the missing fields.
+    if (key === "about") {
+      for (const [field, value] of Object.entries(base.pages.about)) {
+        if (pages.about[field] === undefined) pages.about[field] = value;
+      }
+      if (pages.about.story === OLD_ABOUT_STORY) pages.about.story = base.pages.about.story;
+    }
   }
   const legalRaw = r.legal && typeof r.legal === "object" ? (r.legal as Record<string, unknown>) : {};
   const legal = {} as Record<LegalKey, Record<string, unknown>>;
