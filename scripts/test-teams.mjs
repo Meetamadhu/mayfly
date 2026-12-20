@@ -36,6 +36,8 @@ function sessionCookie(userId) {
 const now = new Date().toISOString();
 const owner = { id: "user-owner", name: "Ola Owner", email: "ola@client.com", createdAt: now };
 const bea = { id: "user-bea", name: "Bea", email: "bea@other.com", createdAt: now };
+// Cal has an account with nothing of his own, so he can join a team while signed in.
+const cal = { id: "user-cal", name: "Cal", email: "cal@other.com", createdAt: now };
 const env = {
   id: "env-1",
   repository: "client/web",
@@ -60,7 +62,7 @@ await rm(path.join(root, "data"), { recursive: true, force: true });
 await mkdir(path.join(root, "data"), { recursive: true });
 await writeFile(
   path.join(root, "data", "state.json"),
-  JSON.stringify({ environments: [env], users: [owner, bea], repoOwners: { "client/web": owner.id, "bea/app": bea.id } }),
+  JSON.stringify({ environments: [env], users: [owner, bea, cal], repoOwners: { "client/web": owner.id, "bea/app": bea.id } }),
 );
 
 let log = "";
@@ -122,9 +124,13 @@ try {
   const weak = await api("POST", `/api/team/join/${token}`, { name: "Sam", password: "short" });
   check(weak.status === 400, "joining needs a password of 8+ characters");
   const joined = await api("POST", `/api/team/join/${token}`, { name: "Sam Lee", password: "correct horse" });
-  const sam = joined.cookies.find((c) => c.startsWith("mayfly_user="));
-  check(joined.status === 200 && sam, "a new person joins with a name and password and is signed in", joined.json);
+  check(joined.status === 200 && joined.json.created === true && joined.json.next === "/board", "a new person joins with a name and password", joined.json);
+  check(joined.cookies.every((c) => !c.startsWith("mayfly_user=")), "joining with a new account doesn't sign in", joined.cookies);
+  check(joined.cookies.includes("mayfly_signed_up=invite"), "joining with a new account leaves the one-time sign_up flag", joined.cookies);
   check((await api("POST", `/api/team/join/${token}`, { name: "Eve", password: "correct horse" })).status === 404, "an invite link works only once");
+  const samIn = await api("POST", "/api/auth/password", { email: "sam@client.com", password: "correct horse" });
+  const sam = samIn.cookies.find((c) => c.startsWith("mayfly_user="));
+  check(samIn.status === 200 && sam, "the new member then signs in with their password", samIn.json);
 
   const session = await api("GET", "/api/auth/session", undefined, sam);
   check(session.json.team.role === "member" && session.json.team.owner === "Ola Owner", "the member's session says whose team they're on", session.json);
@@ -159,6 +165,13 @@ try {
   check((await api("POST", `/api/team/join/${token2}`, { name: "Bea", password: "correct horse" })).status === 409, "an existing email can't make a second account through an invite");
   const busy = await api("POST", `/api/team/join/${token2}`, {}, beaCookie);
   check(busy.status === 409 && busy.json.code === "busy", "an account with its own repositories can't join another team", busy.json);
+  const inv3 = await api("POST", "/api/team/invites", { email: "cal@other.com" }, ola);
+  const calJoin = await api("POST", `/api/team/join/${new URL(inv3.json.link).searchParams.get("token")}`, {}, sessionCookie(cal.id));
+  check(
+    calJoin.status === 200 && !calJoin.json.created && calJoin.cookies.some((c) => c.startsWith("mayfly_user=")) && calJoin.cookies.every((c) => !c.startsWith("mayfly_signed_up=")),
+    "someone already signed in joins, stays signed in, and isn't counted as a sign-up",
+    calJoin,
+  );
   const cancel = await api("DELETE", `/api/team/invites/${inv2.json.invite.id}`, undefined, ola);
   check(cancel.status === 200 && (await api("GET", `/api/team/join/${token2}`)).status === 404, "the owner can cancel an invite");
 
@@ -181,7 +194,9 @@ try {
   const tiaToken = new URL(adminInvite.json.link).searchParams.get("token");
   const tiaJoin = await api("POST", `/api/team/join/${tiaToken}`, { name: "Tia", password: "correct horse" });
   check(tiaJoin.status === 200 && tiaJoin.json.owner.name === "Ola Owner", "someone an admin invited joins the owner's team", tiaJoin.json);
-  const tia = tiaJoin.cookies.find((c) => c.startsWith("mayfly_user="));
+  check(tiaJoin.json.created === true && tiaJoin.cookies.every((c) => !c.startsWith("mayfly_user=")), "Tia's new account isn't signed in either", tiaJoin);
+  const tia = (await api("POST", "/api/auth/password", { email: "tia@client.com", password: "correct horse" })).cookies.find((c) => c.startsWith("mayfly_user="));
+  check(Boolean(tia), "Tia signs in");
   check((await api("GET", "/api/billing", undefined, tia)).status === 403, "a plain member still can't see billing");
   const adminBilling = await api("GET", "/api/billing", undefined, sam);
   check(adminBilling.status === 200 && adminBilling.json.teamAdmin === true && adminBilling.json.account === "user", "a team admin sees the team's credit on Billing", adminBilling.json);

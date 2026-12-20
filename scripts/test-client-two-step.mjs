@@ -130,8 +130,10 @@ try {
 
   // Asha signs up, then turns two-step sign-in on.
   const signup = await api("POST", "/api/auth/signup", { name: "Asha", email: "asha@client.com", password: "asha-password-1" });
-  check(signup.status === 201 && signup.cookies.mayfly_user, "Asha signs up", signup.json);
-  const first = userCookie(signup);
+  check(signup.status === 201 && signup.json.created === true && !signup.cookies.mayfly_user, "Asha signs up (not signed in yet)", signup.json);
+  const signIn = await api("POST", "/api/auth/password", { email: "asha@client.com", password: "asha-password-1" });
+  check(signIn.status === 200 && signIn.cookies.mayfly_user, "Asha signs in", signIn.json);
+  const first = userCookie(signIn);
   check((await api("GET", "/api/auth/two-step")).status === 401, "visitors can't read two-step settings");
   check((await api("GET", "/api/auth/two-step", undefined, first)).json.enabled === false, "two-step starts off");
   const setup = await api("POST", "/api/auth/two-step/setup", undefined, first);

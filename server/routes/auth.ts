@@ -310,14 +310,9 @@ authRouter.post(
       sendJson(res, EXISTS_ANSWER, 409);
       return;
     }
-    const session = issueUserSession(created.id);
-    if (!session) {
-      sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
-      return;
-    }
-    res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    // No session: new accounts sign in themselves before they can buy.
     flagNewAccount(res, "password");
-    sendJson(res, { ok: true, next: safeNext(body.next), user: publicUser(created) }, 201);
+    sendJson(res, { ok: true, created: true, next: safeNext(body.next) }, 201);
   }),
 );
 
