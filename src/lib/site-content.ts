@@ -948,8 +948,6 @@ export function defaultServices(): Item[] {
       summary: "We connect your repositories and get your first previews running.",
       body: "Tell us about your project and we'll help connect your GitHub repositories, choose preview sizes and set lifetime rules that fit how your team works.",
       features: ["Repository connection", "Preview sizes and lifetimes", "A walkthrough for your team"],
-      ctaLabel: "Talk to us",
-      ctaHref: "/contact",
     }),
   ];
 }

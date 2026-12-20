@@ -445,9 +445,6 @@ export function ServicesPage({ site }: { site: PublicSite }) {
           <a className="lp-btn lp-btn-lg" href="/pricing">
             See pricing
           </a>
-          <a className="lp-btn-ghost lp-btn-lg" href="/contact">
-            Talk to us
-          </a>
         </div>
       </PageHero>
       <div className="ws-body">
