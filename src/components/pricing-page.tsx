@@ -16,6 +16,7 @@ import {
   type PlanUsage,
 } from "@/lib/plans";
 import { PREVIEW_SIZES, SIZE_INFO, type PreviewSize } from "@/lib/sizes";
+import { trackPurchase, type Purchase } from "@/lib/analytics-events";
 import { PlanCardDetails } from "@/components/plan-card";
 
 /**
@@ -324,8 +325,9 @@ export function PricingPage() {
               headers: { "content-type": "application/json" },
               body: JSON.stringify(response),
             });
-            const result = (await check.json().catch(() => ({}))) as { ok?: boolean; error?: string; added?: number };
+            const result = (await check.json().catch(() => ({}))) as { ok?: boolean; error?: string; added?: number; purchase?: Purchase };
             if (check.ok && result.ok) {
+              if (result.purchase) trackPurchase(result.purchase.transactionId, result.purchase.value);
               await reload();
               setNotice(`You're on Pay as you go. ${formatRupees(result.added || data?.payments?.planStartCredit || 500)} added to credit.`);
               payOpen.current = false;

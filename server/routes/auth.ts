@@ -10,6 +10,7 @@ import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { flagNewAccount } from "../lib/signup-flag";
 import { finishSignIn } from "../lib/two-step-signin";
 import { viewingAs } from "../middleware/view-as";
 
@@ -315,6 +316,7 @@ authRouter.post(
       return;
     }
     res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    flagNewAccount(res, "password");
     sendJson(res, { ok: true, next: safeNext(body.next), user: publicUser(created) }, 201);
   }),
 );
@@ -391,17 +393,18 @@ authRouter.get(
       const state = await loadState();
       const taken = takeLoginLink(state.loginLinks, token);
       if (!taken) return null;
-      const { user, users } = upsertEmailUser(state.users, taken.link.email, new Date().toISOString(), taken.link.name);
+      const { user, users, created } = upsertEmailUser(state.users, taken.link.email, new Date().toISOString(), taken.link.name);
       state.users = users;
       state.loginLinks = taken.links;
       await saveState(state);
-      return { user, next: taken.link.next };
+      return { user, next: taken.link.next, created };
     });
     const done = result ? finishSignIn(res, result.user, result.next) : null;
     if (!result || !done) {
       res.redirect(302, signInPage("This sign-in link has expired or was already used. Ask for a new one."));
       return;
     }
+    if (result.created) flagNewAccount(res, "email");
     res.redirect(302, done.next);
   }),
 );
@@ -489,17 +492,18 @@ authRouter.get(
       // (A team member's repositories go to their team.)
       state.repoOwners = claimPending(state.repoOwners, { ...result.user, id: accountIdOf(result.users, result.user.id) }).owners;
       await saveState(state);
-      return result.user;
+      return result;
     });
     if (!user) {
       res.redirect(302, `${signInPage(EXISTS_MESSAGE, checked.next)}&new=1`);
       return;
     }
-    const done = finishSignIn(res, user, checked.next);
+    const done = finishSignIn(res, user.user, checked.next);
     if (!done) {
       res.redirect(302, signInPage("Sign-in isn't set up on this server yet."));
       return;
     }
+    if (user.created) flagNewAccount(res, "github");
     res.redirect(302, done.next);
   }),
 );

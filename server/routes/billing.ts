@@ -560,6 +560,8 @@ billingRouter.post(
           added: paid.credited ? creditOf(order) : 0,
           ...(paid.credited && order.promo ? { paid: order.amount, promo: order.promo } : {}),
           planChanged: Boolean(paid.credited && order.purpose === "plan"),
+          // For GA4's purchase event: rupees actually paid. Also sent when the Razorpay webhook got here first.
+          purchase: { transactionId: order.id, value: order.amount },
         },
       };
     });
