@@ -8286,6 +8286,7 @@ a.np-primary, a.np-primary:hover { text-decoration: none; }
 .si-card { width: min(100%, 26rem); padding: 1.75rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }
 .si-card h1 { margin: 0 0 0.4rem; font-size: 1.5rem; letter-spacing: -0.02em; }
 .si-lede { margin: 0 0 1.25rem; color: var(--muted); line-height: 1.5; }
+.si-card [role="tabpanel"] > h1 { margin-bottom: 1.25rem; }
 .si-github { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 46px; border-radius: 10px; background: #0b1633; color: #fff; font-weight: 650; text-decoration: none; }
 .si-github:hover { background: #142250; color: #fff; }
 .si-github[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
