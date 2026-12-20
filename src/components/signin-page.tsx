@@ -155,17 +155,6 @@ export function SignInPage() {
   const passwordOff = methods !== null && !methods.password;
 
   const title = tab === "admin" ? "Admin sign-in" : isNew ? "Create your Mayfly account" : "Sign in to Mayfly";
-  const lede =
-    tab === "admin"
-      ? "For the people who look after this Mayfly server. Ask the project owner for the admin token."
-      : isNew
-        ? methods?.github
-          ? "Use GitHub, or your name, email and a password."
-          : "Free on the Sandbox plan. No card needed."
-        : methods?.github
-          ? "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."
-          : "See your previews, your costs and your credit.";
-
   return (
     <AppShell active="signin">
       <div className="si-page">
@@ -194,7 +183,6 @@ export function SignInPage() {
 
           <div role="tabpanel" id="si-panel" aria-labelledby={`si-tab-${tab}`}>
             <h1 id="si-title">{title}</h1>
-            <p className="si-lede">{lede}</p>
 
             {tab === "admin" ? (
               <AdminSignInForm variant="card" />
