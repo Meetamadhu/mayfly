@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { createdSignInUrl, takeCreatedEmail } from "@/lib/signup-handoff";
 import { noteSignInPage } from "@/lib/tab-session";
 
 type Methods = { ready: boolean; github: boolean; email: boolean; password: boolean };
@@ -34,12 +35,17 @@ export function SignInPage() {
   const [isNew, setIsNew] = useState(false);
   const [idle, setIdle] = useState(false);
   const [closed, setClosed] = useState(false);
+  // ?created=1: just made an account (sign-up doesn't sign in), so show the sign-in form with a welcome.
+  const [created, setCreated] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const given = params.get("next");
     if (given && given.startsWith("/") && !given.startsWith("//") && !/^\/(signin|admin\/login)(?:[/?#]|$)/.test(given)) setNext(given);
-    setIsNew(params.get("new") === "1");
+    const justCreated = params.get("created") === "1";
+    setCreated(justCreated);
+    if (justCreated) setEmail(takeCreatedEmail());
+    setIsNew(!justCreated && params.get("new") === "1");
     setIdle(params.get("idle") === "1");
     setClosed(params.get("closed") === "1");
     noteSignInPage();
@@ -53,7 +59,7 @@ export function SignInPage() {
       .catch(() => setMethods({ ready: false, github: false, email: false, password: false }));
   }, []);
 
-  /** Create account (name, email, password) or sign in (email, password); both sign in straight away. */
+  /** Create account (name, email, password), then sign in on /signin?created=1; or sign in (email, password). */
   async function submitPassword(event: FormEvent) {
     event.preventDefault();
     if (!email.trim() || !password || busy) return;
@@ -65,9 +71,9 @@ export function SignInPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, next, ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; next?: string };
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; next?: string; created?: boolean };
       if (res.ok && body.ok) {
-        window.location.assign(body.next ?? next);
+        window.location.assign(body.created ? createdSignInUrl(body.next ?? next, email.trim()) : (body.next ?? next));
         return;
       }
       setProblem(body.error ?? (isNew ? "That account wasn't created. Try again." : "That didn't sign you in. Try again."));
@@ -138,6 +144,11 @@ export function SignInPage() {
                 : "See your previews, your costs and your credit."}
           </p>
 
+          {created && !isNew && !problem ? (
+            <p className="si-idle" role="status">
+              Welcome to Mayfly! Your account has been created. Sign in to continue.
+            </p>
+          ) : null}
           {closed && !idle && !problem ? (
             <p className="si-idle" role="status">
               You were signed out because Mayfly was closed. Sign in again to continue.

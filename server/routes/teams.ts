@@ -411,10 +411,15 @@ teamsRouter.post(
         sendJson(res, { ok: false, code: "invalid", field: "password", error: result.problem }, 400);
         return;
     }
+    console.log(`[teams] ${result.user.id} joined ${result.owner.id}'s team`);
+    if (result.created) {
+      // Same as password sign-up: a new account signs in itself.
+      flagNewAccount(res, "invite");
+      sendJson(res, { ok: true, created: true, owner: { name: result.owner.name }, next: "/board" });
+      return;
+    }
     const session = issueUserSession(result.user.id);
     if (session) res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
-    if (result.created) flagNewAccount(res, "invite");
-    console.log(`[teams] ${result.user.id} joined ${result.owner.id}'s team`);
     sendJson(res, { ok: true, owner: { name: result.owner.name }, next: "/board" });
   }),
 );

@@ -4,6 +4,8 @@ import { getPreview } from "@/lib/lifecycle";
 import { removedBecause } from "@/lib/timeline";
 import { withOpenPath } from "@/lib/app-source";
 import { repoOpenPath } from "@/lib/preview-settings";
+import { getConfig } from "@/lib/config";
+import { demoRepositoryFor } from "@/lib/public-view";
 
 export const metadata: Metadata = {
   title: "Preview · Mayfly",
@@ -29,9 +31,11 @@ export default async function ViewPreview({ params, searchParams }: RouteContext
   const { from } = await searchParams;
   const repository = `${decodeURIComponent(owner)}/${decodeURIComponent(name)}`.toLowerCase();
   const prNumber = /^\d{1,9}$/.test(pr) ? Number(pr) : null;
-  const { environment } = prNumber === null ? { environment: null } : await getPreview(repository, prNumber);
+  // /view/owner/mayfly/<pr> is the demo preview under its public name; the page keeps showing that name.
+  const lookup = prNumber === null ? repository : demoRepositoryFor(repository, prNumber, getConfig().demo);
+  const { environment } = prNumber === null ? { environment: null } : await getPreview(lookup, prNumber);
   // An API's home page is often a 404: the repository's settings can open its docs page instead.
-  const openPath = await repoOpenPath(repository).catch(() => undefined);
+  const openPath = await repoOpenPath(lookup).catch(() => undefined);
   const live = Boolean(environment) && environment?.status !== "destroyed" && environment?.status !== "failed";
   const gone = !environment
     ? "There's no preview for this pull request right now. One appears when the pull request is opened or gets a new commit."

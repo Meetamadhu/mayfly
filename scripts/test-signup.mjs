@@ -120,8 +120,21 @@ try {
   check(weak.status === 400, "a password under 8 characters is refused");
   const made = await json("/api/auth/signup", { name: "Asha Rao", email: "Asha@Example.com", password: "correct horse", next: "/billing" });
   const madeBody = await made.json();
-  const madeCookie = cookies(made).find((c) => c.startsWith("mayfly_user="));
-  check(made.status === 201 && madeBody.next === "/billing" && madeCookie, "creating an account with a password signs in at once", madeBody);
+  check(
+    made.status === 201 && madeBody.ok && madeBody.created === true && madeBody.next === "/billing" && !("user" in madeBody),
+    "creating an account with a password answers { ok, created, next }",
+    madeBody,
+  );
+  check(cookies(made).every((c) => !c.startsWith("mayfly_user=")), "creating an account doesn't sign in", cookies(made));
+  check(cookies(made).includes("mayfly_signed_up=password"), "creating an account leaves the one-time sign_up flag", cookies(made));
+  const visitor = await fetch(`${BASE}/api/auth/session`);
+  check(!(await visitor.json()).signedIn, "without signing in there is no session");
+  check((await fetch(`${BASE}/api/billing`)).status === 401, "without signing in, billing (buying) needs sign-in");
+  const firstIn = await json("/api/auth/password", { email: "asha@example.com", password: "correct horse", next: "/billing" });
+  const firstInBody = await firstIn.json();
+  const madeCookie = cookies(firstIn).find((c) => c.startsWith("mayfly_user="));
+  check(firstIn.status === 200 && firstInBody.next === "/billing" && madeCookie, "the new account then signs in and goes to next", firstInBody);
+  check(cookies(firstIn).every((c) => !c.startsWith("mayfly_signed_up=")), "signing in doesn't set the sign_up flag again", cookies(firstIn));
   const me = await (await fetch(`${BASE}/api/auth/session`, { headers: { cookie: madeCookie } })).json();
   check(me.signedIn && me.user.name === "Asha Rao" && me.user.email === "asha@example.com" && !("passwordHash" in me.user), "the new account is signed in and its password hash is never sent", me);
   const dup = await json("/api/auth/signup", { email: "asha@example.com", password: "another one" });

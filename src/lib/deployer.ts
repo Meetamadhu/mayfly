@@ -12,6 +12,7 @@ import { createExclusive, dataDir, readJson, writeJson } from "./store";
 import type { DeploymentRecord } from "./types";
 import { GATE_FIRST_PORT, GATE_PORT_SPAN } from "./preview-ports";
 import { DEFAULT_API_PATH } from "./app-source";
+import { shownRepositoryFor } from "./public-view";
 
 /**
  * The only cloud boundary. Replace getDeployer() when a real target is chosen.
@@ -423,7 +424,7 @@ function startPreview(port: number, input: DeployRequest, images: PreviewImages,
       APP_PORT: String(appPort),
       PREVIEW_SLEEP_MS: String(sleepSecondsForRepo(input.repository) * 1000),
       PREVIEW_APP_SCRIPT: path.join(process.cwd(), "scripts", "preview-server.mjs"),
-      PREVIEW_REPOSITORY: input.repository,
+      PREVIEW_REPOSITORY: shownRepositoryFor(input.repository, input.prNumber, getConfig().demo),
       PREVIEW_PR: String(input.prNumber),
       PREVIEW_SHA: input.sha,
       PREVIEW_BRANCH: input.branch,

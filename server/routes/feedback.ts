@@ -4,6 +4,7 @@ import { getConfig, githubConfigured } from "@/lib/config";
 import { feedbackKey, feedbackKeyMatches, feedbackLink, parseFeedback } from "@/lib/feedback";
 import { ownsRepository, shareCookie } from "@/lib/preview-share";
 import { addFeedback, deleteFeedback, getLivePreview } from "@/lib/lifecycle";
+import { demoRepositoryFor, withPublicDemoEnvironment } from "@/lib/public-view";
 import type { Environment } from "@/lib/types";
 import { asyncHandler, sendJson } from "../lib/respond";
 
@@ -62,6 +63,7 @@ async function previewFromUrl(req: Request, res: Response): Promise<Environment 
   } catch {
     repository = "";
   }
+  repository = demoRepositoryFor(repository, Number(pr), getConfig().demo);
   const env = /^\d{1,9}$/.test(pr) && repository.length < 200 ? await getLivePreview(repository, Number(pr)) : null;
   if (!env) {
     sendJson(
@@ -135,7 +137,7 @@ feedbackRouter.get(
       ok: true,
       admin: who === "admin",
       team: who === "team",
-      preview: previewView(env),
+      preview: previewView(who === "admin" ? env : withPublicDemoEnvironment(env, getConfig().demo)),
       items: env.feedback ?? [],
       postsToGithub: githubConfigured(),
       // The share link: the admin and the owner's team can copy it for outside reviewers.
