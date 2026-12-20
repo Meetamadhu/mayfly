@@ -217,7 +217,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
   const [userSignedIn, setUserSignedIn] = useState(false);
   // "Start free": straight to Create account for visitors; signed-in people go to their previews.
-  const startHref = signedIn || userSignedIn ? "/board" : "/signin?new=1";
+  const startHref = signedIn || userSignedIn ? "/board" : "/signin?tab=signup";
 
   // The phone app section moved to its own page; old links to /#app go there.
   useEffect(() => {
@@ -490,7 +490,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                         Contact sales
                       </a>
                     ) : (
-                      <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?new=1"}>
+                      <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?tab=signup"}>
                         {signedIn || userSignedIn ? "Choose this plan" : "Sign up"}
                       </a>
                     )}
@@ -908,7 +908,7 @@ export function SiteHeader({
             ) : (
               <>
                 <a href="/signin">Sign in</a>
-                <a href="/signin?new=1">Sign up</a>
+                <a href="/signin?tab=signup">Sign up</a>
               </>
             )}
           </nav>
@@ -962,7 +962,7 @@ function AccountDropdown() {
           <strong>Sign in</strong>
           <span>Welcome back</span>
         </a>
-        <a href="/signin?new=1">
+        <a href="/signin?tab=signup">
           <strong>Sign up</strong>
           <span>Free for one project, no card</span>
         </a>
@@ -1088,7 +1088,7 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     title: "Account",
     links: [
       { href: "/signin", label: "Sign in" },
-      { href: "/signin?new=1", label: "Sign up" },
+      { href: "/signin?tab=signup", label: "Sign up" },
     ],
   },
 ];
