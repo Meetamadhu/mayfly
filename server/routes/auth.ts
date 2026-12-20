@@ -490,7 +490,7 @@ authRouter.get(
       return result;
     });
     if (!user) {
-      res.redirect(302, `${signInPage(EXISTS_MESSAGE, checked.next)}&new=1`);
+      res.redirect(302, `${signInPage(EXISTS_MESSAGE, checked.next)}&tab=signup`);
       return;
     }
     const done = finishSignIn(res, user.user, checked.next);

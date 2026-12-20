@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { AdminSignInForm } from "@/components/admin-signin-form";
 import { AppShell } from "@/components/app-shell";
 import { createdSignInUrl, takeCreatedEmail } from "@/lib/signup-handoff";
 import { noteSignInPage } from "@/lib/tab-session";
 
 type Methods = { ready: boolean; github: boolean; email: boolean; password: boolean };
+type Tab = "signin" | "signup" | "admin";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "signin", label: "Sign in" },
+  { id: "signup", label: "Sign up" },
+  { id: "admin", label: "Admin" },
+];
 
 function GithubMark() {
   return (
@@ -15,13 +23,23 @@ function GithubMark() {
   );
 }
 
+/** The tab an address opens: ?tab=signup (or the older ?new=1), ?tab=admin, otherwise Sign in. */
+function tabFrom(params: URLSearchParams): Tab {
+  if (params.get("created") === "1") return "signin";
+  const tab = params.get("tab");
+  if (tab === "admin") return "admin";
+  if (tab === "signup" || params.get("new") === "1") return "signup";
+  return "signin";
+}
+
 /**
- * Sign in (/signin): with GitHub, with an email and password, or with a one-time link sent by email. "Create account"
- * makes an account with a name, email and password (or with GitHub). Admins still use the admin token at
- * /admin/login; this page is for everyone else.
+ * Sign in (/signin), one page with three tabs, each with only its own form. Sign in: email and password, plus GitHub
+ * and a one-time email link when set up. Sign up (?tab=signup): name, email and password, or GitHub. Admin
+ * (?tab=admin): the admin token, the same form as /admin/login.
  */
 export function SignInPage() {
   const [methods, setMethods] = useState<Methods | null>(null);
+  const [tab, setTab] = useState<Tab>("signin");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -31,12 +49,11 @@ export function SignInPage() {
   const [devLink, setDevLink] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [next, setNext] = useState("/board");
-  // "Sign up" links add ?new=1: the same page, worded for someone new.
-  const [isNew, setIsNew] = useState(false);
   const [idle, setIdle] = useState(false);
   const [closed, setClosed] = useState(false);
   // ?created=1: just made an account (sign-up doesn't sign in), so show the sign-in form with a welcome.
   const [created, setCreated] = useState(false);
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ signin: null, signup: null, admin: null });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -45,7 +62,7 @@ export function SignInPage() {
     const justCreated = params.get("created") === "1";
     setCreated(justCreated);
     if (justCreated) setEmail(takeCreatedEmail());
-    setIsNew(!justCreated && params.get("new") === "1");
+    setTab(tabFrom(params));
     setIdle(params.get("idle") === "1");
     setClosed(params.get("closed") === "1");
     noteSignInPage();
@@ -58,6 +75,8 @@ export function SignInPage() {
       )
       .catch(() => setMethods({ ready: false, github: false, email: false, password: false }));
   }, []);
+
+  const isNew = tab === "signup";
 
   /** Create account (name, email, password), then sign in on /signin?created=1; or sign in (email, password). */
   async function submitPassword(event: FormEvent) {
@@ -108,182 +127,218 @@ export function SignInPage() {
     }
   }
 
-  /** Switch between "Sign in" and "Create account" without leaving the page (the address keeps ?new=1 for sharing). */
-  function chooseMode(create: boolean) {
-    setIsNew(create);
+  /** Open a tab without leaving the page: the address says which (?tab=) and keeps ?next=. */
+  function choose(to: Tab, focus = false) {
+    setTab(to);
     setProblem(null);
     const url = new URL(window.location.href);
-    if (create) url.searchParams.set("new", "1");
-    else url.searchParams.delete("new");
+    url.searchParams.delete("new");
+    if (to === "signin") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", to);
     window.history.replaceState(null, "", url.toString());
+    if (focus) tabRefs.current[to]?.focus();
+  }
+
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    const at = TABS.findIndex((item) => item.id === tab);
+    let to = -1;
+    if (event.key === "ArrowRight") to = (at + 1) % TABS.length;
+    else if (event.key === "ArrowLeft") to = (at - 1 + TABS.length) % TABS.length;
+    else if (event.key === "Home") to = 0;
+    else if (event.key === "End") to = TABS.length - 1;
+    if (to < 0) return;
+    event.preventDefault();
+    choose(TABS[to].id, true);
   }
 
   const nothingSetUp = methods !== null && (!methods.ready || (!methods.github && !methods.email && !methods.password));
   const passwordOff = methods !== null && !methods.password;
 
+  const title = tab === "admin" ? "Admin sign-in" : isNew ? "Create your Mayfly account" : "Sign in to Mayfly";
+  const lede =
+    tab === "admin"
+      ? "For the people who look after this Mayfly server. Ask the project owner for the admin token."
+      : isNew
+        ? methods?.github
+          ? "Use GitHub, or your name, email and a password."
+          : "Free on the Sandbox plan. No card needed."
+        : methods?.github
+          ? "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."
+          : "See your previews, your costs and your credit.";
+
   return (
     <AppShell active="signin">
       <div className="si-page">
         <section className="si-card" aria-labelledby="si-title">
-          <div className="si-tabs" role="tablist" aria-label="Sign in or create an account">
-            <button type="button" role="tab" aria-selected={!isNew} className="si-tab" onClick={() => chooseMode(false)}>
-              Sign in
-            </button>
-            <button type="button" role="tab" aria-selected={isNew} className="si-tab" onClick={() => chooseMode(true)}>
-              Create account
-            </button>
-          </div>
-          <h1 id="si-title">{isNew ? "Create your Mayfly account" : "Sign in to Mayfly"}</h1>
-          <p className="si-lede">
-            {isNew
-              ? methods?.github
-                ? "Use GitHub, or your name, email and a password."
-                : "Free on the Sandbox plan. No card needed."
-              : methods?.github
-                ? "See your previews, your costs and your credit. Sign in with GitHub, or your email and password."
-                : "See your previews, your costs and your credit."}
-          </p>
-
-          {created && !isNew && !problem ? (
-            <p className="si-idle" role="status">
-              Welcome to Mayfly! Your account has been created. Sign in to continue.
-            </p>
-          ) : null}
-          {closed && !idle && !problem ? (
-            <p className="si-idle" role="status">
-              You were signed out because Mayfly was closed. Sign in again to continue.
-            </p>
-          ) : null}
-          {idle && !problem ? (
-            <p className="si-idle" role="status">
-              You were signed out after 30 minutes without activity. Sign in again to continue.
-            </p>
-          ) : null}
-          {problem ? (
-            <p className="si-problem" role="alert">
-              {problem}
-            </p>
-          ) : null}
-
-          {sentTo ? (
-            <div className="si-sent" role="status">
-              <strong>Check your email</strong>
-              <p>
-                We sent a sign-in link to 
-                <b>{sentTo}</b>. It works once, for 15 minutes.
-              </p>
-              {devLink ? (
-                <p className="si-dev">
-                  Email isn&apos;t set up on this server, so here is the link: <a href={devLink}>Sign in</a>
-                </p>
-              ) : null}
-              <button type="button" className="np-secondary" onClick={() => setSentTo(null)}>
-                Use another email
+          <div className="si-tabs" role="tablist" aria-label="Sign in, sign up or admin sign-in">
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[item.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`si-tab-${item.id}`}
+                aria-selected={tab === item.id}
+                aria-controls="si-panel"
+                tabIndex={tab === item.id ? 0 : -1}
+                className="si-tab"
+                onClick={() => choose(item.id)}
+                onKeyDown={onTabKey}
+              >
+                {item.label}
               </button>
-            </div>
-          ) : (
-            <>
-              {/* GitHub only shows once it is set up on this server (a greyed-out button looks broken). */}
-              {methods?.github ? (
-                <>
-                  <a
-                    className="si-github"
-                    href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
-                  >
-                    <GithubMark />
-                    {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
-                  </a>
+            ))}
+          </div>
 
-                  <p className="si-or">
-                    <span>or</span>
+          <div role="tabpanel" id="si-panel" aria-labelledby={`si-tab-${tab}`}>
+            <h1 id="si-title">{title}</h1>
+            <p className="si-lede">{lede}</p>
+
+            {tab === "admin" ? (
+              <AdminSignInForm variant="card" />
+            ) : (
+              <>
+                {tab === "signin" && created && !problem ? (
+                  <p className="si-idle" role="status">
+                    Welcome to Mayfly! Your account has been created. Sign in to continue.
                   </p>
-                </>
-              ) : null}
+                ) : null}
+                {tab === "signin" && closed && !idle && !problem ? (
+                  <p className="si-idle" role="status">
+                    You were signed out because Mayfly was closed. Sign in again to continue.
+                  </p>
+                ) : null}
+                {tab === "signin" && idle && !problem ? (
+                  <p className="si-idle" role="status">
+                    You were signed out after 30 minutes without activity. Sign in again to continue.
+                  </p>
+                ) : null}
+                {problem ? (
+                  <p className="si-problem" role="alert">
+                    {problem}
+                  </p>
+                ) : null}
 
-              <form className="si-form" onSubmit={(event) => void submitPassword(event)}>
-                {isNew ? (
+                {sentTo && !isNew ? (
+                  <div className="si-sent" role="status">
+                    <strong>Check your email</strong>
+                    <p>
+                      We sent a sign-in link to 
+                      <b>{sentTo}</b>. It works once, for 15 minutes.
+                    </p>
+                    {devLink ? (
+                      <p className="si-dev">
+                        Email isn&apos;t set up on this server, so here is the link: <a href={devLink}>Sign in</a>
+                      </p>
+                    ) : null}
+                    <button type="button" className="np-secondary" onClick={() => setSentTo(null)}>
+                      Use another email
+                    </button>
+                  </div>
+                ) : (
                   <>
-                    <label htmlFor="si-name">Your name</label>
-                    <input
-                      id="si-name"
-                      type="text"
-                      autoComplete="name"
-                      maxLength={80}
-                      placeholder="Asha Rao"
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      disabled={passwordOff}
-                    />
+                    {/* GitHub only shows once it is set up on this server (a greyed-out button looks broken). */}
+                    {methods?.github ? (
+                      <>
+                        <a
+                          className="si-github"
+                          href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
+                        >
+                          <GithubMark />
+                          {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
+                        </a>
+
+                        <p className="si-or">
+                          <span>or</span>
+                        </p>
+                      </>
+                    ) : null}
+
+                    <form className="si-form" onSubmit={(event) => void submitPassword(event)}>
+                      {isNew ? (
+                        <>
+                          <label htmlFor="si-name">Your name</label>
+                          <input
+                            id="si-name"
+                            type="text"
+                            autoComplete="name"
+                            maxLength={80}
+                            placeholder="Asha Rao"
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                            disabled={passwordOff}
+                          />
+                        </>
+                      ) : null}
+                      <label htmlFor="si-email">Email</label>
+                      <input
+                        id="si-email"
+                        type="email"
+                        autoComplete={isNew ? "email" : "username"}
+                        required
+                        placeholder="you@company.com"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        disabled={passwordOff}
+                      />
+                      <label htmlFor="si-password">Password</label>
+                      <span className="si-password">
+                        <input
+                          id="si-password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete={isNew ? "new-password" : "current-password"}
+                          required
+                          minLength={isNew ? 8 : undefined}
+                          placeholder={isNew ? "At least 8 characters" : "Your password"}
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          disabled={passwordOff}
+                        />
+                        <button type="button" className="si-show" onClick={() => setShowPassword((on) => !on)} aria-pressed={showPassword}>
+                          {showPassword ? "Hide" : "Show"}
+                        </button>
+                      </span>
+                      <button type="submit" className="np-primary" disabled={busy || passwordOff}>
+                        {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
+                      </button>
+                      {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
+                      {!isNew && !passwordOff ? (
+                        <p className="si-note">
+                          Forgot your password? <a href="/contact">Ask us</a> for a reset link.
+                        </p>
+                      ) : null}
+                      {!isNew && methods?.email ? (
+                        <button
+                          type="button"
+                          className="si-link si-maillink"
+                          disabled={busy || !email.trim()}
+                          onClick={(event) => void sendLink(event)}
+                        >
+                          No password? Email me a sign-in link instead
+                        </button>
+                      ) : null}
+                    </form>
                   </>
-                ) : null}
-                <label htmlFor="si-email">Email</label>
-                <input
-                  id="si-email"
-                  type="email"
-                  autoComplete={isNew ? "email" : "username"}
-                  required
-                  placeholder="you@company.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  disabled={passwordOff}
-                />
-                <label htmlFor="si-password">Password</label>
-                <span className="si-password">
-                  <input
-                    id="si-password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete={isNew ? "new-password" : "current-password"}
-                    required
-                    minLength={isNew ? 8 : undefined}
-                    placeholder={isNew ? "At least 8 characters" : "Your password"}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    disabled={passwordOff}
-                  />
-                  <button type="button" className="si-show" onClick={() => setShowPassword((on) => !on)} aria-pressed={showPassword}>
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </span>
-                <button type="submit" className="np-primary" disabled={busy || passwordOff}>
-                  {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
-                </button>
-                {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
-                {!isNew && !passwordOff ? (
+                )}
+
+                {nothingSetUp ? (
                   <p className="si-note">
-                    Forgot your password? <a href="/contact">Ask us</a> for a reset link.
+                    The server owner needs to add GitHub sign-in (GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET) or email (SMTP_URL and
+                    REPORT_EMAIL_FROM).
                   </p>
                 ) : null}
-                {!isNew && methods?.email ? (
-                  <button
-                    type="button"
-                    className="si-link si-maillink"
-                    disabled={busy || !email.trim()}
-                    onClick={(event) => void sendLink(event)}
-                  >
-                    No password? Email me a sign-in link instead
+
+                <p className="si-switch">
+                  {isNew ? "Already have an account? " : "New to Mayfly? "}
+                  <button type="button" className="si-link" onClick={() => choose(isNew ? "signin" : "signup")}>
+                    {isNew ? "Sign in" : "Create an account"}
                   </button>
-                ) : null}
-              </form>
-            </>
-          )}
-
-          {nothingSetUp ? (
-            <p className="si-note">
-              The server owner needs to add GitHub sign-in (GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET) or email (SMTP_URL and
-              REPORT_EMAIL_FROM).
-            </p>
-          ) : null}
-
-          <p className="si-switch">
-            {isNew ? "Already have an account? " : "New to Mayfly? "}
-            <button type="button" className="si-link" onClick={() => chooseMode(!isNew)}>
-              {isNew ? "Sign in" : "Create an account"}
-            </button>
-          </p>
-
-          <p className="si-admin">
-            Look after this Mayfly server? <a href={`/admin/login?next=${encodeURIComponent(next)}`}>Admin sign-in</a>
-          </p>
+                </p>
+              </>
+            )}
+          </div>
         </section>
       </div>
     </AppShell>

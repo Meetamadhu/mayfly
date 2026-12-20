@@ -66,7 +66,7 @@ export const DOC_PAGES: DocPage[] = [
     blocks: [
       { h2: "1. Create your account" },
       {
-        p: "Open [Sign up](/signin?new=1) and create an account with your email and a password, or continue with GitHub. Your account holds your previews, your plan, your credit and your team.",
+        p: "Open [Sign up](/signin?tab=signup) and create an account with your email and a password, or continue with GitHub. Your account holds your previews, your plan, your credit and your team.",
       },
       {
         note: "Once you're signed in, the **Getting started** checklist at the top of [Previews](/board) walks you through these steps and ticks each one off by itself: connect a repository, open your first preview, choose a plan or add credit, and (optional) chat alerts and inviting your team. Press **Hide** to put it away; **Getting started** in the account menu brings it back.",

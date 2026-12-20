@@ -95,7 +95,7 @@ try {
   const first = await github(true);
   check(first.session && first.location === "/board", "the first GitHub sign-up creates the account and signs in", first);
   const again = await github(true);
-  check(!again.session && again.location.includes("already%20exists") && again.location.includes("new=1"), "signing up again with the same GitHub account says the account already exists", again);
+  check(!again.session && again.location.includes("already%20exists") && again.location.includes("tab=signup"), "signing up again with the same GitHub account says the account already exists, on the Sign up tab", again);
   const plain = await github(false);
   check(plain.session && plain.location === "/board", "plain GitHub sign-in still works for that account", plain);
 
@@ -182,6 +182,20 @@ try {
 
   const methods = await (await fetch(`${BASE}/api/auth/methods`)).json();
   check(methods.password === true, "the sign-in page is told passwords are available", methods);
+
+  // /signin is one page with Sign in, Sign up and Admin tabs; /admin/login is still its own page.
+  for (const address of ["/signin", "/signin?tab=signup&next=/pricing", "/signin?new=1", "/signin?tab=admin"]) {
+    const page = await fetch(`${BASE}${address}`);
+    const html = await page.text();
+    check(
+      page.status === 200 && html.includes('role="tablist"') && (html.match(/role="tab"/g) ?? []).length === 3 && />Sign up</.test(html) && />Admin</.test(html),
+      `${address} shows the three tabs`,
+      page.status,
+    );
+    check(!html.includes('href="/admin/login'), `${address} has no separate admin sign-in link`);
+  }
+  const adminPage = await fetch(`${BASE}/admin/login`);
+  check(adminPage.status === 200 && (await adminPage.text()).includes("Admin token"), "/admin/login still shows the admin token form");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));

@@ -74,7 +74,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "features", label: "Features (one per line)", kind: "lines", max: 12, maxEach: 120 },
       { key: "priceNote", label: "Price note", kind: "text", max: 80, placeholder: "From ₹1.50 an awake hour" },
       { key: "ctaLabel", label: "Button text", kind: "text", max: 40, placeholder: "Start free" },
-      { key: "ctaHref", label: "Button link", kind: "link", placeholder: "/signin?new=1" },
+      { key: "ctaHref", label: "Button link", kind: "link", placeholder: "/signin?tab=signup" },
       { key: "image", label: "Picture", kind: "image" },
       PUBLISHED,
     ],
@@ -666,7 +666,7 @@ export function defaultFaqs(): Item[] {
     }),
     seed("faq-try", {
       question: "Where can I try it?",
-      answer: "[Create an account](/signin?new=1) and connect a GitHub repository: your next pull request gets its own preview link. The Sandbox plan is free for one project, with no card needed.",
+      answer: "[Create an account](/signin?tab=signup) and connect a GitHub repository: your next pull request gets its own preview link. The Sandbox plan is free for one project, with no card needed.",
       category: "Getting started",
       home: true,
     }),
@@ -940,7 +940,7 @@ export function defaultServices(): Item[] {
       features: ["A link on each pull request", "Sleeps when idle, wakes on visit", "Removed when the pull request closes"],
       priceNote: "From ₹1.50 an awake hour",
       ctaLabel: "Start free",
-      ctaHref: "/signin?new=1",
+      ctaHref: "/signin?tab=signup",
     }),
     seed("svc-setup", {
       slug: "setup-help",
@@ -948,8 +948,6 @@ export function defaultServices(): Item[] {
       summary: "We connect your repositories and get your first previews running.",
       body: "Tell us about your project and we'll help connect your GitHub repositories, choose preview sizes and set lifetime rules that fit how your team works.",
       features: ["Repository connection", "Preview sizes and lifetimes", "A walkthrough for your team"],
-      ctaLabel: "Talk to us",
-      ctaHref: "/contact",
     }),
   ];
 }

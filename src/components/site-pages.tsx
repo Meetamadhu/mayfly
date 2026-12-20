@@ -198,7 +198,7 @@ export function AboutPage({ site }: { site: PublicSite }) {
     <SiteFrame page="about">
       <PageHero page={page} kicker="About us">
         <div className="ws-hero-actions">
-          <a className="lp-btn lp-btn-lg" href="/signin?new=1">
+          <a className="lp-btn lp-btn-lg" href="/signin?tab=signup">
             Start free
           </a>
           <a className="lp-btn-ghost lp-btn-lg" href="/contact">
@@ -426,7 +426,7 @@ export function AboutPage({ site }: { site: PublicSite }) {
         <Cta
           title="Let's Build Something Great Together"
           text="Start with one project, or tell us about your team and repositories. We would like to hear from you."
-          href="/signin?new=1"
+          href="/signin?tab=signup"
           label="Start free"
         />
       </div>
@@ -444,9 +444,6 @@ export function ServicesPage({ site }: { site: PublicSite }) {
         <div className="ws-hero-actions">
           <a className="lp-btn lp-btn-lg" href="/pricing">
             See pricing
-          </a>
-          <a className="lp-btn-ghost lp-btn-lg" href="/contact">
-            Talk to us
           </a>
         </div>
       </PageHero>

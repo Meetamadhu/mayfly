@@ -8301,7 +8301,6 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .si-sent { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .si-sent p { margin: 0; color: var(--muted); }
 .si-dev { font-size: 0.86rem; }
-.si-admin { margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.88rem; }
 .board-avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
 /* Sign-in prompt for visitors on Previews, Activity and Cost (Dec 2026). */
@@ -8365,8 +8364,8 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .ck-in-shell .ck-side { gap: 1rem; }
 .ck-in-shell .ck-card { width: 100%; max-width: none; box-sizing: border-box; }
 
-/* Sign in page: "Sign in" / "Create account" tabs, and the switch link under the form. */
-.si-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+/* Sign in page: "Sign in" / "Sign up" / "Admin" tabs, and the switch link under the form. */
+.si-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; padding: 0.25rem; margin-bottom: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .si-tab { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .si-tab:hover { color: var(--ink); }
 .si-tab[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(11, 19, 34, 0.12); }

@@ -503,11 +503,11 @@ export function PricingPage() {
                           Contact sales
                         </a>
                       ) : plan.id === "payg" ? (
-                        <a className="np-primary pr-pick" href="/signin?new=1">
+                        <a className="np-primary pr-pick" href="/signin?tab=signup">
                           Sign up
                         </a>
                       ) : (
-                        <a className="np-secondary pr-pick" href="/signin?new=1">
+                        <a className="np-secondary pr-pick" href="/signin?tab=signup">
                           Start free
                         </a>
                       )}
