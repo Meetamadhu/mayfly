@@ -959,7 +959,7 @@ export function defaultLegal(): Record<LegalKey, Record<string, unknown>> {
   return {
     privacy: {
       title: "Privacy Policy",
-      effective: "2026-12-16",
+      effective: "2026-12-20",
       reviewed: true,
       published: true,
       body: [
@@ -970,14 +970,14 @@ export function defaultLegal(): Record<LegalKey, Record<string, unknown>> {
         "## How we use it",
         "We use this information to run your previews, bill you for the time a preview is awake, keep the service secure, reply to you, and consider job applications. We do not sell personal data.",
         "## Who we share it with",
-        "- **GitHub**, so we can read the repositories you connect and comment on pull requests.\n- **Razorpay**, to take payments.\n- **The servers that run Mayfly**, which host the application, your previews and our records.",
+        "- **GitHub**, so we can read the repositories you connect and comment on pull requests.\n- **Razorpay**, to take payments.\n- **Google Analytics**, to count website visits and see which pages are read.\n- **The servers that run Mayfly**, which host the application, your previews and our records.",
         "We share data only as needed to run the service, or when the law requires it.",
         "## How long we keep it",
         "We keep account and preview records while your account is open. Payment records are kept for as long as Indian tax law requires. Messages and job applications are kept while we are dealing with them, then deleted. You can ask us to delete your account through [Contact us](/contact).",
         "## Your choices",
         "You can ask to see, correct or delete the personal data we hold, or to stop email we send you, through [Contact us](/contact). You can also disconnect a repository or close your account.",
         "## Cookies",
-        "We use a cookie to keep you signed in. We do not use advertising cookies.",
+        "We use a cookie to keep you signed in. On the website we also use Google Analytics, which sets its own cookies, to count visits and see which pages people read. We do not use advertising cookies.",
         "## Changes",
         "When this policy changes, we post the new text on this page and update the date above.",
       ].join("\n\n"),

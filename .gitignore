@@ -18,3 +18,6 @@ android/*
 *.jks
 .env.mongo
 .env.mongo-previews
+
+# SSH keys for servers
+*.pem

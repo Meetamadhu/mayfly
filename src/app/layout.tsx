@@ -4,6 +4,7 @@ import { APP_MODE_SCRIPT } from "@/lib/app-mode";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
+import { gaMeasurementId, googleSiteVerification } from "@/lib/site-analytics";
 import { siteForPages } from "@/lib/site-bridge";
 import { emptySiteSections } from "@/lib/site-content";
 import "./globals.css";
@@ -37,8 +38,10 @@ export async function generateMetadata(): Promise<Metadata> {
     height: 480,
     alt: "Mayfly: every pull request deserves its own environment.",
   };
+  const verification = googleSiteVerification();
   return {
     metadataBase,
+    ...(verification ? { verification: { google: verification } } : {}),
     title,
     description,
     applicationName: "Mayfly",
@@ -76,6 +79,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Website pages with nothing real to show yet (no posts, no real jobs, clients or reviews): their links
   // are left out of the header and footer until there is (globals.css, "data-site-empty").
   const empty = emptySiteSections(await siteForPages()).join(" ");
+  const gaId = gaMeasurementId();
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`} data-site-empty={empty || undefined} suppressHydrationWarning>
       <body>
@@ -86,6 +90,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Script id="mayfly-app-mode" strategy="beforeInteractive" nonce={nonce}>
           {APP_MODE_SCRIPT}
         </Script>
+        {gaId ? (
+          <>
+            <Script id="mayfly-ga" src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" nonce={nonce} />
+            <Script id="mayfly-ga-config" strategy="afterInteractive" nonce={nonce}>
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${gaId}");`}
+            </Script>
+          </>
+        ) : null}
         {children}
       </body>
     </html>
