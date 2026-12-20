@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
+import { trackPurchase, type Purchase } from "@/lib/analytics-events";
 import { formatRupees } from "@/lib/plans";
 import { AppShell } from "@/components/app-shell";
 
@@ -426,8 +427,9 @@ export function CheckoutPage() {
               headers: { "content-type": "application/json" },
               body: JSON.stringify(response),
             });
-            const result = (await check.json().catch(() => ({}))) as BillingView & { error?: string; added?: number };
+            const result = (await check.json().catch(() => ({}))) as BillingView & { error?: string; added?: number; purchase?: Purchase };
             if (check.ok && result.ok) {
+              if (result.purchase) trackPurchase(result.purchase.transactionId, result.purchase.value);
               setBilling(result);
               setPromo(null);
               setStage({

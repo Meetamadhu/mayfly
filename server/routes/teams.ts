@@ -22,6 +22,7 @@ import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import { accountIdOf, canManageTeam, findTeamInvite, inviteId, newTeamInvite, teamMembers, teamRoleOf, withoutTeam } from "@/lib/teams";
 import { accountLogFor, logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { flagNewAccount } from "../lib/signup-flag";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -387,7 +388,7 @@ teamsRouter.post(
       state.teamInvites = (state.teamInvites ?? []).filter((item) => item.hash !== invite.hash);
       logAccount(state, { accountId: owner.id, actorId: joined.id, kind: "member_joined", detail: `${joined.name || joined.email} joined the team` });
       await saveState(state);
-      return { code: "ok" as const, user: joined, owner };
+      return { code: "ok" as const, user: joined, owner, created: !me };
     });
     switch (result.code) {
       case "not_found":
@@ -412,6 +413,7 @@ teamsRouter.post(
     }
     const session = issueUserSession(result.user.id);
     if (session) res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
+    if (result.created) flagNewAccount(res, "invite");
     console.log(`[teams] ${result.user.id} joined ${result.owner.id}'s team`);
     sendJson(res, { ok: true, owner: { name: result.owner.name }, next: "/board" });
   }),

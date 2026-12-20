@@ -4,6 +4,7 @@ import { APP_MODE_SCRIPT } from "@/lib/app-mode";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
+import { SignupTracker } from "@/components/signup-tracker";
 import { gaMeasurementId, googleSiteVerification } from "@/lib/site-analytics";
 import { siteForPages } from "@/lib/site-bridge";
 import { emptySiteSections } from "@/lib/site-content";
@@ -99,6 +100,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           </>
         ) : null}
         {children}
+        <SignupTracker />
       </body>
     </html>
   );
