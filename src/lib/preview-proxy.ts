@@ -37,6 +37,8 @@ import {
   withoutEntry,
 } from "./custom-domains";
 import { loadState } from "./store";
+import { getConfig } from "./config";
+import { demoRepositoryFor } from "./public-view";
 
 // Never forwarded in either direction. host is rewritten, x-mayfly-admin is a Mayfly secret.
 const HOP_BY_HOP = new Set([
@@ -467,6 +469,9 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
     noPreview(res, `${owner}/${name}`, pr, notAPreview, viewerIsAdmin(req));
     return;
   }
+  // The name in the address, which pages show: /p/owner/mayfly/<pr> is the demo preview under its public name.
+  const shownAs = repository;
+  repository = demoRepositoryFor(repository, Number(pr), getConfig().demo);
 
   // Team password (PREVIEW_PASSWORD): checked before anything else, so without it nobody can tell which previews exist.
   if (!hasPreviewAccess({ method: req.method, headers: req.headers })) {
@@ -479,13 +484,13 @@ export async function proxyPreview(req: Request, res: Response): Promise<void> {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Robots-Tag", "noindex");
-    res.end(passwordPage({ repository, pr, next: safeNext(req.originalUrl) ?? `/p/${owner}/${name}/${pr}/` }));
+    res.end(passwordPage({ repository: shownAs, pr, next: safeNext(req.originalUrl) ?? `/p/${owner}/${name}/${pr}/` }));
     return;
   }
 
   const target = await findProxyTarget(repository, Number(pr));
   if (!target) {
-    noPreview(res, repository, pr, "This pull request was closed, expired or removed, so its preview is gone.", viewerIsAdmin(req));
+    noPreview(res, shownAs, pr, "This pull request was closed, expired or removed, so its preview is gone.", viewerIsAdmin(req));
     return;
   }
   // A share link (?mayfly_share=<key>): remember it for this preview, then load the address without it.

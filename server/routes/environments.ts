@@ -13,7 +13,7 @@ import {
   recordActivity,
   sleepEnvironment,
 } from "@/lib/lifecycle";
-import { publicEnvironment, publicOverview } from "@/lib/public-view";
+import { publicEnvironment, publicOverview, withPublicDemoEnvironment, withPublicDemoName } from "@/lib/public-view";
 import { overviewFor, reposOf, repoKey } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
 import type { Overview } from "@/lib/types";
@@ -97,14 +97,14 @@ environmentsRouter.get(
       const accountId = accountIdOf(state.users, user.id);
       // Their own previews (totals and usage are theirs only), plus the demo preview to try.
       sendJson(res, {
-        ...publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, accountId)), overview)),
+        ...withPublicDemoName(publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, accountId)), overview)), getConfig().demo),
         viewer: "user",
         repoAccounts: repoAccountsOf(state, user.id),
       });
       return;
     }
     // Visitors don't see customers' previews: only the built-in demo, if there is one, and a sign-in prompt.
-    sendJson(res, { ...publicOverview(visitorOverview(overview)), viewer: "visitor" });
+    sendJson(res, { ...withPublicDemoName(publicOverview(visitorOverview(overview)), getConfig().demo), viewer: "visitor" });
   }),
 );
 
@@ -121,7 +121,7 @@ environmentsRouter.get(
       sendJson(res, { ok: false, code: "not_found", error: "No environment with that id." }, 404);
       return;
     }
-    sendJson(res, { ok: true, environment: isAdmin(req) ? environment : publicEnvironment(environment) });
+    sendJson(res, { ok: true, environment: isAdmin(req) ? environment : withPublicDemoEnvironment(publicEnvironment(environment), getConfig().demo) });
   }),
 );
 
