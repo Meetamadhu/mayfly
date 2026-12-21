@@ -23,6 +23,21 @@ export const SIGNUP_METHODS: readonly SignupMethod[] = ["password", "github", "e
 
 const PURCHASES_KEY = "mayfly-ga-purchases";
 
+/**
+ * Set in a browser once someone signs in as admin there. The Google tag then sends traffic_type "internal", so GA4's
+ * Internal Traffic data filter leaves the owner's own visits and tests out of reports. localhost always counts.
+ */
+export const INTERNAL_TRAFFIC_KEY = "mayfly-internal-traffic";
+
+export function markInternalTraffic() {
+  try {
+    window.localStorage.setItem(INTERNAL_TRAFFIC_KEY, "1");
+  } catch {
+    // No storage: this visit still counts in GA.
+  }
+  if (typeof window.gtag === "function") window.gtag("set", { traffic_type: "internal" });
+}
+
 export function trackEvent(name: string, params?: Record<string, unknown>) {
   if (typeof window === "undefined" || typeof window.gtag !== "function") return;
   window.gtag("event", name, params ?? {});

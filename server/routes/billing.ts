@@ -561,7 +561,8 @@ billingRouter.post(
           ...(paid.credited && order.promo ? { paid: order.amount, promo: order.promo } : {}),
           planChanged: Boolean(paid.credited && order.purpose === "plan"),
           // For GA4's purchase event: rupees actually paid. Also sent when the Razorpay webhook got here first.
-          purchase: { transactionId: order.id, value: order.amount },
+          // Test-mode payments are simulated, so they never count as revenue.
+          ...(settings.mode === "live" ? { purchase: { transactionId: order.id, value: order.amount } } : {}),
         },
       };
     });
