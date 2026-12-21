@@ -3,13 +3,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ClientTwoStepCard } from "@/components/client-two-step-card";
+import { DeleteAccountCard, ProfileCard, type AccountSession } from "@/components/account-cards";
 
-type Session = { signedIn?: boolean; hasPassword?: boolean; viewAs?: boolean; user?: { name: string; email?: string } };
+type Session = AccountSession;
 
 /**
- * Password (/password): a signed-in client changes their password, or sets one if they signed up with GitHub or
+ * Your account (/account, also /password): name and email, then the password card: a signed-in client changes their password, or sets one if they signed up with GitHub or
  * an email link. Someone who forgot theirs asks the admin, who can set a new one in Admin → Accounts. Below it,
- * two-step sign-in (a code from an authenticator app).
+ * two-step sign-in (a code from an authenticator app), and last, deleting the account.
  */
 export function PasswordPage() {
   const [session, setSession] = useState<Session | null>(null);
@@ -19,7 +20,6 @@ export function PasswordPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
 
   useEffect(() => {
     void fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
@@ -46,11 +46,9 @@ export function PasswordPage() {
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !body?.ok) throw new Error(body?.error ?? "Your password wasn't changed. Try again.");
-      setDone(true);
-      setCurrent("");
-      setPassword("");
-      setAgain("");
-      setSession((value) => (value ? { ...value, hasPassword: true } : value));
+      // The change signs everyone out, this browser too: sign in again with the new password.
+      window.location.assign("/signin?changed=1");
+      return;
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Your password wasn't changed. Try again.");
     }
@@ -63,12 +61,13 @@ export function PasswordPage() {
   return (
     <AppShell active="password">
       <div className="si-page">
+        {signedIn && session && !session.viewAs ? <ProfileCard session={session} onChange={setSession} /> : null}
         <section className="si-card" aria-labelledby="pw-title">
           <h1 id="pw-title">{hasPassword || !signedIn ? "Change password" : "Set a password"}</h1>
           {!session ? <p className="si-lede">Loading…</p> : null}
           {session && !signedIn ? (
             <p className="si-note">
-              <a href="/signin?next=%2Fpassword">Sign in</a> to change your password. Forgot it? Ask the Mayfly admin to set a new one for
+              <a href="/signin?next=%2Fpassword">Sign in</a> to change your password. Forgot it? Use Forgot your password on the Sign in page, or ask us to set a new one for
               you.
             </p>
           ) : null}
@@ -76,14 +75,9 @@ export function PasswordPage() {
             <>
               <p className="si-lede">
                 {hasPassword
-                  ? `For ${session?.user?.email ?? session?.user?.name}. You stay signed in here.`
+                  ? `For ${session?.user?.email ?? session?.user?.name}. Saving a new password signs you out everywhere, here too, so you sign in again with it.`
                   : "You signed up without a password. Set one to sign in with your email and password too."}
               </p>
-              {done ? (
-                <p className="si-sent" role="status">
-                  Your password is changed. Use the new one next time you sign in.
-                </p>
-              ) : null}
               {problem ? (
                 <p className="error" role="alert">
                   {problem}
@@ -137,6 +131,7 @@ export function PasswordPage() {
           ) : null}
         </section>
         {signedIn && !session?.viewAs ? <ClientTwoStepCard /> : null}
+        {signedIn && session && !session.viewAs ? <DeleteAccountCard session={session} /> : null}
       </div>
     </AppShell>
   );

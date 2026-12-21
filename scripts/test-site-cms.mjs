@@ -102,8 +102,8 @@ try {
     ["/clients", "Interested in working together"],
     ["/testimonials", "Customer stories are on their way"],
     ["/faq", "Which pull requests get a preview?"],
-    ["/privacy", "is being finalised"],
-    ["/terms", "is being finalised"],
+    ["/privacy", "Privacy Policy"],
+    ["/terms", "Terms of Service"],
     ["/contact", "Contact us"],
   ]) {
     const p = await page(url);
@@ -113,13 +113,14 @@ try {
   for (const href of ["/about", "/services", "/blog", "/faq", "/privacy", "/terms", "/contact"]) {
     check(home.html.includes(`href="${href}"`), `the home page links to ${href}`);
   }
+  // Sample jobs, clients and reviews count as content (PR 262), so these links show too.
   for (const href of ["/careers", "/clients", "/testimonials"]) {
-    check(!home.html.includes(`href="${href}"`), `the home page leaves ${href} out while only sample content exists`);
+    check(home.html.includes(`href="${href}"`), `the home page links to ${href} while it has sample content`);
   }
   check(home.html.includes("Which pull requests get a preview?"), "the home page FAQ comes from the website content");
   const testimonials = await page("/testimonials");
-  check(!/out of 5 from/.test(testimonials.html) && home.html.includes("Asha Raman") && !home.html.includes("Mayfly preview ready") && !home.html.includes("Sample review, not a real customer"), "the home page shows reviews without a sample label or the pull request comment");
-  check(home.html.includes("Cedar Labs") && home.html.includes("Northline Studio") && !home.html.includes("Sample, not a real client") && !home.html.includes("Sample, not a real partner"), "the home page shows clients and partners without a sample label");
+  check(!/out of 5 from/.test(testimonials.html) && home.html.includes("Asha Raman") && !home.html.includes("Mayfly preview ready") && home.html.includes("Sample review"), "the home page labels its mock reviews as samples, without the pull request comment");
+  check(home.html.includes("Cedar Labs") && home.html.includes("Northline Studio") && home.html.includes("Sample names, shown until real clients"), "the home page labels its mock clients and partners as samples");
   check((await page("/blog/nothing-here")).status === 404, "an unknown blog post is a 404");
 
   // ---------- Who may edit ----------
@@ -200,9 +201,9 @@ try {
 
   // ---------- Legal pages ----------
   const legal = adminView.json.site.legal.privacy;
-  r = await api("PUT", "/api/site/admin/legal/privacy", { ...legal, published: true }, admin);
+  r = await api("PUT", "/api/site/admin/legal/privacy", { ...legal, reviewed: false, published: true }, admin);
   check(r.status === 400 && r.json.field === "reviewed", "the Privacy Policy can't be shown before a lawyer's review is ticked", r.json);
-  r = await api("PUT", "/api/site/admin/legal/privacy", { ...legal, reviewed: true, published: true }, admin);
+  r = await api("PUT", "/api/site/admin/legal/privacy", { ...legal, body: "Run by [company name].", reviewed: true, published: true }, admin);
   check(r.status === 400 && r.json.field === "body", "nor while [square brackets] are left in it", r.json);
   r = await api("PUT", "/api/site/admin/legal/privacy", { title: "Privacy Policy", body: "## Who we are\n\nAcme Pvt Ltd. See [Terms](/terms).", reviewed: true, published: true, effective: "2026-12-20" }, admin);
   check(r.status === 200, "a reviewed, completed policy is shown", r.json);

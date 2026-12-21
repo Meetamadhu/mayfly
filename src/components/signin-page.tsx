@@ -46,11 +46,17 @@ export function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  /** What was emailed to sentTo: a sign-in link or a password reset link. */
+  const [sentKind, setSentKind] = useState<"link" | "reset">("link");
   const [devLink, setDevLink] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // A wrong password (or too many tries) on Sign in: the error offers a way to reset it.
+  const [offerReset, setOfferReset] = useState(false);
   const [next, setNext] = useState("/board");
   const [idle, setIdle] = useState(false);
   const [closed, setClosed] = useState(false);
+  // ?changed=1: the password was just changed (or reset), which signs out everywhere.
+  const [changed, setChanged] = useState(false);
   // ?created=1: just made an account (sign-up doesn't sign in), so show the sign-in form with a welcome.
   const [created, setCreated] = useState(false);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ signin: null, signup: null, admin: null });
@@ -65,6 +71,7 @@ export function SignInPage() {
     setTab(tabFrom(params));
     setIdle(params.get("idle") === "1");
     setClosed(params.get("closed") === "1");
+    setChanged(params.get("changed") === "1");
     noteSignInPage();
     const error = params.get("error");
     if (error) setProblem(error.slice(0, 200));
@@ -84,18 +91,20 @@ export function SignInPage() {
     if (!email.trim() || !password || busy) return;
     setBusy(true);
     setProblem(null);
+    setOfferReset(false);
     try {
       const res = await fetch(isNew ? "/api/auth/signup" : "/api/auth/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, next, ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; next?: string; created?: boolean };
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; error?: string; next?: string; created?: boolean };
       if (res.ok && body.ok) {
         window.location.assign(body.created ? createdSignInUrl(body.next ?? next, email.trim()) : (body.next ?? next));
         return;
       }
       setProblem(body.error ?? (isNew ? "That account wasn't created. Try again." : "That didn't sign you in. Try again."));
+      setOfferReset(!isNew && (body.code === "wrong" || body.code === "rate_limited"));
     } catch {
       setProblem("Couldn't reach Mayfly. Check your connection and try again.");
     }
@@ -115,6 +124,7 @@ export function SignInPage() {
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; devLink?: string };
       if (res.ok && body.ok) {
+        setSentKind("link");
         setSentTo(email.trim());
         setDevLink(body.devLink ?? null);
       } else {
@@ -127,10 +137,42 @@ export function SignInPage() {
     }
   }
 
+  /** "Forgot your password?": emails a link to set a new one, to the address typed above. */
+  async function sendReset() {
+    if (busy) return;
+    if (!email.trim()) {
+      setProblem("Type your email above first, then choose Forgot your password.");
+      return;
+    }
+    setBusy(true);
+    setProblem(null);
+    setOfferReset(false);
+    try {
+      const res = await fetch("/api/auth/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; devLink?: string };
+      if (res.ok && body.ok) {
+        setSentKind("reset");
+        setSentTo(email.trim());
+        setDevLink(body.devLink ?? null);
+      } else {
+        setProblem(body.error ?? "The email couldn't be sent. Try again in a moment.");
+      }
+    } catch {
+      setProblem("Couldn't reach Mayfly. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   /** Open a tab without leaving the page: the address says which (?tab=) and keeps ?next=. */
   function choose(to: Tab, focus = false) {
     setTab(to);
     setProblem(null);
+    setOfferReset(false);
     const url = new URL(window.location.href);
     url.searchParams.delete("new");
     if (to === "signin") url.searchParams.delete("tab");
@@ -193,7 +235,12 @@ export function SignInPage() {
                     Welcome to Mayfly! Your account has been created. Sign in to continue.
                   </p>
                 ) : null}
-                {tab === "signin" && closed && !idle && !problem ? (
+                {tab === "signin" && changed && !problem ? (
+                  <p className="si-idle" role="status">
+                    Your password has been changed and you have been signed out. Sign in again with your new password.
+                  </p>
+                ) : null}
+                {tab === "signin" && closed && !idle && !changed && !problem ? (
                   <p className="si-idle" role="status">
                     You were signed out because Mayfly was closed. Sign in again to continue.
                   </p>
@@ -206,19 +253,38 @@ export function SignInPage() {
                 {problem ? (
                   <p className="si-problem" role="alert">
                     {problem}
+                    {offerReset && tab === "signin" ? (
+                      <span className="si-problem-reset">
+                        Forgot your password?{" "}
+                        {methods?.email ? (
+                          <button type="button" className="si-link" disabled={busy} onClick={() => void sendReset()}>
+                            Reset it
+                          </button>
+                        ) : (
+                          <a href="/contact">Ask us to reset it</a>
+                        )}
+                      </span>
+                    ) : null}
                   </p>
                 ) : null}
 
                 {sentTo && !isNew ? (
                   <div className="si-sent" role="status">
                     <strong>Check your email</strong>
-                    <p>
-                      We sent a sign-in link to 
-                      <b>{sentTo}</b>. It works once, for 15 minutes.
-                    </p>
+                    {sentKind === "reset" ? (
+                      <p>
+                        If <b>{sentTo}</b> has a Mayfly account, we sent it a link to choose a new password. It works once, for 1 hour.
+                      </p>
+                    ) : (
+                      <p>
+                        We sent a sign-in link to 
+                        <b>{sentTo}</b>. It works once, for 15 minutes.
+                      </p>
+                    )}
                     {devLink ? (
                       <p className="si-dev">
-                        Email isn&apos;t set up on this server, so here is the link: <a href={devLink}>Sign in</a>
+                        Email isn&apos;t set up on this server, so here is the link:{" "}
+                        <a href={devLink}>{sentKind === "reset" ? "Set a new password" : "Sign in"}</a>
                       </p>
                     ) : null}
                     <button type="button" className="np-secondary" onClick={() => setSentTo(null)}>
@@ -292,9 +358,13 @@ export function SignInPage() {
                         {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
                       </button>
                       {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
-                      {!isNew && !passwordOff ? (
+                      {/* Only with email set up; the Sign in and Sign up tabs above switch between the two forms. */}
+                      {!isNew && !passwordOff && methods?.email ? (
                         <p className="si-note">
-                          Forgot your password? <a href="/contact">Ask us</a> for a reset link.
+                          <button type="button" className="si-link" disabled={busy} onClick={() => void sendReset()}>
+                            Forgot your password?
+                          </button>{" "}
+                          We&apos;ll email you a link to choose a new one.
                         </p>
                       ) : null}
                       {!isNew && methods?.email ? (
@@ -318,12 +388,6 @@ export function SignInPage() {
                   </p>
                 ) : null}
 
-                <p className="si-switch">
-                  {isNew ? "Already have an account? " : "New to Mayfly? "}
-                  <button type="button" className="si-link" onClick={() => choose(isNew ? "signin" : "signup")}>
-                    {isNew ? "Sign in" : "Create an account"}
-                  </button>
-                </p>
               </>
             )}
           </div>

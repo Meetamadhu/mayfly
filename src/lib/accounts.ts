@@ -47,6 +47,11 @@ export interface User {
    */
   emailUnverified?: true;
   /**
+   * A change of email this person asked for, waiting for them to open the link Mayfly emailed to the new address.
+   * Only a hash of the link's token is kept. The email changes when the link is opened, within an hour.
+   */
+  emailChange?: { email: string; hash: string; expiresAt: string };
+  /**
    * Two-step sign-in, turned on by this person: after their password, email link or GitHub, a 6-digit code from an
    * authenticator app (or a one-time recovery code) is asked for. Never sent to a browser.
    */
@@ -100,6 +105,16 @@ function isoOrUndefined(value: unknown) {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
+function asEmailChange(value: unknown): User["emailChange"] | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const r = value as Record<string, unknown>;
+  const email = cleanEmail(r.email);
+  const expiresAt = isoOrUndefined(r.expiresAt);
+  if (!email || typeof r.hash !== "string" || !/^[0-9a-f]{64}$/.test(r.hash) || !expiresAt) return undefined;
+  if (Date.parse(expiresAt) <= Date.now()) return undefined;
+  return { email, hash: r.hash, expiresAt };
+}
+
 export function asUsers(value: unknown): User[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const users: User[] = [];
@@ -130,6 +145,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(isoOrUndefined(r.suspendedAt) ? { suspendedAt: isoOrUndefined(r.suspendedAt) } : {}),
       ...(typeof r.sessionVersion === "number" && Number.isInteger(r.sessionVersion) && r.sessionVersion > 0 ? { sessionVersion: r.sessionVersion } : {}),
       ...(r.emailUnverified === true ? { emailUnverified: true as const } : {}),
+      ...(asEmailChange(r.emailChange) ? { emailChange: asEmailChange(r.emailChange) } : {}),
       ...(asUserTwoStep(r.twoStep) ? { twoStep: asUserTwoStep(r.twoStep) } : {}),
       ...(asAdminTwoStepPending(r.twoStepPending) ? { twoStepPending: asAdminTwoStepPending(r.twoStepPending) } : {}),
     });

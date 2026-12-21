@@ -28,38 +28,6 @@ const STATES: { tone: string; glyph: string; title: string; text: string }[] = [
   { tone: "removed", glyph: "failed", title: "Removed", text: "Merge or close the PR and the preview is deleted for you." },
 ];
 
-const BUILD_FEATURES: [string, string][] = [
-  [
-    "A preview for every pull request",
-    "Opening a pull request builds the repository’s Dockerfile and posts a preview link on the pull request. Closing or merging it removes the preview.",
-  ],
-  ["Sleep and wake", "Previews nobody is looking at go to sleep. Opening the link wakes the preview in a few seconds."],
-  [
-    "Feedback pins",
-    "Reviewers drop a pin on the preview page and type a comment, and it reaches the pull request with the spot they pinned.",
-  ],
-  [
-    "Board, admin and Cost pages",
-    "One board shows every preview and its state, and the Cost page shows awake hours and an estimate of what they cost.",
-  ],
-  [
-    "Plans and prepaid credit",
-    "Sandbox, Pay as you go and Enterprise, with credit added through Razorpay in test mode. Demo pricing: nothing is charged.",
-  ],
-  [
-    "Phone app",
-    "An Android app for the board, and on iPhone and iPad Mayfly installs from Safari with Add to Home Screen, so the team can check previews from a phone.",
-  ],
-  [
-    "Contact us and an inbox",
-    "Visitors write to the team from the Contact us page; admins read, answer by email and tidy the messages on a Messages page.",
-  ],
-  [
-    "Locked down",
-    "Every GitHub webhook is checked against its signature, forks are refused, preview settings are stored encrypted, and previews open only for the signed-in team and Mayfly admins, or through a share link.",
-  ],
-];
-
 const LIFE: { state: "build" | "awake" | "asleep"; share: number }[] = [
   { state: "build", share: 3 },
   { state: "awake", share: 12 },
@@ -350,8 +318,11 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         </div>
       </div>
 
+      {/* What Mayfly does, with the company's aim as its lead line (this used to be a separate "The company" band). */}
       <section className="lp-proof" aria-labelledby="lp-proof-title">
+        <p className="lp-kicker">The company</p>
         <h2 id="lp-proof-title">What Mayfly does</h2>
+        <p className="lp-proof-lede">{vision}</p>
         <ul>
           {PROOF.map((item) => (
             <li key={item.title}>
@@ -360,16 +331,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="lp-section lp-vision" aria-labelledby="lp-vision-title">
-        <p className="lp-kicker">The company</p>
-        <h2 id="lp-vision-title">{vision}</h2>
-        <p className="lp-vision-text">
-          Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next visit. You pay only for the hours a preview is awake.
-        </p>
-        <a className="lp-vision-more" href="/about">
-          Read more
+        <a className="lp-proof-more" href="/about">
+          More about Mayfly <span aria-hidden="true">→</span>
         </a>
       </section>
 
@@ -398,7 +361,9 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                       <h3>{String(item.name ?? "")}</h3>
                       <p>{String(item.summary ?? "")}</p>
                       {price ? <p className="lp-service-price">{price}</p> : null}
-                      <a href={label === "Start free" ? startHref : href}>{label}</a>
+                      <a href={label === "Start free" ? startHref : href} aria-label={`${label}: ${String(item.name ?? "")}`}>
+                        {label}
+                      </a>
                     </li>
                   );
                 })}
@@ -483,9 +448,12 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               return (
                 <li key={plan.id} className="pr-card" data-plan={plan.id} data-featured={plan.id === "payg" ? "1" : undefined}>
                   <PlanCardDetails plan={plan} heading="h3" badge={plan.id === "payg" ? "Most popular" : null} />
-                  {plan.id === "sandbox" ? null : (
                   <div className="pr-card-foot">
-                    {plan.id === "enterprise" ? (
+                    {plan.id === "sandbox" ? (
+                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href={startHref}>
+                        Start free
+                      </a>
+                    ) : plan.id === "enterprise" ? (
                       <a className="lp-btn-ghost lp-plan-cta pr-pick" href="/contact">
                         Contact sales
                       </a>
@@ -495,7 +463,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                       </a>
                     )}
                   </div>
-                  )}
                 </li>
               );
             })}
@@ -519,8 +486,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 <span style={{ width: "100%" }} />
               </span>
               <p className="lp-est-foot">
-                Assumes {EXAMPLE.pullRequests} pull requests a month, Standard size at {formatRupees(HOURLY_RATES.standard)} per awake hour, {EXAMPLE.hoursAwake} awake hours each, and{" "}
-                {EXAMPLE.daysOpen} days open. Your numbers will differ.
+                Assumes {EXAMPLE.pullRequests} pull requests a month, {EXAMPLE.hoursAwake} awake hours each and {EXAMPLE.daysOpen} days open, on the Standard size at{" "}
+                {formatRupees(HOURLY_RATES.standard)} an awake hour. The Small size is {formatRupees(HOURLY_RATES.small)} an awake hour. Your numbers will differ.
               </p>
             </div>
             </div>
@@ -563,9 +530,15 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       <section className="lp-final" aria-labelledby="lp-final-title">
         <div className="lp-final-copy">
           <div className="lp-final-head">
-            <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+            <div className="lp-final-text">
+              <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+              <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
+            </div>
             <div className="lp-final-actions">
-              <a className="lp-btn lp-btn-lg" href="/contact">
+              <a className="lp-btn lp-btn-lg" href={startHref}>
+                Start free
+              </a>
+              <a className="lp-btn-ghost lp-btn-lg" href="/contact">
                 Book a demo
               </a>
               {process.env.NEXT_PUBLIC_LIVE_DEMO_URL ? (
@@ -574,17 +547,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 </a>
               ) : null}
             </div>
-          </div>
-          <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
-          <div className="lp-build">
-            <ul className="lp-build-list" aria-label="What Mayfly does today">
-              {BUILD_FEATURES.map(([title, text]) => (
-                <li key={title}>
-                  <strong>{title}</strong>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </section>
@@ -659,10 +621,13 @@ function HomeClients({ site }: { site: PublicSite }) {
   return (
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       {sample ? null : <p className="lp-kicker">Clients and partners</p>}
-      <h2 id="lp-clients-title">{sample ? "Testimonials" : "Teams we work with"}</h2>
+      <h2 id="lp-clients-title">{sample ? "Clients and partners" : "Teams we work with"}</h2>
+      {/* Mock data must never pass as real customers: a short note, and a label on each card. */}
+      {sample ? <p className="lp-sample-note">Sample names, shown until real clients and partners are added.</p> : null}
       <ul className="ws-grid ws-logos">
         {shown.map((item) => (
           <li key={item.id} className="ws-card ws-logo-card">
+            {sample ? <span className="ws-sample">Sample</span> : null}
             {item.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="ws-logo" src={mediaUrl(item.logo)} alt="" />
@@ -689,10 +654,12 @@ function HomeQuotes({ site }: { site: PublicSite }) {
   return (
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
       {sample ? null : <p className="lp-kicker">What customers say</p>}
-      <h2 id="lp-quotes-title">{sample ? "Reviews" : "What customers say"}</h2>
+      <h2 id="lp-quotes-title">{sample ? "What teams say" : "What customers say"}</h2>
+      {sample ? <p className="lp-sample-note">Sample reviews, shown until real customer reviews are added.</p> : null}
       <div className="ws-grid ws-quotes">
         {quotes.map((item) => (
-          <figure key={item.id} className="ws-card ws-quote">
+          <figure key={item.id} className="ws-card ws-quote" data-sample={sample ? "1" : undefined}>
+            {sample ? <span className="ws-sample">Sample review</span> : null}
             <blockquote>“{String(item.quote)}”</blockquote>
             <figcaption>
               <span>
@@ -708,7 +675,7 @@ function HomeQuotes({ site }: { site: PublicSite }) {
   );
 }
 
-/** Primary header links. About us and FAQs sit here; the other company pages sit in the Company menu. */
+/** Primary header links. About us opens a menu of every company page. */
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About us" },
@@ -718,7 +685,7 @@ export const NAV_LINKS = [
   { href: "/faq", label: "FAQs" },
 ];
 
-/** Company pages in the header menu, on desktop and on a phone. About us and FAQs are header links. */
+/** The other company pages: in the Company group of the phone menu (and the footer). */
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
@@ -971,48 +938,6 @@ function AccountDropdown() {
   );
 }
 
-function NavDropdown({ label, items, pagePath }: { label: string; items: { href: string; label: string; text: string }[]; pagePath?: string }) {
-  const ref = useDropdown();
-  const here = (href: string) => Boolean(pagePath) && (pagePath === href || Boolean(pagePath?.startsWith(`${href}/`)));
-  // Desktop uses a fine pointer, so the menu opens on hover. A click would toggle it shut again.
-  const hoverOpens = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  return (
-    <details
-      ref={ref}
-      className="lp-res-dd"
-      data-current={items.some((item) => here(item.href)) ? "1" : undefined}
-      onMouseEnter={() => {
-        if (hoverOpens() && ref.current) ref.current.open = true;
-      }}
-      onMouseLeave={() => {
-        if (hoverOpens() && ref.current && !ref.current.matches(":focus-within")) ref.current.open = false;
-      }}
-      onFocus={() => {
-        if (hoverOpens() && ref.current) ref.current.open = true;
-      }}
-    >
-      <summary
-        onClick={(event) => {
-          if (hoverOpens()) event.preventDefault();
-        }}
-      >
-        {label}
-        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </summary>
-      <div className="lp-res-menu">
-        {items.map((item) => (
-          <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>
-            <strong>{item.label}</strong>
-            <span>{item.text}</span>
-          </a>
-        ))}
-      </div>
-    </details>
-  );
-}
-
 export function NavLinks({
   current,
   onContactPage = false,
@@ -1039,7 +964,6 @@ export function NavLinks({
           </a>
         );
       })}
-      <NavDropdown label="Company" items={COMPANY_LINKS} pagePath={pagePath} />
     </nav>
   );
 }
@@ -1101,9 +1025,28 @@ const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
 export const FooterSignedInContext = createContext(false);
 
+/** Remembers, in this browser, that the intro has played once. */
+const INTRO_SEEN_KEY = "mayfly-intro-played";
+
+function introSeen() {
+  try {
+    return window.localStorage.getItem(INTRO_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markIntroSeen() {
+  try {
+    window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {}
+}
+
 /**
- * The intro plays once over the hero picture, then the picture is shown. It does not loop or replay.
- * Browsers may block sound until someone unmutes. Reduced motion waits for Play. Old links to /#video still land here.
+ * The intro plays once over the hero picture, the first time this browser opens the home page, then the picture is
+ * shown with a "Watch the video" button. Later visits start on the picture and don't download the video until that
+ * button is pressed. Browsers may block sound until someone unmutes. Reduced motion waits for Play. Old links to
+ * /#video still play it.
  */
 function HeroVideo() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -1113,9 +1056,13 @@ function HeroVideo() {
   const [active, setActive] = useState(false);
   const [muted, setMuted] = useState(true);
   const [needsPlay, setNeedsPlay] = useState(false);
+  const [done, setDone] = useState(false);
 
   function showPicture() {
     finished.current = true;
+    playing.current = false;
+    markIntroSeen();
+    setDone(true);
     const video = videoRef.current;
     if (video) {
       video.loop = false;
@@ -1125,6 +1072,19 @@ function HeroVideo() {
     setActive(false);
     setMuted(false);
     setNeedsPlay(false);
+  }
+
+  /** "Watch the video" on the picture: back to the video, from the start, with sound. */
+  function replay() {
+    const video = videoRef.current;
+    if (!video) return;
+    finished.current = false;
+    wrapRef.current?.parentElement?.removeAttribute("data-video");
+    setDone(false);
+    try {
+      video.currentTime = 0;
+    } catch {}
+    void playVideo(true);
   }
 
   async function playVideo(fromGesture: boolean) {
@@ -1175,8 +1135,11 @@ function HeroVideo() {
     video.loop = false;
     video.muted = true;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (window.location.hash === "#video") wrap.scrollIntoView({ block: "center" });
-    if (reduce && window.location.hash !== "#video") {
+    const asked = window.location.hash === "#video";
+    if (asked) wrap.scrollIntoView({ block: "center" });
+    if (introSeen() && !asked) {
+      showPicture();
+    } else if (reduce && !asked) {
       setNeedsPlay(true);
     } else {
       void playVideo(false);
@@ -1201,18 +1164,19 @@ function HeroVideo() {
   }, []);
 
   return (
+    <>
     <div className="lp-hero-video" id="video" ref={wrapRef} data-active={active ? "1" : undefined}>
       <video
         ref={videoRef}
         src="/media/mayfly-intro.mp4"
         poster="/media/mayfly-intro-poster.jpg"
-        preload="auto"
+        preload="none"
         muted
-        autoPlay
         playsInline
         controls={active}
         loop={false}
         onEnded={showPicture}
+        onPlaying={markIntroSeen}
         aria-label="Mayfly in 3 minutes, a narrated video"
       />
       {needsPlay ? (
@@ -1244,6 +1208,17 @@ function HeroVideo() {
         </button>
       ) : null}
     </div>
+    {done ? (
+      <button type="button" className="lp-hero-replay" onClick={replay}>
+        <span className="lp-hero-replay-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+            <path d="M8 5.5v13l10.5-6.5z" />
+          </svg>
+        </span>
+        Watch the video <small>3:02</small>
+      </button>
+    ) : null}
+    </>
   );
 }
 

@@ -16,6 +16,7 @@ const KIND_LABEL: Record<string, string> = {
   plan_changed: "Plan",
   warning_changed: "Warning",
   password_changed: "Password",
+  profile_changed: "Profile",
   reset_link_made: "Password",
   account_paused: "Access",
   account_resumed: "Access",

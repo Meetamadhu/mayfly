@@ -277,7 +277,7 @@ try {
   check(server.status === 409 && server.json.code === "plan_cap", "a repository nobody owns uses the server's empty credit and waits", server.json);
   await ready("acme/web", 1);
   const envs = (await api("GET", "/api/environments", undefined, { cookie: asha.cookie })).json.environments.map((e) => e.repository);
-  check(envs.length === 2 && envs.includes("acme/web") && envs.includes("owner/mayfly") && !envs.includes("acme/demo") && !envs.includes("other/app"), "Asha's board shows her preview and the demo (by its public name), nobody else's", envs);
+  check(envs.length === 2 && envs.includes("acme/web") && envs.includes("owner/mayfly") && !envs.includes("other/app"), "Asha's board shows her preview and the demo, nobody else's", envs);
   await waitFor(async () => (await api("GET", "/api/billing", undefined, asha)).json.spent > 0, "Asha's awake time to be charged", 60000);
   check((await api("GET", "/api/billing")).json.spent === 0, "awake time on Asha's preview comes off Asha's credit, not the server's");
   await close("acme/web", 1);
