@@ -12094,3 +12094,6 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 /* Wrong password on Sign in: "Forgot your password? Reset it" under the error. */
 .si-problem-reset { display: block; margin-top: 0.4rem; color: var(--text); }
 .si-problem-reset a, .si-problem-reset .si-link { font-weight: 700; }
+
+/* Sidebar: the signed-in person's name heads their account links (in place of "Your account"). */
+.board-side-heading.board-side-name { color: var(--sidebar-ink); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
