@@ -166,17 +166,15 @@ function Stars({ rating }: { rating: unknown }) {
 
 // ---------- About us ----------
 
+/** The About page's tabs. Mission, vision and values share one section, and so do approach and commitment. */
 const ABOUT_SECTIONS = [
   { href: "#ws-intro", label: "Company" },
   { href: "#ws-story", label: "Story" },
-  { href: "#ws-mission", label: "Mission" },
-  { href: "#ws-values", label: "Values" },
-  { href: "#ws-work", label: "What we do" },
+  { href: "#ws-mission", label: "Mission and values" },
   { href: "#ws-usp", label: "Why Mayfly" },
   { href: "#ws-team", label: "Leadership" },
   { href: "#ws-achievements", label: "Milestones" },
   { href: "#ws-approach", label: "Approach" },
-  { href: "#ws-future", label: "Commitment" },
 ] as const;
 
 const ABOUT_FACTS = [
@@ -279,34 +277,36 @@ export function AboutPage({ site }: { site: PublicSite }) {
           </section>
         ) : null}
 
-        {text(page.mission) || text(page.vision) ? (
+        {text(page.mission) || text(page.vision) || values.length ? (
           <section className="ws-section" id="ws-mission" aria-labelledby="ws-mission-title">
-            <h2 id="ws-mission-title">Mission and vision</h2>
-            <div className="ws-pair">
-              {text(page.mission) ? (
-                <article className="ws-card ws-card-accent">
-                  <h2>Our mission</h2>
-                  <p>{text(page.mission)}</p>
-                </article>
-              ) : null}
-              {text(page.vision) ? (
-                <article className="ws-card ws-card-accent">
-                  <h2>Our vision</h2>
-                  <p>{text(page.vision)}</p>
-                </article>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
-
-        {values.length ? (
-          <section className="ws-section" id="ws-values" aria-labelledby="ws-values">
-            <h2 id="ws-values">Our core values</h2>
-            <ul className="ws-ticks">
-              {values.map((value) => (
-                <li key={value}>{value}</li>
-              ))}
-            </ul>
+            <span id="ws-values" className="ws-anchor" aria-hidden="true" />
+            <h2 id="ws-mission-title">Mission, vision and values</h2>
+            {text(page.mission) || text(page.vision) ? (
+              <div className="ws-pair">
+                {text(page.mission) ? (
+                  <article className="ws-card ws-card-accent">
+                    <h3>Our mission</h3>
+                    <p>{text(page.mission)}</p>
+                  </article>
+                ) : null}
+                {text(page.vision) ? (
+                  <article className="ws-card ws-card-accent">
+                    <h3>Our vision</h3>
+                    <p>{text(page.vision)}</p>
+                  </article>
+                ) : null}
+              </div>
+            ) : null}
+            {values.length ? (
+              <>
+                <h3 className="ws-subhead">Our core values</h3>
+                <ul className="ws-ticks">
+                  {values.map((value) => (
+                    <li key={value}>{value}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </section>
         ) : null}
 
@@ -316,32 +316,17 @@ export function AboutPage({ site }: { site: PublicSite }) {
           </section>
         ) : null}
 
-        <section className="ws-section" id="ws-work" aria-labelledby="ws-work-title">
-          <h2 id="ws-work-title">What we do</h2>
-          {site.services.length ? (
-            <ul className="ws-grid">
-              {site.services.map((service) => (
-                <li key={service.id} className="ws-card">
-                  <h3>{text(service.name)}</h3>
-                  <p>{text(service.summary)}</p>
-                  {text(service.priceNote) ? <p className="ws-price">{text(service.priceNote)}</p> : null}
-                  {text(service.ctaHref) ? (
-                    <a href={text(service.ctaHref)}>{text(service.ctaLabel) || "Find out more"}</a>
-                  ) : (
-                    <a href={`/services#${text(service.slug)}`}>Find out more</a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Mayfly builds a live preview of each pull request, and helps teams connect their repositories.</p>
-          )}
-        </section>
-
         {text(page.usp) ? (
           <section className="ws-section ws-split" id="ws-usp" aria-labelledby="ws-usp-title">
+            {/* Old links to "What we do" land here; the services themselves are on the Services page. */}
+            <span id="ws-work" className="ws-anchor" aria-hidden="true" />
             <h2 id="ws-usp-title">Why teams choose Mayfly</h2>
-            <RichText source={page.usp} />
+            <div>
+              <RichText source={page.usp} />
+              <p>
+                <a href="/services">See our services</a>
+              </p>
+            </div>
           </section>
         ) : null}
 
@@ -422,17 +407,24 @@ export function AboutPage({ site }: { site: PublicSite }) {
           )}
         </section>
 
-        {text(page.approach) ? (
-          <section className="ws-section ws-split" id="ws-approach" aria-labelledby="ws-approach-title">
-            <h2 id="ws-approach-title">Our business approach</h2>
-            <RichText source={page.approach} />
-          </section>
-        ) : null}
-
-        {text(page.future) ? (
-          <section className="ws-section ws-split" id="ws-future" aria-labelledby="ws-future-title">
-            <h2 id="ws-future-title">Future goals and commitment</h2>
-            <RichText source={page.future} />
+        {text(page.approach) || text(page.future) ? (
+          <section className="ws-section" id="ws-approach" aria-labelledby="ws-approach-title">
+            <span id="ws-future" className="ws-anchor" aria-hidden="true" />
+            <h2 id="ws-approach-title">How we work and what comes next</h2>
+            <div className="ws-pair">
+              {text(page.approach) ? (
+                <article className="ws-card">
+                  <h3>Our business approach</h3>
+                  <RichText source={page.approach} />
+                </article>
+              ) : null}
+              {text(page.future) ? (
+                <article className="ws-card">
+                  <h3>Future goals and commitment</h3>
+                  <RichText source={page.future} />
+                </article>
+              ) : null}
+            </div>
           </section>
         ) : null}
 

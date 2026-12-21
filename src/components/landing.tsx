@@ -318,8 +318,11 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         </div>
       </div>
 
+      {/* What Mayfly does, with the company's aim as its lead line (this used to be a separate "The company" band). */}
       <section className="lp-proof" aria-labelledby="lp-proof-title">
+        <p className="lp-kicker">The company</p>
         <h2 id="lp-proof-title">What Mayfly does</h2>
+        <p className="lp-proof-lede">{vision}</p>
         <ul>
           {PROOF.map((item) => (
             <li key={item.title}>
@@ -328,16 +331,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="lp-section lp-vision" aria-labelledby="lp-vision-title">
-        <p className="lp-kicker">The company</p>
-        <h2 id="lp-vision-title">{vision}</h2>
-        <p className="lp-vision-text">
-          Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next visit. You pay only for the hours a preview is awake.
-        </p>
-        <a className="lp-vision-more" href="/about" aria-label="Read more about Mayfly">
-          Read more
+        <a className="lp-proof-more" href="/about">
+          More about Mayfly <span aria-hidden="true">→</span>
         </a>
       </section>
 
@@ -535,7 +530,10 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       <section className="lp-final" aria-labelledby="lp-final-title">
         <div className="lp-final-copy">
           <div className="lp-final-head">
-            <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+            <div className="lp-final-text">
+              <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
+              <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
+            </div>
             <div className="lp-final-actions">
               <a className="lp-btn lp-btn-lg" href={startHref}>
                 Start free
@@ -550,7 +548,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               ) : null}
             </div>
           </div>
-          <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
         </div>
       </section>
 

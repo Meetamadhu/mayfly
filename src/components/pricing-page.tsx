@@ -409,19 +409,7 @@ export function PricingPage() {
           <div className="ws-hero-inner">
             <p className="lp-kicker ws-kicker">Plans</p>
             <h1>Pricing</h1>
-            <p className="ws-lede">
-              You pay for the hours a preview is awake, billed by the second. Asleep previews are free.
-              {signedIn && !isUser
-                ? " Each client adds credit and chooses a plan on their own account."
-                : data?.payments?.enabled
-                  ? " Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
-                  : " Payments aren't open yet, so changing plan is free for now and nothing is charged."}
-            </p>
-            <p className="lp-currency-note">
-              Prices are in Indian rupees (₹) and paid through Razorpay. Also in USD, as a comparison at ₹{USD_RUPEES} to $1: Small about{" "}
-              {approxUsd(HOURLY_RATES.small)}, Standard about {approxUsd(HOURLY_RATES.standard)}, and Large about {approxUsd(HOURLY_RATES.large)} an awake
-              hour. Those dollar amounts are not a price. Working in another currency? <a href="/contact">Contact us</a>.
-            </p>
+            <p className="ws-lede">You pay for the hours a preview is awake, billed by the second. Asleep previews are free.</p>
           </div>
         </header>
 
@@ -554,10 +542,25 @@ export function PricingPage() {
 
         <Calculator />
 
-        <p className="help pr-every">
-          Every plan: previews sleep when nobody visits and wake on the next visit, a link on each pull request, feedback pins, and previews removed
-          when the pull request closes. Plan limits apply when a new preview would start; previews already running are never stopped by a plan change.
-        </p>
+        {/* Good to know: payments, currency and plan rules. Kept out of the page header so it stays short. */}
+        <ul className="help pr-every pr-notes">
+          <li>
+            {signedIn && !isUser
+              ? "Each client adds credit and chooses a plan on their own account."
+              : data?.payments?.enabled
+                ? "Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
+                : "Payments aren't open yet, so changing plan is free for now and nothing is charged."}
+          </li>
+          <li>
+            Prices are in Indian rupees (₹) and paid through Razorpay. As a comparison only, at ₹{USD_RUPEES} to $1: Small about {approxUsd(HOURLY_RATES.small)},
+            Standard about {approxUsd(HOURLY_RATES.standard)} and Large about {approxUsd(HOURLY_RATES.large)} an awake hour. Working in another currency?{" "}
+            <a href="/contact">Contact us</a>.
+          </li>
+          <li>
+            Every plan: previews sleep when nobody visits and wake on the next visit, a link on each pull request, feedback pins, and previews removed
+            when the pull request closes. Plan limits apply when a new preview would start; previews already running are never stopped by a plan change.
+          </li>
+        </ul>
       </div>
 
       <dialog
