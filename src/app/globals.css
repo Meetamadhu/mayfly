@@ -12144,3 +12144,35 @@ html body :is(.ws-hero h1, .dc-hero h1, .lp-app-page .lp-app-h1, .ws-article-hea
 @media (max-width: 760px) {
   :root body .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) { padding-top: 2.5rem; padding-bottom: 2.5rem; }
 }
+
+/* ───── Round-4 design review (Dec 2026) ───── */
+/* Website pages: the title box and the content share the footer's 1120px column. */
+.board-content > :is(.pr-page, .ct-page, .ws-page, .lp-app-page) { width: min(1120px, 100%); margin-inline: auto; }
+/* Home: What Mayfly does leads with the company's aim and ends on a clear link to About. */
+.lp .lp-proof-lede { max-width: 44rem; margin: -0.25rem 0 1.75rem; color: var(--lp-muted, #475569); font-size: 1.1rem; line-height: 1.55; }
+.lp .lp-proof-more { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 1.5rem; color: var(--brand-text); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.lp .lp-proof-more:hover { text-decoration-thickness: 2px; }
+html[data-theme="dark"] .lp .lp-proof-more { color: #3ddbb0; }
+html:not([data-theme="dark"]) .lp .lp-proof-lede { color: #334155; }
+/* Light theme: bands alternate blue and white now that "The company" band is gone. */
+html:not([data-theme="dark"]) .lp > .lp-services { background: #ffffff; }
+html:not([data-theme="dark"]) .lp > .lp-band-how { background: #e8f1f6; }
+html:not([data-theme="dark"]) .lp > .lp-band-plans { background: #ffffff; }
+html:not([data-theme="dark"]) .lp > .lp-clients { background: #e8f1f6; }
+html:not([data-theme="dark"]) .lp > .lp-quotes { background: #ffffff; }
+html:not([data-theme="dark"]) .lp > .lp-faq { background: #e8f1f6; }
+/* Closing band: text on the left, buttons on the right, filling the width. */
+.lp .lp-final .lp-final-head { width: 100%; justify-content: space-between; align-items: center; margin-bottom: 0; }
+.lp .lp-final .lp-final-text { display: grid; gap: 0.75rem; }
+.lp .lp-final .lp-final-text h2 { margin: 0; }
+.lp .lp-final .lp-final-text p { margin: 0; }
+/* About: one section for mission, vision and values, and one for approach and commitment. */
+.ws-anchor { display: block; position: relative; top: -90px; height: 0; }
+.ws-subhead { margin: 1.75rem 0 0.85rem; font-size: 1.1rem; }
+.ws-section .ws-pair .ws-card h3 { margin-top: 0; }
+[data-page="about"] .ws-about-lead-photo { max-height: 320px; }
+/* Pricing: payments, currency and plan rules as a short list under the calculator. */
+.pr-notes { display: grid; gap: 0.5rem; padding-left: 1.1rem; }
+.lp .lp-proof > h2#lp-proof-title { margin-bottom: 0.75rem; }
+.lp .lp-proof > .lp-kicker { margin-bottom: 0.75rem; }
+.board-content > .ct-page > .ct-wrap { width: 100%; }
