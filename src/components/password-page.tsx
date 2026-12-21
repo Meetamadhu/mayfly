@@ -68,7 +68,7 @@ export function PasswordPage() {
           {!session ? <p className="si-lede">Loading…</p> : null}
           {session && !signedIn ? (
             <p className="si-note">
-              <a href="/signin?next=%2Fpassword">Sign in</a> to change your password. Forgot it? Ask the Mayfly admin to set a new one for
+              <a href="/signin?next=%2Fpassword">Sign in</a> to change your password. Forgot it? Use Forgot your password on the Sign in page, or ask us to set a new one for
               you.
             </p>
           ) : null}

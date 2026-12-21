@@ -368,7 +368,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         <p className="lp-vision-text">
           Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next visit. You pay only for the hours a preview is awake.
         </p>
-        <a className="lp-vision-more" href="/about">
+        <a className="lp-vision-more" href="/about" aria-label="Read more about Mayfly">
           Read more
         </a>
       </section>
@@ -398,7 +398,9 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                       <h3>{String(item.name ?? "")}</h3>
                       <p>{String(item.summary ?? "")}</p>
                       {price ? <p className="lp-service-price">{price}</p> : null}
-                      <a href={label === "Start free" ? startHref : href}>{label}</a>
+                      <a href={label === "Start free" ? startHref : href} aria-label={`${label}: ${String(item.name ?? "")}`}>
+                        {label}
+                      </a>
                     </li>
                   );
                 })}
