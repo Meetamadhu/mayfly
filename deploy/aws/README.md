@@ -223,6 +223,20 @@ A stopped and restarted EC2 server gets a new public IP, so its sslip.io address
 1. Run `setup.sh` again.
 2. Update the webhook URLs to the new address.
 
+## Use your own domain
+
+1. In EC2, give the server an **Elastic IP** so its address never changes, and note it.
+2. At your domain's DNS provider, add an **A record** for the domain (for example `mayflypreviews.cv`) pointing at that IP. To also serve `www`, add an A record for `www` too.
+3. Add this line to `~/mayfly/.env.local`:
+
+   ```bash
+   MAYFLY_HOST=mayflypreviews.cv
+   ```
+
+   If previews have their own address (`PREVIEW_OWN_PORTS=1`), also set `PREVIEW_HOST` to a name on another domain, for example the old `1-2-3-4.nip.io`, so previews stay a different site from Mayfly.
+4. Run `bash deploy/aws/setup.sh` again. Caddy gets the HTTPS certificate by itself once DNS points at the server. Later runs keep the domain.
+5. Change the old address to the new one everywhere it was pasted: the GitHub webhook and GitHub App or OAuth App (callback `https://<domain>/api/auth/github/callback`), and the Razorpay webhook.
+
 ## When the test is over
 
 1. Remove or switch off the webhooks on GitHub.
