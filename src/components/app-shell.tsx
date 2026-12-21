@@ -127,7 +127,7 @@ const TITLES: Record<AppPage, string> = {
   team: "Team",
   repos: "Repositories",
   join: "Join a team",
-  password: "Password",
+  password: "Your account",
   docs: "Docs",
   website: "Content",
   about: "About us",
@@ -430,8 +430,8 @@ function AccountMenu({
             </button>
           ) : null}
           {user ? (
-            <a className="board-account-item" href="/password">
-              Password and two-step
+            <a className="board-account-item" href="/account">
+              Your account
             </a>
           ) : null}
           {user ? (

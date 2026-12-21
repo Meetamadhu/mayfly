@@ -12084,3 +12084,9 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .lp-hero-replay-icon { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding-left: 2px; border-radius: 999px; background: #3ddbb0; color: #06281f; }
 .lp-hero-replay:hover .lp-hero-replay-icon { transform: scale(1.06); }
 .lp-hero-replay:focus-visible { outline: 3px solid #3ddbb0; outline-offset: 2px; }
+
+/* Your account (Dec 2026): delete-your-account card, kept quiet until opened. */
+.ac-self-delete h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.ac-self-delete .np-secondary.ac-self-delete-open { color: var(--danger); }
+.si-form .np-primary.ac-self-delete-go { background: var(--danger); border-color: var(--danger); color: #fff; }
+.ac-self-delete .si-link { justify-self: center; margin-top: 0.25rem; }

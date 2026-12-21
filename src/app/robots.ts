@@ -13,6 +13,7 @@ const PRIVATE_PATHS = [
   "/messages",
   "/ops",
   "/password",
+  "/account",
   "/payments",
   "/pr-comments",
   "/preview",

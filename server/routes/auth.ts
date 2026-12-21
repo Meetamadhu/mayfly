@@ -11,6 +11,9 @@ import { exclusive, loadState, saveState } from "@/lib/store";
 import { logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
 import { flagNewAccount } from "../lib/signup-flag";
+import { removeAccount } from "../lib/remove-account";
+import { sleepEnvironment } from "@/lib/lifecycle";
+import { createHash, randomBytes } from "node:crypto";
 import { finishSignIn } from "../lib/two-step-signin";
 import { viewingAs } from "../middleware/view-as";
 
@@ -137,6 +140,7 @@ authRouter.get(
       signedIn: Boolean(user),
       admin,
       ...(user ? { user: publicUser(user), team, hasPassword: Boolean(user.passwordHash) } : {}),
+      ...(user?.emailChange ? { pendingEmail: user.emailChange.email } : {}),
       // An admin looking at Mayfly as this client (read-only).
       ...(user && viewingAs(req) === user.id ? { viewAs: true } : {}),
     });
@@ -189,6 +193,246 @@ authRouter.post(
     const session = issueUserSession(signedIn.id);
     if (session) res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
     sendJson(res, { ok: true });
+  }),
+);
+
+// Profile changes and account deletion: 20 tries per sender in 10 minutes.
+const profilePerSender = createLimiter(20, 10 * 60 * 1000);
+const EMAIL_CHANGE_SECONDS = 60 * 60;
+
+function tokenHash(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+/** POST /api/auth/profile { name }: the signed-in person changes their own name. */
+authRouter.post(
+  "/api/auth/profile",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!originMatchesHost(header(req))) {
+      sendJson(res, { ok: false, code: "forbidden", error: "Origin does not match this host." }, 403);
+      return;
+    }
+    const signedIn = await currentUser(req);
+    if (!signedIn) {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    const name = cleanName((req.body as { name?: unknown } | undefined)?.name);
+    if (!name) {
+      sendJson(res, { ok: false, code: "invalid", field: "name", error: "Enter your name." }, 400);
+      return;
+    }
+    if (!profilePerSender(req.ip ?? "unknown")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many tries just now. Wait a few minutes and try again." }, 429);
+      return;
+    }
+    const user = await exclusive(async () => {
+      const state = await loadState();
+      const found = state.users?.find((item) => item.id === signedIn.id);
+      if (!found) return null;
+      if (found.name === name) return found;
+      const updated = { ...found, name };
+      logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "profile_changed", detail: `${found.name} changed their name to ${name}` });
+      state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
+      await saveState(state);
+      return updated;
+    });
+    if (!user) {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    sendJson(res, { ok: true, user: publicUser(user) });
+  }),
+);
+
+/**
+ * POST /api/auth/email/change { email, password? }: the signed-in person changes their email. The current password is
+ * needed when the account has one. With email set up, Mayfly sends a link to the new address and the email changes
+ * when it is opened (1 hour), so nobody can move an account to an address they don't own; the old address gets a
+ * notice. Without email, it changes at once but counts as unproven, like an email typed on the Sign up form.
+ */
+authRouter.post(
+  "/api/auth/email/change",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!originMatchesHost(header(req))) {
+      sendJson(res, { ok: false, code: "forbidden", error: "Origin does not match this host." }, 403);
+      return;
+    }
+    const signedIn = await currentUser(req);
+    if (!signedIn) {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const email = cleanEmail(body.email);
+    if (!email) {
+      sendJson(res, { ok: false, code: "invalid", field: "email", error: "Enter a valid email address." }, 400);
+      return;
+    }
+    if (!profilePerSender(req.ip ?? "unknown")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many tries just now. Wait a few minutes and try again." }, 429);
+      return;
+    }
+    const mail = mailSettings();
+    const token = randomBytes(24).toString("base64url");
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const found = state.users?.find((item) => item.id === signedIn.id);
+      if (!found) return { code: "gone" as const };
+      if (found.passwordHash && !verifyPasswordEvenly(body.password, found.passwordHash)) return { code: "wrong" as const };
+      if (found.email === email) return { code: "same" as const };
+      if ((state.users ?? []).some((item) => item.id !== found.id && item.email === email)) return { code: "taken" as const };
+      let updated: User;
+      if (mail.ok) {
+        updated = { ...found, emailChange: { email, hash: tokenHash(token), expiresAt: new Date(Date.now() + EMAIL_CHANGE_SECONDS * 1000).toISOString() } };
+      } else {
+        const { emailChange: _pending, ...rest } = found;
+        void _pending;
+        updated = { ...rest, email, emailUnverified: true };
+        logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "profile_changed", detail: `${found.name} changed their email from ${found.email ?? "none"} to ${email}` });
+      }
+      state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
+      await saveState(state);
+      return { code: "ok" as const, user: updated, oldEmail: found.email };
+    });
+    if (result.code === "gone") {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    if (result.code === "wrong") {
+      sendJson(res, { ok: false, code: "wrong", field: "password", error: "Your password isn't right." }, 400);
+      return;
+    }
+    if (result.code === "same") {
+      sendJson(res, { ok: false, code: "invalid", field: "email", error: "That is already your email." }, 400);
+      return;
+    }
+    if (result.code === "taken") {
+      sendJson(res, { ok: false, code: "taken", field: "email", error: "Another account already uses this email." }, 409);
+      return;
+    }
+    if (!mail.ok) {
+      sendJson(res, { ok: true, pending: false, user: publicUser(result.user) });
+      return;
+    }
+    const url = `${baseUrl()}/api/auth/email/change/confirm?token=${encodeURIComponent(token)}`;
+    try {
+      await sendMail(mail.settings.target, {
+        from: mail.settings.from,
+        to: [email],
+        subject: "Confirm your new Mayfly email",
+        text: `Hi ${result.user.name},\n\nOpen this link to make ${email} the email for your Mayfly account:\n\n${url}\n\nIt works once, for 1 hour. Until then, sign in with your old email. If you didn't ask for this, you can ignore this email.`,
+      });
+    } catch (error) {
+      console.error("Email change email failed", error instanceof Error ? error.message : error);
+      sendJson(res, { ok: false, code: "send_failed", error: "The email couldn't be sent. Try again in a moment." }, 502);
+      return;
+    }
+    if (result.oldEmail) {
+      sendMail(mail.settings.target, {
+        from: mail.settings.from,
+        to: [result.oldEmail],
+        subject: "Your Mayfly email is being changed",
+        text: `Hi ${result.user.name},\n\nSomeone signed in to your Mayfly account asked to change its email to ${email}. It changes only once that address confirms it.\n\nIf this wasn't you, change your password now and contact us.`,
+      }).catch((error) => console.error("Email change notice failed", error instanceof Error ? error.message : error));
+    }
+    sendJson(res, { ok: true, pending: true, email });
+  }),
+);
+
+/** GET /api/auth/email/change/confirm?token=: the link from the email above. Changes the email and opens /account. */
+authRouter.get(
+  "/api/auth/email/change/confirm",
+  asyncHandler(async (req, res) => {
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    const hash = token && token.length <= 100 ? tokenHash(token) : "";
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const found = hash ? state.users?.find((item) => item.emailChange?.hash === hash && Date.parse(item.emailChange.expiresAt) > Date.now()) : undefined;
+      if (!found?.emailChange) return "expired" as const;
+      const email = found.emailChange.email;
+      const { emailChange: _pending, emailUnverified: _unverified, ...rest } = found;
+      void _pending;
+      void _unverified;
+      if ((state.users ?? []).some((item) => item.id !== found.id && item.email === email)) {
+        state.users = (state.users ?? []).map((item) => (item.id === found.id ? (rest as User) : item));
+        await saveState(state);
+        return "taken" as const;
+      }
+      logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "profile_changed", detail: `${found.name} changed their email from ${found.email ?? "none"} to ${email}` });
+      state.users = (state.users ?? []).map((item) => (item.id === found.id ? ({ ...rest, email } as User) : item));
+      if (found.email) state.loginLinks = state.loginLinks?.filter((link) => link.email !== found.email);
+      await saveState(state);
+      return "ok" as const;
+    });
+    res.redirect(302, `/account?email=${result === "ok" ? "changed" : result}`);
+  }),
+);
+
+/**
+ * DELETE /api/auth/account { password?, confirm }: the signed-in person deletes their own account, for good. They
+ * type their password (or, without one, their email) to confirm. Same rules as an admin deleting it: paid orders and
+ * invoices stay for the records, a team owner removes their members first.
+ */
+authRouter.delete(
+  "/api/auth/account",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!originMatchesHost(header(req))) {
+      sendJson(res, { ok: false, code: "forbidden", error: "Origin does not match this host." }, 403);
+      return;
+    }
+    const signedIn = await currentUser(req);
+    if (!signedIn) {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    if (!profilePerSender(req.ip ?? "unknown")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many tries just now. Wait a few minutes and try again." }, 429);
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      const found = state.users?.find((item) => item.id === signedIn.id);
+      if (!found) return { code: "gone" as const };
+      if (found.passwordHash) {
+        if (!verifyPasswordEvenly(body.password, found.passwordHash)) return { code: "wrong" as const };
+      } else if (!found.email || cleanEmail(body.confirm) !== found.email) {
+        return { code: "confirm" as const };
+      }
+      const removed = removeAccount(state, found.id, {
+        actorId: found.id,
+        detail: (user) => (user.teamOwnerId ? `${user.name} deleted their account and left the team` : `${user.name} deleted their own account`),
+      });
+      if (!removed) return { code: "gone" as const };
+      if ("members" in removed) return { code: "has_team" as const, members: removed.members };
+      await saveState(state);
+      return { code: "ok" as const, removed };
+    });
+    if (result.code === "gone") {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in first." }, 401);
+      return;
+    }
+    if (result.code === "wrong") {
+      sendJson(res, { ok: false, code: "wrong", field: "password", error: "Your password isn't right." }, 400);
+      return;
+    }
+    if (result.code === "confirm") {
+      sendJson(res, { ok: false, code: "invalid", field: "confirm", error: "Type your email to confirm." }, 400);
+      return;
+    }
+    if (result.code === "has_team") {
+      const n = result.members;
+      sendJson(res, { ok: false, code: "has_team", members: n, error: `You have ${n} team member${n === 1 ? "" : "s"}. Remove them on the Team page first.` }, 409);
+      return;
+    }
+    for (const id of result.removed.running) await sleepEnvironment(id).catch(() => null);
+    console.log(`[accounts] ${signedIn.id} deleted their own account (${result.removed.freed.length} repositories freed)`);
+    res.set("Set-Cookie", userCookie("", 0));
+    sendJson(res, { ok: true, next: "/" });
   }),
 );
 

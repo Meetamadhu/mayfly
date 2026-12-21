@@ -23,6 +23,7 @@ export type AccountLogKind =
   | "account_paused"
   | "account_resumed"
   | "account_deleted"
+  | "profile_changed"
   | "limit_changed"
   | "repo_requested"
   | "repo_request_cancelled"
@@ -58,6 +59,7 @@ export const ACCOUNT_LOG_KINDS: AccountLogKind[] = [
   "account_paused",
   "account_resumed",
   "account_deleted",
+  "profile_changed",
   "limit_changed",
   "repo_requested",
   "repo_request_cancelled",

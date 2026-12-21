@@ -543,14 +543,14 @@ export const DOC_PAGES: DocPage[] = [
         ],
       },
       { h2: "Change your password" },
-      { p: "Open [Password and two-step](/password) from the account menu, enter your current password and a new one." },
+      { p: "Open [Your account](/account) from the account menu, enter your current password and a new one." },
       { h2: "Two-step sign-in" },
       {
         p: "Two-step sign-in asks for a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password and others) after your password, email link or GitHub. Someone who learns your password still can't get in. It's optional and set per person, so each team member turns it on for themselves.",
       },
       {
         ol: [
-          "Open [Password and two-step](/password) from the account menu and press **Set up two-step sign-in**.",
+          "Open [Your account](/account) from the account menu and press **Set up two-step sign-in**.",
           "In your authenticator app, choose **Add** → **Enter a setup key** and type the key Mayfly shows (or tap **Open in authenticator app** on your phone).",
           "Type the 6-digit code the app shows and press **Turn on**.",
           "Save the **ten recovery codes** Mayfly shows (copy or download them). They're shown only once.",

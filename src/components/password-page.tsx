@@ -3,13 +3,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ClientTwoStepCard } from "@/components/client-two-step-card";
+import { DeleteAccountCard, ProfileCard, type AccountSession } from "@/components/account-cards";
 
-type Session = { signedIn?: boolean; hasPassword?: boolean; viewAs?: boolean; user?: { name: string; email?: string } };
+type Session = AccountSession;
 
 /**
- * Password (/password): a signed-in client changes their password, or sets one if they signed up with GitHub or
+ * Your account (/account, also /password): name and email, then the password card: a signed-in client changes their password, or sets one if they signed up with GitHub or
  * an email link. Someone who forgot theirs asks the admin, who can set a new one in Admin → Accounts. Below it,
- * two-step sign-in (a code from an authenticator app).
+ * two-step sign-in (a code from an authenticator app), and last, deleting the account.
  */
 export function PasswordPage() {
   const [session, setSession] = useState<Session | null>(null);
@@ -63,6 +64,7 @@ export function PasswordPage() {
   return (
     <AppShell active="password">
       <div className="si-page">
+        {signedIn && session && !session.viewAs ? <ProfileCard session={session} onChange={setSession} /> : null}
         <section className="si-card" aria-labelledby="pw-title">
           <h1 id="pw-title">{hasPassword || !signedIn ? "Change password" : "Set a password"}</h1>
           {!session ? <p className="si-lede">Loading…</p> : null}
@@ -137,6 +139,7 @@ export function PasswordPage() {
           ) : null}
         </section>
         {signedIn && !session?.viewAs ? <ClientTwoStepCard /> : null}
+        {signedIn && session && !session.viewAs ? <DeleteAccountCard session={session} /> : null}
       </div>
     </AppShell>
   );
