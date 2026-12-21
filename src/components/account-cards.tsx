@@ -154,10 +154,12 @@ export function DeleteAccountCard({ session }: { session: AccountSession }) {
               {problem}
             </p>
           ) : null}
-          <label htmlFor="del-secret">{session.hasPassword ? "Your password" : `Type ${session.user?.email ?? "your email"} to confirm`}</label>
+          <label htmlFor="del-secret">
+            {session.hasPassword ? "Your password" : session.user?.email ? `Type ${session.user.email} to confirm` : "Type DELETE to confirm"}
+          </label>
           <input
             id="del-secret"
-            type={session.hasPassword ? "password" : "email"}
+            type={session.hasPassword ? "password" : session.user?.email ? "email" : "text"}
             autoComplete={session.hasPassword ? "current-password" : "off"}
             required
             value={secret}

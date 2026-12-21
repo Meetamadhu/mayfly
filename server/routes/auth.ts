@@ -400,8 +400,9 @@ authRouter.delete(
       if (!found) return { code: "gone" as const };
       if (found.passwordHash) {
         if (!verifyPasswordEvenly(body.password, found.passwordHash)) return { code: "wrong" as const };
-      } else if (!found.email || cleanEmail(body.confirm) !== found.email) {
-        return { code: "confirm" as const };
+      } else if (found.email ? cleanEmail(body.confirm) !== found.email : String(body.confirm ?? "").trim().toUpperCase() !== "DELETE") {
+        // No password: type your email to confirm, or DELETE when the account has no email (GitHub kept it private).
+        return { code: "confirm" as const, noEmail: !found.email };
       }
       const removed = removeAccount(state, found.id, {
         actorId: found.id,
@@ -421,7 +422,7 @@ authRouter.delete(
       return;
     }
     if (result.code === "confirm") {
-      sendJson(res, { ok: false, code: "invalid", field: "confirm", error: "Type your email to confirm." }, 400);
+      sendJson(res, { ok: false, code: "invalid", field: "confirm", error: result.noEmail ? "Type DELETE to confirm." : "Type your email to confirm." }, 400);
       return;
     }
     if (result.code === "has_team") {

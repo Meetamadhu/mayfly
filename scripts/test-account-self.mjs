@@ -5,7 +5,7 @@
  * Run: npm run build && node scripts/test-account-self.mjs
  * Uses ./data (JSON state) and deletes it afterwards, ports 13067 and 13068 (fake mail server).
  */
-import { randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
@@ -115,6 +115,11 @@ async function signUpAndIn(name, email, password) {
   const signed = await api("POST", "/api/auth/password", { email, password });
   return cookieOf(signed);
 }
+function sessionCookie(userId) {
+  const key = createHash("sha256").update(`mayfly-user-session:${"s".repeat(48)}`).digest();
+  const payload = `${userId}.${Math.floor(Date.now() / 1000) + 3600}`;
+  return `mayfly_user=${payload}.${createHmac("sha256", key).update(payload).digest("hex")}`;
+}
 const state = async () => JSON.parse(await readFile(path.join(root, "data", "state.json"), "utf8"));
 async function mailTo(address, count) {
   for (let i = 0; i < 50 && mails.filter((m) => m.includes(`To: ${address}`)).length < count; i += 1) await sleep(100);
@@ -197,6 +202,24 @@ try {
   check((await api("POST", "/api/auth/password", { email: "asha@final.com", password: "asha password 1" })).status !== 200, "she can't sign in again");
   check((await api("GET", "/api/auth/session", undefined, asha)).json.signedIn === false, "her old sign-in has ended");
   check((await api("GET", "/api/auth/session", undefined, ravi)).json.signedIn === true, "other people are untouched");
+
+  // GitHub accounts have no password: they type their email to confirm, or DELETE when GitHub shared no email.
+  const gh = await state();
+  gh.users.push({ id: "u-gita", name: "Gita", email: "gita@client.com", githubId: 501, githubLogin: "gita", createdAt: new Date().toISOString() });
+  gh.users.push({ id: "u-noor", name: "Noor", githubId: 502, githubLogin: "noor", createdAt: new Date().toISOString() });
+  await stop();
+  await writeFile(path.join(root, "data", "state.json"), JSON.stringify(gh));
+  await start({});
+  const gita = sessionCookie("u-gita");
+  check((await api("DELETE", "/api/auth/account", { confirm: "someone@else.com" }, gita)).json?.error === "Type your email to confirm.", "a GitHub account must type its own email");
+  check((await api("DELETE", "/api/auth/account", { confirm: "DELETE" }, gita)).status === 400, "DELETE isn't enough when the account has an email");
+  check((await api("DELETE", "/api/auth/account", { confirm: "Gita@Client.com" }, gita)).status === 200, "typing the email deletes it");
+  const noor = sessionCookie("u-noor");
+  const noorWrong = await api("DELETE", "/api/auth/account", { confirm: "yes" }, noor);
+  check(noorWrong.status === 400 && noorWrong.json.error === "Type DELETE to confirm.", "an account with no email is asked to type DELETE", noorWrong.json);
+  check((await api("DELETE", "/api/auth/account", { confirm: " delete " }, noor)).status === 200, "typing DELETE deletes it");
+  const ghEnd = await state();
+  check(!ghEnd.users.some((u) => u.id === "u-gita" || u.id === "u-noor"), "both GitHub accounts are gone");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(server?.log().slice(-3000));
