@@ -405,6 +405,9 @@ function AccountMenu({
               <span>{sub}</span>
             </span>
           </div>
+          <a className="board-account-item" href="/about">
+            About Mayfly
+          </a>
           <button
             type="button"
             className="board-account-item"
