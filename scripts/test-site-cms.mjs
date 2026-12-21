@@ -118,8 +118,8 @@ try {
   }
   check(home.html.includes("Which pull requests get a preview?"), "the home page FAQ comes from the website content");
   const testimonials = await page("/testimonials");
-  check(!/out of 5 from/.test(testimonials.html) && home.html.includes("Asha Raman") && !home.html.includes("Mayfly preview ready") && !home.html.includes("Sample review, not a real customer"), "the home page shows reviews without a sample label or the pull request comment");
-  check(home.html.includes("Cedar Labs") && home.html.includes("Northline Studio") && !home.html.includes("Sample, not a real client") && !home.html.includes("Sample, not a real partner"), "the home page shows clients and partners without a sample label");
+  check(!/out of 5 from/.test(testimonials.html) && home.html.includes("Asha Raman") && !home.html.includes("Mayfly preview ready") && home.html.includes("Sample review"), "the home page labels its mock reviews as samples, without the pull request comment");
+  check(home.html.includes("Cedar Labs") && home.html.includes("Northline Studio") && home.html.includes("Sample names, shown until real clients"), "the home page labels its mock clients and partners as samples");
   check((await page("/blog/nothing-here")).status === 404, "an unknown blog post is a 404");
 
   // ---------- Who may edit ----------
