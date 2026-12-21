@@ -12060,3 +12060,8 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .lp .lp-build-list li { display: grid; align-content: start; gap: 0.5rem; padding: 1.1rem 1.2rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background-color: rgba(255, 255, 255, 0.04); }
 .lp .lp-build-list strong { color: #ffffff; font-size: 1rem; }
 .lp .lp-build-list span { color: #b9c6d8; font-size: 0.92rem; line-height: 1.55; }
+/* Home: mock reviews and clients are labelled, so they never pass as real customers. */
+.lp-sample-note { margin: -0.5rem 0 1.25rem; color: var(--muted); font-size: 0.9rem; }
+.lp-clients .ws-logo-card, .lp-quotes .ws-quote { position: relative; }
+.lp-clients .ws-logo-card > .ws-sample, .lp-quotes .ws-quote > .ws-sample { position: absolute; top: 0.9rem; right: 0.9rem; margin: 0 !important; }
+.lp-quotes .ws-quote[data-sample] { padding-top: 2.9rem; }

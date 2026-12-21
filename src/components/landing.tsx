@@ -660,9 +660,12 @@ function HomeClients({ site }: { site: PublicSite }) {
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       {sample ? null : <p className="lp-kicker">Clients and partners</p>}
       <h2 id="lp-clients-title">{sample ? "Testimonials" : "Teams we work with"}</h2>
+      {/* Mock data must never pass as real customers: a short note, and a label on each card. */}
+      {sample ? <p className="lp-sample-note">Sample names, shown until real clients and partners are added.</p> : null}
       <ul className="ws-grid ws-logos">
         {shown.map((item) => (
           <li key={item.id} className="ws-card ws-logo-card">
+            {sample ? <span className="ws-sample">Sample</span> : null}
             {item.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="ws-logo" src={mediaUrl(item.logo)} alt="" />
@@ -690,9 +693,11 @@ function HomeQuotes({ site }: { site: PublicSite }) {
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
       {sample ? null : <p className="lp-kicker">What customers say</p>}
       <h2 id="lp-quotes-title">{sample ? "Reviews" : "What customers say"}</h2>
+      {sample ? <p className="lp-sample-note">Sample reviews, shown until real customer reviews are added.</p> : null}
       <div className="ws-grid ws-quotes">
         {quotes.map((item) => (
-          <figure key={item.id} className="ws-card ws-quote">
+          <figure key={item.id} className="ws-card ws-quote" data-sample={sample ? "1" : undefined}>
+            {sample ? <span className="ws-sample">Sample review</span> : null}
             <blockquote>“{String(item.quote)}”</blockquote>
             <figcaption>
               <span>
