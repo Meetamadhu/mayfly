@@ -19,6 +19,7 @@ import { setLedger } from "@/lib/ledger";
 import { requireAdmin } from "../middleware/require-admin";
 import { viewAsCookie } from "../middleware/view-as";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
+import { removeAccount } from "../lib/remove-account";
 
 /**
  * Accounts for admins:
@@ -486,49 +487,12 @@ accountsAdminRouter.delete(
     }
     const result = await exclusive(async () => {
       const state = await loadState();
-      const user = state.users?.find((item) => item.id === userId);
-      if (!user) return null;
-      const members = (state.users ?? []).filter((item) => item.teamOwnerId === userId).length;
-      if (members > 0) return { members };
-      const running = state.environments
-        .filter((env) => (env.status === "ready" || env.status === "updating") && ledgerFor(state, env.repository) === userId)
-        .map((env) => env.id);
-      const freed: string[] = [];
-      if (state.repoOwners) {
-        for (const [repo, owner] of Object.entries(state.repoOwners)) {
-          if (owner === userId) {
-            delete state.repoOwners[repo];
-            freed.push(repo);
-          }
-        }
-      }
-      state.users = (state.users ?? []).filter((item) => item.id !== userId);
-      state.teamInvites = state.teamInvites?.filter((invite) => invite.ownerId !== userId);
-      state.resetLinks = state.resetLinks?.filter((link) => link.userId !== userId);
-      if (user.email) state.loginLinks = state.loginLinks?.filter((link) => link.email !== user.email);
-      state.repoRequests = state.repoRequests?.filter((request) => request.accountId !== userId);
-      const ledger = state.accounts?.[userId];
-      if (ledger && state.accounts) {
-        if (ledger.billing?.orders?.length) {
-          // A deleted client's chat links go with them; only payment records stay.
-          const { chat: _chat, ...kept } = ledger;
-          void _chat;
-          state.accounts[userId] = {
-            ...kept,
-            removed: { name: user.name, ...(user.email ? { email: user.email } : {}), at: new Date().toISOString() },
-          };
-        } else {
-          delete state.accounts[userId];
-        }
-      }
-      logAccount(state, {
-        accountId: user.teamOwnerId ?? userId,
+      const removed = removeAccount(state, userId, {
         actorId: null,
-        kind: "account_deleted",
-        detail: user.teamOwnerId ? `Mayfly deleted ${user.name}'s account` : `Mayfly deleted this account (${user.name})`,
+        detail: (user) => (user.teamOwnerId ? `Mayfly deleted ${user.name}'s account` : `Mayfly deleted this account (${user.name})`),
       });
-      await saveState(state);
-      return { user, freed, running };
+      if (removed && !("members" in removed)) await saveState(state);
+      return removed;
     });
     if (result === null) {
       sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
