@@ -685,18 +685,7 @@ export const NAV_LINKS = [
   { href: "/faq", label: "FAQs" },
 ];
 
-/**
- * About us in the header: one dropdown for every company page (the About page and its main sections, then the
- * other company pages). There used to be a second "Company" menu beside it; the two are now one.
- */
-const ABOUT_LINKS = [
-  { href: "/about", label: "About Mayfly", text: "Who we are and what we build" },
-  { href: "/about#ws-story", label: "Our story", text: "Why Mayfly was built" },
-  { href: "/about#ws-mission", label: "Mission and values", text: "What we work toward" },
-  { href: "/about#ws-team", label: "Leadership", text: "The people behind Mayfly" },
-];
-
-/** The other company pages: in the About us menu on desktop, and in the Company group of the phone menu. */
+/** The other company pages: in the Company group of the phone menu (and the footer). */
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
@@ -949,59 +938,6 @@ function AccountDropdown() {
   );
 }
 
-function NavDropdown({
-  label,
-  items,
-  pagePath,
-  wide = false,
-}: {
-  label: string;
-  items: { href: string; label: string; text: string }[];
-  pagePath?: string;
-  /** Lay the links out in two columns (a long menu). */
-  wide?: boolean;
-}) {
-  const ref = useDropdown();
-  const here = (href: string) => Boolean(pagePath) && (pagePath === href || Boolean(pagePath?.startsWith(`${href}/`)));
-  // Desktop uses a fine pointer, so the menu opens on hover. A click would toggle it shut again.
-  const hoverOpens = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  return (
-    <details
-      ref={ref}
-      className="lp-res-dd"
-      data-current={items.some((item) => here(item.href)) ? "1" : undefined}
-      onMouseEnter={() => {
-        if (hoverOpens() && ref.current) ref.current.open = true;
-      }}
-      onMouseLeave={() => {
-        if (hoverOpens() && ref.current && !ref.current.matches(":focus-within")) ref.current.open = false;
-      }}
-      onFocus={() => {
-        if (hoverOpens() && ref.current) ref.current.open = true;
-      }}
-    >
-      <summary
-        onClick={(event) => {
-          if (hoverOpens()) event.preventDefault();
-        }}
-      >
-        {label}
-        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </summary>
-      <div className="lp-res-menu" data-wide={wide ? "1" : undefined}>
-        {items.map((item) => (
-          <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>
-            <strong>{item.label}</strong>
-            <span>{item.text}</span>
-          </a>
-        ))}
-      </div>
-    </details>
-  );
-}
-
 export function NavLinks({
   current,
   onContactPage = false,
@@ -1022,7 +958,6 @@ export function NavLinks({
         const href = (onContactPage || offHome) && link.href.startsWith("#") ? `/${link.href}` : link.href;
         const onThisPage = link.href === "/" ? here === "/" : isPage && (here === link.href || here.startsWith(`${link.href}/`));
         const active = onThisPage || (!isPage && link.href !== "/" && !onContactPage && !offHome && current === link.href.slice(1));
-        if (link.href === "/about") return <NavDropdown key={link.href} label={link.label} items={[...ABOUT_LINKS, ...COMPANY_LINKS]} pagePath={pagePath} wide />;
         return (
           <a key={link.href} href={href} aria-current={active ? (onThisPage ? "page" : "location") : undefined}>
             {link.label}

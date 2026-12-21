@@ -12012,9 +12012,13 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
   padding: 0;
 }
 
-/* The header menu starts 63px after the logo (the header row already has a 16px gap). */
+/* The header menu sits in the middle of the bar: logo left, links centred, buttons right. Equal side columns keep
+   the links on the bar's true centre; when space is tight a side column grows to fit instead of overlapping. */
 @media (min-width: 1100px) {
-  .lp-nav-inner > .lp-menu { margin-left: 47px; margin-right: auto; }
+  .lp-nav-inner:has(> .lp-menu) { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .lp-nav-inner > .lp-nav-start { justify-self: start; }
+  .lp-nav-inner > .lp-menu { margin: 0; justify-self: center; }
+  .lp-nav-inner > .lp-nav-actions { justify-self: end; margin-left: 0; }
 }
 
 /* Plans: more space between the plan cards and the estimate row, and between stacked cards. */
@@ -12176,3 +12180,8 @@ html:not([data-theme="dark"]) .lp > .lp-faq { background: #e8f1f6; }
 .lp .lp-proof > h2#lp-proof-title { margin-bottom: 0.75rem; }
 .lp .lp-proof > .lp-kicker { margin-bottom: 0.75rem; }
 .board-content > .ct-page > .ct-wrap { width: 100%; }
+
+/* Phones and narrow tablets: no "Read a summary" under the hero video. */
+@media (max-width: 980px) {
+  .lp .lp-hero-video-summary { display: none; }
+}
