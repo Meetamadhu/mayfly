@@ -12100,3 +12100,11 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 
 /* About us: the "About Mayfly" heading matches the home hero headline (the .lp .lp-hero2 h1 type scale). */
 [data-page="about"] .ws-hero h1 { max-width: none; font-size: clamp(1.7rem, 2.4vw, 1.92rem); font-weight: 750; line-height: 1.12; letter-spacing: -0.03em; }
+
+/* About us: the intro's preview cards sit beside the heading on wide screens, under it on phones. */
+.ws-hero-inner[data-aside] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+.ws-hero-aside .onb-stage { flex: none; height: 15rem; min-height: 15rem; max-height: none; border: 1px solid #1d293d; }
+@media (min-width: 900px) {
+  .ws-hero-inner[data-aside] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.5rem; }
+  .ws-hero-aside .onb-stage { height: 17rem; min-height: 17rem; }
+}

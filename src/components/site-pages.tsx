@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { AppShell, type AppPage } from "@/components/app-shell";
+import { IntroPreviewCards } from "@/components/app-onboarding";
 import { RichText } from "@/components/rich-text";
 import { ApplyForm } from "@/components/site-apply-form";
 import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
@@ -61,16 +62,19 @@ function Picture({ file, alt, className }: { file: unknown; alt: string; classNa
   return <img className={className} src={mediaUrl(file)} alt={alt} loading="lazy" />;
 }
 
-export function PageHero({ page, kicker, children }: { page: Record<string, unknown>; kicker?: string; children?: ReactNode }) {
+export function PageHero({ page, kicker, children, aside }: { page: Record<string, unknown>; kicker?: string; children?: ReactNode; aside?: ReactNode }) {
   const banner = text(page.banner);
   return (
     <header className="ws-hero" data-banner={banner ? "1" : undefined}>
       {banner ? <Picture className="ws-hero-banner" file={banner} alt="" /> : null}
-      <div className="ws-hero-inner">
-        {kicker ? <p className="lp-kicker ws-kicker">{kicker}</p> : null}
-        <h1 id="ws-title">{text(page.title)}</h1>
-        {text(page.intro) ? <p className="ws-lede">{text(page.intro)}</p> : null}
-        {children}
+      <div className="ws-hero-inner" data-aside={aside ? "1" : undefined}>
+        <div className="ws-hero-text">
+          {kicker ? <p className="lp-kicker ws-kicker">{kicker}</p> : null}
+          <h1 id="ws-title">{text(page.title)}</h1>
+          {text(page.intro) ? <p className="ws-lede">{text(page.intro)}</p> : null}
+          {children}
+        </div>
+        {aside ? <div className="ws-hero-aside">{aside}</div> : null}
       </div>
     </header>
   );
@@ -196,7 +200,16 @@ export function AboutPage({ site }: { site: PublicSite }) {
   const partners = site.clients.filter((client) => client.sample !== true);
   return (
     <SiteFrame page="about">
-      <PageHero page={page} kicker="About us">
+      <PageHero
+        page={page}
+        kicker="About us"
+        aside={
+          // The same preview cards as the intro ("How Mayfly works") and the home page.
+          <div className="onb-stage">
+            <IntroPreviewCards />
+          </div>
+        }
+      >
         <div className="ws-hero-actions">
           <a className="lp-btn lp-btn-lg" href="/signin?tab=signup">
             Start free
