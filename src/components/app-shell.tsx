@@ -28,6 +28,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "pricing", href: "/pricing", label: "Pricing", group: "workspace" },
   { id: "docs", href: "/docs", label: "Docs", group: "workspace", side: true },
   { id: "contact", href: "/contact", label: "Contact us", group: "workspace" },
+  { id: "password", href: "/account", label: "Profile", group: "account", side: true },
   { id: "billing", href: "/billing", label: "Billing", group: "account", side: true },
   { id: "repos", href: "/repositories", label: "Repositories", group: "account", side: true },
   { id: "team", href: "/team", label: "Team", group: "account", side: true },
@@ -235,6 +236,13 @@ function NavIcon({ page }: { page: AppPage }) {
         <svg {...common}>
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </svg>
+      );
+    case "password":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
         </svg>
       );
     case "team":
@@ -914,7 +922,7 @@ export function AppShell({
   // Phones and tablets: the app's pages go in the header's menu (one bar instead of a second pages bar).
   const menuPages = websiteChrome || bare ? undefined : (
     <nav className="site-menu-pages" aria-label="App pages">
-      {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
+      {NAV.filter((item) => item.side && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos" && item.id !== "password") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
         <a
           key={item.id}
           href={item.href}
@@ -979,7 +987,7 @@ export function AppShell({
                     </a>
                   ))
                 : null}
-              {NAV.filter((item) => item.side && item.group === group && group !== "admin" && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || (siteAccess && !adminShown))).map((item) => (
+              {NAV.filter((item) => item.side && item.group === group && group !== "admin" && ((item.id !== "team" && item.id !== "repos" && item.id !== "password") || Boolean(user)) && (item.id !== "website" || (siteAccess && !adminShown))).map((item) => (
                 <a
                   key={item.id}
                   href={item.href}
@@ -1136,7 +1144,7 @@ export function AppShell({
           >
             <span className="app-sheet-handle" aria-hidden="true" />
             <nav aria-label="More pages">
-              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
+              {NAV.filter((item) => MORE.includes(item.id) && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos" && item.id !== "password") || Boolean(user)) && (item.id !== "website" || siteAccess)).map((item) => (
                 <a key={item.id} href={item.href} aria-current={item.id === active ? "page" : undefined}>
                   <NavIcon page={item.id} />
                   <span>{item.label}</span>
