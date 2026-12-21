@@ -1,5 +1,5 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion, claimedByEmailOwner } from "@/lib/accounts";
+import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, githubState, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion, claimedByEmailOwner } from "@/lib/accounts";
 import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import { findResetLink, newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
@@ -190,9 +190,9 @@ authRouter.post(
       sendJson(res, { ok: false, code: "wrong", field: "current", error: "Your current password isn't right." }, 400);
       return;
     }
-    const session = issueUserSession(signedIn.id);
-    if (session) res.set("Set-Cookie", userCookie(session, USER_SESSION_SECONDS));
-    sendJson(res, { ok: true });
+    // Every sign-in ends, this one too: the person signs in again with the new password.
+    res.set("Set-Cookie", userCookie("", 0));
+    sendJson(res, { ok: true, signedOut: true, next: "/signin?changed=1" });
   }),
 );
 
@@ -875,9 +875,9 @@ authRouter.post(
       sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask for a new one with Forgot your password on the Sign in page, or through Contact us." }, 404);
       return;
     }
-    // A reset link replaces the password, not the second step: with two-step sign-in on, the code is still asked for.
-    const done = finishSignIn(res, user, "/board");
+    // Earlier sign-ins have ended; the person signs in again with the new password (and their two-step code).
+    res.set("Set-Cookie", userCookie("", 0));
     console.log(`[accounts] ${user.id} set a new password with a reset link`);
-    sendJson(res, { ok: true, next: done?.next ?? "/signin", ...(done?.twoStep ? { twoStep: true } : { user: publicUser(user) }) });
+    sendJson(res, { ok: true, signedOut: true, next: "/signin?changed=1" });
   }),
 );
