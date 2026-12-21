@@ -725,6 +725,15 @@ export const NAV_LINKS = [
   { href: "/faq", label: "FAQs" },
 ];
 
+/** About us in the header: a dropdown like Company's, with the About page and its main sections. */
+const ABOUT_LINKS = [
+  { href: "/about", label: "About Mayfly", text: "Who we are and what we build" },
+  { href: "/about#ws-story", label: "Our story", text: "Why Mayfly was built" },
+  { href: "/about#ws-mission", label: "Mission and values", text: "What we work toward" },
+  { href: "/about#ws-team", label: "Leadership", text: "The people behind Mayfly" },
+  { href: "/about#ws-achievements", label: "Milestones", text: "What we have done so far" },
+];
+
 /** Company pages in the header menu, on desktop and on a phone. About us and FAQs are header links. */
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
@@ -1040,6 +1049,7 @@ export function NavLinks({
         const href = (onContactPage || offHome) && link.href.startsWith("#") ? `/${link.href}` : link.href;
         const onThisPage = link.href === "/" ? here === "/" : isPage && (here === link.href || here.startsWith(`${link.href}/`));
         const active = onThisPage || (!isPage && link.href !== "/" && !onContactPage && !offHome && current === link.href.slice(1));
+        if (link.href === "/about") return <NavDropdown key={link.href} label={link.label} items={ABOUT_LINKS} pagePath={pagePath} />;
         return (
           <a key={link.href} href={href} aria-current={active ? (onThisPage ? "page" : "location") : undefined}>
             {link.label}
