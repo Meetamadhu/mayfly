@@ -332,19 +332,14 @@ export function SignInPage() {
                         {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
                       </button>
                       {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
-                      {!isNew && !passwordOff ? (
-                        methods?.email ? (
-                          <p className="si-note">
-                            <button type="button" className="si-link" disabled={busy} onClick={() => void sendReset()}>
-                              Forgot your password?
-                            </button>{" "}
-                            We&apos;ll email you a link to choose a new one.
-                          </p>
-                        ) : (
-                          <p className="si-note">
-                            Forgot your password? <a href="/contact">Ask us</a> for a reset link.
-                          </p>
-                        )
+                      {/* Only with email set up; the Sign in and Sign up tabs above switch between the two forms. */}
+                      {!isNew && !passwordOff && methods?.email ? (
+                        <p className="si-note">
+                          <button type="button" className="si-link" disabled={busy} onClick={() => void sendReset()}>
+                            Forgot your password?
+                          </button>{" "}
+                          We&apos;ll email you a link to choose a new one.
+                        </p>
                       ) : null}
                       {!isNew && methods?.email ? (
                         <button
@@ -367,12 +362,6 @@ export function SignInPage() {
                   </p>
                 ) : null}
 
-                <p className="si-switch">
-                  {isNew ? "Already have an account? " : "New to Mayfly? "}
-                  <button type="button" className="si-link" onClick={() => choose(isNew ? "signin" : "signup")}>
-                    {isNew ? "Sign in" : "Create an account"}
-                  </button>
-                </p>
               </>
             )}
           </div>
