@@ -12115,3 +12115,32 @@ html body :is(.ws-hero h1, .dc-hero h1, .lp-app-page .lp-app-h1, .ws-article-hea
   .ws-hero-inner[data-aside] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.5rem; }
   .ws-hero-aside .onb-stage { height: 17rem; min-height: 17rem; }
 }
+
+/* ───── Round-3 design review (Dec 2026) ───── */
+/* The hero headline leads the page: bigger than the section titles. Every page title keeps matching it. */
+.lp .lp-hero2 h1,
+.lp[data-shell] .lp-hero2 h1,
+.lp .lp-hero-grid h1,
+html body :is(.ws-hero h1, .dc-hero h1, .lp-app-page .lp-app-h1, .ws-article-head h1) {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+/* About us: one menu for every company page, in two columns. */
+.lp-res-menu[data-wide] { grid-template-columns: repeat(2, minmax(14rem, 1fr)); min-width: 30rem; }
+/* The company block: Read more sits under its text, not floating at the far right. */
+.lp .lp-vision { grid-template-columns: minmax(0, 1fr); }
+.lp .lp-vision-more { grid-column: 1; grid-row: auto; justify-self: start; }
+/* Phones: the Services heading lines up on the left like every other heading. */
+@media (max-width: 760px) {
+  .lp .lp-services-head { align-items: flex-start; }
+}
+/* Home ends on its dark closing band: no empty strip between it and the footer. */
+.board-content:has(> .lp > .lp-final:last-child) { padding-bottom: 0; }
+.app-frame:has(.lp > .lp-final:last-child) .site-footer-wrap { margin-top: 0; }
+/* A shorter home page: less empty space around each section. */
+:root body .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) { padding-top: 3.5rem; padding-bottom: 3.5rem; }
+@media (max-width: 760px) {
+  :root body .lp > :is(.lp-proof, .lp-vision, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+}

@@ -26,16 +26,11 @@ export function PlanCardDetails({
     <>
       <div className="pr-card-head">
         <Heading>{plan.name}</Heading>
-        {plan.id === "enterprise" ? <strong className="pr-inline-price">{price.amount}</strong> : null}
         {badge ? <span className="pr-tag">{badge}</span> : null}
       </div>
       <p className="pr-price">
-        {plan.id === "enterprise" ? null : (
-          <>
-            {price.from ? <span>from</span> : null}
-            <strong>{price.amount}</strong>
-          </>
-        )}
+        {price.from ? <span>from</span> : null}
+        <strong>{price.amount}</strong>
         <span>{price.per}</span>
       </p>
       <p className="pr-blurb">{plan.blurb}</p>

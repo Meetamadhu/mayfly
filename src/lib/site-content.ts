@@ -930,13 +930,20 @@ export function defaultJobs(): Item[] {
   ];
 }
 
+/** The first Services text listed the same points as the tick list under it. */
+const OLD_PREVIEWS_BODY =
+  "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link and click through the change.\n\n- Previews sleep when nobody visits and wake on the next visit\n- Feedback pins let reviewers comment on the page itself\n- Previews are removed when the pull request is merged or closed";
+const PREVIEWS_BODY =
+  "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link, click through the change and pin feedback on the page itself.";
+const SETUP_CTA = { ctaLabel: "Ask for setup help", ctaHref: "/contact" };
+
 export function defaultServices(): Item[] {
   return [
     seed("svc-previews", {
       slug: "pull-request-previews",
       name: "Pull request previews",
       summary: "A live preview of every pull request, with its own link posted on the pull request.",
-      body: "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link and click through the change.\n\n- Previews sleep when nobody visits and wake on the next visit\n- Feedback pins let reviewers comment on the page itself\n- Previews are removed when the pull request is merged or closed",
+      body: PREVIEWS_BODY,
       features: ["A link on each pull request", "Sleeps when idle, wakes on visit", "Removed when the pull request closes"],
       priceNote: "From ₹1.50 an awake hour",
       ctaLabel: "Start free",
@@ -948,6 +955,7 @@ export function defaultServices(): Item[] {
       summary: "We connect your repositories and get your first previews running.",
       body: "Tell us about your project and we'll help connect your GitHub repositories, choose preview sizes and set lifetime rules that fit how your team works.",
       features: ["Repository connection", "Preview sizes and lifetimes", "A walkthrough for your team"],
+      ...SETUP_CTA,
     }),
   ];
 }
@@ -1027,7 +1035,7 @@ export function defaultSite(): SiteContent {
     applications: [],
     staff: [],
     log: [],
-    samples: ["clients", "posts", "jobs"],
+    samples: ["clients", "posts", "jobs", "setup-cta"],
   };
 }
 
@@ -1231,11 +1239,18 @@ export function asSite(raw: unknown): SiteContent {
     if (extra.length) site.faqs = [...site.faqs, ...extra];
     samples.push("faqs-more");
   }
+  // Setup help had no button at first. Give it one once, so an editor can still remove it later.
+  if (!samples.includes("setup-cta")) {
+    site.services = site.services.map((service) => (service.id === "svc-setup" && !service.ctaHref ? { ...service, ...SETUP_CTA } : service));
+    samples.push("setup-cta");
+  }
   site.samples = samples;
   // Older saved copy still quoted Standard as the starting price. Keep a custom note if an editor changed it.
   site.services = site.services.map((service) =>
     service.priceNote === "From ₹3 an awake hour" ? { ...service, priceNote: "From ₹1.50 an awake hour" } : service,
   );
+  // Older saved copy repeated the tick list in the text. Edited text is kept.
+  site.services = site.services.map((service) => (service.body === OLD_PREVIEWS_BODY ? { ...service, body: PREVIEWS_BODY } : service));
   site.faqs = site.faqs.map((faq) =>
     faq.id === "faq-cost" &&
     faq.answer ===
