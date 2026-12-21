@@ -85,6 +85,7 @@ try {
   check(list.status === 200 && list.json.messages.length === 1 && list.json.unread === 1, "the admin sees one unread message, and not the bot's", list.json);
   const m = list.json.messages[0];
   check(m.name === "Asha Rao" && m.email === "asha@example.com" && m.read === false, "with the visitor's name, email and message", m);
+  check(m.kind === "contact" && !("rating" in m), "it's labelled a Contact message, with no rating", m);
 
   // 3 messages per address in 10 minutes (refused and bot messages don't count): the fourth waits.
   check((await send({ name: "C", email: "c@example.com", message: "second message here" })).status === 200, "a second message from the same address is fine");

@@ -1,12 +1,18 @@
-import express, { Router, type RequestHandler } from "express";
-import { addMessage, createLimiter, parseContact } from "@/lib/contact";
+import express, { Router, type Request, type RequestHandler } from "express";
+import { originMatchesHost } from "@/lib/admin";
+import { addMessage, createLimiter, feedbackEmail, feedbackRecipients, parseContact, parseFeedback, type ContactMessage } from "@/lib/contact";
+import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { currentUser } from "./auth";
 
 /**
- * Contact us:
+ * Contact us and product feedback, one inbox:
  *   POST   /api/contact                 { name, email, message } from the Contact us page (anyone)
+ *   POST   /api/account/feedback        { rating 1–5, comment?, page? } from a signed-in user; their name and email
+ *                                       come from the account (not to be confused with /api/feedback, preview pins).
+ *                                       Also emailed to FEEDBACK_EMAIL_TO when that and the mail settings are set.
  *   GET    /api/admin/messages          the saved messages, newest first (admins only)
  *   PATCH  /api/admin/messages/:id      { read: true | false } (admins only)
  *   DELETE /api/admin/messages/:id      remove a message (admins only)
@@ -63,6 +69,69 @@ contactRouter.post(
     sendJson(res, { ok: true });
   }),
 );
+
+function header(req: Request) {
+  return (name: string): string | null => {
+    const value = req.headers[name.toLowerCase()];
+    if (Array.isArray(value)) return value[0] ?? null;
+    return value ?? null;
+  };
+}
+
+contactRouter.post(
+  "/api/account/feedback",
+  withJson,
+  asyncHandler(async (req, res) => {
+    const user = await currentUser(req);
+    if (!user) {
+      sendJson(res, { ok: false, code: "signed_out", error: "Sign in to send feedback." }, 401);
+      return;
+    }
+    if (!originMatchesHost(header(req))) {
+      sendJson(res, { ok: false, code: "forbidden", error: "Origin does not match this host." }, 403);
+      return;
+    }
+    const parsed = parseFeedback(req.body);
+    if (!parsed.ok) {
+      sendJson(res, { ok: false, code: "invalid", field: parsed.field, error: parsed.error }, 400);
+      return;
+    }
+    // The same limits as the Contact us form, counted together, so the inbox can't be flooded either way.
+    if (!perAddress(req.ip ?? "unknown") || !overall("all")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: BUSY }, 429);
+      return;
+    }
+    const { rating, comment, page } = parsed.value;
+    const saved = await exclusive(async () => {
+      const state = await loadState();
+      const added = addMessage(state.messages, {
+        kind: "feedback",
+        name: user.name,
+        email: user.email ?? (user.githubLogin ? `@${user.githubLogin}` : ""),
+        message: comment,
+        rating,
+        userId: user.id,
+        ...(page ? { page } : {}),
+      });
+      state.messages = added.messages;
+      await saveState(state);
+      return added.message;
+    });
+    emailFeedback(saved);
+    sendJson(res, { ok: true });
+  }),
+);
+
+/** Emails feedback to FEEDBACK_EMAIL_TO without holding up the request; skipped when that or mail isn't set up. */
+function emailFeedback(message: ContactMessage) {
+  const to = feedbackRecipients();
+  if (to.length === 0) return;
+  const mail = mailSettings();
+  if (!mail.ok) return;
+  sendMail(mail.settings.target, { from: mail.settings.from, to, ...feedbackEmail(message) }).catch((error: unknown) => {
+    console.error(`Feedback email wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
 
 contactRouter.get(
   "/api/admin/messages",

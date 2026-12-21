@@ -136,7 +136,7 @@ authRouter.get(
       ok: true,
       signedIn: Boolean(user),
       admin,
-      ...(user ? { user: publicUser(user), team, hasPassword: Boolean(user.passwordHash) } : {}),
+      ...(user ? { user: publicUser(user), team, hasPassword: Boolean(user.passwordHash), account: { id: user.id, createdAt: user.createdAt } } : {}),
       // An admin looking at Mayfly as this client (read-only).
       ...(user && viewingAs(req) === user.id ? { viewAs: true } : {}),
     });

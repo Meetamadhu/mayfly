@@ -99,6 +99,10 @@ async function main() {
   assert.match(raw, /multipart\/alternative; boundary="BOUNDARY"/);
   assert.deepEqual(bodies(raw), [".leading dot\nline two", "<p>hi</p>"]);
   assert.ok(raw.split("\r\n").every((line) => line.length <= 998));
+  assert.ok(!/^Reply-To:/m.test(raw), "no Reply-To unless one is given");
+  const replying = buildMessage({ from: "a@b.c", to: ["x@y.z"], subject: "s", text: "t", replyTo: "ann@example.com\r\nBcc: attacker@evil.test" });
+  assert.match(replying, /^Reply-To: ann@example\.com Bcc: attacker@evil\.test$/m);
+  assert.ok(!/^Bcc:/m.test(replying), "a Reply-To can't add headers");
 
   // A whole conversation with a login.
   const server = await fakeServer();

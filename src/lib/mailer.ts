@@ -42,6 +42,7 @@ export interface Mail {
   subject: string;
   text: string;
   html?: string;
+  replyTo?: string;
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -67,6 +68,7 @@ export function buildMessage(mail: Mail, now = new Date(), boundary = `mayfly-${
   const headers = [
     `From: ${oneLine(mail.from)}`,
     `To: ${mail.to.map(oneLine).join(", ")}`,
+    ...(mail.replyTo ? [`Reply-To: ${oneLine(mail.replyTo)}`] : []),
     `Subject: ${encodeHeader(mail.subject)}`,
     `Date: ${now.toUTCString().replace("GMT", "+0000")}`,
     `Message-ID: <${randomUUID()}@mayfly>`,

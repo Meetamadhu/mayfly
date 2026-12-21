@@ -8,12 +8,13 @@ import { CommandPalette, defaultPaletteCommands } from "@/components/command-pal
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
 import { AppFooter, FooterSignedInContext, LandingFooter, SiteHeader } from "@/components/landing";
+import { markInternalTraffic } from "@/lib/analytics-events";
 import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_MS } from "@/lib/tab-session";
 
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "docs" | "repos" | "website" | "about" | "services" | "blog" | "careers" | "clients" | "testimonials" | "faq" | "legal" | "app" | "notfound" | "error";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "feedback" | "docs" | "repos" | "website" | "about" | "services" | "blog" | "careers" | "clients" | "testimonials" | "faq" | "legal" | "app" | "notfound" | "error";
 
 /**
  * Every page, for the phone menu and the command palette. The desktop sidebar shows only the app's own pages
@@ -128,6 +129,7 @@ const TITLES: Record<AppPage, string> = {
   repos: "Repositories",
   join: "Join a team",
   password: "Password",
+  feedback: "Send feedback",
   docs: "Docs",
   website: "Content",
   about: "About us",
@@ -432,6 +434,11 @@ function AccountMenu({
           {user ? (
             <a className="board-account-item" href="/password">
               Password and two-step
+            </a>
+          ) : null}
+          {user ? (
+            <a className="board-account-item" href="/feedback">
+              Send feedback
             </a>
           ) : null}
           {user ? (
@@ -818,6 +825,7 @@ export function AppShell({
     void fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
       .then((res) => res.json())
       .then((body: { signedIn?: boolean }) => {
+        if (body.signedIn) markInternalTraffic();
         if (!cancelled) setSignedIn(Boolean(body.signedIn));
       })
       .catch(() => {
