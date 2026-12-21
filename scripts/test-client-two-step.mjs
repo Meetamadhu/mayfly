@@ -191,12 +191,14 @@ try {
   check((await api("DELETE", "/api/auth/two-step", { code: "abcde-abcde" }, signedInAsha)).status === 400, "turning it off needs a right code");
   check((await api("DELETE", "/api/auth/two-step", { code: fresh.json.recoveryCodes[0] })).status === 401, "visitors can't turn it off");
 
-  // A reset link changes the password but still asks for the code.
+  // A reset link changes the password and signs nobody in: signing in again still asks for the code.
   const link = (await api("POST", "/api/admin/accounts/" + encodeURIComponent((await api("GET", "/api/admin/accounts", undefined, undefined, admin)).json.users.find((u) => u.email === "asha@client.com").id) + "/reset-link", undefined, undefined, admin)).json.link;
   const reset = await api("POST", `/api/auth/reset/${new URL(link).searchParams.get("token")}`, { password: "asha-password-2" });
-  check(reset.status === 200 && reset.json.twoStep === true && reset.json.next.startsWith("/signin/code") && !reset.cookies.mayfly_user, "a reset link sets the password, then asks for the code", reset.json);
+  check(reset.status === 200 && reset.json.next === "/signin?changed=1" && !reset.cookies.mayfly_user && !reset.cookies.mayfly_two_step, "a reset link sets the password, then sends the browser to sign in again", reset.json);
   check((await whoIs(signedInAsha)).signedIn === false, "and the reset ends other sign-ins");
-  const afterReset = await api("POST", "/api/auth/two-step/verify", { code: fresh.json.recoveryCodes[1] }, halfCookie(reset));
+  const halfReset = await api("POST", "/api/auth/password", { email: "asha@client.com", password: "asha-password-2" });
+  check(halfReset.json.twoStep === true && !halfReset.cookies.mayfly_user, "signing in with the new password asks for the code", halfReset.json);
+  const afterReset = await api("POST", "/api/auth/two-step/verify", { code: fresh.json.recoveryCodes[1] }, halfCookie(halfReset));
   check(afterReset.status === 200, "the code finishes that sign-in", afterReset.json);
 
   // An email link for Bo (two-step on) goes to the code page, keeping where it was going.

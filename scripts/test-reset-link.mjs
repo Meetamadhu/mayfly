@@ -93,7 +93,7 @@ try {
   check((await api("POST", `/api/auth/reset/${token}`, { password: "new horse staple" }, undefined, { origin: "https://evil.example" })).status === 403, "another site can't use the link");
   const done = await fetch(`${BASE}/api/auth/reset/${token}`, { method: "POST", headers: { origin: BASE, "content-type": "application/json" }, body: JSON.stringify({ password: "new horse staple" }) });
   const doneBody = await done.json();
-  check(done.status === 200 && doneBody.next === "/board" && (done.headers.getSetCookie?.() ?? []).some((c) => c.startsWith("mayfly_user=")), "the client sets a new password and is signed in", doneBody);
+  check(done.status === 200 && doneBody.next === "/signin?changed=1" && (done.headers.getSetCookie?.() ?? []).some((c) => c.startsWith("mayfly_user=;")), "the client sets a new password and is sent to sign in again", doneBody);
   check((await api("POST", `/api/auth/reset/${token}`, { password: "another one here" })).status === 404, "a link works only once");
   const signin = await api("POST", "/api/auth/password", { email: "asha@client.com", password: "new horse staple" });
   check(signin.status === 200, "the new password signs in");

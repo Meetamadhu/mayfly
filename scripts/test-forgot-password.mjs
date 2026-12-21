@@ -163,7 +163,7 @@ try {
   const hours = (Date.parse(view.json.expiresAt) - Date.now()) / 3_600_000;
   check(view.status === 200 && view.json.name === "Asha" && hours > 0.9 && hours <= 1, "the emailed link is Asha's and lasts an hour", view.json);
   const done = await api("POST", `/api/auth/reset/${token}`, { password: "fresh horse staple" });
-  check(done.status === 200 && done.cookies.some((c) => c.startsWith("mayfly_user=")), "Asha sets a new password and is signed in", done.json);
+  check(done.status === 200 && done.json.next === "/signin?changed=1" && done.cookies.some((c) => c.startsWith("mayfly_user=;")), "Asha sets a new password and is sent to sign in again", done.json);
   check((await api("POST", `/api/auth/reset/${token}`, { password: "another one here" })).status === 404, "the link works only once");
   check((await api("POST", "/api/auth/password", { email: "asha@client.com", password: "fresh horse staple" })).status === 200, "the new password signs in");
 

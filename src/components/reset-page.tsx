@@ -51,7 +51,7 @@ export function ResetPage() {
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; next?: string } | null;
       if (res.ok && body?.ok) {
-        window.location.assign(body.next ?? "/board");
+        window.location.assign(body.next ?? "/signin?changed=1");
         return;
       }
       setProblem(body?.error ?? "The password wasn't changed. Try again.");

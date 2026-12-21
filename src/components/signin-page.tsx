@@ -53,6 +53,8 @@ export function SignInPage() {
   const [next, setNext] = useState("/board");
   const [idle, setIdle] = useState(false);
   const [closed, setClosed] = useState(false);
+  // ?changed=1: the password was just changed (or reset), which signs out everywhere.
+  const [changed, setChanged] = useState(false);
   // ?created=1: just made an account (sign-up doesn't sign in), so show the sign-in form with a welcome.
   const [created, setCreated] = useState(false);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ signin: null, signup: null, admin: null });
@@ -67,6 +69,7 @@ export function SignInPage() {
     setTab(tabFrom(params));
     setIdle(params.get("idle") === "1");
     setClosed(params.get("closed") === "1");
+    setChanged(params.get("changed") === "1");
     noteSignInPage();
     const error = params.get("error");
     if (error) setProblem(error.slice(0, 200));
@@ -226,7 +229,12 @@ export function SignInPage() {
                     Welcome to Mayfly! Your account has been created. Sign in to continue.
                   </p>
                 ) : null}
-                {tab === "signin" && closed && !idle && !problem ? (
+                {tab === "signin" && changed && !problem ? (
+                  <p className="si-idle" role="status">
+                    Your password has been changed and you have been signed out. Sign in again with your new password.
+                  </p>
+                ) : null}
+                {tab === "signin" && closed && !idle && !changed && !problem ? (
                   <p className="si-idle" role="status">
                     You were signed out because Mayfly was closed. Sign in again to continue.
                   </p>

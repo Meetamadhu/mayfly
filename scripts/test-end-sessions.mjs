@@ -1,6 +1,6 @@
 /**
  * Ending old sign-ins: a new password (own change, reset link, or set by the admin) ends every other sign-in to that
- * account, while the browser that made the change stays signed in; an admin signing out ends copied admin cookies,
+ * account, including the browser that made the change, which is told to sign in again; an admin signing out ends copied admin cookies,
  * and so does turning two-step sign-in on; all of it holds after a restart.
  * Run: npm run build && node scripts/test-end-sessions.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and port 13049.
@@ -105,13 +105,15 @@ try {
   const ravi = sessionCookie("u-ravi");
   check(await signedIn(ravi), "Ravi is signed in");
 
-  // 1. Changing her own password on the laptop ends the phone's sign-in, keeps the laptop's.
+  // 1. Changing her own password on the laptop ends every sign-in, the laptop's too: she signs in again.
   const change = await post("/api/auth/password/change", { current: "first password", password: "second password" }, laptop);
-  const laptop2 = cookieFrom(change, "mayfly_user");
-  check(change.status === 200 && laptop2, "Asha changes her password on the laptop and gets a fresh sign-in");
-  check(await signedIn(laptop2), "the laptop stays signed in");
+  const changeBody = await change.json();
+  check(change.status === 200 && changeBody.signedOut === true && changeBody.next === "/signin?changed=1", "Asha changes her password and is sent to sign in again", changeBody);
+  check(cookieFrom(change, "mayfly_user") === "mayfly_user=", "the laptop's cookie is cleared");
+  check(!(await signedIn(laptop)), "the laptop's old cookie no longer works");
   check(!(await signedIn(phone)), "the phone's old sign-in no longer works");
-  check(!(await signedIn(laptop)), "nor does the laptop's old cookie (a copy of it is useless)");
+  const laptop2 = cookieFrom(await post("/api/auth/password", { email: "asha@client.com", password: "second password" }), "mayfly_user");
+  check(await signedIn(laptop2), "she signs in again with the new password");
   check(await signedIn(ravi), "other accounts are untouched");
 
   // 2. The admin setting a password ends all of Asha's sign-ins.
@@ -120,12 +122,14 @@ try {
   const fresh = cookieFrom(await post("/api/auth/password", { email: "asha@client.com", password: "third password" }), "mayfly_user");
   check(await signedIn(fresh), "she signs in again with the new password");
 
-  // 3. A reset link ends earlier sign-ins and signs in the browser that used it.
+  // 3. A reset link ends earlier sign-ins; the browser that used it signs in with the new password.
   const made = await api("POST", "/api/admin/accounts/u-asha/reset-link", {}, undefined, admin);
   const token = new URL(made.json.link).searchParams.get("token");
   const reset = await post(`/api/auth/reset/${encodeURIComponent(token)}`, { password: "fourth password" });
-  const afterReset = cookieFrom(reset, "mayfly_user");
-  check(reset.status === 200 && (await signedIn(afterReset)), "the reset link signs this browser in");
+  const resetBody = await reset.json();
+  check(reset.status === 200 && resetBody.next === "/signin?changed=1" && cookieFrom(reset, "mayfly_user") === "mayfly_user=", "the reset link sends this browser to sign in again", resetBody);
+  const afterReset = cookieFrom(await post("/api/auth/password", { email: "asha@client.com", password: "fourth password" }), "mayfly_user");
+  check(await signedIn(afterReset), "the new password signs in");
   check(!(await signedIn(fresh)), "and ends the sign-in from before");
 
   // 4. Admin sign-out ends a copied admin cookie.
