@@ -969,7 +969,14 @@ export function AppShell({
               {group === "workspace" ? (
                 <p className="board-side-heading">Workspace</p>
               ) : group === "account" ? (
-                <p className="board-side-heading">Your account</p>
+                // Signed in: the person's name stands in for "Your account".
+                user?.name.trim() ? (
+                  <p className="board-side-heading board-side-name" title={user.name}>
+                    {user.name}
+                  </p>
+                ) : (
+                  <p className="board-side-heading">Your account</p>
+                )
               ) : (
                 <p className="board-side-heading">
                   <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

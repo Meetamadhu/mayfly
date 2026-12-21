@@ -12090,3 +12090,6 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .ac-self-delete .np-secondary.ac-self-delete-open { color: var(--danger); }
 .si-form .np-primary.ac-self-delete-go { background: var(--danger); border-color: var(--danger); color: #fff; }
 .ac-self-delete .si-link { justify-self: center; margin-top: 0.25rem; }
+
+/* Sidebar: the signed-in person's name heads their account links (in place of "Your account"). */
+.board-side-heading.board-side-name { color: var(--sidebar-ink); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
