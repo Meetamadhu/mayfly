@@ -3,7 +3,26 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 
-type Message = { id: string; name: string; email: string; message: string; createdAt: string; read: boolean };
+type Message = {
+  id: string;
+  kind?: "contact" | "feedback";
+  name: string;
+  email: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+  rating?: number;
+  page?: string;
+};
+type Filter = "all" | "contact" | "feedback";
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "contact", label: "Contact" },
+  { id: "feedback", label: "Feedback" },
+];
+const RATING_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
+
+const kindOf = (m: Message) => (m.kind === "feedback" ? "feedback" : "contact");
 
 function when(iso: string) {
   return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -15,9 +34,13 @@ function replyHref(m: Message) {
   return `mailto:${m.email}?subject=${encodeURIComponent("Re: your message to Mayfly")}`;
 }
 
-/** Messages from the Contact us page (admins only): newest first, unread marked, reply by email, mark read, delete. */
+/**
+ * Messages (admins only): Contact us messages and signed-in users' product feedback, newest first. Filter by kind,
+ * unread marked, reply by email, mark read, delete.
+ */
 export function MessagesPage() {
   const [messages, setMessages] = useState<Message[] | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -84,6 +107,9 @@ export function MessagesPage() {
   }
 
   const unread = messages?.filter((m) => !m.read).length ?? 0;
+  const feedback = messages?.filter((m) => kindOf(m) === "feedback" && typeof m.rating === "number") ?? [];
+  const average = feedback.length ? feedback.reduce((sum, m) => sum + (m.rating ?? 0), 0) / feedback.length : null;
+  const shown = messages?.filter((m) => filter === "all" || kindOf(m) === filter) ?? [];
 
   return (
     <AppShell active="messages" onSignOut={signOut}>
@@ -91,8 +117,8 @@ export function MessagesPage() {
         <div>
           <h1 className="title-in-header">Messages</h1>
           <p className="lede">
-            What people sent from the <a href="/contact">Contact us</a> page, newest first. Reply opens your email app;
-            the newest 200 messages are kept.
+            What people sent from the <a href="/contact">Contact us</a> page, and feedback from signed-in clients, newest
+            first. Reply opens your email app; the newest 200 messages are kept.
           </p>
         </div>
       </section>
@@ -120,20 +146,63 @@ export function MessagesPage() {
             {messages.length} message{messages.length === 1 ? "" : "s"}
             {unread ? `, ${unread} unread` : ""}
           </p>
+          <p className="ms-feedback-summary">
+            {average !== null ? (
+              <>
+                Feedback: <strong>{average.toFixed(1)} out of 5</strong> on average from {feedback.length}{" "}
+                {feedback.length === 1 ? "rating" : "ratings"}
+              </>
+            ) : (
+              "No feedback ratings yet."
+            )}
+          </p>
+          <div className="ms-filters" role="group" aria-label="Show messages">
+            {FILTERS.map((item) => {
+              const count = item.id === "all" ? messages.length : messages.filter((m) => kindOf(m) === item.id).length;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={filter === item.id}
+                  className="ms-filter"
+                  onClick={() => setFilter(item.id)}
+                >
+                  {item.label} <span className="ms-filter-count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          {shown.length === 0 ? <p className="ms-empty">No {filter === "feedback" ? "feedback" : "Contact us messages"} yet.</p> : null}
           <ul className="ms-list">
-            {messages.map((m) => {
+            {shown.map((m) => {
               const reply = replyHref(m);
+              const kind = kindOf(m);
               return (
                 <li key={m.id} className="ms-item" data-unread={m.read ? undefined : "true"}>
                   <div className="ms-head">
                     <div className="ms-from">
                       {!m.read ? <span className="ms-dot" aria-label="Unread" /> : null}
+                      <span className="ms-kind" data-kind={kind}>
+                        {kind === "feedback" ? "Feedback" : "Contact"}
+                      </span>
                       <strong>{m.name}</strong>
                       <span className="ms-email">{m.email}</span>
                     </div>
                     <time dateTime={m.createdAt}>{when(m.createdAt)}</time>
                   </div>
-                  <p className="ms-body">{m.message}</p>
+                  {kind === "feedback" && typeof m.rating === "number" ? (
+                    <p className="ms-rating">
+                      <span className="ms-stars" aria-hidden="true">
+                        {"★".repeat(m.rating)}
+                        <span className="ms-stars-off">{"★".repeat(5 - m.rating)}</span>
+                      </span>
+                      <span>
+                        {m.rating} out of 5 ({RATING_WORDS[m.rating]})
+                      </span>
+                      {m.page ? <span className="ms-page">on {m.page}</span> : null}
+                    </p>
+                  ) : null}
+                  {m.message ? <p className="ms-body">{m.message}</p> : kind === "feedback" ? <p className="ms-body ms-nocomment">No comment.</p> : null}
                   <div className="ms-actions">
                     {reply ? (
                       <a className="btn" href={reply} onClick={() => (m.read ? undefined : void setRead(m, true))}>

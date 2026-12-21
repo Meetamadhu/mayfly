@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { markInternalTraffic } from "@/lib/analytics-events";
 
 /** Where to go after signing in: `next` when it is a page on this site, otherwise the Previews dashboard. */
 function afterSignIn(next: string | null) {
@@ -34,6 +35,7 @@ export function AdminSignInForm({ variant }: { variant: "panel" | "card" }) {
         body: JSON.stringify(needCode ? { token, code } : { token }),
       });
       if (response.ok) {
+        markInternalTraffic();
         // Back to the page they came from (only a page on this site), otherwise the Previews dashboard.
         window.location.assign(afterSignIn(new URLSearchParams(window.location.search).get("next")));
         return;

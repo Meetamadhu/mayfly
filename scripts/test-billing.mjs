@@ -240,6 +240,7 @@ try {
   check(stranger.status === 404, "a correctly signed payment for an order Mayfly didn't start is refused", stranger.json);
   const good = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign(RZP_SECRET, `${orderId}|${paymentId}`) }, payer);
   check(good.status === 200 && good.json.added === 500 && good.json.credit === 500, "a properly signed payment adds ₹500", good.json);
+  check(!("purchase" in good.json), "a test-mode payment isn't reported to analytics as a purchase", good.json.purchase);
   const again = await api("POST", "/api/billing/verify", { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: sign(RZP_SECRET, `${orderId}|${paymentId}`) }, payer);
   check(again.status === 200 && again.json.added === 0 && again.json.credit === 500, "reporting the same payment again adds nothing", again.json);
   check(again.json.orders.length === 1 && again.json.orders[0].paymentId === paymentId && again.json.orders[0].mode === "test", "it's listed under payments, marked test", again.json.orders);

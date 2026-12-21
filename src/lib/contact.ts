@@ -15,16 +15,28 @@ export const MAX_MESSAGE = 2000;
 /** The newest messages kept; older ones are dropped when a new one arrives. */
 export const KEPT_MESSAGES = 200;
 
+export const MAX_FEEDBACK_COMMENT = 1000;
+export const MAX_FEEDBACK_PAGE = 200;
+
+export type MessageKind = "contact" | "feedback";
+
 export type ContactMessage = {
   id: string;
+  /** "contact" from the Contact us page; "feedback" from a signed-in user's "Send feedback". */
+  kind: MessageKind;
   name: string;
   email: string;
   message: string;
   createdAt: string;
   read: boolean;
+  /** Feedback only: 1 (poor) to 5 (great), the account that sent it and the page it was sent from. */
+  rating?: number;
+  userId?: string;
+  page?: string;
 };
 
 export type ContactInput = { name: string; email: string; message: string };
+export type FeedbackInput = { rating: number; comment: string; page?: string };
 
 /** Control characters out (tabs and new lines kept in the message), spaces trimmed. */
 function clean(value: unknown, keepLines: boolean) {
@@ -58,6 +70,34 @@ export function parseContact(body: unknown): { ok: true; value: ContactInput } |
   return { ok: true, value: { name, email, message } };
 }
 
+function validRating(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
+}
+
+function validPage(value: unknown): value is string {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && value.length <= MAX_FEEDBACK_PAGE;
+}
+
+/** Product feedback from a signed-in user: { rating 1–5, comment?, page? }. Who sent it comes from the account. */
+export function parseFeedback(body: unknown): { ok: true; value: FeedbackInput } | { ok: false; field: keyof FeedbackInput; error: string } {
+  const raw = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (!validRating(raw.rating)) return { ok: false, field: "rating", error: "Pick a rating from 1 to 5." };
+  if (raw.comment !== undefined && raw.comment !== null && typeof raw.comment !== "string") {
+    return { ok: false, field: "comment", error: "The comment should be text." };
+  }
+  const comment = clean(raw.comment, true).replace(/\n{4,}/g, "\n\n\n");
+  if (comment.length > MAX_FEEDBACK_COMMENT) {
+    return { ok: false, field: "comment", error: `Keep the comment under ${MAX_FEEDBACK_COMMENT.toLocaleString("en-IN")} characters.` };
+  }
+  let page: string | undefined;
+  if (raw.page !== undefined && raw.page !== null && raw.page !== "") {
+    const given = clean(raw.page, false);
+    if (!validPage(given)) return { ok: false, field: "page", error: `The page should be a path on this site, under ${MAX_FEEDBACK_PAGE} characters.` };
+    page = given;
+  }
+  return { ok: true, value: { rating: raw.rating, comment, ...(page ? { page } : {}) } };
+}
+
 /** Saved messages if they are well formed; damaged entries are dropped, not loaded. */
 export function asMessages(value: unknown): ContactMessage[] | undefined {
   if (!Array.isArray(value)) return undefined;
@@ -68,22 +108,63 @@ export function asMessages(value: unknown): ContactMessage[] | undefined {
     if (typeof m.id !== "string" || !/^[0-9a-f-]{36}$/.test(m.id)) continue;
     if (typeof m.name !== "string" || typeof m.email !== "string" || typeof m.message !== "string") continue;
     if (typeof m.createdAt !== "string" || Number.isNaN(Date.parse(m.createdAt))) continue;
+    // Messages saved before feedback existed have no kind: they came from the Contact us page.
+    const feedback = m.kind === "feedback" && validRating(m.rating);
     messages.push({
       id: m.id,
+      kind: feedback ? "feedback" : "contact",
       name: m.name.slice(0, MAX_NAME),
       email: m.email.slice(0, MAX_EMAIL),
       message: m.message.slice(0, MAX_MESSAGE),
       createdAt: m.createdAt,
       read: m.read === true,
+      ...(feedback ? { rating: m.rating } : {}),
+      ...(feedback && typeof m.userId === "string" && m.userId.length <= 64 ? { userId: m.userId } : {}),
+      ...(feedback && validPage(m.page) ? { page: m.page } : {}),
     });
   }
   return messages.slice(0, KEPT_MESSAGES);
 }
 
+type NewMessage = ContactInput & { kind?: MessageKind; rating?: number; userId?: string; page?: string };
+
 /** A new message at the top of the list, keeping at most KEPT_MESSAGES. */
-export function addMessage(messages: ContactMessage[] | undefined, input: ContactInput, now = Date.now()) {
-  const message: ContactMessage = { id: randomUUID(), ...input, createdAt: new Date(now).toISOString(), read: false };
+export function addMessage(messages: ContactMessage[] | undefined, input: NewMessage, now = Date.now()) {
+  const message: ContactMessage = { id: randomUUID(), ...input, kind: input.kind ?? "contact", createdAt: new Date(now).toISOString(), read: false };
   return { message, messages: [message, ...(messages ?? [])].slice(0, KEPT_MESSAGES) };
+}
+
+const RATING_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
+const MAIL_ADDRESS = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
+
+/** FEEDBACK_EMAIL_TO: the address (or a comma-separated list) each piece of feedback is emailed to. */
+export function feedbackRecipients(env: Record<string, string | undefined> = process.env): string[] {
+  return (env["FEEDBACK_EMAIL_TO"] ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => MAIL_ADDRESS.test(item));
+}
+
+/** The plain-text email for one piece of feedback. Reply-To is the sender's address when the account has one. */
+export function feedbackEmail(message: ContactMessage): { subject: string; text: string; replyTo?: string } {
+  const rating = message.rating ?? 0;
+  const text = [
+    `Rating: ${rating}/5 (${RATING_WORDS[rating] ?? "?"})`,
+    "",
+    "Comment:",
+    message.message || "(no comment)",
+    "",
+    `Page: ${message.page ?? "(not given)"}`,
+    `From: ${message.name} <${message.email || "no email"}>`,
+    `Time: ${new Date(message.createdAt).toUTCString()}`,
+    "",
+    "Reply to this email to answer them. It's also in Messages on the admin board.",
+  ].join("\n");
+  return {
+    subject: `Mayfly feedback: ${rating}/5 from ${message.name}`,
+    text,
+    ...(MAIL_ADDRESS.test(message.email) ? { replyTo: message.email } : {}),
+  };
 }
 
 /** A sliding-window limit: at most `max` hits per `windowMs` for each key. */

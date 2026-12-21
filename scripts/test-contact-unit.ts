@@ -63,6 +63,56 @@ async function main() {
     assert.equal(c.asMessages("nope"), undefined);
   });
 
+  check("messages saved before feedback existed load as Contact", () => {
+    const { kind: _kind, ...old } = c.addMessage(undefined, { name: "A", email: "a@b.co", message: "hello world!" }).message;
+    const loaded = c.asMessages([old]);
+    assert.equal(loaded![0].kind, "contact");
+    assert.equal(loaded![0].rating, undefined);
+  });
+
+  check("feedback keeps its rating, account and page when saved and loaded", () => {
+    const saved = c.addMessage(undefined, { kind: "feedback", name: "A", email: "a@b.co", message: "", rating: 4, userId: "u-1", page: "/board" }).message;
+    const [loaded] = c.asMessages([saved])!;
+    assert.deepEqual(
+      { kind: loaded.kind, rating: loaded.rating, userId: loaded.userId, page: loaded.page, message: loaded.message },
+      { kind: "feedback", rating: 4, userId: "u-1", page: "/board", message: "" },
+    );
+    const [noRating] = c.asMessages([{ ...saved, rating: 9 }])!;
+    assert.equal(noRating.kind, "contact", "feedback with a broken rating isn't shown as feedback");
+  });
+
+  check("feedback: rating 1 to 5 (whole numbers), comment up to 1000 characters, page a path", () => {
+    for (const rating of [0, 6, 2.5, "3", null, undefined]) assert.equal(c.parseFeedback({ rating }).ok, false, `rating ${String(rating)}`);
+    const ok = c.parseFeedback({ rating: 5, comment: "  great\r\n ", page: "/board" });
+    assert.ok(ok.ok);
+    if (ok.ok) assert.deepEqual(ok.value, { rating: 5, comment: "great", page: "/board" });
+    assert.ok(c.parseFeedback({ rating: 1 }).ok);
+    assert.ok(c.parseFeedback({ rating: 3, comment: "x".repeat(1000) }).ok);
+    const long = c.parseFeedback({ rating: 3, comment: "x".repeat(1001) });
+    assert.equal(long.ok, false);
+    if (!long.ok) assert.equal(long.field, "comment");
+    for (const page of ["https://evil.example", "//evil.example", `/${"x".repeat(200)}`, 5]) {
+      const r = c.parseFeedback({ rating: 3, page });
+      assert.equal(r.ok, false, `page ${String(page)}`);
+    }
+    assert.equal(c.parseFeedback({ rating: 3, comment: 42 }).ok, false);
+  });
+
+  check("the feedback email: subject, plain-text body and Reply-To", () => {
+    const { message } = c.addMessage(undefined, { kind: "feedback", name: "Asha Rao", email: "asha@example.com", message: "Quick previews.", rating: 4, userId: "u-1", page: "/board" }, Date.parse("2026-12-21T18:00:00Z"));
+    const mail = c.feedbackEmail(message);
+    assert.equal(mail.subject, "Mayfly feedback: 4/5 from Asha Rao");
+    assert.equal(mail.replyTo, "asha@example.com");
+    for (const part of ["Rating: 4/5 (Good)", "Quick previews.", "Page: /board", "From: Asha Rao <asha@example.com>", "Time: Mon, 21 Dec 2026 18:00:00 GMT"]) {
+      assert.ok(mail.text.includes(part), part);
+    }
+    const bare = c.feedbackEmail(c.addMessage(undefined, { kind: "feedback", name: "Gh User", email: "@ghuser", message: "", rating: 1 }).message);
+    assert.equal(bare.replyTo, undefined, "no Reply-To without a real address");
+    assert.ok(bare.text.includes("(no comment)") && bare.text.includes("Page: (not given)"));
+    assert.deepEqual(c.feedbackRecipients({ FEEDBACK_EMAIL_TO: " feedback@mayflypreviews.cv, nope, b@c.de " }), ["feedback@mayflypreviews.cv", "b@c.de"]);
+    assert.deepEqual(c.feedbackRecipients({}), []);
+  });
+
   check("the rate limit allows the set number per window, then frees up", () => {
     const allow = c.createLimiter(3, 1000);
     assert.deepEqual([allow("ip", 0), allow("ip", 1), allow("ip", 2), allow("ip", 3)], [true, true, true, false]);

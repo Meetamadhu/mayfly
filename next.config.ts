@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
   agentRules: false,
   devIndicators: false,
   allowedDevOrigins: ["127.0.0.1", "169.254.83.107"],
+  async redirects() {
+    // Common addresses for signing up and in. The visitor's query string (such as ?next=) is kept.
+    return [
+      { source: "/signup", destination: "/signin?tab=signup", permanent: true },
+      { source: "/register", destination: "/signin?tab=signup", permanent: true },
+      { source: "/login", destination: "/signin", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
