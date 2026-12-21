@@ -479,14 +479,17 @@ export function ServicesPage({ site }: { site: PublicSite }) {
                         ))}
                       </ul>
                     ) : null}
-                    <div className="ws-service-foot">
-                      {text(service.priceNote) ? <p className="ws-price">{text(service.priceNote)}</p> : null}
-                      {text(service.ctaHref) ? (
-                        <a className="lp-btn" href={text(service.ctaHref)}>
-                          {text(service.ctaLabel) || "Find out more"}
-                        </a>
-                      ) : null}
-                    </div>
+                    {/* No price and no button: no footer, so the card doesn't end in an empty divider. */}
+                    {text(service.priceNote) || text(service.ctaHref) ? (
+                      <div className="ws-service-foot">
+                        {text(service.priceNote) ? <p className="ws-price">{text(service.priceNote)}</p> : null}
+                        {text(service.ctaHref) ? (
+                          <a className="lp-btn" href={text(service.ctaHref)}>
+                            {text(service.ctaLabel) || "Find out more"}
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 </article>
               );

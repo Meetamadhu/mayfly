@@ -28,38 +28,6 @@ const STATES: { tone: string; glyph: string; title: string; text: string }[] = [
   { tone: "removed", glyph: "failed", title: "Removed", text: "Merge or close the PR and the preview is deleted for you." },
 ];
 
-const BUILD_FEATURES: [string, string][] = [
-  [
-    "A preview for every pull request",
-    "Opening a pull request builds the repository’s Dockerfile and posts a preview link on the pull request. Closing or merging it removes the preview.",
-  ],
-  ["Sleep and wake", "Previews nobody is looking at go to sleep. Opening the link wakes the preview in a few seconds."],
-  [
-    "Feedback pins",
-    "Reviewers drop a pin on the preview page and type a comment, and it reaches the pull request with the spot they pinned.",
-  ],
-  [
-    "Board, admin and Cost pages",
-    "One board shows every preview and its state, and the Cost page shows awake hours and an estimate of what they cost.",
-  ],
-  [
-    "Plans and prepaid credit",
-    "Sandbox, Pay as you go and Enterprise, with credit added through Razorpay in test mode. Demo pricing: nothing is charged.",
-  ],
-  [
-    "Phone app",
-    "An Android app for the board, and on iPhone and iPad Mayfly installs from Safari with Add to Home Screen, so the team can check previews from a phone.",
-  ],
-  [
-    "Contact us and an inbox",
-    "Visitors write to the team from the Contact us page; admins read, answer by email and tidy the messages on a Messages page.",
-  ],
-  [
-    "Locked down",
-    "Every GitHub webhook is checked against its signature, forks are refused, preview settings are stored encrypted, and previews open only for the signed-in team and Mayfly admins, or through a share link.",
-  ],
-];
-
 const LIFE: { state: "build" | "awake" | "asleep"; share: number }[] = [
   { state: "build", share: 3 },
   { state: "awake", share: 12 },
@@ -485,9 +453,12 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               return (
                 <li key={plan.id} className="pr-card" data-plan={plan.id} data-featured={plan.id === "payg" ? "1" : undefined}>
                   <PlanCardDetails plan={plan} heading="h3" badge={plan.id === "payg" ? "Most popular" : null} />
-                  {plan.id === "sandbox" ? null : (
                   <div className="pr-card-foot">
-                    {plan.id === "enterprise" ? (
+                    {plan.id === "sandbox" ? (
+                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href={startHref}>
+                        Start free
+                      </a>
+                    ) : plan.id === "enterprise" ? (
                       <a className="lp-btn-ghost lp-plan-cta pr-pick" href="/contact">
                         Contact sales
                       </a>
@@ -497,7 +468,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                       </a>
                     )}
                   </div>
-                  )}
                 </li>
               );
             })}
@@ -521,8 +491,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 <span style={{ width: "100%" }} />
               </span>
               <p className="lp-est-foot">
-                Assumes {EXAMPLE.pullRequests} pull requests a month, Standard size at {formatRupees(HOURLY_RATES.standard)} per awake hour, {EXAMPLE.hoursAwake} awake hours each, and{" "}
-                {EXAMPLE.daysOpen} days open. Your numbers will differ.
+                Assumes {EXAMPLE.pullRequests} pull requests a month, {EXAMPLE.hoursAwake} awake hours each and {EXAMPLE.daysOpen} days open, on the Standard size at{" "}
+                {formatRupees(HOURLY_RATES.standard)} an awake hour. The Small size is {formatRupees(HOURLY_RATES.small)} an awake hour. Your numbers will differ.
               </p>
             </div>
             </div>
@@ -567,7 +537,10 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           <div className="lp-final-head">
             <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
             <div className="lp-final-actions">
-              <a className="lp-btn lp-btn-lg" href="/contact">
+              <a className="lp-btn lp-btn-lg" href={startHref}>
+                Start free
+              </a>
+              <a className="lp-btn-ghost lp-btn-lg" href="/contact">
                 Book a demo
               </a>
               {process.env.NEXT_PUBLIC_LIVE_DEMO_URL ? (
@@ -578,16 +551,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             </div>
           </div>
           <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
-          <div className="lp-build">
-            <ul className="lp-build-list" aria-label="What Mayfly does today">
-              {BUILD_FEATURES.map(([title, text]) => (
-                <li key={title}>
-                  <strong>{title}</strong>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </section>
 
@@ -661,7 +624,7 @@ function HomeClients({ site }: { site: PublicSite }) {
   return (
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       {sample ? null : <p className="lp-kicker">Clients and partners</p>}
-      <h2 id="lp-clients-title">{sample ? "Testimonials" : "Teams we work with"}</h2>
+      <h2 id="lp-clients-title">{sample ? "Clients and partners" : "Teams we work with"}</h2>
       {/* Mock data must never pass as real customers: a short note, and a label on each card. */}
       {sample ? <p className="lp-sample-note">Sample names, shown until real clients and partners are added.</p> : null}
       <ul className="ws-grid ws-logos">
@@ -694,7 +657,7 @@ function HomeQuotes({ site }: { site: PublicSite }) {
   return (
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
       {sample ? null : <p className="lp-kicker">What customers say</p>}
-      <h2 id="lp-quotes-title">{sample ? "Reviews" : "What customers say"}</h2>
+      <h2 id="lp-quotes-title">{sample ? "What teams say" : "What customers say"}</h2>
       {sample ? <p className="lp-sample-note">Sample reviews, shown until real customer reviews are added.</p> : null}
       <div className="ws-grid ws-quotes">
         {quotes.map((item) => (
@@ -715,7 +678,7 @@ function HomeQuotes({ site }: { site: PublicSite }) {
   );
 }
 
-/** Primary header links. About us and FAQs sit here; the other company pages sit in the Company menu. */
+/** Primary header links. About us opens a menu of every company page. */
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About us" },
@@ -725,16 +688,18 @@ export const NAV_LINKS = [
   { href: "/faq", label: "FAQs" },
 ];
 
-/** About us in the header: a dropdown like Company's, with the About page and its main sections. */
+/**
+ * About us in the header: one dropdown for every company page (the About page and its main sections, then the
+ * other company pages). There used to be a second "Company" menu beside it; the two are now one.
+ */
 const ABOUT_LINKS = [
   { href: "/about", label: "About Mayfly", text: "Who we are and what we build" },
   { href: "/about#ws-story", label: "Our story", text: "Why Mayfly was built" },
   { href: "/about#ws-mission", label: "Mission and values", text: "What we work toward" },
   { href: "/about#ws-team", label: "Leadership", text: "The people behind Mayfly" },
-  { href: "/about#ws-achievements", label: "Milestones", text: "What we have done so far" },
 ];
 
-/** Company pages in the header menu, on desktop and on a phone. About us and FAQs are header links. */
+/** The other company pages: in the About us menu on desktop, and in the Company group of the phone menu. */
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
@@ -987,7 +952,18 @@ function AccountDropdown() {
   );
 }
 
-function NavDropdown({ label, items, pagePath }: { label: string; items: { href: string; label: string; text: string }[]; pagePath?: string }) {
+function NavDropdown({
+  label,
+  items,
+  pagePath,
+  wide = false,
+}: {
+  label: string;
+  items: { href: string; label: string; text: string }[];
+  pagePath?: string;
+  /** Lay the links out in two columns (a long menu). */
+  wide?: boolean;
+}) {
   const ref = useDropdown();
   const here = (href: string) => Boolean(pagePath) && (pagePath === href || Boolean(pagePath?.startsWith(`${href}/`)));
   // Desktop uses a fine pointer, so the menu opens on hover. A click would toggle it shut again.
@@ -1017,7 +993,7 @@ function NavDropdown({ label, items, pagePath }: { label: string; items: { href:
           <path d="m6 9 6 6 6-6" />
         </svg>
       </summary>
-      <div className="lp-res-menu">
+      <div className="lp-res-menu" data-wide={wide ? "1" : undefined}>
         {items.map((item) => (
           <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>
             <strong>{item.label}</strong>
@@ -1049,14 +1025,13 @@ export function NavLinks({
         const href = (onContactPage || offHome) && link.href.startsWith("#") ? `/${link.href}` : link.href;
         const onThisPage = link.href === "/" ? here === "/" : isPage && (here === link.href || here.startsWith(`${link.href}/`));
         const active = onThisPage || (!isPage && link.href !== "/" && !onContactPage && !offHome && current === link.href.slice(1));
-        if (link.href === "/about") return <NavDropdown key={link.href} label={link.label} items={ABOUT_LINKS} pagePath={pagePath} />;
+        if (link.href === "/about") return <NavDropdown key={link.href} label={link.label} items={[...ABOUT_LINKS, ...COMPANY_LINKS]} pagePath={pagePath} wide />;
         return (
           <a key={link.href} href={href} aria-current={active ? (onThisPage ? "page" : "location") : undefined}>
             {link.label}
           </a>
         );
       })}
-      <NavDropdown label="Company" items={COMPANY_LINKS} pagePath={pagePath} />
     </nav>
   );
 }

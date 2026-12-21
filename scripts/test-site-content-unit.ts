@@ -68,10 +68,23 @@ async function main() {
     assert.equal(pub.clients.length + pub.jobs.length + pub.testimonials.length, 0, "sample clients, jobs and reviews stay off the public site");
   });
 
+  check("older Services text loses its repeated list, and Setup help gets a button once", () => {
+    const oldBody =
+      "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link and click through the change.\n\n- Previews sleep when nobody visits and wake on the next visit\n- Feedback pins let reviewers comment on the page itself\n- Previews are removed when the pull request is merged or closed";
+    const services = c.defaultServices().map((s) => (s.id === "svc-previews" ? { ...s, body: oldBody } : { ...s, ctaLabel: "", ctaHref: "" }));
+    const old = c.asSite({ services });
+    const previews = old.services.find((s) => s.id === "svc-previews");
+    const setup = old.services.find((s) => s.id === "svc-setup");
+    assert.ok(previews && !String(previews.body).includes("\n- "), "the repeated bullet list is gone");
+    assert.equal(setup?.ctaHref, "/contact", "Setup help gets a Contact button");
+    const removed = c.asSite({ services, samples: ["setup-cta"] });
+    assert.ok(!removed.services.find((s) => s.id === "svc-setup")?.ctaHref, "a button an editor removed stays removed");
+  });
+
   check("sample clients are added once to content saved before they existed", () => {
     const old = c.asSite({ clients: [] });
     assert.ok(old.clients.length > 0 && old.clients.every((t) => t.sample === true), "old content with no clients gets the samples");
-    assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more"]);
+    assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more", "setup-cta"]);
     assert.ok(old.posts.some((t) => t.sample === true), "old content with no posts gets the sample posts");
     assert.ok(old.posts.some((t) => t.id === "post-asleep"), "and the illustrated articles");
     assert.ok(old.jobs.length > 0 && old.jobs.every((t) => t.sample === true && t.open === false), "and closed sample jobs");
