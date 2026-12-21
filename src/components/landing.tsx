@@ -368,7 +368,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         <p className="lp-vision-text">
           Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next visit. You pay only for the hours a preview is awake.
         </p>
-        <a className="lp-vision-more" href="/about">
+        <a className="lp-vision-more" href="/about" aria-label="Read more about Mayfly">
           Read more
         </a>
       </section>
@@ -398,7 +398,9 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                       <h3>{String(item.name ?? "")}</h3>
                       <p>{String(item.summary ?? "")}</p>
                       {price ? <p className="lp-service-price">{price}</p> : null}
-                      <a href={label === "Start free" ? startHref : href}>{label}</a>
+                      <a href={label === "Start free" ? startHref : href} aria-label={`${label}: ${String(item.name ?? "")}`}>
+                        {label}
+                      </a>
                     </li>
                   );
                 })}
@@ -1106,9 +1108,28 @@ const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
 export const FooterSignedInContext = createContext(false);
 
+/** Remembers, in this browser, that the intro has played once. */
+const INTRO_SEEN_KEY = "mayfly-intro-played";
+
+function introSeen() {
+  try {
+    return window.localStorage.getItem(INTRO_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markIntroSeen() {
+  try {
+    window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {}
+}
+
 /**
- * The intro plays once over the hero picture, then the picture is shown. It does not loop or replay.
- * Browsers may block sound until someone unmutes. Reduced motion waits for Play. Old links to /#video still land here.
+ * The intro plays once over the hero picture, the first time this browser opens the home page, then the picture is
+ * shown with a "Watch the video" button. Later visits start on the picture and don't download the video until that
+ * button is pressed. Browsers may block sound until someone unmutes. Reduced motion waits for Play. Old links to
+ * /#video still play it.
  */
 function HeroVideo() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -1118,9 +1139,13 @@ function HeroVideo() {
   const [active, setActive] = useState(false);
   const [muted, setMuted] = useState(true);
   const [needsPlay, setNeedsPlay] = useState(false);
+  const [done, setDone] = useState(false);
 
   function showPicture() {
     finished.current = true;
+    playing.current = false;
+    markIntroSeen();
+    setDone(true);
     const video = videoRef.current;
     if (video) {
       video.loop = false;
@@ -1130,6 +1155,19 @@ function HeroVideo() {
     setActive(false);
     setMuted(false);
     setNeedsPlay(false);
+  }
+
+  /** "Watch the video" on the picture: back to the video, from the start, with sound. */
+  function replay() {
+    const video = videoRef.current;
+    if (!video) return;
+    finished.current = false;
+    wrapRef.current?.parentElement?.removeAttribute("data-video");
+    setDone(false);
+    try {
+      video.currentTime = 0;
+    } catch {}
+    void playVideo(true);
   }
 
   async function playVideo(fromGesture: boolean) {
@@ -1180,8 +1218,11 @@ function HeroVideo() {
     video.loop = false;
     video.muted = true;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (window.location.hash === "#video") wrap.scrollIntoView({ block: "center" });
-    if (reduce && window.location.hash !== "#video") {
+    const asked = window.location.hash === "#video";
+    if (asked) wrap.scrollIntoView({ block: "center" });
+    if (introSeen() && !asked) {
+      showPicture();
+    } else if (reduce && !asked) {
       setNeedsPlay(true);
     } else {
       void playVideo(false);
@@ -1206,18 +1247,19 @@ function HeroVideo() {
   }, []);
 
   return (
+    <>
     <div className="lp-hero-video" id="video" ref={wrapRef} data-active={active ? "1" : undefined}>
       <video
         ref={videoRef}
         src="/media/mayfly-intro.mp4"
         poster="/media/mayfly-intro-poster.jpg"
-        preload="auto"
+        preload="none"
         muted
-        autoPlay
         playsInline
         controls={active}
         loop={false}
         onEnded={showPicture}
+        onPlaying={markIntroSeen}
         aria-label="Mayfly in 3 minutes, a narrated video"
       />
       {needsPlay ? (
@@ -1249,6 +1291,17 @@ function HeroVideo() {
         </button>
       ) : null}
     </div>
+    {done ? (
+      <button type="button" className="lp-hero-replay" onClick={replay}>
+        <span className="lp-hero-replay-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+            <path d="M8 5.5v13l10.5-6.5z" />
+          </svg>
+        </span>
+        Watch the video <small>3:02</small>
+      </button>
+    ) : null}
+    </>
   );
 }
 

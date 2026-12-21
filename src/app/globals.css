@@ -12065,3 +12065,22 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .lp-clients .ws-logo-card, .lp-quotes .ws-quote { position: relative; }
 .lp-clients .ws-logo-card > .ws-sample, .lp-quotes .ws-quote > .ws-sample { position: absolute; top: 0.9rem; right: 0.9rem; margin: 0 !important; }
 .lp-quotes .ws-quote[data-sample] { padding-top: 2.9rem; }
+
+/* Speed check (Dec 2026): the plan cards load after the page, so their placeholder holds a screen's height and the
+   cost calculator below doesn't jump down when they arrive (layout shift). */
+.pr-loading { min-height: 100vh; }
+/* The currency note's Contact us link on the dark Pricing header was dark green on navy (contrast 2.45). */
+.pr-ws-hero .lp-currency-note a { color: #3ddbb0; }
+
+/* Home intro (Dec 2026): it plays once per browser, then the picture shows with this button to watch it again. */
+.lp .lp-hero-grid .lp-hero-replay { grid-area: 1 / 1; }
+.lp-hero-replay {
+  position: relative; z-index: 3; align-self: end; justify-self: start; margin: 0.7rem;
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.75rem 0.3rem 0.3rem;
+  border: 0; border-radius: 999px; background: rgba(7, 26, 22, 0.85); color: #fff; line-height: 1.2;
+  font: inherit; font-weight: 700; font-size: 0.8rem; cursor: pointer; box-shadow: 0 8px 24px rgba(7, 26, 22, 0.3);
+}
+.lp-hero-replay small { color: #b9cbc5; font-weight: 600; }
+.lp-hero-replay-icon { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding-left: 2px; border-radius: 999px; background: #3ddbb0; color: #06281f; }
+.lp-hero-replay:hover .lp-hero-replay-icon { transform: scale(1.06); }
+.lp-hero-replay:focus-visible { outline: 3px solid #3ddbb0; outline-offset: 2px; }

@@ -151,6 +151,11 @@ if [ "$mem_mb" -lt 4000 ] && [ -z "$(swapon --show --noheadings)" ]; then
 fi
 
 say "Finding this server's public address"
+# Your own domain: MAYFLY_HOST=mayfly.example.com in .env.local (pointed at this server with a DNS A record) is
+# remembered, so later runs keep it. A MAYFLY_HOST given on the command line wins.
+if [ -z "${MAYFLY_HOST:-}" ] && [ -f .env.local ]; then
+  MAYFLY_HOST=$(grep -m1 '^MAYFLY_HOST=' .env.local | cut -d= -f2- | tr -d "\"' " || true)
+fi
 if [ -n "${MAYFLY_HOST:-}" ]; then
   host="$MAYFLY_HOST"
 else
