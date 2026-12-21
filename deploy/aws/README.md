@@ -237,6 +237,24 @@ A stopped and restarted EC2 server gets a new public IP, so its sslip.io address
 4. Run `bash deploy/aws/setup.sh` again. Caddy gets the HTTPS certificate by itself once DNS points at the server. Later runs keep the domain.
 5. Change the old address to the new one everywhere it was pasted: the GitHub webhook and GitHub App or OAuth App (callback `https://<domain>/api/auth/github/callback`), and the Razorpay webhook.
 
+## Send email (Amazon SES)
+
+With email set up, clients can reset a forgotten password themselves ("Forgot your password?" on Sign in), sign in with a one-time email link, and get the weekly summary. Without it, the admin makes reset links in Admin → Accounts and sends them by hand.
+
+1. In the AWS console, open **Amazon SES** in the same region as the server (Mumbai is `ap-south-1`).
+2. **Identities → Create identity → Domain**, enter your domain (for example `mayflypreviews.cv`) and keep **Easy DKIM** on. Add the three CNAME records it shows at your DNS provider. Wait until the identity says **Verified**.
+3. New SES accounts are in the *sandbox*: they can only send to addresses you have verified. Choose **Account dashboard → Request production access** (say it's for password-reset and sign-in emails to your own users). Approval usually takes about a day.
+4. **SMTP settings → Create SMTP credentials**. Save the user name and password it shows (the password is shown once).
+5. Add two lines to `~/mayfly/.env.local`. In the password, write `/` as `%2F`, `+` as `%2B` and `=` as `%3D`:
+
+   ```bash
+   SMTP_URL=smtp://SMTP_USER_NAME:SMTP_PASSWORD@email-smtp.ap-south-1.amazonaws.com:587
+   REPORT_EMAIL_FROM=Mayfly <hello@mayflypreviews.cv>
+   ```
+
+6. Apply it: `sudo docker compose -f docker-compose.yml -f deploy/aws/docker-compose.aws.yml up -d mayfly` (a restart isn't enough).
+7. Check: on the Sign in page, type your own email and choose **Forgot your password?**. The email should arrive within a minute. If not, `logs --tail=50 mayfly` (see Logs) shows why.
+
 ## When the test is over
 
 1. Remove or switch off the webhooks on GitHub.

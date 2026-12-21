@@ -1,7 +1,7 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion } from "@/lib/accounts";
+import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, githubState, issueUserSession, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, USER_SESSION_SECONDS, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion, claimedByEmailOwner } from "@/lib/accounts";
 import { checkAdmin, originMatchesHost } from "@/lib/admin";
-import { findResetLink } from "@/lib/reset-links";
+import { findResetLink, newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
 import { claimPending, reposOf } from "@/lib/ownership";
 import { getConfig } from "@/lib/config";
@@ -524,6 +524,60 @@ authRouter.get(
 // Reset links: 20 tries per sender in 10 minutes.
 const resetPerSender = createLimiter(20, 10 * 60 * 1000);
 
+/**
+ * POST /api/auth/forgot { email }: emails a one-time link (1 hour) to set a new password. Needs email set up on the
+ * server (SMTP_URL and REPORT_EMAIL_FROM). The answer is the same whether or not an account has that email, and the
+ * email is sent after answering, so neither the reply nor its timing says who has an account.
+ */
+authRouter.post(
+  "/api/auth/forgot",
+  withJson,
+  asyncHandler(async (req, res) => {
+    if (!accountsReady()) {
+      sendJson(res, { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, 503);
+      return;
+    }
+    const email = cleanEmail((req.body as { email?: unknown } | undefined)?.email);
+    if (!email) {
+      sendJson(res, { ok: false, code: "invalid", field: "email", error: "Enter a valid email address." }, 400);
+      return;
+    }
+    const devLinks = devLinksOn();
+    const mail = mailSettings();
+    if (!mail.ok && !devLinks) {
+      sendJson(res, { ok: false, code: "no_email", error: "Email isn't set up on this server yet. Ask us through Contact us for a reset link." }, 503);
+      return;
+    }
+    if (!perAddress(email) || !perSender(req.ip ?? "unknown") || !overall("all")) {
+      sendJson(res, { ok: false, code: "rate_limited", error: "Too many emails just now. Try again in a few minutes." }, 429);
+      return;
+    }
+    const made = await exclusive(async () => {
+      const state = await loadState();
+      const user = state.users?.find((item) => item.email === email);
+      if (!user) return null;
+      const { token, link } = newResetLink(user.id, Date.now(), { byEmail: true });
+      state.resetLinks = withResetLink(state.resetLinks, link);
+      logAccount(state, { accountId: accountIdOf(state.users, user.id), actorId: user.id, kind: "reset_link_made", detail: `${user.name} asked for a password reset email` });
+      await saveState(state);
+      return { token, user };
+    });
+    const url = made ? `${baseUrl()}/reset?token=${encodeURIComponent(made.token)}` : null;
+    sendJson(res, { ok: true, ...(devLinks && !mail.ok && url ? { devLink: url } : {}) });
+    if (!made || !url) return;
+    if (!mail.ok) {
+      console.log(`[accounts] password reset link for ${made.user.id}: ${url}`);
+      return;
+    }
+    sendMail(mail.settings.target, {
+      from: mail.settings.from,
+      to: [email],
+      subject: "Reset your Mayfly password",
+      text: `Hi ${made.user.name},\n\nOpen this link to choose a new Mayfly password:\n\n${url}\n\nIt works once, for 1 hour. If you didn't ask for this, you can ignore this email: your password stays the same.`,
+    }).catch((error) => console.error("Password reset email failed", error instanceof Error ? error.message : error));
+  }),
+);
+
 /** GET /api/auth/reset/:token: whose password a reset link is for (no sign-in needed). */
 authRouter.get(
   "/api/auth/reset/:token",
@@ -532,7 +586,7 @@ authRouter.get(
     const link = findResetLink(state.resetLinks, req.params.token);
     const user = link ? state.users?.find((item) => item.id === link.userId) : undefined;
     if (!link || !user) {
-      sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask the Mayfly admin for a new one." }, 404);
+      sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask for a new one with Forgot your password on the Sign in page, or through Contact us." }, 404);
       return;
     }
     sendJson(res, { ok: true, name: user.name, email: user.email ?? null, expiresAt: link.expiresAt });
@@ -564,7 +618,9 @@ authRouter.post(
       const link = findResetLink(state.resetLinks, token);
       const found = link ? state.users?.find((item) => item.id === link.userId) : undefined;
       if (!link || !found) return null;
-      const updated = withNewSessionVersion({ ...found, passwordHash: hashPassword(String(password)), lastSignInAt: new Date().toISOString() });
+      // An emailed link proves the email is theirs, which also settles an account made on the Sign up form.
+      const base = link.byEmail ? claimedByEmailOwner(found) : found;
+      const updated = withNewSessionVersion({ ...base, passwordHash: hashPassword(String(password)), lastSignInAt: new Date().toISOString() });
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
       state.resetLinks = (state.resetLinks ?? []).filter((item) => item.userId !== found.id);
       logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "password_changed", detail: `${found.name} set a new password with a reset link` });
@@ -572,7 +628,7 @@ authRouter.post(
       return updated;
     });
     if (!user) {
-      sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask the Mayfly admin for a new one." }, 404);
+      sendJson(res, { ok: false, code: "not_found", error: "This reset link has expired or was already used. Ask for a new one with Forgot your password on the Sign in page, or through Contact us." }, 404);
       return;
     }
     // A reset link replaces the password, not the second step: with two-step sign-in on, the code is still asked for.

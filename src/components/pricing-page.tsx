@@ -437,7 +437,7 @@ export function PricingPage() {
         ) : null}
 
         {!data ? (
-          error ? null : <p className="help">Loading plans…</p>
+          error ? null : <p className="help pr-loading">Loading plans…</p>
         ) : (
           <>
             {isUser && current ? (

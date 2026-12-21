@@ -12065,3 +12065,9 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .lp-clients .ws-logo-card, .lp-quotes .ws-quote { position: relative; }
 .lp-clients .ws-logo-card > .ws-sample, .lp-quotes .ws-quote > .ws-sample { position: absolute; top: 0.9rem; right: 0.9rem; margin: 0 !important; }
 .lp-quotes .ws-quote[data-sample] { padding-top: 2.9rem; }
+
+/* Speed check (Dec 2026): the plan cards load after the page, so their placeholder holds a screen's height and the
+   cost calculator below doesn't jump down when they arrive (layout shift). */
+.pr-loading { min-height: 100vh; }
+/* The currency note's Contact us link on the dark Pricing header was dark green on navy (contrast 2.45). */
+.pr-ws-hero .lp-currency-note a { color: #3ddbb0; }

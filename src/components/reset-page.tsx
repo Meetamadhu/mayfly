@@ -21,13 +21,13 @@ export function ResetPage() {
     const given = new URLSearchParams(window.location.search).get("token") ?? "";
     setToken(given);
     if (!given) {
-      setProblem("This reset link is incomplete. Ask the Mayfly admin for a new one.");
+      setProblem("This reset link is incomplete. Ask for a new one with Forgot your password on the Sign in page, or through Contact us.");
       return;
     }
     void fetch(`/api/auth/reset/${encodeURIComponent(given)}`, { credentials: "include", cache: "no-store" })
       .then(async (res) => {
         const body = (await res.json().catch(() => null)) as LinkView | null;
-        if (!res.ok || !body?.ok) setProblem(body?.error ?? "This reset link has expired or was already used. Ask the Mayfly admin for a new one.");
+        if (!res.ok || !body?.ok) setProblem(body?.error ?? "This reset link has expired or was already used. Ask for a new one with Forgot your password on the Sign in page, or through Contact us.");
         else setView(body);
       })
       .catch(() => setProblem("Couldn't reach Mayfly. Check your connection and try again."));
