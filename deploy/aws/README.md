@@ -195,6 +195,10 @@ These backups are on the server's own disk, so terminating the server deletes th
 - **Copy them to S3 every day**: make a private S3 bucket, give the server an IAM role that may `s3:PutObject` and `s3:ListBucket` on it, add `BACKUP_S3_URI=s3://<bucket>/mayfly` to `.env.local` and run `setup.sh` again. It installs a daily job that copies `data/backups` there (its log is `/var/log/mayfly-offsite-backup.log`). Preview containers can't use that role: setup.sh blocks them from the metadata address the keys come from. Or
 - **Snapshot the disk daily** with AWS: EC2 → Elastic Block Store → **Lifecycle Manager** → Create lifecycle policy → EBS snapshot policy. Target the volume by a tag you add to it (for example `backup=daily`), schedule **Daily**, and keep a count of 7. Snapshot storage is billed (from your credit on the free plan), and for a disk this size it's small, but check the EBS pricing page.
 
+## Remove all accounts
+
+`bash ~/mayfly/deploy/aws/remove-accounts.sh list` shows every account. `remove` backs up, shows them, asks, and then removes them all; add `--keep <email>` to keep one. Payments and GST invoices stay, unused credit is lost, and the admin sign-in isn't touched. `undo <backup name>` puts everything back as it was in that backup.
+
 ## Security settings setup.sh makes
 
 - **Metadata block.** Preview containers run pull-request code, so they're kept away from AWS's metadata address (169.254.169.254), where an IAM role's keys come from. The `mayfly-block-metadata` service adds the firewall rule after Docker starts, and setup.sh checks it from a test container. For extra safety, also set the instance's metadata "hop limit" to 1: EC2 → Instances → select the server → Actions → Instance settings → **Modify instance metadata options** → IMDSv2 **Required**, hop limit **1**.
