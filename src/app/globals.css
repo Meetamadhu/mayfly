@@ -5156,7 +5156,7 @@ html[data-theme="dark"] .board-sidebar { --sidebar: #070d1d; }
 html[data-app="1"] .pv-head { margin-top: 0; }
 html[data-app="1"] .pv-lede { margin-top: 0; font-size: 0.92rem; }
 
-/* Top bar account menu: who you are, appearance, the intro, sign in or out. */
+/* Top bar account menu: who you are, your account, feedback, sign in or out. */
 .board-account { position: relative; }
 button.board-avatar { min-height: 0; padding: 0; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
 .board-avatar[data-signed-in="false"] { background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
@@ -7188,7 +7188,6 @@ html:not([data-theme="dark"]) .lp-nav .theme-toggle button:hover:not([aria-press
 html[data-app="1"] .board-app { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 html[data-app="1"] .board-topbar { padding-top: max(0.35rem, env(safe-area-inset-top)); }
 html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inset-bottom)); }
-.board-account-tip { margin: 0.35rem 0.75rem 0.55rem; padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
 /* ══ Contact us (/contact) and Messages (/messages) ═════════════════════════════════════════════════════════════ */
 .ct-hero { border-bottom: 1px solid var(--line); background: radial-gradient(ellipse 60% 120% at 85% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%), var(--surface); }
 .ct-hero-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem 3rem; align-items: center; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 1.9rem 0 1.6rem; }
