@@ -6,7 +6,7 @@ import { MayflyMark } from "@/components/admin-header";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { InstallSheet, OPEN_INSTALL_EVENT, useInstallOffer } from "@/components/install-sheet";
+import { InstallSheet } from "@/components/install-sheet";
 import { AppFooter, FooterSignedInContext, LandingFooter, SiteHeader } from "@/components/landing";
 import { markInternalTraffic } from "@/lib/analytics-events";
 import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_MS } from "@/lib/tab-session";
@@ -317,46 +317,24 @@ function PersonIcon() {
 }
 
 /**
- * Top bar, right: one avatar button. Its menu has who you are, light/dark, the intro, and signing in or out, so the
+ * Top bar, right: one avatar button. Its menu has who you are, your account, feedback, and signing in or out, so the
  * top bar keeps its space for search and the page.
  */
-function iosInstallHint() {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (!ios) return false;
-  try {
-    if (window.matchMedia("(display-mode: standalone)").matches) return false;
-  } catch {
-    // Still show the tip.
-  }
-  return true;
-}
-
 export type SignedInUser = { name: string; email?: string; githubLogin?: string; avatarUrl?: string };
 
 function AccountMenu({
   signedIn,
   onSignOut,
   user,
-  accountOwner = false,
   onUserSignOut,
 }: {
   signedIn: boolean;
   onSignOut: () => void;
   user: SignedInUser | null;
-  /** The signed-in client owns their account (not a team member), so they have the welcome checklist. */
-  accountOwner?: boolean;
   onUserSignOut: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [showIosTip, setShowIosTip] = useState(false);
-  const installOffer = useInstallOffer();
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    setShowIosTip(iosInstallHint());
-  }, []);
-
   useEffect(() => {
     if (!open) return;
     function onDown(event: MouseEvent) {
@@ -407,41 +385,6 @@ function AccountMenu({
               <span>{sub}</span>
             </span>
           </div>
-          <a className="board-account-item" href="/about">
-            About Mayfly
-          </a>
-          <button
-            type="button"
-            className="board-account-item"
-            onClick={() => {
-              setOpen(false);
-              window.dispatchEvent(new Event(SHOW_INTRO_EVENT));
-            }}
-          >
-            How Mayfly works
-          </button>
-          {user && accountOwner ? (
-            <a className="board-account-item" href="/board?welcome=1">
-              Getting started
-            </a>
-          ) : null}
-          {showIosTip ? (
-            <p className="board-account-tip">
-              Add Mayfly to your iPhone home screen: tap Share, then <strong>Add to Home Screen</strong>. It opens full screen like an app.
-            </p>
-          ) : null}
-          {installOffer ? (
-            <button
-              type="button"
-              className="board-account-item"
-              onClick={() => {
-                setOpen(false);
-                window.dispatchEvent(new Event(OPEN_INSTALL_EVENT));
-              }}
-            >
-              Install Mayfly
-            </button>
-          ) : null}
           {user ? (
             <a className="board-account-item" href="/account">
               Your account
@@ -479,11 +422,7 @@ function AccountMenu({
             >
               {user ? "Sign out of admin" : "Sign out"}
             </button>
-          ) : (
-            <a className="board-account-item" href={`/admin/login?next=${encodeURIComponent(typeof window === "undefined" ? "/board" : window.location.pathname)}`}>
-              Admin sign-in
-            </a>
-          )}
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -674,7 +613,6 @@ export function AppShell({
   const [user, setUser] = useState<SignedInUser | null>(null);
   /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
   const [viewAs, setViewAs] = useState(false);
-  const [accountOwner, setAccountOwner] = useState(false);
   /** The admin, or an account the admin gave a website role: shows the Website link (Admin → Website). */
   const [siteAccess, setSiteAccess] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -734,7 +672,6 @@ export function AppShell({
       .then((body: { user?: SignedInUser; viewAs?: boolean; team?: { role?: string } } | null) => {
         if (cancelled) return;
         setUser(body?.user ?? null);
-        setAccountOwner(body?.team?.role === "owner" && body?.viewAs !== true);
         setViewAs(body?.viewAs === true);
       })
       .catch(() => undefined);
@@ -924,7 +861,6 @@ export function AppShell({
       signedIn={adminShown}
       onSignOut={() => void signOut()}
       user={user}
-      accountOwner={accountOwner}
       onUserSignOut={() => void (viewAs ? stopViewing() : userSignOut())}
     />
   );

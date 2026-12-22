@@ -147,10 +147,10 @@ try {
   check(hidden.status === 200 && hidden.json.show === false && hidden.json.hidden === true, "Hide puts it away", hidden.json);
   check((await api("GET", "/api/welcome", undefined, neha)).json.show === false, "it stays hidden on the next visit (any device)");
   const back = await api("DELETE", "/api/welcome/hide", undefined, neha);
-  check(back.status === 200 && back.json.show === true, "the account menu's Getting started brings it back", back.json);
+  check(back.status === 200 && back.json.show === true, "opening the checklist again brings it back", back.json);
 
   const docs = await fetch(`${BASE}/docs/quickstart`);
-  check(docs.status === 200 && (await docs.text()).includes("in the account menu brings it back"), "the Quickstart mentions the checklist");
+  check(docs.status === 200 && (await docs.text()).includes("/board?welcome=1"), "the Quickstart mentions the checklist");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));
