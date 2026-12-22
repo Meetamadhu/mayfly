@@ -12240,9 +12240,10 @@ html:not([data-theme="dark"]) .lp .lp-proof-lede { color: #334155; }
 html:not([data-theme="dark"]) .lp > .lp-services { background: #ffffff; }
 html:not([data-theme="dark"]) .lp > .lp-band-how { background: #e8f1f6; }
 html:not([data-theme="dark"]) .lp > .lp-band-plans { background: #ffffff; }
-html:not([data-theme="dark"]) .lp > .lp-clients { background: #e8f1f6; }
-html:not([data-theme="dark"]) .lp > .lp-quotes { background: #ffffff; }
-html:not([data-theme="dark"]) .lp > .lp-faq { background: #e8f1f6; }
+html:not([data-theme="dark"]) .lp > .lp-band-getapp { background: #e8f1f6; }
+html:not([data-theme="dark"]) .lp > .lp-clients { background: #ffffff; }
+html:not([data-theme="dark"]) .lp > .lp-quotes { background: #e8f1f6; }
+html:not([data-theme="dark"]) .lp > .lp-faq { background: #ffffff; }
 /* Closing band: text on the left, buttons on the right, filling the width. */
 .lp .lp-final .lp-final-head { width: 100%; justify-content: space-between; align-items: center; margin-bottom: 0; }
 .lp .lp-final .lp-final-text { display: grid; gap: 0.75rem; }
@@ -12290,4 +12291,49 @@ html:not([data-theme="dark"]) .lp > .lp-faq { background: #e8f1f6; }
     padding-block: 0;
     line-height: 1.2;
   }
+}
+
+/* ═════════ Home: the app section (Dec 2026) ═════════
+   Copy and an orange Download APK button on the left, a drawn phone rising from the card's bottom edge on the right. */
+.lp .lp-getapp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 2.5rem;
+  align-items: center;
+  padding: 0 3rem;
+  overflow: hidden;
+  border: 1px solid #1d2c4a;
+  border-radius: 18px;
+  background: #0b1633;
+}
+.lp .lp-getapp-copy { display: grid; justify-items: start; gap: 1rem; padding: 2.75rem 0; }
+.lp .lp-getapp-copy > * { margin: 0; }
+:root body .lp .lp-getapp .lp-getapp-copy .lp-kicker { color: #8ff0cf; }
+html .lp .lp-getapp-copy h2 { color: #ffffff; font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0.02em; }
+.lp .lp-getapp-copy > p:not(.lp-kicker) { max-width: 32rem; color: #c0cbe0; line-height: 1.6; }
+.lp .lp-getapp-copy > .lp-getapp-note { font-size: 0.88rem; }
+html .lp .lp-getapp .lp-getapp-btn { gap: 0.55rem; border: 1.5px solid #f5892a; background: #f5892a; color: #2b1300; }
+html .lp .lp-getapp .lp-getapp-btn:hover { border-color: #ffa04a; background: #ffa04a; color: #2b1300; }
+html .lp .lp-getapp .lp-getapp-btn:focus-visible { outline: 2px solid #ffa04a; outline-offset: 3px; }
+.lp .lp-getapp-phone {
+  align-self: end;
+  height: 17rem;
+  margin-top: 2.5rem;
+  padding: 0.6rem 0.6rem 0;
+  border: 1px solid #34466c;
+  border-bottom: 0;
+  border-radius: 2rem 2rem 0 0;
+  background: #050a18;
+}
+.lp .lp-getapp-screen { display: grid; align-content: start; gap: 0.6rem; height: 100%; padding: 1.5rem 0.9rem 0; border-radius: 1.45rem 1.45rem 0 0; background: #f4f6f8; color: #0f172a; }
+.lp .lp-getapp-screen > b { font-size: 1.1rem; }
+.lp .lp-getapp-row { display: flex; align-items: center; gap: 0.55rem; padding: 0.75rem; border: 1px solid #d5dee8; border-radius: 10px; background: #ffffff; font-size: 0.86rem; font-weight: 600; }
+.lp .lp-getapp-row > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+.lp .lp-getapp-row[data-state="awake"] > i { background: #1aa57f; }
+.lp .lp-getapp-row > small { margin-left: auto; color: #475569; font-size: 0.76rem; font-weight: 500; }
+@media (max-width: 760px) {
+  .lp .lp-getapp { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 1.35rem; }
+  .lp .lp-getapp-copy { padding: 1.75rem 0 0; }
+  .lp .lp-getapp .lp-getapp-btn { width: 100%; justify-content: center; }
+  .lp .lp-getapp-phone { justify-self: center; width: min(16rem, 100%); height: 14rem; margin-top: 1.75rem; }
 }

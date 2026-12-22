@@ -1,8 +1,8 @@
 import { AppShell } from "@/components/app-shell";
 
 /**
- * Mayfly on your phone: the Android download and the iPhone home-screen steps. This used to be a section of the home
- * page; it moved here (linked from the footer) so the home page runs straight from Plans to the FAQ and sign-up.
+ * Mayfly on your phone: the Android download and the iPhone home-screen steps. The home page's app
+ * section and the footer link here.
  */
 export function AppDownloadPage() {
   return (
