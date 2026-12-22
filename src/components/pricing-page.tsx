@@ -33,6 +33,8 @@ type Overview = {
   payments?: { enabled: boolean; mode: "test" | "live" | null; planStartCredit: number; problem?: string | null };
 };
 
+type Session = { signedIn?: boolean; admin?: boolean; team?: { role: "owner" | "admin" | "member" } };
+
 /** Hours in an average month, for "a month always on". */
 const MONTH_HOURS = 730;
 
@@ -205,6 +207,8 @@ export function PricingPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [isUser, setIsUser] = useState(false);
+  /** In someone else's team: the owner chooses and pays for the plan, and the server refuses anyone else. */
+  const [inTeam, setInTeam] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [picked, setPicked] = useState<Plan | null>(null);
@@ -228,11 +232,12 @@ export function PricingPage() {
         fetch("/api/plan", { cache: "no-store" }).then(async (res) => ({ ok: res.ok, body: (await res.json().catch(() => ({}))) as Overview & { ok?: boolean } })),
         // A signed-in user manages their own plan and credit; an admin the server's.
         fetch("/api/auth/session", { credentials: "include", cache: "no-store" })
-          .then((res) => res.json() as Promise<{ signedIn?: boolean; admin?: boolean }>)
-          .catch(() => ({ signedIn: false, admin: false })),
+          .then((res) => res.json() as Promise<Session>)
+          .catch((): Session => ({ signedIn: false, admin: false })),
       ]);
       setSignedIn(Boolean(session.signedIn || session.admin));
       setIsUser(Boolean(session.signedIn));
+      setInTeam(Boolean(session.team && session.team.role !== "owner"));
       if (!plan.ok || !plan.body.ok) {
         setError("Plans didn't load. Refresh the page to try again.");
         return;
@@ -460,11 +465,13 @@ export function PricingPage() {
                 const isCurrent = isUser && plan.id === data.current.id;
                 const featured = plan.id === "payg" && !isCurrent;
                 const up = order(plan.id) > order(data.current.id);
+                // Pay as you go picked (or moved from the server) before payments were set up still needs its first payment.
+                const unpaid = isCurrent && plan.id === "payg" && Boolean(data.payments?.enabled) && data.current.demo !== false;
                 return (
                   <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined} data-featured={featured ? "1" : undefined}>
                     <PlanCardDetails plan={plan} lines badge={isCurrent ? "Your plan" : featured ? "Most popular" : null} />
                     <div className="pr-card-foot">
-                      {isCurrent ? (
+                      {isCurrent && !(unpaid && !inTeam) ? (
                         <button type="button" className="np-secondary pr-pick" disabled>
                           Current plan
                         </button>
@@ -472,17 +479,19 @@ export function PricingPage() {
                         <a className="np-secondary pr-pick" href="/contact">
                           Talk to us about Enterprise
                         </a>
+                      ) : signedIn && isUser && inTeam ? (
+                        <p className="help">Your team owner chooses the plan.</p>
                       ) : signedIn && isUser ? (
                         <button
                           type="button"
-                          className={`${up ? "np-primary" : "np-secondary"} pr-pick`}
+                          className={`${up || unpaid ? "np-primary" : "np-secondary"} pr-pick`}
                           onClick={() => {
                             setCheckoutError(null);
                             setNotice(null);
                             setPicked(plan);
                           }}
                         >
-                          {plan.id === "enterprise" ? "Switch to Enterprise" : up ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`}
+                          {unpaid ? `Start ${plan.name}` : plan.id === "enterprise" ? "Switch to Enterprise" : up ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`}
                         </button>
                       ) : signedIn ? (
                         <p className="help">Chosen on each client account.</p>
@@ -586,7 +595,7 @@ export function PricingPage() {
                 <h2 id="pr-checkout-title">
                   {picked.id === "payg" && data.payments?.enabled ? "Pay with Razorpay" : "Change plan"}
                 </h2>
-                <p>Change to {picked.name}.</p>
+                <p>{picked.id === data.current.id ? `Start ${picked.name}.` : `Change to ${picked.name}.`}</p>
               </div>
               <button type="button" className="ra-close" aria-label="Close" disabled={busy} onClick={() => setPicked(null)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
