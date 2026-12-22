@@ -8865,7 +8865,7 @@ html:not([data-theme="dark"]) .dc-top .theme-toggle button[aria-pressed="true"] 
 .al-kind.al-account { background: #fdecea; color: #9b2c22; }
 [data-theme="dark"] .al-kind.al-password, [data-theme="dark"] .al-kind.al-reset { background: rgba(60, 160, 200, 0.18); color: #9fd6ea; }
 [data-theme="dark"] .al-kind.al-account { background: rgba(220, 80, 60, 0.18); color: #f3a59a; }
-/* Low-credit banner at the top of app pages (CreditBanner in app-shell.tsx). */
+/* Notices above the page (CreditBanner in app-shell.tsx). */
 .credit-banner { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; width: min(1180px, calc(100% - 2.5rem)); margin: 1rem auto 0; padding: 0.7rem 0.9rem; border: 1px solid rgba(217, 119, 6, 0.45); border-left-width: 4px; border-radius: 10px; background: rgba(251, 191, 36, 0.12); color: var(--ink); }
 .credit-banner[data-level="out"] { border-color: rgba(220, 38, 38, 0.45); background: rgba(220, 38, 38, 0.08); }
 .credit-banner > svg { flex: none; color: #b45309; }
@@ -8995,6 +8995,10 @@ button.rp-open { background: none; cursor: pointer; font: inherit; font-size: 0.
 html[data-theme="dark"] .ac-requests .ac-req-warn { color: #fcd34d; }
 .credit-banner[data-level="requests"] { border-color: rgba(43, 181, 143, 0.5); background: rgba(61, 219, 176, 0.1); }
 .credit-banner[data-level="requests"] > svg { color: #0f766e; }
+/* The account's own credit warning, on Billing: red on white in both themes. */
+html .credit-banner.credit-banner[data-credit="1"] { border-color: #b91c1c; background: #fff; color: #b91c1c; }
+html .credit-banner.credit-banner[data-credit="1"] > svg, html .credit-banner[data-credit="1"] .credit-banner-hide { color: #b91c1c; }
+html .credit-banner[data-credit="1"] .credit-banner-link { border-color: #b91c1c; color: #b91c1c; }
 
 /* Landing plans: one highlighted plan (Pay as you go), the others neutral */
 .lp-plans > li { position: relative; }
