@@ -517,17 +517,21 @@ function rupeesShort(amount: number) {
 }
 
 /**
- * Low or used-up credit, shown at the top of every app page (the email warning needs SMTP, which many servers lack).
- * "Hide" lasts for this tab until the credit changes.
+ * Notices above the page. The account's own low or used-up credit shows on /billing only, red on
+ * white; the spending limit and the admin's notices show on every page.
+ * "Hide" lasts for this tab until the numbers change, and is kept apart for Billing, so hiding a notice elsewhere
+ * doesn't hide a credit warning that wasn't there to see.
  */
 function CreditBanner({ active }: { active: AppPage }) {
+  const onBilling = usePathname() === "/billing";
+  const hiddenKey = onBilling ? `${CREDIT_ALERT_HIDDEN}-billing` : CREDIT_ALERT_HIDDEN;
   const [body, setBody] = useState<CreditAlertBody | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     try {
-      setHidden(sessionStorage.getItem(CREDIT_ALERT_HIDDEN));
+      setHidden(sessionStorage.getItem(hiddenKey));
     } catch {
       // Storage can be blocked; the banner just can't stay hidden.
     }
@@ -547,10 +551,10 @@ function CreditBanner({ active }: { active: AppPage }) {
       window.clearInterval(timer);
       window.removeEventListener(BILLING_CHANGED_EVENT, load);
     };
-  }, []);
+  }, [hiddenKey]);
 
   if (!body || active === "signin" || active === "join") return null;
-  const account = body.account;
+  const account = onBilling ? body.account : null;
   const clients = body.lowClients ?? 0;
   const limit = body.limit ?? null;
   const asked = body.repoRequests ?? 0;
@@ -561,7 +565,7 @@ function CreditBanner({ active }: { active: AppPage }) {
   function hide() {
     setHidden(key);
     try {
-      sessionStorage.setItem(CREDIT_ALERT_HIDDEN, key);
+      sessionStorage.setItem(hiddenKey, key);
     } catch {
       // Hidden for this page view only.
     }
@@ -569,7 +573,7 @@ function CreditBanner({ active }: { active: AppPage }) {
 
   const whose = account?.server ? "The server's" : account && !account.canAdd ? "Your team's" : "Your";
   return (
-    <div className="credit-banner" role="status" data-level={limit ? "limit" : (account?.level ?? (clients > 0 ? "clients" : "requests"))}>
+    <div className="credit-banner" role="status" data-credit={account ? "1" : undefined} data-level={limit ? "limit" : (account?.level ?? (clients > 0 ? "clients" : "requests"))}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3 2 20h20L12 3z" />
         <path d="M12 10v4M12 17h.01" />
@@ -613,14 +617,9 @@ function CreditBanner({ active }: { active: AppPage }) {
         ) : null}
       </p>
       <span className="credit-banner-actions">
-        {limit?.canChange && !account?.canAdd && active !== "billing" ? (
+        {limit?.canChange && active !== "billing" ? (
           <a className="credit-banner-add" href="/billing#bl-limit-title">
             Change limit
-          </a>
-        ) : null}
-        {account?.canAdd && active !== "billing" ? (
-          <a className="credit-banner-add" href="/billing">
-            Add credit
           </a>
         ) : null}
         {asked > 0 && active !== "admin" ? (
