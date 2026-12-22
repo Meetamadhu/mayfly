@@ -385,6 +385,12 @@ function AccountMenu({
               <span>{sub}</span>
             </span>
           </div>
+          {/* Website pages have no sidebar, so this is the admin's way back to the pages that do. */}
+          {signedIn ? (
+            <a className="board-account-item" href="/admin">
+              Admin
+            </a>
+          ) : null}
           {user ? (
             <a className="board-account-item" href="/account">
               Your account
