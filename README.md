@@ -229,7 +229,7 @@ A client who owns their account sees a **Getting started** checklist at the top 
 open the first preview, choose a plan or add credit, and (optional) Discord/Slack alerts and inviting the team. Each
 step ticks itself off from the account (`src/lib/welcome.ts`, `GET /api/welcome`); after the first preview it shrinks
 to one line. **Hide** (`POST /api/welcome/hide`) is saved on the account, so it stays hidden on every device;
-**Getting started** in the account menu (`/board?welcome=1`, `DELETE /api/welcome/hide`) brings it back. It goes away
+the link in the Quickstart (`/board?welcome=1`, `DELETE /api/welcome/hide`) brings it back. It goes away
 by itself once the required steps are done. Team members don't get it, and the admin keeps the setup guide. The intro
 slides and the admin setup guide are unchanged.
 
@@ -239,7 +239,7 @@ Each preview records the GitHub username of whoever opened the pull request, and
 
 ## Install as an app, and the Android APK
 
-Mayfly has a web app manifest (`/manifest.webmanifest`) and an apple-touch icon, so Chrome offers **Install app** on desktop and Android, and Safari on iPhone can use Share → **Add to Home Screen** (the account menu reminds you on iOS). Installed on a phone it opens full screen (`display: standalone`) with safe-area padding for the notch. The native APK is Android only; iOS uses the installed web app.
+Mayfly has a web app manifest (`/manifest.webmanifest`) and an apple-touch icon, so Chrome offers **Install app** on desktop and Android, and Safari on iPhone can use Share → **Add to Home Screen**. Installed on a phone it opens full screen (`display: standalone`) with safe-area padding for the notch. The native APK is Android only; iOS uses the installed web app.
 
 The Android APK wraps the site in a Trusted Web Activity built with Bubblewrap. Its settings are in `android/twa-manifest.json` (package `com.meetamadhu.mayfly`, opening `https://mayflypreviews.cv/board`). To build it:
 

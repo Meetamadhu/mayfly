@@ -14,8 +14,8 @@ type WelcomeView = {
 
 /**
  * For a new client (the account owner): the first few things to do, each ticked off by itself from what Mayfly
- * sees on the account (see src/lib/welcome.ts). "Hide" puts it away on every device; "Getting started" in the
- * account menu (/board?welcome=1) brings it back. It goes away by itself once the steps that matter are done.
+ * sees on the account (see src/lib/welcome.ts). "Hide" puts it away on every device; /board?welcome=1
+ * (linked from the Quickstart) brings it back. It goes away by itself once the steps that matter are done.
  *
  * Before the first preview it shows in full. After that, previews are what people come for, so it shrinks to one
  * line that opens the steps on request.
@@ -144,7 +144,7 @@ export function WelcomeChecklist() {
       </ol>
       {!view.show ? (
         <p className="wc-foot">
-          {steps.every((step) => step.done || step.optional) ? "All set. This checklist stays out of the way from now on." : "Hidden: it won't show by itself. Open it again from the account menu."}
+          {steps.every((step) => step.done || step.optional) ? "All set. This checklist stays out of the way from now on." : "Hidden: it won't show by itself. Open it again from the Quickstart in Docs."}
         </p>
       ) : null}
     </section>
