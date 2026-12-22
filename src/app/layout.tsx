@@ -5,7 +5,7 @@ import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import { SignupTracker } from "@/components/signup-tracker";
-import { INTERNAL_TRAFFIC_KEY } from "@/lib/analytics-events";
+import { gaConfigScript } from "@/lib/analytics-events";
 import { gaMeasurementId, googleSiteVerification } from "@/lib/site-analytics";
 import { siteForPages } from "@/lib/site-bridge";
 import { emptySiteSections } from "@/lib/site-content";
@@ -96,7 +96,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <>
             <Script id="mayfly-ga" src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" nonce={nonce} />
             <Script id="mayfly-ga-config" strategy="afterInteractive" nonce={nonce}>
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());var mi=/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname);try{mi=mi||localStorage.getItem("${INTERNAL_TRAFFIC_KEY}")==="1"}catch(e){}gtag("config","${gaId}",mi?{traffic_type:"internal"}:{});`}
+              {gaConfigScript(gaId)}
             </Script>
           </>
         ) : null}
