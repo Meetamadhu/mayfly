@@ -16,7 +16,11 @@ const ok = (value: unknown, message: string) => {
   passed += 1;
 };
 
-ok(assetLinks({}) === null, "nothing set: no asset links (the route answers 404)");
+const published = assetLinks({});
+ok(published?.[0].target.package_name === "com.meetamadhu.mayfly", "nothing set: the published app is vouched for");
+ok(published?.[0].target.sha256_cert_fingerprints.length === 1, "with its one signing key");
+assert.deepEqual(assetLinks({ ANDROID_PACKAGE_NAME: " ", ANDROID_CERT_SHA256: "" }), published);
+passed += 1;
 ok(assetLinks({ ANDROID_PACKAGE_NAME: "com.meetamadhu.mayfly" }) === null, "package without a fingerprint: none");
 ok(assetLinks({ ANDROID_CERT_SHA256: FP }) === null, "fingerprint without a package: none");
 ok(assetLinks({ ANDROID_PACKAGE_NAME: "mayfly", ANDROID_CERT_SHA256: FP }) === null, "a package name needs a dot");
@@ -43,6 +47,7 @@ for (const key of ["fullScopeUrl", "webManifestUrl", "iconUrl", "maskableIconUrl
   ok(new URL(twa[key]).host === twa.host, `${key} is on the app's own site`);
 }
 ok(twa.iconUrl.endsWith("/icons/icon-512.png") && twa.maskableIconUrl.endsWith("/icons/maskable-512.png"), "the app uses the icon names the site serves");
+ok(twa.packageId === published?.[0].target.package_name, "the app being built is the one the site vouches for");
 ok(twa.signingKey.alias === "mayfly", "the signing key alias matches the build");
 
 console.log(`${passed} checks passed`);

@@ -241,14 +241,15 @@ Each preview records the GitHub username of whoever opened the pull request, and
 
 Mayfly has a web app manifest (`/manifest.webmanifest`) and an apple-touch icon, so Chrome offers **Install app** on desktop and Android, and Safari on iPhone can use Share → **Add to Home Screen**. Installed on a phone it opens full screen (`display: standalone`) with safe-area padding for the notch. The native APK is Android only; iOS uses the installed web app.
 
-The Android APK wraps the site in a Trusted Web Activity built with Bubblewrap. Its settings are in `android/twa-manifest.json` (package `com.meetamadhu.mayfly`, opening `https://mayfly-pkgs.onrender.com/board`). To build it:
+The Android APK wraps the site in a Trusted Web Activity built with Bubblewrap. Its settings are in `android/twa-manifest.json` (package `com.meetamadhu.mayfly`, opening `https://mayflypreviews.cv/board`). To build it:
 
 1. Add the icons to `public/icons` and deploy, so `/icons/icon-512.png` and `/icons/maskable-512.png` load on that site.
 2. Create a signing key once and keep a backup of it, because every later version must be signed with the same key or phones refuse the update. On any machine with Docker:
    `docker run --rm -it -v "$PWD":/k -w /k eclipse-temurin:17 keytool -genkeypair -v -keystore mayfly.keystore -alias mayfly -keyalg RSA -keysize 2048 -validity 10000`
 3. Add two repository secrets: `ANDROID_KEYSTORE_BASE64` (the output of `base64 -w0 mayfly.keystore`) and `ANDROID_KEYSTORE_PASSWORD`. Add `ANDROID_KEY_PASSWORD` only if you gave the key its own, different password.
 4. Run **Actions → Android app → Run workflow** with a version number. The signed APK is attached to the run, and the run summary shows the key's fingerprint.
-5. On the site the app opens, set `ANDROID_PACKAGE_NAME=com.meetamadhu.mayfly` and `ANDROID_CERT_SHA256=<that fingerprint>`. Mayfly then serves `/.well-known/assetlinks.json`, and the app opens full screen without a browser bar.
+5. Put the signed APK at `public/downloads/mayfly.apk`, which is what the site's **Download for Android** button serves.
+6. Mayfly serves `/.well-known/assetlinks.json` for the published app and its key, so the app opens full screen without a browser bar. Only if you built with another package name or key, set both `ANDROID_PACKAGE_NAME` and `ANDROID_CERT_SHA256=<that fingerprint>` on the site the app opens.
 
 The APK only shows what the site serves, so it needs that site to be up. To point it at another address, change `host` and the URLs in `android/twa-manifest.json` and build again.
 
