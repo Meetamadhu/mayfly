@@ -141,7 +141,7 @@ const TITLES: Record<AppPage, string> = {
   testimonials: "Testimonials",
   faq: "FAQs",
   legal: "Legal",
-  app: "Phone app",
+  app: "App",
   notfound: "Page not found",
   error: "Something went wrong",
 };

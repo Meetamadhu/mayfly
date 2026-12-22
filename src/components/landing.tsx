@@ -187,7 +187,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   // "Start free": straight to Create account for visitors; signed-in people go to their previews.
   const startHref = signedIn || userSignedIn ? "/board" : "/signin?tab=signup";
 
-  // The phone app section moved to its own page; old links to /#app go there.
+  // The full app page is /app (the home section links to it); old links to /#app go there.
   useEffect(() => {
     if (window.location.hash === "#app") window.location.replace("/app");
   }, []);
@@ -505,6 +505,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         </section>
       </div>
 
+      <HomeApp />
+
       <HomeClients site={content} />
 
       <HomeQuotes site={content} />
@@ -604,6 +606,49 @@ function fullRows<T>(items: T[]) {
   return items.slice(0, items.length - (items.length % 2));
 }
 
+/** The app, in short. The button opens /app, which has the Android download and the iPhone steps. */
+function HomeApp() {
+  return (
+    <div className="lp-band lp-band-getapp">
+      <section className="lp-section" id="get-app" aria-labelledby="lp-getapp-title">
+        <div className="lp-getapp">
+          <div className="lp-getapp-copy">
+            <p className="lp-kicker">App</p>
+            <h2 id="lp-getapp-title">Mayfly on your phone</h2>
+            <p>Open a preview, see which are awake or asleep, and keep one up for a demo, wherever you are.</p>
+            <a className="lp-btn lp-btn-lg lp-getapp-btn" href="/app">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+              </svg>
+              Download APK
+            </a>
+            <p className="lp-getapp-note">For Android, about 1 MB. On iPhone, add Mayfly to your home screen.</p>
+          </div>
+          <div className="lp-getapp-phone" aria-hidden="true">
+            <div className="lp-getapp-screen">
+              <b>Previews</b>
+              {APP_ROWS.map((row) => (
+                <span key={row.name} className="lp-getapp-row" data-state={row.state}>
+                  <i />
+                  <span>{row.name}</span>
+                  <small>{row.state === "awake" ? "Awake" : "Asleep"}</small>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** The drawn phone in the app section. */
+const APP_ROWS = [
+  { name: "New checkout", state: "awake" },
+  { name: "Search filters", state: "asleep" },
+  { name: "Dark theme", state: "asleep" },
+];
+
 /** Real clients and partners when they exist; otherwise the mock set, labelled as samples. */
 function HomeClients({ site }: { site: PublicSite }) {
   const real = site.clients.filter((c) => c.sample !== true).slice(0, 6);
@@ -692,7 +737,7 @@ const COMPANY_LINKS = [
   { href: "/clients", label: "Clients and partners", text: "Teams we work with" },
   { href: "/testimonials", label: "Testimonials", text: "What customers say" },
   { href: "/careers", label: "Careers", text: "Open roles" },
-  { href: "/app", label: "Phone app", text: "Mayfly on your phone" },
+  { href: "/app", label: "App", text: "Mayfly on your phone" },
 ];
 
 /** Phone menu: the same pages as the header, in short groups. */
@@ -979,7 +1024,7 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
       { href: "/#how", label: "How it works" },
       { href: "/services", label: "Services" },
       { href: "/pricing", label: "Pricing" },
-      { href: "/app", label: "Phone app" },
+      { href: "/app", label: "App" },
     ],
   },
   {
@@ -1281,7 +1326,7 @@ export function LandingFooter(props: { signedIn?: boolean }) {
 }
 
 /**
- * The footer inside the app: one quiet line. The full site footer (How it works, Who it is for, Phone app…) is for
+ * The footer inside the app: one quiet line. The full site footer (How it works, Who it is for, App…) is for
  * the website; inside the app it only pushed the page down.
  */
 export function AppFooter() {
