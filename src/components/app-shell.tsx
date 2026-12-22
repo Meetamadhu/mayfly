@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { MayflyMark } from "@/components/admin-header";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
@@ -843,6 +843,12 @@ export function AppShell({
     (group) => group === "workspace" || (group === "account" ? Boolean(user) || adminShown : adminShown),
   );
 
+  // The desktop sidebar's links, apart from the Admin group's (ADMIN_TABS). The number of rows sets how tall each is, so they all fit.
+  const sideLinks = NAV.filter(
+    (item) => item.side && item.group !== "admin" && visibleGroups.includes(item.group) && ((item.id !== "team" && item.id !== "repos" && item.id !== "password") || Boolean(user)) && (item.id !== "website" || (siteAccess && !adminShown)),
+  );
+  const sideRows = sideLinks.length + (adminShown ? ADMIN_TABS.length : 0);
+
   // Public pages use the header menu only. The sidebar stays on the signed-in product.
   const websiteChrome = websitePage && !bare && !appMode;
 
@@ -915,7 +921,7 @@ export function AppShell({
             Menu
           </button>
         </div>
-        <nav id="board-side-nav" className="board-side-nav" aria-label="Pages">
+        <nav id="board-side-nav" className="board-side-nav" aria-label="Pages" style={{ "--side-rows": sideRows } as CSSProperties}>
           {visibleGroups.map((group) => (
             <div key={group} className="board-side-group" data-group={group}>
               {group === "workspace" ? (
@@ -946,7 +952,7 @@ export function AppShell({
                     </a>
                   ))
                 : null}
-              {NAV.filter((item) => item.side && item.group === group && group !== "admin" && ((item.id !== "team" && item.id !== "repos" && item.id !== "password") || Boolean(user)) && (item.id !== "website" || (siteAccess && !adminShown))).map((item) => (
+              {sideLinks.filter((item) => item.group === group).map((item) => (
                 <a
                   key={item.id}
                   href={item.href}
