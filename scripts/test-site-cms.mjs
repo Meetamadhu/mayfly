@@ -130,7 +130,12 @@ try {
   for (const url of ["/", "/about", "/services", "/pricing", "/blog", "/careers", "/clients", "/testimonials", "/faq", "/contact", "/app"]) {
     check(!/\bsamples?\b/i.test(visible((await page(url)).html)), `${url} never says "sample"`);
   }
-  check((await page("/blog/sample-how-previews-sleep")).status === 404, "a placeholder post has no public page");
+  const blog = await page("/blog");
+  for (const title of ["How a preview falls asleep and wakes up", "Reviewing design changes on a real page", "Paying in rupees with Razorpay"]) {
+    check(blog.html.includes(title), `the blog lists "${title}"`);
+  }
+  const moved = await page("/blog/sample-mayfly-now-in-india");
+  check(moved.status === 200 && moved.html.includes("Every payment on Billing has a receipt") && !/\bsample\b/i.test(visible(moved.html)), "an old blog address leads to the finished article");
   check((await page("/blog/nothing-here")).status === 404, "an unknown blog post is a 404");
 
   // ---------- Who may edit ----------
