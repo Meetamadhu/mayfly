@@ -858,44 +858,52 @@ export function illustratedPosts(): Item[] {
   ];
 }
 
-/**
- * Sample blog posts so the Blog page isn't empty while real posts are written. Each is marked `sample`: the website
- * labels it "Sample". Replace or delete them in Admin → Website → Blog.
- */
-export function defaultPosts(): Item[] {
+/** Short articles without a cover picture. They began as placeholders; see `withArticles` for content saved then. */
+function shortPosts(): Item[] {
   return [
-    ...illustratedPosts(),
     seed("sample-post-1", {
-      slug: "sample-how-previews-sleep",
-      title: "Sample post: how a preview falls asleep and wakes up",
+      slug: "how-a-preview-sleeps-and-wakes",
+      title: "How a preview falls asleep and wakes up",
       category: "article",
-      summary: "Sample text showing how an article looks. It explains, in short, what happens to a preview when nobody is looking.",
-      body: "*This is a sample post. Replace it with a real article in Admin → Website → Blog.*\n\n## Asleep is free\n\nWhen nobody has opened a preview for a while, Mayfly stops it. Nothing runs and nothing is billed.\n\n## Waking up\n\nThe next visit starts it again in a few seconds, so reviewers always see the latest commit.\n\n- Builds happen when a pull request opens or changes\n- Sleeping previews keep their link\n- Merged or closed pull requests lose their preview",
-      author: "Mayfly team (sample)",
+      summary: "What happens to a preview when nobody is looking, in short.",
+      body: "## Asleep is free\n\nWhen nobody has opened a preview for a while, Mayfly stops it. Nothing runs and nothing is billed.\n\n## Waking up\n\nThe next visit starts it again, usually in a few seconds, so reviewers see the latest commit.\n\n- Builds happen when a pull request opens or changes\n- Sleeping previews keep their link\n- Merged or closed pull requests lose their preview",
+      author: "Mayfly team",
       date: "2026-12-10",
-      sample: true,
     }),
     seed("sample-post-2", {
-      slug: "sample-reviewing-design-changes",
-      title: "Sample post: reviewing design changes on a real page",
+      slug: "reviewing-design-changes",
+      title: "Reviewing design changes on a real page",
       category: "industry",
-      summary: "Sample text for an industry update: why designers and testers like clicking through a change instead of reading a diff.",
-      body: "*This is a sample post. Replace it with a real article in Admin → Website → Blog.*\n\nScreenshots miss hover states, phone layouts and slow networks. A live preview shows all of them, and feedback pins put each comment on the exact spot that looks wrong.",
-      author: "Mayfly team (sample)",
+      summary: "Why designers and testers like clicking through a change instead of reading a diff.",
+      body: "Screenshots miss hover states, phone layouts and slow networks. A live preview shows all of them, and feedback pins put each comment on the exact spot that looks wrong.",
+      author: "Mayfly team",
       date: "2026-12-05",
-      sample: true,
     }),
     seed("sample-post-3", {
-      slug: "sample-mayfly-now-in-india",
-      title: "Sample post: paying in rupees with Razorpay",
+      slug: "paying-in-rupees",
+      title: "Paying in rupees with Razorpay",
       category: "news",
-      summary: "Sample text for a company news item, to show how short announcements look on the Blog page.",
-      body: "*This is a sample post. Replace it with real company news in Admin → Website → Blog.*\n\nPlans are priced in Indian rupees and paid through Razorpay, with GST invoices for every payment.",
-      author: "Mayfly team (sample)",
+      summary: "Mayfly is priced in Indian rupees, and payments go through Razorpay.",
+      body: "Plans are priced in Indian rupees and paid through Razorpay.\n\nPay as you go runs on credit you add in advance, and each awake second comes off that credit at the preview size's rate. Sleeping previews use none.\n\nEvery payment on Billing has a receipt.",
+      author: "Mayfly team",
       date: "2026-12-01",
-      sample: true,
     }),
   ];
+}
+
+/** The posts a new website starts with. */
+export function defaultPosts(): Item[] {
+  return [...illustratedPosts(), ...shortPosts()];
+}
+
+/** Websites saved while the short articles were placeholders get the finished text. Posts an editor retitled are left alone. */
+function withArticles(posts: Item[]): Item[] {
+  const articles = new Map(shortPosts().map((post) => [post.id, post]));
+  return posts.map((post) => {
+    const article = articles.get(post.id);
+    if (!article || post.sample !== true || !String(post.title).startsWith("Sample post:")) return post;
+    return { ...post, ...article, createdAt: post.createdAt, updatedAt: post.updatedAt, publishedAt: post.publishedAt ?? article.publishedAt, published: post.published, sample: false };
+  });
 }
 
 /**
@@ -1217,7 +1225,7 @@ export function asSite(raw: unknown): SiteContent {
     if (!site.clients.length) site.clients = defaultClients();
     samples.push("clients");
   }
-  // Likewise the sample blog posts and job openings (Madhu asked for the sample content to be shown, Dec 2026).
+  // Likewise the first blog posts and the sample job openings (Madhu asked for the sample content to be shown, Dec 2026).
   if (!samples.includes("posts")) {
     if (!site.posts.length) site.posts = defaultPosts();
     samples.push("posts");
@@ -1228,6 +1236,7 @@ export function asSite(raw: unknown): SiteContent {
     if (extra.length) site.posts = [...extra, ...site.posts];
     samples.push("posts-images");
   }
+  site.posts = withArticles(site.posts);
   if (!samples.includes("jobs")) {
     if (!site.jobs.length) site.jobs = defaultJobs();
     samples.push("jobs");

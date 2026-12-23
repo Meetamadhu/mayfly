@@ -10316,7 +10316,7 @@ html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 .ws-chips a { padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 550; background: var(--paper); }
 .ws-chips a[aria-current] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .ws-post-card { padding: 0; overflow: hidden; }
-.ws-post-link { display: grid; gap: 0.35rem; height: 100%; padding: 0 0 1.25rem; color: inherit; text-decoration: none; }
+.ws-post-link { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.35rem; height: 100%; padding: 0 0 1.25rem; color: inherit; text-decoration: none; }
 .ws-post-link > :not(.ws-post-cover) { margin-left: 1.25rem; margin-right: 1.25rem; }
 .ws-post-cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 0.6rem; background: linear-gradient(135deg, #0f8f6b, #0b1324); }
 .ws-post-card h2 { margin: 0.2rem 1.25rem 0; font-size: 1.15rem; line-height: 1.3; }

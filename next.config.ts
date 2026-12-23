@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
       { source: "/signup", destination: "/signin?tab=signup", permanent: true },
       { source: "/register", destination: "/signin?tab=signup", permanent: true },
       { source: "/login", destination: "/signin", permanent: true },
+      // The first blog posts had other addresses until December 2026.
+      { source: "/blog/sample-how-previews-sleep", destination: "/blog/how-a-preview-sleeps-and-wakes", permanent: true },
+      { source: "/blog/sample-reviewing-design-changes", destination: "/blog/reviewing-design-changes", permanent: true },
+      { source: "/blog/sample-mayfly-now-in-india", destination: "/blog/paying-in-rupees", permanent: true },
     ];
   },
   async headers() {

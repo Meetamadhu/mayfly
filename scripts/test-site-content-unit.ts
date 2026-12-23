@@ -82,11 +82,23 @@ async function main() {
     assert.ok(!removed.services.find((s) => s.id === "svc-setup")?.ctaHref, "a button an editor removed stays removed");
   });
 
+  check("saved placeholder posts become finished articles, and edited or hidden ones are respected", () => {
+    const old = { id: "sample-post-3", slug: "sample-mayfly-now-in-india", title: "Sample post: paying in rupees with Razorpay", category: "news", summary: "Sample text", body: "This is a sample post.", author: "Mayfly team (sample)", sample: true, published: true, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
+    const saved = (post: Record<string, unknown>) => c.asSite({ posts: [post], samples: ["posts", "posts-images"] });
+    const done = c.publicSite(saved(old)).posts;
+    assert.equal(done.length, 1, "the article shows on the website");
+    assert.equal(done[0].slug, "paying-in-rupees");
+    assert.ok(!/sample/i.test([done[0].title, done[0].summary, done[0].body, done[0].author].join(" ")), "without the word sample");
+    assert.equal(c.publicSite(saved({ ...old, published: false })).posts.length, 0, "a hidden post stays hidden");
+    assert.equal(saved({ ...old, title: "Our own title" }).posts[0].title, "Our own title", "a post an editor retitled is left alone");
+    assert.deepEqual(c.asSite(JSON.parse(JSON.stringify(saved(old)))).posts, saved(old).posts, "saving again changes nothing");
+  });
+
   check("sample clients are added once to content saved before they existed", () => {
     const old = c.asSite({ clients: [] });
     assert.ok(old.clients.length > 0 && old.clients.every((t) => t.sample === true), "old content with no clients gets the samples");
     assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more", "setup-cta"]);
-    assert.ok(old.posts.some((t) => t.sample === true), "old content with no posts gets the sample posts");
+    assert.ok(old.posts.length === 6 && old.posts.every((t) => t.sample !== true), "old content with no posts gets the six articles");
     assert.ok(old.posts.some((t) => t.id === "post-asleep"), "and the illustrated articles");
     assert.ok(old.jobs.length > 0 && old.jobs.every((t) => t.sample === true && t.open === false), "and closed sample jobs");
     const cleared = c.asSite({ clients: [], posts: [], jobs: [], samples: ["clients", "posts", "jobs"] });
