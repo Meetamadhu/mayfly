@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { AppShell, type AppPage } from "@/components/app-shell";
-import { IntroPreviewCards } from "@/components/app-onboarding";
+import { CardSlides } from "@/components/card-slides";
 import { RichText } from "@/components/rich-text";
 import { ApplyForm } from "@/components/site-apply-form";
 import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
@@ -184,7 +184,7 @@ const ABOUT_FACTS = [
   { label: "Sandbox, no card", text: "One project, free, with 30 awake hours a month." },
 ] as const;
 
-/** Picture cards under "Why teams choose Mayfly". The alt text says what each card shows. */
+/** Picture cards beside the page title. The alt text says what each card shows. */
 const ABOUT_CARDS = [
   { src: "/media/about/sleep-and-wake.webp", alt: "How sleep and wake actually work: a pull request becomes a preview, and the preview goes to sleep." },
   { src: "/media/about/two-states-one-link.webp", alt: "Two states, one link: an active preview sleeps after an idle timeout, and a visit wakes it again." },
@@ -209,10 +209,7 @@ export function AboutPage({ site }: { site: PublicSite }) {
         page={page}
         kicker="About us"
         aside={
-          // The same preview cards as the intro ("How Mayfly works") and the home page.
-          <div className="onb-stage">
-            <IntroPreviewCards />
-          </div>
+          <CardSlides cards={ABOUT_CARDS} label="How sleep and wake work" />
         }
       >
         <div className="ws-hero-actions">
@@ -337,17 +334,15 @@ export function AboutPage({ site }: { site: PublicSite }) {
           </section>
         ) : null}
 
-        <ul className="ws-about-cards" aria-label="How sleep and wake work">
-          {ABOUT_CARDS.map((card) => (
-            <li key={card.src}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={card.src} alt={card.alt} width={1080} height={1000} loading="lazy" />
-            </li>
-          ))}
-        </ul>
-
         <section className="ws-section" id="ws-team" aria-labelledby="ws-team-title">
           <h2 id="ws-team-title">Leadership and management</h2>
+          <img
+            className="ws-about-lead-photo"
+            src="/media/about-leadership.jpg"
+            alt="People reviewing a website preview together"
+            width={1280}
+            height={720}
+          />
           {site.team.length ? (
             <ul className="ws-grid ws-team">
               {site.team.map((person) => (
