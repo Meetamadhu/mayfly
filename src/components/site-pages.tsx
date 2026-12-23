@@ -341,7 +341,7 @@ export function AboutPage({ site }: { site: PublicSite }) {
           {ABOUT_CARDS.map((card) => (
             <li key={card.src}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={card.src} alt={card.alt} width={1080} height={1350} loading="lazy" />
+              <img src={card.src} alt={card.alt} width={1080} height={1000} loading="lazy" />
             </li>
           ))}
         </ul>
