@@ -124,7 +124,8 @@ try {
   {
     // Made-up companies and reviews may only appear with the example tag on every card.
     const cards = [...home.html.matchAll(/<(li|figure) class="ws-card (?:ws-logo-card|ws-quote)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
-    check(cards.length === 6 && cards.every((card) => card.includes("Example, not a real customer")), "all six example cards on the home page say they are examples", cards.length);
+    check(cards.length === 6 && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), "all six example cards on the home page say they are examples", cards.length);
+    check(home.html.includes("These companies are examples") && home.html.includes("These reviews are examples"), "both sections say in words that they show examples");
     check(!home.html.includes("Most popular"), "no plan is called the most popular");
     check(/lp-res-dd[\s\S]*?href="\/clients"[\s\S]*?href="\/testimonials"[\s\S]*?href="\/careers"/.test(home.html), "the header's Company menu links to clients, testimonials and careers");
   }
