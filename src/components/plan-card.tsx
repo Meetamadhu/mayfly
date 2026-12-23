@@ -9,7 +9,7 @@ export function PlanTick() {
   );
 }
 
-/** Name, price and blurb. The included lines stay on the pricing page. */
+/** Name, price and blurb. The full list of what is included stays on the pricing page; a free limit always shows. */
 export function PlanCardDetails({
   plan,
   heading: Heading = "h2",
@@ -33,7 +33,10 @@ export function PlanCardDetails({
         <strong>{price.amount}</strong>
         <span>{price.per}</span>
       </p>
-      <p className="pr-blurb">{plan.blurb}</p>
+      <p className="pr-blurb">
+        {plan.blurb}
+        {!lines && plan.freeHours !== null ? ` Includes ${plan.freeHours} awake hours a month.` : null}
+      </p>
       {lines ? (
         <ul className="pr-lines">
           {planLines(plan).map((line) => (

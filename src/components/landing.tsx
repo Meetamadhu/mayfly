@@ -447,7 +447,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               const plan = PLANS[id];
               return (
                 <li key={plan.id} className="pr-card" data-plan={plan.id} data-featured={plan.id === "payg" ? "1" : undefined}>
-                  <PlanCardDetails plan={plan} heading="h3" badge={plan.id === "payg" ? "Most popular" : null} />
+                  <PlanCardDetails plan={plan} heading="h3" />
                   <div className="pr-card-foot">
                     {plan.id === "sandbox" ? (
                       <a className="lp-btn-ghost lp-plan-cta pr-pick" href={startHref}>
@@ -509,7 +509,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
       <HomeClients site={content} />
 
-      <HomeQuotes site={content} />
+      <HomeQuotes site={content} startHref={startHref} />
 
       <section className="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
         <div className="lp-faq-intro">
@@ -561,49 +561,17 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
 const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
 
-/** Mock reviews for the home page until a real customer can be named. */
-const MOCK_TESTIMONIALS = [
-  {
-    id: "mock-1",
-    name: "Asha Raman",
-    role: "Engineering lead",
-    company: "Cedar Labs",
-    quote: "Our reviewers open the preview link straight from the pull request. We stopped scheduling walkthrough calls just to show a change.",
-  },
-  {
-    id: "mock-2",
-    name: "Rohan Mehta",
-    role: "Product designer",
-    company: "Northline Studio",
-    quote: "I can check spacing and copy on a real page before anything is merged, and pin feedback right where it belongs.",
-  },
-  {
-    id: "mock-3",
-    name: "Meera Iyer",
-    role: "QA engineer",
-    company: "Harbor Retail",
-    quote: "Testing each change on its own preview means bugs are found before they reach staging.",
-  },
-];
-
-/** Mock clients and partners for the home page until a real team can be named. */
-const MOCK_CLIENTS: { id: string; name: string; kind: "client" | "partner"; blurb: string; logo: string }[] = [
-  { id: "mock-client-1", name: "Cedar Labs", kind: "client", blurb: "A product team that reviews every pull request on its own preview.", logo: "" },
-  { id: "mock-client-2", name: "Harbor Retail", kind: "client", blurb: "Testers check each change before it reaches staging.", logo: "" },
-  { id: "mock-client-3", name: "Northwind Apps", kind: "client", blurb: "A small team that pays only for the hours its previews are awake.", logo: "" },
-  { id: "mock-partner-1", name: "Northline Studio", kind: "partner", blurb: "A design agency that shares preview links for sign-off.", logo: "" },
-  { id: "mock-partner-2", name: "Linea Hosting", kind: "partner", blurb: "A hosting partner for teams that want previews close to their apps.", logo: "" },
-  { id: "mock-partner-3", name: "Fieldwork Community", kind: "partner", blurb: "A developer community that runs workshops on pull request previews.", logo: "" },
+/** Who Mayfly is for, shown on the home page until a real client or partner can be named. No invented companies. */
+const EARLY_ACCESS: { title: string; text: string }[] = [
+  { title: "Product teams", text: "Review every pull request on its own preview before it merges." },
+  { title: "Testers", text: "Check each change on a running page before it reaches staging." },
+  { title: "Agencies", text: "Send your client a share link, so they can sign off on the real page." },
+  { title: "Partners", text: "Cloud providers and dev-tool makers: let\u2019s talk about working together." },
 ];
 
 function monogram(name: string) {
   const words = name.split(/\s+/).filter((word) => /^[\p{L}\p{N}]/u.test(word));
   return (words.slice(0, 2).map((word) => [...word][0]).join("") || "?").toUpperCase();
-}
-
-/** Drop a trailing card so every row on the home page is a pair. */
-function fullRows<T>(items: T[]) {
-  return items.slice(0, items.length - (items.length % 2));
 }
 
 /** The app, in short. The button opens /app, which has the Android download and the iPhone steps. */
@@ -649,62 +617,85 @@ const APP_ROWS = [
   { name: "Dark theme", state: "asleep" },
 ];
 
-/** Real clients and partners when they exist; otherwise the mock set, labelled as samples. */
+/** Real clients and partners when they exist; otherwise who Mayfly is for, and an invitation to be the first. */
 function HomeClients({ site }: { site: PublicSite }) {
-  const real = site.clients.filter((c) => c.sample !== true).slice(0, 6);
-  const sample = real.length === 0;
-  const items = sample
-    ? MOCK_CLIENTS
-    : real.map((client) => ({
-        id: client.id,
-        name: String(client.name),
-        kind: client.kind === "client" || !client.kind ? "client" : "partner",
-        blurb: typeof client.blurb === "string" ? client.blurb : "",
-        logo: typeof client.logo === "string" ? client.logo : "",
-      }));
-  const shown = fullRows(items).slice(0, 4);
+  const clients = site.clients.filter((c) => c.sample !== true).slice(0, 4);
+  if (!clients.length) {
+    return (
+      <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
+        <h2 id="lp-clients-title">Clients and partners</h2>
+        <p className="lp-early-note">Mayfly is in early access. It&apos;s built for the teams below, and yours could be one of the first listed here.</p>
+        <ul className="ws-grid ws-logos">
+          {EARLY_ACCESS.map((item) => (
+            <li key={item.title} className="ws-card ws-logo-card">
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </li>
+          ))}
+        </ul>
+        <a className="lp-early-link" href="/contact">Become a client or partner</a>
+      </section>
+    );
+  }
   return (
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
-      {sample ? null : <p className="lp-kicker">Clients and partners</p>}
-      <h2 id="lp-clients-title">{sample ? "Clients and partners" : "Teams we work with"}</h2>
-      {/* Mock data must never pass as real customers: a short note, and a label on each card. */}
-      {sample ? <p className="lp-sample-note">Sample names, shown until real clients and partners are added.</p> : null}
+      <p className="lp-kicker">Clients and partners</p>
+      <h2 id="lp-clients-title">Teams we work with</h2>
       <ul className="ws-grid ws-logos">
-        {shown.map((item) => (
-          <li key={item.id} className="ws-card ws-logo-card">
-            {sample ? <span className="ws-sample">Sample</span> : null}
-            {item.logo ? (
+        {clients.map((client) => (
+          <li key={client.id} className="ws-card ws-logo-card">
+            {typeof client.logo === "string" && client.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="ws-logo" src={mediaUrl(item.logo)} alt="" />
+              <img className="ws-logo" src={mediaUrl(client.logo)} alt="" />
             ) : (
               <span className="ws-logo ws-logo-initial" aria-hidden="true">
-                {monogram(item.name)}
+                {monogram(String(client.name))}
               </span>
             )}
-            <h3>{item.name}</h3>
-            {item.blurb ? <p>{item.blurb}</p> : null}
+            <h3>{String(client.name)}</h3>
+            {typeof client.blurb === "string" && client.blurb ? <p>{client.blurb}</p> : null}
           </li>
         ))}
       </ul>
-      {sample ? null : <a href="/clients">See our clients and partners</a>}
+      <a href="/clients">See our clients and partners</a>
     </section>
   );
 }
 
-/** Real featured reviews when they exist; otherwise the mock set, labelled as samples. */
-function HomeQuotes({ site }: { site: PublicSite }) {
-  const real = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 4);
-  const sample = real.length === 0;
-  const quotes = sample ? fullRows(MOCK_TESTIMONIALS) : fullRows(real);
+/** Real featured reviews when they exist; otherwise an invitation to write the first one. */
+function HomeQuotes({ site, startHref }: { site: PublicSite; startHref: string }) {
+  const quotes = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 4);
+  if (!quotes.length) {
+    return (
+      <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
+        <h2 id="lp-quotes-title">Testimonials</h2>
+        <p className="lp-early-note">Reviews from teams using Mayfly will appear here, in their own words. Yours could be the first.</p>
+        <div className="ws-grid ws-quotes">
+          <div className="ws-card ws-quote">
+            <div>
+              <h3>Using Mayfly already?</h3>
+              <p>Tell us what works and what doesn&apos;t. With your permission, we&apos;ll publish your review here.</p>
+            </div>
+            <a className="lp-early-link" href="/contact">Write a review</a>
+          </div>
+          <div className="ws-card ws-quote">
+            <div>
+              <h3>New to Mayfly?</h3>
+              <p>Try it on one project for free, then tell us how it went.</p>
+            </div>
+            <a className="lp-early-link" href={startHref}>Start free</a>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
-      {sample ? null : <p className="lp-kicker">What customers say</p>}
-      <h2 id="lp-quotes-title">{sample ? "What teams say" : "What customers say"}</h2>
-      {sample ? <p className="lp-sample-note">Sample reviews, shown until real customer reviews are added.</p> : null}
+      <p className="lp-kicker">Testimonials</p>
+      <h2 id="lp-quotes-title">What customers say</h2>
       <div className="ws-grid ws-quotes">
         {quotes.map((item) => (
-          <figure key={item.id} className="ws-card ws-quote" data-sample={sample ? "1" : undefined}>
-            {sample ? <span className="ws-sample">Sample review</span> : null}
+          <figure key={item.id} className="ws-card ws-quote">
             <blockquote>“{String(item.quote)}”</blockquote>
             <figcaption>
               <span>
@@ -715,7 +706,7 @@ function HomeQuotes({ site }: { site: PublicSite }) {
           </figure>
         ))}
       </div>
-      {sample ? null : <a href="/testimonials">Read more reviews</a>}
+      <a href="/testimonials">Read more reviews</a>
     </section>
   );
 }

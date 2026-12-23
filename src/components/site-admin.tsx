@@ -891,7 +891,7 @@ function CollectionSection({ spec, view, onView }: SectionProps & { spec: Collec
                   </span>
                   {spec.key === "jobs" && item.published ? <span className="wa-chip">{item.open ? "Taking applications" : "Not taking applications"}</span> : null}
                   {(item.featured && !item.sample) || item.home ? <span className="wa-chip">On home page</span> : null}
-                  {item.sample ? <span className="wa-chip wa-chip-sample">Sample</span> : null}
+                  {item.sample ? <span className="wa-chip wa-chip-sample">Placeholder</span> : null}
                 </div>
                 <div className="wa-list-actions">
                   {spec.key !== "posts" && !filter ? (

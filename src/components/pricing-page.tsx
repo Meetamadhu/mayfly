@@ -469,7 +469,7 @@ export function PricingPage() {
                 const unpaid = isCurrent && plan.id === "payg" && Boolean(data.payments?.enabled) && data.current.demo !== false;
                 return (
                   <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined} data-featured={featured ? "1" : undefined}>
-                    <PlanCardDetails plan={plan} lines badge={isCurrent ? "Your plan" : featured ? "Most popular" : null} />
+                    <PlanCardDetails plan={plan} lines badge={isCurrent ? "Your plan" : null} />
                     <div className="pr-card-foot">
                       {isCurrent && !(unpaid && !inTeam) ? (
                         <button type="button" className="np-secondary pr-pick" disabled>

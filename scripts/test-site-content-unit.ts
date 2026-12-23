@@ -66,6 +66,7 @@ async function main() {
     assert.equal(pub.legal.privacy.published, true);
     assert.equal(typeof pub.legal.privacy.body, "string");
     assert.equal(pub.clients.length + pub.jobs.length + pub.testimonials.length, 0, "sample clients, jobs and reviews stay off the public site");
+    assert.ok(pub.posts.length > 0 && pub.posts.every((t) => t.sample !== true), "sample posts stay off the public site too");
   });
 
   check("older Services text loses its repeated list, and Setup help gets a button once", () => {

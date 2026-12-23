@@ -78,8 +78,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // The server's script nonce (server/middleware/site-headers.ts). Reading it also renders every page per request,
   // which a nonce needs.
   const nonce = (await headers()).get("x-mayfly-nonce") ?? undefined;
-  // Website pages with nothing real to show yet (no posts, no real jobs, clients or reviews): their links
-  // are left out of the header and footer until there is (globals.css, "data-site-empty").
+  // With no blog posts, the Blog link is left out of the header and footer (globals.css, "data-site-empty").
   const empty = emptySiteSections(await siteForPages()).join(" ");
   const gaId = gaMeasurementId();
   return (

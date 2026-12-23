@@ -522,7 +522,7 @@ export const DOC_PAGES: DocPage[] = [
       { p: "Every payment on Billing has a **Receipt**. When the Mayfly team has set up invoicing, each payment also has an **Invoice**: a printable page you can save as PDF, numbered per Indian financial year." },
       { h2: "Your GST details" },
       { p: "On Billing, add your business name, address and GSTIN. They're printed on your invoices. A client in another state is charged IGST; in the same state, CGST and SGST." },
-      { note: "Test payments get a sample invoice marked as not a tax invoice." },
+      { note: "Test payments get a test invoice, marked as not a tax invoice." },
     ],
   },
 

@@ -14,7 +14,7 @@ import type { State } from "./store";
  *   - "unregistered": the seller isn't GST-registered yet, so the invoice shows no GST and says so.
  *
  * Invoice numbers are consecutive per Indian financial year (April to March), e.g. MF/2026-27/0001, and are given to
- * live payments in the order they were paid. Test payments get a sample invoice marked "not a tax invoice".
+ * live payments in the order they were paid. Test payments get a test invoice marked "not a tax invoice".
  */
 
 export const GST_RATE = 18;
@@ -276,7 +276,7 @@ export function invoiceHtml(
   const test = order.mode === "test";
   const amounts = invoiceAmounts(order.amount, settings, buyer.details);
   const registered = settings.mode === "inclusive";
-  const title = test ? "Sample invoice (test payment)" : registered ? "Tax Invoice" : "Invoice";
+  const title = test ? "Test invoice" : registered ? "Tax Invoice" : "Invoice";
   const number = order.invoiceNo ?? (test ? "TEST" : "Not numbered yet");
   const paidAt = order.paidAt ?? order.createdAt;
   const sellerState = stateOfGstin(settings.gstin);
@@ -342,7 +342,7 @@ export function invoiceHtml(
       ${buyerState && registered ? `<div><strong>Place of supply</strong> ${esc(buyerState.name)} (${esc(buyerState.code)})</div>` : ""}
     </div>
   </header>
-  ${test ? `<p class="test">Test payment: this is a sample, not a tax invoice. No money was taken.</p>` : ""}
+  ${test ? `<p class="test">Test payment: this is not a tax invoice. No money was taken.</p>` : ""}
   <section class="parties">
     <div>
       <h2>From</h2>
