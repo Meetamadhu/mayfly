@@ -305,15 +305,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           <div className="lp-shot-wrap lp-product-wrap">
             <ProductPicture />
             <HeroVideo />
-            <details className="lp-video-summary lp-hero-video-summary">
-              <summary>Read a summary</summary>
-              <ol>
-                <li>A pull request opens and Mayfly builds a preview.</li>
-                <li>When nobody visits, the preview sleeps and costs nothing.</li>
-                <li>A reviewer opens the link and the preview wakes.</li>
-                <li>When the pull request is merged or closed, the preview is removed.</li>
-              </ol>
-            </details>
           </div>
         </div>
       </div>
@@ -1123,12 +1114,14 @@ const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
 export const FooterSignedInContext = createContext(false);
 
-/** Remembers, in this browser, that the intro has played once. */
+/** Remembers, until this tab is closed, that the intro has played. */
 const INTRO_SEEN_KEY = "mayfly-intro-played";
 
+/** True when the visitor comes back to Home from another page in the same tab. Opening or refreshing Home is a new load. */
 function introSeen() {
   try {
-    return window.localStorage.getItem(INTRO_SEEN_KEY) === "1";
+    const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return entry?.type !== "reload" && window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
   } catch {
     return false;
   }
@@ -1136,21 +1129,23 @@ function introSeen() {
 
 function markIntroSeen() {
   try {
-    window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+    window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
   } catch {}
 }
 
 /**
- * The intro plays once over the hero picture, the first time this browser opens the home page, then the picture is
- * shown with a "Watch the video" button. Later visits start on the picture and don't download the video until that
- * button is pressed. Browsers may block sound until someone unmutes. Reduced motion waits for Play. Old links to
- * /#video still play it.
+ * The intro plays by itself once when the home page is opened or refreshed. When it ends, the product picture takes
+ * its place with a play button, and the video only plays again when that button is pressed. Coming back to Home from
+ * another page starts on the picture, without downloading the video. Browsers may block sound until someone unmutes.
+ * Reduced motion waits for Play. Old links to /#video still play it.
  */
 function HeroVideo() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const finished = useRef(false);
   const playing = useRef(false);
+  /** Paused because it scrolled out of view, not by the visitor. Only then does it resume by itself. */
+  const scrolledAway = useRef(false);
   const [active, setActive] = useState(false);
   const [muted, setMuted] = useState(true);
   const [needsPlay, setNeedsPlay] = useState(false);
@@ -1247,15 +1242,30 @@ function HeroVideo() {
         if (finished.current || video.ended) return;
         const visible = entries.some((entry) => entry.isIntersecting);
         if (!visible) {
-          if (!video.paused) video.pause();
+          if (!video.paused) {
+            scrolledAway.current = true;
+            video.pause();
+          }
           return;
         }
-        if (playing.current && video.paused) void playVideo(false);
+        if (scrolledAway.current) {
+          scrolledAway.current = false;
+          void video.play().catch(() => {});
+        }
       },
       { threshold: [0] },
     );
     observer.observe(observed);
+    // The "Watch Mayfly in 3 minutes" link beside the picture (tablets) is a play button too.
+    function onWatchLink(event: MouseEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest('a[href="#video"]')) return;
+      event.preventDefault();
+      replay();
+      observed?.scrollIntoView({ block: "center" });
+    }
+    document.addEventListener("click", onWatchLink);
     return () => {
+      document.removeEventListener("click", onWatchLink);
       observer.disconnect();
       video.pause();
     };
@@ -1313,7 +1323,7 @@ function HeroVideo() {
             <path d="M8 5.5v13l10.5-6.5z" />
           </svg>
         </span>
-        Watch the video <small>3:02</small>
+        Play video <small>3:02</small>
       </button>
     ) : null}
     </>
