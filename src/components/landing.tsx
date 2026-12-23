@@ -586,7 +586,7 @@ const EXAMPLE_CLIENTS = [
 ];
 
 function ExampleTag() {
-  return <p className="lp-example">Example, not a real customer</p>;
+  return <p className="lp-example">Example</p>;
 }
 
 function monogram(name: string) {
