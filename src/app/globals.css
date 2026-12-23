@@ -10561,9 +10561,6 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
 .lp-video-dialog-head h2 { margin: 0; font-size: 1.2rem; }
 .lp-video-close { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
 .lp-video-dialog p { margin: 0.75rem 0 0; color: var(--muted); }
-.lp-video-summary { margin: 0.75rem 0 0; }
-.lp-video-summary summary { cursor: pointer; font-weight: 650; }
-.lp-video-summary ol { margin: 0.55rem 0 0; padding-left: 1.2rem; color: var(--muted); line-height: 1.5; }
 .lp-video-dialog .lp-video-frame { aspect-ratio: 16 / 9; }
 .lp-video-dialog video { width: 100%; height: 100%; border-radius: 10px; background: #000; }
 .lp-band-how .lp-who-note { margin-top: 1.75rem; }
@@ -11144,12 +11141,12 @@ html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2
   .lp-service-previews .onb-stage { height: 18.5rem; min-height: 18.5rem; }
 }
 
-/* Hero: the copy on the left, the Previews picture on the right. */
+/* Hero: the copy on the left, the intro video and then the Previews picture, larger, on the right. */
 .lp-hero-grid {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(16rem, 0.95fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(16rem, 1.2fr);
   align-items: center;
   gap: 1.25rem 1.75rem;
   width: min(1120px, calc(100% - 2rem));
@@ -11165,10 +11162,9 @@ html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2
   .lp .lp-hero-grid .lp-hero-facts li { white-space: nowrap; }
 }
 .lp .lp-hero-grid .lp-video-link { display: inline-flex; margin-left: 0; }
-.lp .lp-hero-grid .lp-product-wrap { position: relative; display: grid; width: 100%; margin: 0; }
+.lp .lp-hero-grid .lp-product-wrap { position: relative; display: grid; width: 100%; margin: 0; padding: 0.5rem; }
 .lp .lp-hero-grid .lp-product,
 .lp .lp-hero-grid .lp-hero-video { grid-area: 1 / 1; }
-.lp .lp-hero-grid .lp-hero-video-summary { grid-area: 2 / 1; }
 .lp-product-wrap:not([data-video="done"]) .lp-product { visibility: hidden; }
 .lp-hero-video {
   position: relative;
@@ -11198,11 +11194,10 @@ html[data-theme="dark"] .ac-delete input { background: #0b1322; border-color: #2
   font-weight: 700;
   cursor: pointer;
 }
-.lp-hero-video-summary { margin: 0.75rem 0 0; }
 .lp .lp-hero-grid .lp-hero-watch { display: none; }
 @media (max-width: 980px) {
   .lp-hero-grid { grid-template-columns: minmax(0, 1fr); }
-  .lp .lp-hero-grid .lp-product-wrap { width: min(46rem, 100%); justify-self: center; }
+  .lp .lp-hero-grid .lp-product-wrap { width: 100%; justify-self: center; }
 }
 /* Tablet: picture, then the video link with the buttons beside it, then the facts. */
 @media (min-width: 761px) and (max-width: 980px) {
@@ -12154,16 +12149,16 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 /* The currency note's Contact us link on the dark Pricing header was dark green on navy (contrast 2.45). */
 .pr-ws-hero .lp-currency-note a { color: #3ddbb0; }
 
-/* Home intro (Dec 2026): it plays once per browser, then the picture shows with this button to watch it again. */
+/* Home intro (Dec 2026): it plays once when the page opens, then the picture shows with this button to play it again. */
 .lp .lp-hero-grid .lp-hero-replay { grid-area: 1 / 1; }
 .lp-hero-replay {
   position: relative; z-index: 3; align-self: end; justify-self: start; margin: 0.7rem;
-  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.75rem 0.3rem 0.3rem;
-  border: 0; border-radius: 999px; background: rgba(7, 26, 22, 0.85); color: #fff; line-height: 1.2;
-  font: inherit; font-weight: 700; font-size: 0.8rem; cursor: pointer; box-shadow: 0 8px 24px rgba(7, 26, 22, 0.3);
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 1rem 0.4rem 0.4rem;
+  border: 0; border-radius: 999px; background: rgba(7, 26, 22, 0.9); color: #fff; line-height: 1.2;
+  font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 24px rgba(7, 26, 22, 0.3);
 }
 .lp-hero-replay small { color: #b9cbc5; font-weight: 600; }
-.lp-hero-replay-icon { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding-left: 2px; border-radius: 999px; background: #3ddbb0; color: #06281f; }
+.lp-hero-replay-icon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding-left: 2px; border-radius: 999px; background: #3ddbb0; color: #06281f; }
 .lp-hero-replay:hover .lp-hero-replay-icon { transform: scale(1.06); }
 .lp-hero-replay:focus-visible { outline: 3px solid #3ddbb0; outline-offset: 2px; }
 
@@ -12259,11 +12254,6 @@ html:not([data-theme="dark"]) .lp > .lp-faq { background: #ffffff; }
 .lp .lp-proof > h2#lp-proof-title { margin-bottom: 0.75rem; }
 .lp .lp-proof > .lp-kicker { margin-bottom: 0.75rem; }
 .board-content > .ct-page > .ct-wrap { width: 100%; }
-
-/* Phones and narrow tablets: no "Read a summary" under the hero video. */
-@media (max-width: 980px) {
-  .lp .lp-hero-video-summary { display: none; }
-}
 
 /* ═════════ Sidebar fits its menu (Dec 2026) ═════════
    The box grows with its links, up to the bottom of the window. On shorter windows the rows share the height that is
