@@ -748,10 +748,7 @@ export const NAV_LINKS = [
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
-  { href: "/clients", label: "Clients and partners", text: "Work with us" },
-  { href: "/testimonials", label: "Testimonials", text: "Reviews and feedback" },
   { href: "/careers", label: "Careers", text: "Working at Mayfly" },
-  { href: "/app", label: "App", text: "Mayfly on your phone" },
 ];
 
 /** Phone menu: the same pages as the header, in short groups. */
