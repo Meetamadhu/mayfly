@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { AppShell, type AppPage } from "@/components/app-shell";
-import { CardSlides } from "@/components/card-slides";
+import { CardStack } from "@/components/card-stack";
 import { RichText } from "@/components/rich-text";
 import { ApplyForm } from "@/components/site-apply-form";
 import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
@@ -209,7 +209,7 @@ export function AboutPage({ site }: { site: PublicSite }) {
         page={page}
         kicker="About us"
         aside={
-          <CardSlides cards={ABOUT_CARDS} label="How sleep and wake work" />
+          <CardStack cards={ABOUT_CARDS} label="How sleep and wake work" />
         }
       >
         <div className="ws-hero-actions">

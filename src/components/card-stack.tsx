@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 
 const SECONDS_EACH = 4;
 
+/** Where a card sits in the stack, counted from the one in front. */
+const PLACES = ["front", "mid", "back"] as const;
+
 /**
- * Picture cards shown one at a time in the same place. They change by themselves once round and stop on the first
- * card, and the dots show any card. A pointer or keyboard focus on them pauses the change, picking a card ends it,
- * and it never starts for people who ask for reduced motion.
+ * Three picture cards in a loose, tilted stack. They come to the front one after another, once round, and stop on
+ * the first card. Clicking a card or its dot brings it to the front. A pointer or keyboard focus on them pauses the
+ * change, picking a card ends it, and it never starts for people who ask for reduced motion.
  */
-export function CardSlides({ cards, label }: { cards: readonly { src: string; alt: string }[]; label: string }) {
+export function CardStack({ cards, label }: { cards: readonly { src: string; alt: string }[]; label: string }) {
   const [shown, setShown] = useState(0);
   const [auto, setAuto] = useState(false);
   const [held, setHeld] = useState(false);
@@ -28,6 +31,11 @@ export function CardSlides({ cards, label }: { cards: readonly { src: string; al
     return () => window.clearTimeout(timer);
   }, [auto, held, shown, cards.length]);
 
+  function pick(i: number) {
+    setAuto(false);
+    setShown(i);
+  }
+
   return (
     <div
       className="ws-slides"
@@ -41,7 +49,15 @@ export function CardSlides({ cards, label }: { cards: readonly { src: string; al
       <div className="ws-slides-stage">
         {cards.map((card, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={card.src} src={card.src} alt={card.alt} width={1080} height={1000} data-on={i === shown ? "1" : undefined} aria-hidden={i === shown ? undefined : true} />
+          <img
+            key={card.src}
+            src={card.src}
+            alt={card.alt}
+            width={1080}
+            height={1000}
+            data-place={PLACES[Math.min((i - shown + cards.length) % cards.length, PLACES.length - 1)]}
+            onClick={() => pick(i)}
+          />
         ))}
       </div>
       <div className="ws-slides-dots">
@@ -51,10 +67,7 @@ export function CardSlides({ cards, label }: { cards: readonly { src: string; al
             type="button"
             aria-label={`Show card ${i + 1} of ${cards.length}`}
             aria-current={i === shown ? "true" : undefined}
-            onClick={() => {
-              setAuto(false);
-              setShown(i);
-            }}
+            onClick={() => pick(i)}
           />
         ))}
       </div>

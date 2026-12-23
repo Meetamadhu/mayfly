@@ -10950,11 +10950,19 @@ html:not([data-theme="dark"]) [data-page="about"] .ws-ticks li {
   border-radius: 16px;
   object-fit: cover;
 }
-/* Picture cards beside the title, one at a time (components/card-slides.tsx). */
+/* Picture cards beside the title, in a loose tilted stack (components/card-stack.tsx). */
 .ws-slides { display: grid; gap: 0.5rem; }
-.ws-slides-stage { display: grid; overflow: hidden; border-radius: 16px; background: #fbf0ea; }
-.ws-slides-stage img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; transition: opacity 0.4s ease; }
-.ws-slides-stage img[data-on] { opacity: 1; }
+.ws-slides-stage {
+  position: relative; aspect-ratio: 1 / 0.95; overflow: hidden; border: 1px solid #1d293d; border-radius: 24px;
+  background: radial-gradient(120% 80% at 80% 10%, rgba(61, 214, 165, 0.22), transparent 60%), #020618;
+}
+.ws-slides-stage img {
+  position: absolute; left: 50%; width: 72%; height: auto; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  cursor: pointer; transition: transform 0.5s ease, top 0.5s ease, filter 0.5s ease;
+}
+.ws-slides-stage img[data-place="back"] { top: 6%; z-index: 1; transform: translateX(-63%) rotate(-7deg); filter: brightness(0.72); }
+.ws-slides-stage img[data-place="mid"] { top: 11%; z-index: 2; transform: translateX(-37%) rotate(6deg); filter: brightness(0.86); }
+.ws-slides-stage img[data-place="front"] { top: 25%; z-index: 3; transform: translateX(-50%) rotate(-1.5deg); cursor: default; }
 .ws-slides-dots { display: flex; justify-content: center; }
 .ws-slides-dots button { display: grid; place-items: center; width: 36px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .ws-slides-dots button::before { content: ""; width: 9px; height: 9px; border-radius: 999px; background: #64748b; transition: width 0.2s ease, background-color 0.2s ease; }
