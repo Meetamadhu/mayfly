@@ -142,6 +142,12 @@ try {
   }
   const moved = await page("/blog/sample-mayfly-now-in-india");
   check(moved.status === 200 && moved.html.includes("Every payment on Billing has a receipt") && !/\bsample\b/i.test(visible(moved.html)), "an old blog address leads to the finished article");
+  const aboutPictures = (await page("/about")).html.match(/\/media\/about\/[a-z-]+\.webp/g) ?? [];
+  check(new Set(aboutPictures).size === 3, "the About page shows its three picture cards", aboutPictures);
+  for (const file of new Set(aboutPictures)) {
+    const res = await fetch(`${BASE}${file}`);
+    check(res.status === 200 && res.headers.get("content-type") === "image/webp", `the About page picture ${file} loads`);
+  }
   check((await page("/blog/nothing-here")).status === 404, "an unknown blog post is a 404");
 
   // ---------- Who may edit ----------

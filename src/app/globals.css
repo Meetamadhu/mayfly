@@ -10941,13 +10941,10 @@ html:not([data-theme="dark"]) [data-page="about"] .ws-ticks li {
 }
 [data-page="about"] .ws-team .ws-person,
 [data-page="about"] .ws-achievements .ws-card { border-radius: 16px; }
-[data-page="about"] .ws-about-lead-photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  object-fit: cover;
+[data-page="about"] .ws-about-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+[data-page="about"] .ws-about-cards img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; }
+@media (max-width: 640px) {
+  [data-page="about"] .ws-about-cards { grid-template-columns: minmax(0, 1fr); }
 }
 [data-page="about"] .ws-cta { padding: 1.6rem 1.7rem; border-radius: 16px; }
 [data-page="about"] .ws-about-nav {
@@ -12248,7 +12245,6 @@ html:not([data-theme="dark"]) .lp > .lp-faq { background: #ffffff; }
 .ws-anchor { display: block; position: relative; top: -90px; height: 0; }
 .ws-subhead { margin: 1.75rem 0 0.85rem; font-size: 1.1rem; }
 .ws-section .ws-pair .ws-card h3 { margin-top: 0; }
-[data-page="about"] .ws-about-lead-photo { max-height: 320px; }
 /* Pricing: payments, currency and plan rules as a short list under the calculator. */
 .pr-notes { display: grid; gap: 0.5rem; padding-left: 1.1rem; }
 .lp .lp-proof > h2#lp-proof-title { margin-bottom: 0.75rem; }

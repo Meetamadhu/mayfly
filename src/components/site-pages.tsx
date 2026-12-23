@@ -184,6 +184,13 @@ const ABOUT_FACTS = [
   { label: "Sandbox, no card", text: "One project, free, with 30 awake hours a month." },
 ] as const;
 
+/** Picture cards under "Why teams choose Mayfly". The alt text says what each card shows. */
+const ABOUT_CARDS = [
+  { src: "/media/about/sleep-and-wake.webp", alt: "How sleep and wake actually work: a pull request becomes a preview, and the preview goes to sleep." },
+  { src: "/media/about/two-states-one-link.webp", alt: "Two states, one link: an active preview sleeps after an idle timeout, and a visit wakes it again." },
+  { src: "/media/about/pay-for-minutes.webp", alt: "The result: you pay for minutes, not days." },
+] as const;
+
 const PRODUCT_JOURNEY = [
   { when: "On the pull request", title: "A preview link", text: "Mayfly builds the pull request and posts one link, kept up to date when new commits are pushed." },
   { when: "While people look", title: "The preview is awake", text: "Reviewers, designers and testers open the link and click through the change." },
@@ -330,15 +337,17 @@ export function AboutPage({ site }: { site: PublicSite }) {
           </section>
         ) : null}
 
+        <ul className="ws-about-cards" aria-label="How sleep and wake work">
+          {ABOUT_CARDS.map((card) => (
+            <li key={card.src}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={card.src} alt={card.alt} width={1080} height={1350} loading="lazy" />
+            </li>
+          ))}
+        </ul>
+
         <section className="ws-section" id="ws-team" aria-labelledby="ws-team-title">
           <h2 id="ws-team-title">Leadership and management</h2>
-          <img
-            className="ws-about-lead-photo"
-            src="/media/about-leadership.jpg"
-            alt="People reviewing a website preview together"
-            width={1280}
-            height={720}
-          />
           {site.team.length ? (
             <ul className="ws-grid ws-team">
               {site.team.map((person) => (
