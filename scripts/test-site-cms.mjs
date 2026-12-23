@@ -121,10 +121,14 @@ try {
   check(home.html.includes("Which pull requests get a preview?"), "the home page FAQ comes from the website content");
   const testimonials = await page("/testimonials");
   check(!/out of 5 from/.test(testimonials.html), "no average rating without real reviews");
-  for (const name of ["Asha Raman", "Rohan Mehta", "Cedar Labs", "Harbor Retail", "Northwind Apps", "Northline Studio", "Most popular"]) {
-    check(!home.html.includes(name), `the home page has no invented "${name}"`);
+  {
+    // Made-up companies and reviews may only appear with the example tag on every card.
+    const cards = [...home.html.matchAll(/<(li|figure) class="ws-card (?:ws-logo-card|ws-quote)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
+    check(cards.length === 6 && cards.every((card) => card.includes("Example, not a real customer")), "all six example cards on the home page say they are examples", cards.length);
+    check(!home.html.includes("Most popular"), "no plan is called the most popular");
+    check(/lp-res-dd[\s\S]*?href="\/clients"[\s\S]*?href="\/testimonials"[\s\S]*?href="\/careers"/.test(home.html), "the header's Company menu links to clients, testimonials and careers");
   }
-  check(home.html.includes("Become a client or partner") && home.html.includes("Write a review"), "the home page keeps its clients and testimonials sections, as invitations");
+  check(home.html.includes("Become a client or partner") && home.html.includes("Write the first review"), "the home page invites the first client and review");
   check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
   const visible = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
   for (const url of ["/", "/about", "/services", "/pricing", "/blog", "/careers", "/clients", "/testimonials", "/faq", "/contact", "/app"]) {

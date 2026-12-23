@@ -509,7 +509,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
       <HomeClients site={content} />
 
-      <HomeQuotes site={content} startHref={startHref} />
+      <HomeQuotes site={content} />
 
       <section className="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
         <div className="lp-faq-intro">
@@ -561,13 +561,33 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
 const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
 
-/** Who Mayfly is for, shown on the home page until a real client or partner can be named. No invented companies. */
-const EARLY_ACCESS: { title: string; text: string }[] = [
-  { title: "Product teams", text: "Review every pull request on its own preview before it merges." },
-  { title: "Testers", text: "Check each change on a running page before it reaches staging." },
-  { title: "Agencies", text: "Send your client a share link, so they can sign off on the real page." },
-  { title: "Partners", text: "Cloud providers and dev-tool makers: let\u2019s talk about working together." },
+/**
+ * Made-up reviews and companies that show how the home page looks until real ones are added. They must always carry
+ * the ExampleTag, so nobody takes them for real customers. The first real entry replaces its whole section.
+ */
+const EXAMPLE_REVIEWS = [
+  {
+    name: "Asha Raman",
+    role: "Engineering lead, Cedar Labs",
+    quote: "Our reviewers open the preview link straight from the pull request. We stopped scheduling walkthrough calls just to show a change.",
+  },
+  {
+    name: "Rohan Mehta",
+    role: "Product designer, Northline Studio",
+    quote: "I can check spacing and copy on a real page before anything is merged, and pin feedback right where it belongs.",
+  },
 ];
+
+const EXAMPLE_CLIENTS = [
+  { name: "Cedar Labs", blurb: "A product team that reviews every pull request on its own preview." },
+  { name: "Harbor Retail", blurb: "Testers check each change before it reaches staging." },
+  { name: "Northwind Apps", blurb: "A small team that pays only for the hours its previews are awake." },
+  { name: "Northline Studio", blurb: "A design agency that shares preview links for sign-off." },
+];
+
+function ExampleTag() {
+  return <p className="lp-example">Example, not a real customer</p>;
+}
 
 function monogram(name: string) {
   const words = name.split(/\s+/).filter((word) => /^[\p{L}\p{N}]/u.test(word));
@@ -617,19 +637,23 @@ const APP_ROWS = [
   { name: "Dark theme", state: "asleep" },
 ];
 
-/** Real clients and partners when they exist; otherwise who Mayfly is for, and an invitation to be the first. */
+/** Real clients and partners when they exist; otherwise labelled examples, and an invitation to be the first. */
 function HomeClients({ site }: { site: PublicSite }) {
   const clients = site.clients.filter((c) => c.sample !== true).slice(0, 4);
   if (!clients.length) {
     return (
       <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
         <h2 id="lp-clients-title">Clients and partners</h2>
-        <p className="lp-early-note">Mayfly is in early access. It&apos;s built for the teams below, and yours could be one of the first listed here.</p>
+        <p className="lp-early-note">Mayfly is in early access. These companies are examples, and yours could be the first real one here.</p>
         <ul className="ws-grid ws-logos">
-          {EARLY_ACCESS.map((item) => (
-            <li key={item.title} className="ws-card ws-logo-card">
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
+          {EXAMPLE_CLIENTS.map((item) => (
+            <li key={item.name} className="ws-card ws-logo-card">
+              <ExampleTag />
+              <span className="ws-logo ws-logo-initial" aria-hidden="true">
+                {monogram(item.name)}
+              </span>
+              <h3>{item.name}</h3>
+              <p>{item.blurb}</p>
             </li>
           ))}
         </ul>
@@ -662,30 +686,29 @@ function HomeClients({ site }: { site: PublicSite }) {
   );
 }
 
-/** Real featured reviews when they exist; otherwise an invitation to write the first one. */
-function HomeQuotes({ site, startHref }: { site: PublicSite; startHref: string }) {
+/** Real featured reviews when they exist; otherwise labelled examples, and an invitation to write the first one. */
+function HomeQuotes({ site }: { site: PublicSite }) {
   const quotes = site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 4);
   if (!quotes.length) {
     return (
       <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
         <h2 id="lp-quotes-title">Testimonials</h2>
-        <p className="lp-early-note">Reviews from teams using Mayfly will appear here, in their own words. Yours could be the first.</p>
+        <p className="lp-early-note">These reviews are examples until our first customers write theirs.</p>
         <div className="ws-grid ws-quotes">
-          <div className="ws-card ws-quote">
-            <div>
-              <h3>Using Mayfly already?</h3>
-              <p>Tell us what works and what doesn&apos;t. With your permission, we&apos;ll publish your review here.</p>
-            </div>
-            <a className="lp-early-link" href="/contact">Write a review</a>
-          </div>
-          <div className="ws-card ws-quote">
-            <div>
-              <h3>New to Mayfly?</h3>
-              <p>Try it on one project for free, then tell us how it went.</p>
-            </div>
-            <a className="lp-early-link" href={startHref}>Start free</a>
-          </div>
+          {EXAMPLE_REVIEWS.map((item) => (
+            <figure key={item.name} className="ws-card ws-quote">
+              <ExampleTag />
+              <blockquote>“{item.quote}”</blockquote>
+              <figcaption>
+                <span>
+                  <strong>{item.name}</strong>
+                  <small>{item.role}</small>
+                </span>
+              </figcaption>
+            </figure>
+          ))}
         </div>
+        <a className="lp-early-link" href="/contact">Using Mayfly? Write the first review</a>
       </section>
     );
   }
@@ -721,13 +744,13 @@ export const NAV_LINKS = [
   { href: "/faq", label: "FAQs" },
 ];
 
-/** The other company pages: in the Company group of the phone menu (and the footer). */
+/** The other company pages: in the header's Company menu, and in the Company group of the phone menu. */
 const COMPANY_LINKS = [
   { href: "/blog", label: "Blog", text: "Product news and updates" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
-  { href: "/clients", label: "Clients and partners", text: "Teams we work with" },
-  { href: "/testimonials", label: "Testimonials", text: "What customers say" },
-  { href: "/careers", label: "Careers", text: "Open roles" },
+  { href: "/clients", label: "Clients and partners", text: "Work with us" },
+  { href: "/testimonials", label: "Testimonials", text: "Reviews and feedback" },
+  { href: "/careers", label: "Careers", text: "Working at Mayfly" },
   { href: "/app", label: "App", text: "Mayfly on your phone" },
 ];
 
@@ -974,6 +997,47 @@ function AccountDropdown() {
   );
 }
 
+/** A header menu of links. It opens on hover with a mouse, and on tap, Enter or keyboard focus otherwise. */
+function NavDropdown({ label, items, pagePath }: { label: string; items: { href: string; label: string; text: string }[]; pagePath?: string }) {
+  const ref = useDropdown();
+  const here = (href: string) => Boolean(pagePath) && (pagePath === href || Boolean(pagePath?.startsWith(`${href}/`)));
+  // With a mouse the menu is already open on hover, so a click would only shut it again.
+  const hoverOpens = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  return (
+    <details
+      ref={ref}
+      className="lp-res-dd"
+      data-current={items.some((item) => here(item.href)) ? "1" : undefined}
+      onMouseEnter={() => {
+        if (hoverOpens() && ref.current) ref.current.open = true;
+      }}
+      onMouseLeave={() => {
+        if (hoverOpens() && ref.current && !ref.current.matches(":focus-within")) ref.current.open = false;
+      }}
+    >
+      <summary
+        onClick={(event) => {
+          // detail is 0 when Enter or Space pressed it, which should still open and close the menu.
+          if (event.detail > 0 && hoverOpens()) event.preventDefault();
+        }}
+      >
+        {label}
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="lp-res-menu">
+        {items.map((item) => (
+          <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>
+            <strong>{item.label}</strong>
+            <span>{item.text}</span>
+          </a>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function NavLinks({
   current,
   onContactPage = false,
@@ -1000,6 +1064,7 @@ export function NavLinks({
           </a>
         );
       })}
+      <NavDropdown label="Company" items={COMPANY_LINKS} pagePath={pagePath} />
     </nav>
   );
 }

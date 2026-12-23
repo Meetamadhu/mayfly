@@ -12143,7 +12143,10 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .lp-early-note { margin: 0 0 1.5rem; color: var(--muted); max-width: 54rem; line-height: 1.55; }
 .lp[data-shell] > :is(.lp-clients, .lp-quotes) > h2:has(+ .lp-early-note) { margin-bottom: 0.75rem; }
 .lp .lp-early-link { color: var(--brand-text); font-weight: 650; text-underline-offset: 3px; }
-.lp-clients > .lp-early-link { display: inline-block; margin-top: 1.25rem; }
+:is(.lp-clients, .lp-quotes) > .lp-early-link { display: inline-block; margin-top: 1.25rem; }
+/* Every made-up card says so. Keep the tag easy to read. */
+.lp .ws-card > .lp-example { justify-self: start; width: fit-content; margin: 0 0 1rem !important; padding: 0.15rem 0.6rem; border: 1px dashed var(--warn); border-radius: 999px; background: var(--warn-bg); color: var(--warn) !important; font-size: 0.8rem; font-weight: 600; line-height: 1.5; }
+.lp .ws-quote > .lp-example { margin-bottom: 0 !important; }
 
 /* Speed check (Dec 2026): the plan cards load after the page, so their placeholder holds a screen's height and the
    cost calculator below doesn't jump down when they arrive (layout shift). */
