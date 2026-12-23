@@ -107,7 +107,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "video", label: "Video (YouTube or Vimeo link)", kind: "video" },
       { key: "author", label: "Author name", kind: "text", max: 80 },
       { key: "date", label: "Date shown", kind: "date", help: "Leave empty to use the day it is first shown." },
-      { key: "sample", label: "Sample (not a real post)", kind: "flag", help: "Shows a \"Sample\" label on the website. Untick only for real posts." },
+      { key: "sample", label: "Placeholder (not a real post)", kind: "flag", help: "Keeps it off the website. Untick only for real posts." },
       PUBLISHED,
     ],
   },
@@ -139,7 +139,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "body", label: "Role, requirements and benefits", kind: "rich", max: 20000, required: true, rows: 14 },
       { key: "closes", label: "Applications close on", kind: "date", help: "Leave empty to keep it open until you hide it." },
       { key: "open", label: "Taking applications", kind: "flag", help: "Off shows the job without the form." },
-      { key: "sample", label: "Sample (not a real opening)", kind: "flag", help: "Shows a \"Sample\" label on the website and never takes applications. Untick only for real jobs." },
+      { key: "sample", label: "Placeholder (not a real opening)", kind: "flag", help: "Keeps it off the website, and it never takes applications. Untick only for real jobs." },
       PUBLISHED,
     ],
   },
@@ -167,7 +167,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "logo", label: "Logo", kind: "image" },
       { key: "url", label: "Their website", kind: "link", placeholder: "https://example.com" },
       { key: "blurb", label: "What you do together", kind: "long", max: 400, rows: 3 },
-      { key: "sample", label: "Sample (not a real client or partner)", kind: "flag", help: "Shows a \"Sample\" label on the website and keeps it off the home page. Untick only for real clients and partners." },
+      { key: "sample", label: "Placeholder (not a real client or partner)", kind: "flag", help: "Keeps it off the website. Untick only for real clients and partners." },
       PUBLISHED,
     ],
   },
@@ -188,7 +188,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "story", label: "Success story (optional, longer)", kind: "rich", max: 8000, rows: 8 },
       { key: "photo", label: "Photo or company logo", kind: "image" },
       { key: "featured", label: "Show on the home page", kind: "flag" },
-      { key: "sample", label: "Sample (not a real customer)", kind: "flag", help: "Shows a \"Sample\" label on the website and leaves it out of the average rating. Untick only for real reviews." },
+      { key: "sample", label: "Placeholder (not a real customer)", kind: "flag", help: "Keeps it off the website. Untick only for real reviews." },
       PUBLISHED,
     ],
   },
@@ -1302,7 +1302,7 @@ export function publicSite(site: SiteContent, now = Date.now()): PublicSite {
     pages: site.pages,
     legal,
     services: shown(site.services),
-    posts: shown(site.posts).sort((a, b) => postDate(b).localeCompare(postDate(a))),
+    posts: shown(site.posts).filter(real).sort((a, b) => postDate(b).localeCompare(postDate(a))),
     jobs,
     clients: shown(site.clients).filter(real),
     testimonials: shown(site.testimonials).filter(real),
@@ -1313,16 +1313,11 @@ export function publicSite(site: SiteContent, now = Date.now()): PublicSite {
 }
 
 /**
- * Website sections with nothing real to show: no posts, no jobs, no clients or no reviews. Their links are left out of
- * the menus. Sample entries stay in the editor and off the public site until real ones replace them.
+ * Website sections left out of the menus while they have nothing to show: only the blog. Careers, Clients and
+ * Testimonials always show, because their pages invite people to get in touch when there are no entries yet.
  */
-export function emptySiteSections(site: PublicSite): ("blog" | "careers" | "clients" | "testimonials")[] {
-  const empty: ("blog" | "careers" | "clients" | "testimonials")[] = [];
-  if (!site.posts.length) empty.push("blog");
-  if (!site.jobs.length) empty.push("careers");
-  if (!site.clients.length) empty.push("clients");
-  if (!site.testimonials.length) empty.push("testimonials");
-  return empty;
+export function emptySiteSections(site: PublicSite): "blog"[] {
+  return site.posts.length ? [] : ["blog"];
 }
 
 /** The date a post shows: the one an editor picked, else the day it was first shown. */

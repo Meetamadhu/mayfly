@@ -10522,10 +10522,7 @@ html[data-theme="dark"] .ws-cta { background: var(--surface); border: 1px solid 
 
 /* ═════════ Website UX review (Dec 2026) ═════════ */
 /* Website pages with nothing real to show yet are left out of the header, phone menu and footer (layout.tsx). */
-html[data-site-empty~="blog"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/blog"],
-html[data-site-empty~="careers"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/careers"],
-html[data-site-empty~="clients"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/clients"],
-html[data-site-empty~="testimonials"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/testimonials"] { display: none; }
+html[data-site-empty~="blog"] :is(.lp-menu, .lp-mobile-menu, .lp-footer, .board-sidebar) a[href="/blog"] { display: none; }
 
 /* Public pages use the full width. The sidebar stays on the signed-in product. */
 .board-app[data-site] { grid-template-columns: minmax(0, 1fr); }
@@ -12142,11 +12139,11 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .lp .lp-build-list li { display: grid; align-content: start; gap: 0.5rem; padding: 1.1rem 1.2rem; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background-color: rgba(255, 255, 255, 0.04); }
 .lp .lp-build-list strong { color: #ffffff; font-size: 1rem; }
 .lp .lp-build-list span { color: #b9c6d8; font-size: 0.92rem; line-height: 1.55; }
-/* Home: mock reviews and clients are labelled, so they never pass as real customers. */
-.lp-sample-note { margin: -0.5rem 0 1.25rem; color: var(--muted); font-size: 0.9rem; }
-.lp-clients .ws-logo-card, .lp-quotes .ws-quote { position: relative; }
-.lp-clients .ws-logo-card > .ws-sample, .lp-quotes .ws-quote > .ws-sample { position: absolute; top: 0.9rem; right: 0.9rem; margin: 0 !important; }
-.lp-quotes .ws-quote[data-sample] { padding-top: 2.9rem; }
+/* Home: the clients and testimonials sections before there are real ones to show. */
+.lp-early-note { margin: 0 0 1.5rem; color: var(--muted); max-width: 54rem; line-height: 1.55; }
+.lp[data-shell] > :is(.lp-clients, .lp-quotes) > h2:has(+ .lp-early-note) { margin-bottom: 0.75rem; }
+.lp .lp-early-link { color: var(--brand-text); font-weight: 650; text-underline-offset: 3px; }
+.lp-clients > .lp-early-link { display: inline-block; margin-top: 1.25rem; }
 
 /* Speed check (Dec 2026): the plan cards load after the page, so their placeholder holds a screen's height and the
    cost calculator below doesn't jump down when they arrive (layout shift). */

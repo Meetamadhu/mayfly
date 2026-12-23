@@ -97,7 +97,7 @@ try {
   for (const [url, text] of [
     ["/about", "About Mayfly"],
     ["/services", "Pull request previews"],
-    ["/blog", "Sample post, not a real article"],
+    ["/blog", "What an awake hour costs"],
     ["/careers", "No openings right now"],
     ["/clients", "Interested in working together"],
     ["/testimonials", "Customer stories are on their way"],
@@ -113,14 +113,24 @@ try {
   for (const href of ["/about", "/services", "/blog", "/faq", "/privacy", "/terms", "/contact"]) {
     check(home.html.includes(`href="${href}"`), `the home page links to ${href}`);
   }
-  // Sample jobs, clients and reviews count as content (PR 262), so these links show too.
+  // These pages always show in the menus, even before there is a real job, client or review.
   for (const href of ["/careers", "/clients", "/testimonials"]) {
-    check(home.html.includes(`href="${href}"`), `the home page links to ${href} while it has sample content`);
+    check(home.html.includes(`href="${href}"`), `the home page links to ${href} with no entries yet`);
+    check(!/data-site-empty="[^"]*(careers|clients|testimonials)/.test(home.html), `the ${href} link is not hidden`);
   }
   check(home.html.includes("Which pull requests get a preview?"), "the home page FAQ comes from the website content");
   const testimonials = await page("/testimonials");
-  check(!/out of 5 from/.test(testimonials.html) && home.html.includes("Asha Raman") && !home.html.includes("Mayfly preview ready") && home.html.includes("Sample review"), "the home page labels its mock reviews as samples, without the pull request comment");
-  check(home.html.includes("Cedar Labs") && home.html.includes("Northline Studio") && home.html.includes("Sample names, shown until real clients"), "the home page labels its mock clients and partners as samples");
+  check(!/out of 5 from/.test(testimonials.html), "no average rating without real reviews");
+  for (const name of ["Asha Raman", "Rohan Mehta", "Cedar Labs", "Harbor Retail", "Northwind Apps", "Northline Studio", "Most popular"]) {
+    check(!home.html.includes(name), `the home page has no invented "${name}"`);
+  }
+  check(home.html.includes("Become a client or partner") && home.html.includes("Write a review"), "the home page keeps its clients and testimonials sections, as invitations");
+  check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
+  const visible = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
+  for (const url of ["/", "/about", "/services", "/pricing", "/blog", "/careers", "/clients", "/testimonials", "/faq", "/contact", "/app"]) {
+    check(!/\bsamples?\b/i.test(visible((await page(url)).html)), `${url} never says "sample"`);
+  }
+  check((await page("/blog/sample-how-previews-sleep")).status === 404, "a placeholder post has no public page");
   check((await page("/blog/nothing-here")).status === 404, "an unknown blog post is a 404");
 
   // ---------- Who may edit ----------

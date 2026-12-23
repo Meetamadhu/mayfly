@@ -104,7 +104,7 @@ export function PaymentsPage() {
                   <div className="bl-docs">
                     {data.invoices ? (
                       <a className="np-secondary" href={`/api/admin/invoice/${encodeURIComponent(order.id)}`} target="_blank" rel="noreferrer">
-                        {order.mode === "test" ? "Sample invoice" : "Invoice"}
+                        {order.mode === "test" ? "Test invoice" : "Invoice"}
                       </a>
                     ) : null}
                     <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
