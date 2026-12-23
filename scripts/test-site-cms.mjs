@@ -127,7 +127,8 @@ try {
     check(cards.length === 6 && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), "all six example cards on the home page say they are examples", cards.length);
     check(home.html.includes("These companies are examples") && home.html.includes("These reviews are examples"), "both sections say in words that they show examples");
     check(!home.html.includes("Most popular"), "no plan is called the most popular");
-    check(/lp-res-dd[\s\S]*?href="\/clients"[\s\S]*?href="\/testimonials"[\s\S]*?href="\/careers"/.test(home.html), "the header's Company menu links to clients, testimonials and careers");
+    const menu = home.html.match(/<div class="lp-res-menu">[\s\S]*?<\/div>/)?.[0] ?? "";
+    check(JSON.stringify([...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1])) === JSON.stringify(["/blog", "/contact", "/careers"]), "the header's Company menu links to the blog, Contact us and careers", menu.slice(0, 300));
   }
   check(home.html.includes("Become a client or partner") && home.html.includes("Write the first review"), "the home page invites the first client and review");
   check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
