@@ -50,7 +50,7 @@ export function MessagesPage() {
       try {
         const response = await fetch("/api/admin/messages", { credentials: "include", cache: "no-store" });
         if (response.status === 401) {
-          window.location.assign("/admin/login?next=/messages");
+          window.location.assign("/signin?tab=admin&next=/messages");
           return;
         }
         const body = (await response.json()) as { ok?: boolean; messages?: Message[]; error?: string };
@@ -67,7 +67,7 @@ export function MessagesPage() {
 
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
-    window.location.assign("/admin/login");
+    window.location.assign("/signin?tab=admin");
   }
 
   async function setRead(m: Message, read: boolean) {

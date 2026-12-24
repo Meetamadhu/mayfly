@@ -213,7 +213,7 @@ export function SiteAdmin() {
             <p>{problem.text}</p>
             {problem.status === 401 ? (
               <p>
-                <a href="/signin?next=/admin/website">Sign in</a> or <a href="/admin/login?next=/admin/website">sign in as the admin</a>.
+                <a href="/signin?next=/admin/website">Sign in</a> or <a href="/signin?tab=admin&next=/admin/website">sign in as the admin</a>.
               </p>
             ) : null}
           </div>

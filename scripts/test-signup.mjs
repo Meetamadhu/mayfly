@@ -184,7 +184,7 @@ try {
   const methods = await (await fetch(`${BASE}/api/auth/methods`)).json();
   check(methods.password === true, "the sign-in page is told passwords are available", methods);
 
-  // /signin is one page with Sign in, Sign up and Admin tabs; /admin/login is still its own page.
+  // /signin is one page with Sign in, Sign up and Admin tabs; /admin/login forwards to the Admin tab.
   for (const address of ["/signin", "/signin?tab=signup&next=/pricing", "/signin?new=1", "/signin?tab=admin"]) {
     const page = await fetch(`${BASE}${address}`);
     const html = await page.text();
@@ -195,8 +195,16 @@ try {
     );
     check(!html.includes('href="/admin/login'), `${address} has no separate admin sign-in link`);
   }
-  const adminPage = await fetch(`${BASE}/admin/login`);
-  check(adminPage.status === 200 && (await adminPage.text()).includes("Admin token"), "/admin/login still shows the admin token form");
+  for (const [from, to] of [
+    ["/admin/login", "/signin?tab=admin"],
+    ["/admin/login?next=%2Fadmin%3Ftab%3Dpeople", "/signin?tab=admin&next=%2Fadmin%3Ftab%3Dpeople"],
+    ["/admin/login?idle=1", "/signin?tab=admin&idle=1"],
+  ]) {
+    const old = await fetch(`${BASE}${from}`, { redirect: "manual" });
+    check(old.status === 307 && old.headers.get("location") === to, `${from} forwards to the Admin tab`, [old.status, old.headers.get("location")]);
+  }
+  const gated = await fetch(`${BASE}/admin`, { redirect: "manual" });
+  check(gated.headers.get("location") === "/signin?tab=admin&next=%2Fadmin", "/admin signed out goes to the Admin tab", gated.headers.get("location"));
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));

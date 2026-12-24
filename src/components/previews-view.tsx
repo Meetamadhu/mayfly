@@ -276,7 +276,7 @@ function PreviewRow(props: RowProps) {
         {showLog ? "Hide logs" : "Logs"}
       </button>
     ) : (
-      <a className="pv-act pv-act-logs" href="/admin/login">
+      <a className="pv-act pv-act-logs" href="/signin?tab=admin">
         Logs
       </a>
     );

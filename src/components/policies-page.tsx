@@ -145,7 +145,7 @@ export function PoliciesPage() {
       try {
         const response = await fetch("/api/admin/policy", { credentials: "include", cache: "no-store" });
         if (response.status === 401) {
-          window.location.assign("/admin/login?next=/policies");
+          window.location.assign("/signin?tab=admin&next=/policies");
           return;
         }
         const body = (await response.json()) as PolicyView & { ok?: boolean; error?: string };
@@ -208,7 +208,7 @@ export function PoliciesPage() {
         body: JSON.stringify(toPayload(draft)),
       });
       if (response.status === 401) {
-        window.location.assign("/admin/login?next=/policies");
+        window.location.assign("/signin?tab=admin&next=/policies");
         return;
       }
       const body = (await response.json()) as PolicyView & {
@@ -238,7 +238,7 @@ export function PoliciesPage() {
 
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
-    window.location.assign("/admin/login");
+    window.location.assign("/signin?tab=admin");
   }
 
   const defaults = view?.defaults;

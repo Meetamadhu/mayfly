@@ -175,7 +175,7 @@ export function defaultPaletteCommands(options: {
     });
   }
   if (!options.signedIn) {
-    pages.push({ id: "login", label: "Sign in", group: "Go to", run: go("/admin/login"), keywords: ["admin"] });
+    pages.push({ id: "login", label: "Sign in", group: "Go to", run: go("/signin?tab=admin"), keywords: ["admin"] });
   }
   return [...pages, ...actions].filter((command) => !command.admin || options.signedIn);
 }

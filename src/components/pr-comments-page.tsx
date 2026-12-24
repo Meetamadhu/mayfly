@@ -236,7 +236,7 @@ export function PrCommentsPage() {
 
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
-    window.location.assign("/admin/login");
+    window.location.assign("/signin?tab=admin");
   }
 
   const state = env && env.status !== "destroyed" ? cardState(env) : null;

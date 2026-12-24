@@ -178,7 +178,7 @@ try {
   check((await api("GET", "/api/admin/policy", undefined, {})).status === 401, "policy API needs admin");
   const page = await api("GET", "/policies", undefined, {});
   check(
-    page.status === 307 && /\/admin\/login\?next=(\/|%2F)policies/.test(page.headers.get("location") ?? ""),
+    page.status === 307 && /\/signin\?tab=admin&next=(\/|%2F)policies/.test(page.headers.get("location") ?? ""),
     "policies page sends signed-out visitors to sign-in",
     [page.status, page.headers.get("location")],
   );

@@ -139,7 +139,7 @@ export function originMatchesHost(header: AdminRequestView["header"]) {
 export function sessionCookie(value: string, maxAge: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   // Lax so a top-level click from a sandboxed preview (opaque origin) still sends the cookie
-  // and lands on /admin, not /admin/login. Non-GET admin actions still require a matching Origin.
+  // and lands on /admin, not the sign-in page. Non-GET admin actions still require a matching Origin.
   // Browser-session cookie: closing the browser signs the admin out (Max-Age=0 still clears it).
   const lifetime = maxAge > 0 ? "" : "; Max-Age=0";
   return `${ADMIN_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/${lifetime}${secure}`;
