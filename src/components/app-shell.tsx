@@ -396,7 +396,8 @@ function AccountMenu({
               Your account
             </a>
           ) : null}
-          {user ? (
+          {/* Feedback lands in the admin's own inbox, so only clients get the link. */}
+          {user && !signedIn ? (
             <a className="board-account-item" href="/feedback">
               Send feedback
             </a>
