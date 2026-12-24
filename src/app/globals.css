@@ -12165,9 +12165,16 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .lp .ws-card > .lp-example { justify-self: start; width: fit-content; margin: 0 0 1rem !important; padding: 0.15rem 0.6rem; border: 1px dashed var(--warn); border-radius: 999px; background: var(--warn-bg); color: var(--warn) !important; font-size: 0.8rem; font-weight: 600; line-height: 1.5; }
 .lp .ws-quote > .lp-example { margin-bottom: 0 !important; }
 
-/* Speed check (Dec 2026): the plan cards load after the page, so their placeholder holds a screen's height and the
-   cost calculator below doesn't jump down when they arrive (layout shift). */
-.pr-loading { min-height: 100vh; }
+/* Shown under the plans while Razorpay runs on test keys. */
+.pr-test-note { margin: 0; }
+.pr-test-note strong { color: var(--ink); }
+/* Memory and CPU under each size's name in the rates table. */
+.pr-table tbody th small { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+@media (max-width: 480px) {
+  .pr-table th, .pr-table td { padding-inline: 0.6rem; }
+  .pr-table tbody th small { max-width: 4.6rem; white-space: normal; }
+  .pr-table thead th:last-child { white-space: normal; }
+}
 /* The currency note's Contact us link on the dark Pricing header was dark green on navy (contrast 2.45). */
 .pr-ws-hero .lp-currency-note a { color: #3ddbb0; }
 

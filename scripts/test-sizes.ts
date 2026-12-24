@@ -57,6 +57,11 @@ async function main() {
     assert.deepEqual(sizes.sizeLimits("large"), { PREVIEW_MEMORY: "1g", PREVIEW_CPUS: "1" });
   });
 
+  check("size details in words, with Standard from the server's own limits", () => {
+    assert.deepEqual(sizes.sizeSpecs({}), { small: "256 MB · 0.25 CPU", standard: "512 MB · 0.5 CPU", large: "1 GB · 1 CPU" });
+    assert.equal(sizes.sizeSpecs({ PREVIEW_MEMORY: "2g", PREVIEW_CPUS: "1.5" }).standard, "2 GB · 1.5 CPU");
+  });
+
   check("money uses size-weighted time, or plain time on older totals", () => {
     assert.deepEqual(sizes.moneySeconds({ awakeSeconds: 100, asleepSeconds: 50 }), { awake: 100, asleep: 50 });
     assert.deepEqual(sizes.moneySeconds({ awakeSeconds: 100, asleepSeconds: 50, awakeWeighted: 200, asleepWeighted: 25 }), { awake: 200, asleep: 25 });

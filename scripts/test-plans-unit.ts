@@ -93,7 +93,7 @@ async function main() {
 
   check("card lines say what each plan includes", () => {
     assert.deepEqual(plans.planLines(PLANS.sandbox).slice(0, 4), ["30 awake hours a month included", "2 previews at a time", "1 repository", "Small or Standard sizes"]);
-    assert.deepEqual(plans.planLines(PLANS.payg).slice(0, 2), ["Unlimited previews and repositories", "Small ₹1.50/hr, Standard ₹3/hr, Large ₹6/hr"]);
+    assert.deepEqual(plans.planLines(PLANS.payg).slice(0, 2), ["No plan limit on previews or repositories", "Small ₹1.50/hr, Standard ₹3/hr, Large ₹6/hr"]);
     assert.equal(plans.planLines(PLANS.enterprise)[1], "Everything in Pay as you go");
   });
 
@@ -124,6 +124,8 @@ async function main() {
     assert.equal(small.fitsSandbox, true);
     assert.equal(plans.estimateBill({ pullRequests: 1, size: "large", hoursAwake: 1, daysOpen: 1 }).fitsSandbox, false);
     assert.equal(plans.estimateBill({ pullRequests: 1, size: "standard", hoursAwake: 100, daysOpen: 1 }).awakeHours, 24, "awake can't exceed open time");
+    assert.equal(plans.estimateBill({ pullRequests: 1, size: "standard", hoursAwake: 48, daysOpen: 1 }).cappedHours, 24, "says how many hours were counted");
+    assert.equal(est.cappedHours, null);
   });
 
   console.log(`\n${passed} passed`);

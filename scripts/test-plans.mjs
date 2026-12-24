@@ -164,7 +164,12 @@ try {
   const asAdmin = await api("GET", "/api/plan");
   check("problem" in asAdmin.json.payments, "the admin is told why payments are off", asAdmin.json.payments);
   const page = await fetch(`${BASE}/pricing`);
-  check(page.status === 200 && (await page.text()).includes("Estimate your bill"), "the Pricing page loads, with the calculator");
+  const pageHtml = await page.text();
+  check(page.status === 200 && pageHtml.includes("Estimate your bill"), "the Pricing page loads, with the calculator");
+  check(
+    ["Sandbox", "Pay as you go rates", "Enterprise", "30 awake hours a month included", "Payments aren&#x27;t open yet"].every((text) => pageHtml.includes(text)),
+    "the plans, rates and payment note are in the page itself, before any script runs",
+  );
 
   // ---- the demo checkout is for admins only ----
   check((await setPlan("sandbox", { origin: BASE })).status === 401, "changing plan needs an admin");
