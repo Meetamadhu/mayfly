@@ -583,7 +583,7 @@ export const DOC_PAGES: DocPage[] = [
     title: "Running Mayfly for clients",
     summary: "For the person who runs the Mayfly server: accounts, money and housekeeping.",
     blocks: [
-      { p: "Admins sign in at [Admin sign-in](/admin/login) with the server's admin token (`MAYFLY_ADMIN_TOKEN`). The admin token is separate from client accounts." },
+      { p: "Admins sign in at [Admin sign-in](/signin?tab=admin) with the server's admin token (`MAYFLY_ADMIN_TOKEN`). The admin token is separate from client accounts." },
       { h2: "Accounts" },
       {
         ul: [

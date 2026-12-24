@@ -198,7 +198,7 @@ export function PreviewViewer({
       if (at.pathname === prefix || at.pathname.startsWith(`${prefix}/`)) return;
       href = at.href;
       // Inside the frame the sign-in cookie may not be sent, so an admin page lands on sign-in. Go where it was headed.
-      if (at.pathname === "/admin/login") {
+      if (at.pathname === "/signin" && new URLSearchParams(at.search).get("tab") === "admin") {
         const next = new URLSearchParams(at.search).get("next");
         href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
       }

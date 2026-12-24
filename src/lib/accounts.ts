@@ -3,7 +3,7 @@ import { asAdminTwoStepPending, asUserTwoStep, type AdminTwoStepPending, type Us
 
 /**
  * User accounts (step 1: signing in). People sign in with GitHub, Google or a password, or with a one-time link sent to their email.
- * A signed-in user is separate from the admin token: admins keep signing in at /admin/login.
+ * A signed-in user is separate from the admin token: admins keep signing in at /signin?tab=admin.
  *
  * Users live in the saved state (`users`). One-time email links live there too (`loginLinks`), stored only as a
  * hash, so a copy of the state can't be used to sign in.

@@ -340,7 +340,7 @@ export function FailureSummary({ error, signedIn }: { error: string; signedIn: b
       {signedIn ? null : (
         // Visitors only get the first line: build output can include internal paths or values.
         <span className="fail-summary-note">
-          <a href="/admin/login">Sign in as admin</a> to see the build log.
+          <a href="/signin?tab=admin">Sign in as admin</a> to see the build log.
         </span>
       )}
     </div>

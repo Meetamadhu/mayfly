@@ -255,7 +255,7 @@ function PanelBody(props: Props & { env: Environment }) {
         ) : null}
         {!signedIn && live && state !== "failed" ? (
           <p className="pd-hint">
-            <a href="/admin/login">Sign in as admin</a> to keep it awake, put it to sleep or remove it.
+            <a href="/signin?tab=admin">Sign in as admin</a> to keep it awake, put it to sleep or remove it.
           </p>
         ) : null}
         {error ? (

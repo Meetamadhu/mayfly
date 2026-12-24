@@ -2052,41 +2052,6 @@ html[data-theme="dark"] .activity li[data-tone="failed"] { border-left-color: #f
   text-underline-offset: 0.18em;
 }
 
-/* Admin sign-in page */
-.login-card {
-  width: min(420px, 100%);
-  margin: 2rem auto 0;
-  padding: 1.5rem 1.4rem 1.4rem;
-}
-
-.login-card h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.5rem;
-  letter-spacing: -0.02em;
-}
-
-.login-card .login-lede { margin: 0 0 1.25rem; }
-
-.login-card form { margin-top: 0; gap: 0.5rem; }
-
-.token-field { display: flex; gap: 0.5rem; }
-
-.token-field input { flex: 1 1 auto; min-width: 0; min-height: 44px; }
-
-.token-field button { flex: none; min-width: 4.5rem; min-height: 44px; }
-
-.login-submit { width: 100%; margin-top: 0.6rem; }
-
-.login-back { margin: 0.75rem 0 0; text-align: center; }
-
-.login-back a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 0.6rem;
-  color: var(--ink);
-}
-
 /* Public landing page — same tokens as board/admin */
 .landing {
   --landing-max: 1120px;
@@ -3587,7 +3552,6 @@ html[data-theme="dark"] .activity li[data-tone="failed"] { border-left-color: #f
 .cost-table-removed { color: var(--muted); font-size: 0.82rem; }
 
 .admin-in-shell { min-width: 0; }
-.admin-in-shell .login-card { max-width: 32rem; }
 
 /* Dashboard: "Show all N previews" under the first two cards. */
 .board-show-all {
@@ -8898,7 +8862,7 @@ html[data-theme="dark"] .ac-panel .ac-low[data-level="out"] { color: #fca5a5; }
 .view-as-bar strong { color: #fff; }
 .view-as-bar button { min-height: 32px; padding: 0 0.85rem; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 8px; background: transparent; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
 .view-as-bar button:hover { background: rgba(255, 255, 255, 0.12); }
-/* Admin → Two-step sign-in, and the code step on /admin/login */
+/* Admin → Two-step sign-in, and the code step on the Admin tab of /signin */
 .ts-panel .ts-state { margin: 0.5rem 0 0.75rem; }
 .ts-panel .ts-state strong { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; background: rgba(127,127,127,0.14); }
 .ts-panel .ts-state[data-on="true"] strong { background: rgba(16, 163, 127, 0.16); color: #0b6b53; }

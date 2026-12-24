@@ -13,6 +13,6 @@ export async function requireAdminPage(nextPath: string) {
   const value = jar.get(ADMIN_COOKIE)?.value ?? "";
   const token = (process.env["MAYFLY_ADMIN_TOKEN"] ?? "").trim();
   if (!token || !sessionIsValid(value, token)) {
-    redirect(`/admin/login?next=${encodeURIComponent(nextPath)}`);
+    redirect(`/signin?tab=admin&next=${encodeURIComponent(nextPath)}`);
   }
 }

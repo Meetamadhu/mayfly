@@ -231,7 +231,7 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
       href = at.href;
       // Inside this frame the sign-in cookie isn't sent (the click came from the sandboxed preview), so an admin
       // page lands on the sign-in page. Go where it was headed instead; the whole tab is signed in.
-      if (at.pathname === "/admin/login") {
+      if (at.pathname === "/signin" && new URLSearchParams(at.search).get("tab") === "admin") {
         const next = new URLSearchParams(at.search).get("next");
         href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
       }
@@ -332,7 +332,7 @@ export function ReviewPage({ owner, name, pr }: { owner: string; name: string; p
                 <Link className="np-primary" href={`/signin?next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
                   Sign in
                 </Link>
-                <Link className="np-secondary" href={`/admin/login?next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
+                <Link className="np-secondary" href={`/signin?tab=admin&next=${encodeURIComponent(`/review/${owner}/${name}/${pr}`)}`}>
                   Sign in as an admin
                 </Link>
               </>

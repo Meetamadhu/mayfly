@@ -77,7 +77,7 @@ export function AdminHeader({ onSignOut }: { onSignOut?: () => void }) {
             </button>
           </>
         ) : (
-          <a className="btn secondary" href="/admin/login">
+          <a className="btn secondary" href="/signin?tab=admin">
             Admin sign-in
           </a>
         )}

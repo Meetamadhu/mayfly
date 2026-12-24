@@ -55,7 +55,7 @@ function tabFrom(params: URLSearchParams): Tab {
 /**
  * Sign in (/signin), one page with three tabs, each with only its own form. Sign in: email and password, plus GitHub,
  * Google and a one-time email link when set up. Sign up (?tab=signup): name, email and password, or GitHub or Google. Admin
- * (?tab=admin): the admin token, the same form as /admin/login. ?created=1 (just signed up) opens with a welcome.
+ * (?tab=admin): the admin token; /admin/login forwards here. ?created=1 (just signed up) opens with a welcome.
  */
 export function SignInPage() {
   const [methods, setMethods] = useState<Methods | null>(null);
@@ -279,7 +279,19 @@ export function SignInPage() {
 
             <div role="tabpanel" id="si-panel" aria-labelledby={`si-tab-${tab}`}>
               {tab === "admin" ? (
-                <AdminSignInForm variant="card" />
+                <>
+                  {closed && !idle ? (
+                    <p className="si-idle" role="status">
+                      You were signed out because Mayfly was closed. Sign in again to continue.
+                    </p>
+                  ) : null}
+                  {idle ? (
+                    <p className="si-idle" role="status">
+                      You were signed out after 30 minutes without activity. Sign in again to continue.
+                    </p>
+                  ) : null}
+                  <AdminSignInForm />
+                </>
               ) : (
                 <>
                   {tab === "signin" && changed && !problem ? (

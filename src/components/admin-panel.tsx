@@ -188,7 +188,7 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
     const body = (await response.json()) as { error?: string };
     if (response.status === 401) {
       const next = `${window.location.pathname}${window.location.search}`;
-      window.location.assign(`/admin/login?next=${encodeURIComponent(next)}`);
+      window.location.assign(`/signin?tab=admin&next=${encodeURIComponent(next)}`);
       throw new Error("Your sign-in ran out. Please sign in again.");
     }
     if (!response.ok) throw new Error(body.error || `Something went wrong (error ${response.status}). Please try again.`);
@@ -344,7 +344,7 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
 
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
-    window.location.assign("/admin/login");
+    window.location.assign("/signin?tab=admin");
   }
 
   const config = overview?.config;

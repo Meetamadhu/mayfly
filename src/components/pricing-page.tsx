@@ -414,7 +414,7 @@ export function PricingPage({ payments: initialPayments, specs }: { payments: Pa
   async function signOut() {
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
     setSignedIn(false);
-    window.location.assign("/admin/login");
+    window.location.assign("/signin?tab=admin");
   }
 
   // The plans and prices are the same for everyone, so they show before /api/plan answers with this account's own.

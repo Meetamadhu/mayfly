@@ -74,7 +74,7 @@ export function EmptyPreviews({
         </p>
       ) : (
         <p className="pv-empty-foot">
-          Running this Mayfly? <a href="/admin/login">Sign in</a> to finish setup and open a practice pull request.
+          Running this Mayfly? <a href="/signin?tab=admin">Sign in</a> to finish setup and open a practice pull request.
         </p>
       )}
       <p className="pv-empty-foot pv-empty-kbd">

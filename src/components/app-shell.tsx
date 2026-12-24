@@ -695,7 +695,7 @@ export function AppShell({
       void Promise.all([
         fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined),
         admin ? fetch("/api/admin/session", { method: "DELETE", credentials: "include" }).catch(() => undefined) : undefined,
-      ]).then(() => window.location.assign(admin && !user ? "/admin/login?closed=1" : "/signin?closed=1"));
+      ]).then(() => window.location.assign(admin && !user ? "/signin?tab=admin&closed=1" : "/signin?closed=1"));
       return;
     }
     const ping = () => noteTabOpen();
@@ -751,7 +751,7 @@ export function AppShell({
         fetch("/api/auth/session", { method: "DELETE", credentials: "include" }).catch(() => undefined),
         admin ? fetch("/api/admin/session", { method: "DELETE", credentials: "include" }).catch(() => undefined) : undefined,
       ]);
-      window.location.assign(admin && !user ? "/admin/login?idle=1" : "/signin?idle=1");
+      window.location.assign(admin && !user ? "/signin?tab=admin&idle=1" : "/signin?idle=1");
     }
     const events = ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"] as const;
     events.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
@@ -864,7 +864,7 @@ export function AppShell({
     }
     await fetch("/api/admin/session", { method: "DELETE", credentials: "include" });
     setSignedIn(false);
-    window.location.assign("/admin/login");
+    window.location.assign("/signin?tab=admin");
   }
 
   const accountMenu = (
@@ -1157,7 +1157,7 @@ export function AppShell({
                 <a className="app-sheet-link" href={`/signin?next=${encodeURIComponent(window.location.pathname)}`}>
                   Sign in
                 </a>
-                <a className="app-sheet-link" href={`/admin/login?next=${encodeURIComponent(window.location.pathname)}`}>
+                <a className="app-sheet-link" href={`/signin?tab=admin&next=${encodeURIComponent(window.location.pathname)}`}>
                   Admin sign-in
                 </a>
               </>

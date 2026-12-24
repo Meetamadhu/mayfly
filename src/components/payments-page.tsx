@@ -57,7 +57,7 @@ export function PaymentsPage() {
 
       {needsSignIn ? (
         <p className="bl-signin" role="status">
-          Payments are for admins. <a href="/admin/login?next=/payments">Admin sign-in</a>
+          Payments are for admins. <a href="/signin?tab=admin&next=/payments">Admin sign-in</a>
         </p>
       ) : null}
       {error ? (

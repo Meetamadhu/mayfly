@@ -36,7 +36,7 @@ export function OpsPage() {
     try {
       const response = await fetch("/api/ops", { credentials: "include", cache: "no-store" });
       if (response.status === 401) {
-        window.location.assign("/admin/login?next=/ops");
+        window.location.assign("/signin?tab=admin&next=/ops");
         return;
       }
       const body = (await response.json().catch(() => ({}))) as OpsView & { error?: string; ok?: boolean };

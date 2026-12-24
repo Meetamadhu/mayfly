@@ -12,10 +12,10 @@ function afterSignIn(next: string | null) {
 }
 
 /**
- * The admin token form, with the two-step code step when it is on. Used on /admin/login ("panel", the admin look)
- * and in the Admin tab of /signin ("card", the sign-in card look). Goes to ?next= (a page on this site) or /board.
+ * The admin token form, with the two-step code step when it is on. Used in the Admin tab of
+ * /signin. Goes to ?next= (a page on this site) or /board.
  */
-export function AdminSignInForm({ variant }: { variant: "panel" | "card" }) {
+export function AdminSignInForm() {
   const [token, setToken] = useState("");
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -67,7 +67,6 @@ export function AdminSignInForm({ variant }: { variant: "panel" | "card" }) {
     }
   }
 
-  const card = variant === "card";
   const tokenInput = (
     <input
       id="admin-token"
@@ -82,26 +81,26 @@ export function AdminSignInForm({ variant }: { variant: "panel" | "card" }) {
   const showButton = (
     <button
       type="button"
-      className={card ? "si-show" : "secondary"}
+      className="si-show"
       aria-label={show ? "Hide token" : "Show token"}
       onClick={() => setShow((visible) => !visible)}
     >
-      {card ? <SignInIcon name={show ? "hide" : "show"} /> : show ? "Hide" : "Show"}
+      <SignInIcon name={show ? "hide" : "show"} />
     </button>
   );
   const problemText = problem ? (
-    <p className={card ? "si-problem" : "error"} role="alert">
+    <p className="si-problem" role="alert">
       {problem}
     </p>
   ) : null;
 
   return (
     <>
-      {card ? problemText : null}
-      <form className={card ? "si-form" : undefined} onSubmit={(event) => void onSubmit(event)}>
+      {problemText}
+      <form className="si-form" onSubmit={(event) => void onSubmit(event)}>
         <label htmlFor="admin-token">Admin token</label>
-        <div className={card ? "si-field si-password" : "token-field"}>
-          {card ? <SignInIcon name="password" /> : null}
+        <div className="si-field si-password">
+          <SignInIcon name="password" />
           {tokenInput}
           {showButton}
         </div>
@@ -123,11 +122,10 @@ export function AdminSignInForm({ variant }: { variant: "panel" | "card" }) {
             <p className="help">Two-step sign-in is on. Open the app and type the 6-digit code shown for Mayfly.</p>
           </div>
         ) : null}
-        <button type="submit" className={card ? "np-primary" : "login-submit"} disabled={busy}>
+        <button type="submit" className="np-primary" disabled={busy}>
           {busy ? "Signing in…" : needCode ? "Check code" : "Sign in"}
         </button>
       </form>
-      {card ? null : problemText}
     </>
   );
 }
