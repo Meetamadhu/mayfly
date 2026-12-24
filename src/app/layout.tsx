@@ -9,6 +9,7 @@ import { gaConfigScript } from "@/lib/analytics-events";
 import { gaMeasurementId, googleSiteVerification } from "@/lib/site-analytics";
 import { siteForPages } from "@/lib/site-bridge";
 import { emptySiteSections } from "@/lib/site-content";
+import { SHARE_IMAGE } from "@/lib/social";
 import "./globals.css";
 
 // One grotesque with some character for everything people read; Plex Mono only for commits and branches.
@@ -34,12 +35,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const metadataBase = new URL(`${proto}://${host}`);
   const title = "Mayfly: Sleeping preview environments for pull requests";
   const description = "Pull request previews that sleep when nobody has visited, wake on the next visit, and are removed when the pull request closes.";
-  const image = {
-    url: "/media/mayfly-intro-poster.jpg",
-    width: 848,
-    height: 480,
-    alt: "Mayfly: every pull request deserves its own environment.",
-  };
   const verification = googleSiteVerification();
   return {
     metadataBase,
@@ -54,13 +49,13 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       siteName: "Mayfly",
       type: "website",
-      images: [image],
+      images: [SHARE_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [image.url],
+      images: [SHARE_IMAGE.url],
     },
     ...(icon.length || apple ? { icons: { ...(icon.length ? { icon } : {}), ...(apple ? { apple } : {}) } } : {}),
   };

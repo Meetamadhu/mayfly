@@ -7,6 +7,7 @@ import { ApplyForm } from "@/components/site-apply-form";
 import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
 import { USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { mediaUrl } from "@/lib/rich-text";
+import { SHARE_IMAGE } from "@/lib/social";
 import { loadSite } from "@/lib/site-store";
 import { loadState } from "@/lib/store";
 import {
@@ -445,13 +446,29 @@ export function AboutPage({ site }: { site: PublicSite }) {
 
 // ---------- Services and products ----------
 
+/** Mayfly's own review page, shown on the previews card until an editor picks a picture for it. */
+function ReviewShot() {
+  const alt = "Mayfly's review page: a pull request's preview with numbered pins on it, and the reviewers' comments beside it.";
+  return (
+    <div className="ws-service-shot">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="lp-shot-img lp-shot-img-light" src="/screens/review-light.webp" width={1600} height={760} alt={alt} loading="lazy" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="lp-shot-img lp-shot-img-dark" src="/screens/review-dark.webp" width={1600} height={760} alt={alt} loading="lazy" />
+    </div>
+  );
+}
+
 export function ServicesPage({ site }: { site: PublicSite }) {
   const page = site.pages.services;
   return (
     <SiteFrame page="services">
-      <PageHero page={page} kicker="Services and products">
+      <PageHero page={page} kicker="What we offer">
         <div className="ws-hero-actions">
-          <a className="lp-btn lp-btn-lg" href="/pricing">
+          <a className="lp-btn lp-btn-lg" href="/signin?tab=signup">
+            Start free
+          </a>
+          <a className="lp-btn-ghost lp-btn-lg" href="/pricing">
             See pricing
           </a>
         </div>
@@ -463,7 +480,11 @@ export function ServicesPage({ site }: { site: PublicSite }) {
               const features = Array.isArray(service.features) ? (service.features as string[]) : [];
               return (
                 <article key={service.id} id={text(service.slug)} className="ws-card ws-service">
-                  {service.image ? <Picture className="ws-service-img" file={service.image} alt="" /> : null}
+                  {service.image ? (
+                    <Picture className="ws-service-img" file={service.image} alt="" />
+                  ) : service.id === "svc-previews" ? (
+                    <ReviewShot />
+                  ) : null}
                   <div className="ws-service-copy">
                     <h2>{text(service.name)}</h2>
                     <p className="ws-lede-sm">{text(service.summary)}</p>
@@ -907,8 +928,13 @@ export function LegalPage({ site, which }: { site: PublicSite; which: LegalKey }
 
 export function pageMeta(site: PublicSite, key: PageKey, fallbackTitle: string) {
   const page = site.pages[key];
+  const title = `${text(page.title) || fallbackTitle} · Mayfly`;
+  const description = text(page.description) || text(page.intro) || undefined;
   return {
-    title: `${text(page.title) || fallbackTitle} · Mayfly`,
-    description: text(page.description) || text(page.intro) || undefined,
+    title,
+    description,
+    // Next replaces these whole, so the site name and picture from the layout are repeated here.
+    openGraph: { title, description, siteName: "Mayfly", type: "website" as const, images: [SHARE_IMAGE] },
+    twitter: { card: "summary_large_image" as const, title, description, images: [SHARE_IMAGE.url] },
   };
 }

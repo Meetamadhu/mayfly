@@ -77,9 +77,24 @@ async function main() {
     const previews = old.services.find((s) => s.id === "svc-previews");
     const setup = old.services.find((s) => s.id === "svc-setup");
     assert.ok(previews && !String(previews.body).includes("\n- "), "the repeated bullet list is gone");
-    assert.equal(setup?.ctaHref, "/contact", "Setup help gets a Contact button");
+    assert.equal(setup?.ctaHref, "/contact?topic=setup", "Setup help gets a Contact button, with its topic chosen");
     const removed = c.asSite({ services, samples: ["setup-cta"] });
     assert.ok(!removed.services.find((s) => s.id === "svc-setup")?.ctaHref, "a button an editor removed stays removed");
+  });
+
+  check("older Services cards gain the free allowance and the setup topic, and edited ones are left alone", () => {
+    const [previews, setup] = c.defaultServices();
+    const oldFeatures = ["A link on each pull request", "Sleeps when idle, wakes on visit", "Removed when the pull request closes"];
+    const site = c.asSite({ services: [{ ...previews, features: oldFeatures }, { ...setup, ctaHref: "/contact" }], samples: ["setup-cta"] });
+    assert.deepEqual(site.services[0].features, previews.features);
+    assert.ok((site.services[0].features as string[]).some((f) => f.includes("30 awake hours")), "says what is free");
+    assert.equal(site.services[1].ctaHref, "/contact?topic=setup");
+    const edited = c.asSite({ services: [{ ...previews, features: ["Ours"] }, { ...setup, ctaLabel: "Talk to us", ctaHref: "/contact" }], samples: ["setup-cta"] });
+    assert.deepEqual(edited.services[0].features, ["Ours"]);
+    assert.equal(edited.services[1].ctaHref, "/contact");
+    const unpriced = [{ ...setup, priceNote: "" }];
+    assert.equal(c.asSite({ services: unpriced }).services[0].priceNote, setup.priceNote, "Setup help gets its price note once");
+    assert.ok(!c.asSite({ services: unpriced, samples: ["setup-price"] }).services[0].priceNote, "a price note an editor removed stays removed");
   });
 
   check("saved placeholder posts become finished articles, and edited or hidden ones are respected", () => {
@@ -97,7 +112,7 @@ async function main() {
   check("sample clients are added once to content saved before they existed", () => {
     const old = c.asSite({ clients: [] });
     assert.ok(old.clients.length > 0 && old.clients.every((t) => t.sample === true), "old content with no clients gets the samples");
-    assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more", "setup-cta"]);
+    assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more", "setup-cta", "setup-price"]);
     assert.ok(old.posts.length === 6 && old.posts.every((t) => t.sample !== true), "old content with no posts gets the six articles");
     assert.ok(old.posts.some((t) => t.id === "post-asleep"), "and the illustrated articles");
     assert.ok(old.jobs.length > 0 && old.jobs.every((t) => t.sample === true && t.open === false), "and closed sample jobs");

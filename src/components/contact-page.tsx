@@ -13,17 +13,19 @@ const COUNT_FROM = 1600;
 const REPLY_TIME = "2 working days";
 
 /** Optional: the chosen topic is added as the message's first line, so the team sees it on the Messages page. */
-const TOPICS = ["Team pilot", "Pricing", "Something broke", "Other"];
+const TOPICS = ["Team pilot", "Setup help", "Pricing", "Something broke", "Other"];
+/** Links can open the form with a topic chosen: /contact?topic=setup. */
+const TOPIC_LINKS: Record<string, string> = { setup: "Setup help" };
 
 /**
  * The Contact us form: name, email and message, sent to this Mayfly server for its admins to read on the Messages
  * page.
  */
-export function ContactForm() {
+export function ContactForm({ topicLink }: { topicLink?: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [topic, setTopic] = useState<string | null>(null);
+  const [topic, setTopic] = useState<string | null>((topicLink && TOPIC_LINKS[topicLink]) || null);
   // Hidden from people; bots that fill in every field fill this in too.
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
@@ -173,7 +175,7 @@ export function ContactForm() {
  * The Contact us page (/contact): the form, and the other ways to reach the team (LinkedIn, GitHub, the live
  * dashboard). Linked from the home page's top bar and footer.
  */
-export function ContactPage({ page = {} }: { page?: Record<string, unknown> } = {}) {
+export function ContactPage({ page = {}, topicLink }: { page?: Record<string, unknown>; topicLink?: string } = {}) {
   const text = (key: string) => (typeof page[key] === "string" ? (page[key] as string) : "");
   const email = text("salesEmail") || CONTACT_EMAIL;
   const supportEmail = text("supportEmail");
@@ -195,7 +197,7 @@ export function ContactPage({ page = {} }: { page?: Record<string, unknown> } = 
       </header>
 
       <section className="ct-wrap" aria-label="Write to us">
-        <ContactForm />
+        <ContactForm topicLink={topicLink} />
 
         <aside className="ct-side" aria-labelledby="ct-other">
           <h2 id="ct-other">Other ways to reach us</h2>
