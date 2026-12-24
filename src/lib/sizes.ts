@@ -43,6 +43,21 @@ export function moneySeconds(usage: Partial<UsageDay> | undefined) {
   };
 }
 
+/** "256m" → "256 MB", "1g" → "1 GB"; anything else as it is. */
+function memoryLabel(raw: string) {
+  const match = /^(\d+(?:\.\d+)?)\s*([mg])b?$/i.exec(raw.trim());
+  return match ? `${match[1]} ${match[2].toLowerCase() === "g" ? "GB" : "MB"}` : raw.trim();
+}
+
+/** Each size's memory and CPU in words, such as "512 MB · 0.5 CPU". Standard's come from this server's own limits. */
+export function sizeSpecs(env: Record<string, string | undefined> = process.env): Record<PreviewSize, string> {
+  const spec = (size: PreviewSize) => {
+    const { memory, cpus } = SIZE_INFO[size];
+    return `${memoryLabel(memory ?? (env.PREVIEW_MEMORY?.trim() || "512m"))} · ${cpus ?? (env.PREVIEW_CPUS?.trim() || "0.5")} CPU`;
+  };
+  return { small: spec("small"), standard: spec("standard"), large: spec("large") };
+}
+
 /** The container limits a size adds to the preview's settings, or none for Standard. */
 export function sizeLimits(size: PreviewSize | null | undefined): Record<string, string> {
   const info = SIZE_INFO[size ?? "standard"];

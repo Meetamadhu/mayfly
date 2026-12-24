@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import {
   HOURLY_RATES,
+  PLAN_IDS,
+  PLANS,
   USD_RUPEES,
   approxUsd,
   estimateBill,
@@ -22,15 +24,17 @@ import { PlanCardDetails } from "@/components/plan-card";
 /**
  * Pricing: usage-based plans (Sandbox, Pay as you go, Enterprise), what this month has cost so far, the rates by
  * size and a calculator. With Razorpay set up, starting Pay as you go opens Checkout (starting credit + paid plan).
- * Sandbox and Enterprise still switch without a card. Everyone else sees the plans and is asked to sign in.
+ * Sandbox needs no card, and Enterprise is set up by the Mayfly team. Everyone else sees the plans and is asked to sign in.
  */
+
+type Payments = { enabled: boolean; mode: "test" | "live" | null; planStartCredit: number; problem?: string | null };
 
 type Overview = {
   current: { id: PlanId; since: string | null; chosen: boolean; demo?: boolean };
   plans: Plan[];
   usage: PlanUsage;
   bill: MonthBill;
-  payments?: { enabled: boolean; mode: "test" | "live" | null; planStartCredit: number; problem?: string | null };
+  payments?: Payments;
 };
 
 type Session = { signedIn?: boolean; admin?: boolean; team?: { role: "owner" | "admin" | "member" } };
@@ -189,8 +193,19 @@ function Calculator() {
         </div>
 
         <p className="pc-saving">
-          You save <strong>{formatRupees(est.saving)}</strong> a month{percent > 0 ? ` (${percent}%)` : ""} because previews sleep when nobody is looking.
+          {est.saving > 0 ? (
+            <>
+              You save <strong>{formatRupees(est.saving)}</strong> a month{percent > 0 ? ` (${percent}%)` : ""} because previews sleep when nobody is looking.
+            </>
+          ) : (
+            "No saving with these numbers: each preview is awake the whole time it's open."
+          )}
         </p>
+        {est.cappedHours !== null ? (
+          <p className="pc-fit">
+            A preview open for {daysOpen === 1 ? "1 day" : `${daysOpen} days`} can be awake for {est.cappedHours} hours at most, so this counts {est.cappedHours}, not {hoursAwake}.
+          </p>
+        ) : null}
         <p className="pc-fit" data-fit={est.fitsSandbox ? "1" : undefined}>
           {est.fitsSandbox
             ? `This fits the free Sandbox: ${hours(est.standardHours)} of its 30 hours a month (it runs 2 previews at a time).`
@@ -203,7 +218,7 @@ function Calculator() {
   );
 }
 
-export function PricingPage() {
+export function PricingPage({ payments: initialPayments, specs }: { payments: Payments; specs: Record<PreviewSize, string> }) {
   const [data, setData] = useState<Overview | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [isUser, setIsUser] = useState(false);
@@ -239,7 +254,7 @@ export function PricingPage() {
       setIsUser(Boolean(session.signedIn));
       setInTeam(Boolean(session.team && session.team.role !== "owner"));
       if (!plan.ok || !plan.body.ok) {
-        setError("Plans didn't load. Refresh the page to try again.");
+        setError("Your plan didn't load. Refresh the page to try again.");
         return;
       }
       setData(plan.body);
@@ -402,8 +417,11 @@ export function PricingPage() {
     window.location.assign("/admin/login");
   }
 
+  // The plans and prices are the same for everyone, so they show before /api/plan answers with this account's own.
+  const plans = data?.plans ?? PLAN_IDS.map((id) => PLANS[id]);
+  const payments = data?.payments ?? initialPayments;
   const current = data?.plans.find((plan) => plan.id === data.current.id) ?? null;
-  const order = (id: PlanId) => data?.plans.findIndex((plan) => plan.id === id) ?? 0;
+  const order = (id: PlanId) => plans.findIndex((plan) => plan.id === id);
   const warnings = picked && data ? overLimits(picked, data.usage) : [];
 
   return (
@@ -429,125 +447,128 @@ export function PricingPage() {
           </p>
         ) : null}
 
-        {!data ? (
-          error ? null : <p className="help pr-loading">Loading plans…</p>
-        ) : (
-          <>
-            {isUser && current ? (
-              <section className="board-rail-card pr-now" aria-label="Your plan this month">
-                <div className="pr-now-name">
-                  <span className="help">Your plan</span>
-                  <strong>{current.name}</strong>
-                  <span className="help">{data.current.since ? `Since ${day(data.current.since)}` : "The starting plan"}</span>
+        {data && isUser && current ? (
+          <section className="board-rail-card pr-now" aria-label="Your plan this month">
+            <div className="pr-now-name">
+              <span className="help">Your plan</span>
+              <strong>{current.name}</strong>
+              <span className="help">{data.current.since ? `Since ${day(data.current.since)}` : "The starting plan"}</span>
+            </div>
+            {current.freeHours !== null ? (
+              <>
+                <Meter label="Awake hours this month" used={data.usage.standardHours} limit={current.freeHours} unit="h" />
+                <Meter label="Previews running" used={data.usage.previews} limit={current.maxPreviews} />
+              </>
+            ) : current.billed ? (
+              <>
+                <Stat label="This month so far" value={formatRupees(data.bill.amount ?? 0)} note={`${hours(data.usage.standardHours)} awake at Standard rate`} />
+                <Stat label="At this rate, by month end" value={formatRupees(data.bill.projected ?? 0)} note={`${data.usage.previews} ${data.usage.previews === 1 ? "preview" : "previews"} running now`} />
+              </>
+            ) : (
+              <>
+                <Stat label="This month so far" value="Custom rates" note={`${hours(data.usage.standardHours)} awake at Standard rate`} />
+                <Stat label="Previews running" value={String(data.usage.previews)} note={`${data.usage.repositories} ${data.usage.repositories === 1 ? "repository" : "repositories"}`} />
+              </>
+            )}
+          </section>
+        ) : null}
+
+        <ul className="pr-grid">
+          {plans.map((plan) => {
+            const isCurrent = isUser && plan.id === data?.current.id;
+            const featured = plan.id === "payg" && !isCurrent;
+            const up = data !== null && order(plan.id) > order(data.current.id);
+            // Pay as you go picked (or moved from the server) before payments were set up still needs its first payment.
+            const unpaid = isCurrent && plan.id === "payg" && payments.enabled && data?.current.demo !== false;
+            return (
+              <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined} data-featured={featured ? "1" : undefined}>
+                <PlanCardDetails plan={plan} lines badge={isCurrent ? "Your plan" : null} />
+                <div className="pr-card-foot">
+                  {isCurrent && !(unpaid && !inTeam) ? (
+                    <button type="button" className="np-secondary pr-pick" disabled>
+                      Current plan
+                    </button>
+                  ) : signedIn && isUser && plan.id === "enterprise" ? (
+                    <a className="np-secondary pr-pick" href="/contact">
+                      Talk to us about Enterprise
+                    </a>
+                  ) : signedIn && isUser && inTeam ? (
+                    <p className="help">Your team owner chooses the plan.</p>
+                  ) : signedIn && isUser ? (
+                    <button
+                      type="button"
+                      disabled={!data}
+                      className={`${up || unpaid ? "np-primary" : "np-secondary"} pr-pick`}
+                      onClick={() => {
+                        setCheckoutError(null);
+                        setNotice(null);
+                        setPicked(plan);
+                      }}
+                    >
+                      {unpaid ? `Start ${plan.name}` : plan.id === "enterprise" ? "Switch to Enterprise" : up ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`}
+                    </button>
+                  ) : signedIn ? (
+                    <p className="help">Chosen on each client account.</p>
+                  ) : plan.id === "enterprise" ? (
+                    <a className="np-secondary pr-pick" href="/contact">
+                      Contact sales
+                    </a>
+                  ) : plan.id === "payg" ? (
+                    <a className="np-primary pr-pick" href="/signin?tab=signup">
+                      Sign up
+                    </a>
+                  ) : (
+                    <a className="np-secondary pr-pick" href="/signin?tab=signup">
+                      Start free
+                    </a>
+                  )}
                 </div>
-                {current.freeHours !== null ? (
-                  <>
-                    <Meter label="Awake hours this month" used={data.usage.standardHours} limit={current.freeHours} unit="h" />
-                    <Meter label="Previews running" used={data.usage.previews} limit={current.maxPreviews} />
-                  </>
-                ) : current.billed ? (
-                  <>
-                    <Stat label="This month so far" value={formatRupees(data.bill.amount ?? 0)} note={`${hours(data.usage.standardHours)} awake at Standard rate`} />
-                    <Stat label="At this rate, by month end" value={formatRupees(data.bill.projected ?? 0)} note={`${data.usage.previews} ${data.usage.previews === 1 ? "preview" : "previews"} running now`} />
-                  </>
-                ) : (
-                  <>
-                    <Stat label="This month so far" value="Custom rates" note={`${hours(data.usage.standardHours)} awake at Standard rate`} />
-                    <Stat label="Previews running" value={String(data.usage.previews)} note={`${data.usage.repositories} ${data.usage.repositories === 1 ? "repository" : "repositories"}`} />
-                  </>
-                )}
-              </section>
-            ) : null}
+              </li>
+            );
+          })}
+        </ul>
 
+        {payments.enabled && payments.mode === "test" ? (
+          <p className="help pr-test-note">
+            <strong>Payments are in test mode.</strong> No real money is taken.
+          </p>
+        ) : null}
 
-            <ul className="pr-grid">
-              {data.plans.map((plan) => {
-                const isCurrent = isUser && plan.id === data.current.id;
-                const featured = plan.id === "payg" && !isCurrent;
-                const up = order(plan.id) > order(data.current.id);
-                // Pay as you go picked (or moved from the server) before payments were set up still needs its first payment.
-                const unpaid = isCurrent && plan.id === "payg" && Boolean(data.payments?.enabled) && data.current.demo !== false;
-                return (
-                  <li key={plan.id} className="pr-card" data-plan={plan.id} data-current={isCurrent ? "1" : undefined} data-featured={featured ? "1" : undefined}>
-                    <PlanCardDetails plan={plan} lines badge={isCurrent ? "Your plan" : null} />
-                    <div className="pr-card-foot">
-                      {isCurrent && !(unpaid && !inTeam) ? (
-                        <button type="button" className="np-secondary pr-pick" disabled>
-                          Current plan
-                        </button>
-                      ) : signedIn && isUser && plan.id === "enterprise" ? (
-                        <a className="np-secondary pr-pick" href="/contact">
-                          Talk to us about Enterprise
-                        </a>
-                      ) : signedIn && isUser && inTeam ? (
-                        <p className="help">Your team owner chooses the plan.</p>
-                      ) : signedIn && isUser ? (
-                        <button
-                          type="button"
-                          className={`${up || unpaid ? "np-primary" : "np-secondary"} pr-pick`}
-                          onClick={() => {
-                            setCheckoutError(null);
-                            setNotice(null);
-                            setPicked(plan);
-                          }}
-                        >
-                          {unpaid ? `Start ${plan.name}` : plan.id === "enterprise" ? "Switch to Enterprise" : up ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`}
-                        </button>
-                      ) : signedIn ? (
-                        <p className="help">Chosen on each client account.</p>
-                      ) : plan.id === "enterprise" ? (
-                        <a className="np-secondary pr-pick" href="/contact">
-                          Contact sales
-                        </a>
-                      ) : plan.id === "payg" ? (
-                        <a className="np-primary pr-pick" href="/signin?tab=signup">
-                          Sign up
-                        </a>
-                      ) : (
-                        <a className="np-secondary pr-pick" href="/signin?tab=signup">
-                          Start free
-                        </a>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+        <p className="pr-fit-note">
+          <strong>Best fit:</strong> small and mid-size teams on GitHub, where developers, reviewers and team leads all need to see the change. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
+        </p>
 
-            <p className="pr-fit-note">
-              <strong>Best fit:</strong> small and mid-size teams on GitHub, where developers, reviewers and team leads all need to see the change. A Dockerfile in the repository is used as it is, and Mayfly writes one for common web apps that don&apos;t have one.
-            </p>
-
-            <section className="board-rail-card pr-rates" aria-labelledby="pr-rates-title">
-              <h2 id="pr-rates-title">Pay as you go rates</h2>
-              <p className="help">Billed by the second while a preview is awake, and added up at the end of the month. The Sandbox counts its free hours the same way: a Small hour uses half an hour of them, a Large hour two.</p>
-              <div className="pr-table-wrap" tabIndex={0} role="region" aria-label="Pay as you go rates, scrollable table">
-                <table className="pr-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Size</th>
-                      <th scope="col">Good for</th>
-                      <th scope="col">Awake</th>
-                      <th scope="col">Asleep</th>
-                      <th scope="col">Awake all month</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {PREVIEW_SIZES.map((size) => (
-                      <tr key={size}>
-                        <th scope="row">{SIZE_INFO[size].label}</th>
-                        <td>{SIZE_INFO[size].text}</td>
-                        <td className="pr-num">{formatRupees(HOURLY_RATES[size])}/hr</td>
-                        <td className="pr-num">₹0</td>
-                        <td className="pr-num">{formatRupees(HOURLY_RATES[size] * MONTH_HOURS)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
-        )}
+        <section className="board-rail-card pr-rates" aria-labelledby="pr-rates-title">
+          <h2 id="pr-rates-title">Pay as you go rates</h2>
+          <p className="help">Billed by the second while a preview is awake{payments.enabled ? ", and taken from your prepaid credit" : ""}. The Sandbox counts its 30 free hours at Standard size, so a Small hour uses half an hour of them.</p>
+          <div className="pr-table-wrap" tabIndex={0} role="region" aria-label="Pay as you go rates, scrollable table">
+            <table className="pr-table">
+              <thead>
+                <tr>
+                  <th scope="col">Size</th>
+                  <th scope="col">Good for</th>
+                  <th scope="col">Awake</th>
+                  <th scope="col">Asleep</th>
+                  <th scope="col">Awake all month</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PREVIEW_SIZES.map((size) => (
+                  <tr key={size}>
+                    <th scope="row">
+                      {SIZE_INFO[size].label}
+                      <small>{specs[size].replace(/ (MB|GB|CPU)/g, "\u00a0$1")}</small>
+                    </th>
+                    <td>{SIZE_INFO[size].text}</td>
+                    <td className="pr-num">{formatRupees(HOURLY_RATES[size])}/hr</td>
+                    <td className="pr-num">₹0</td>
+                    <td className="pr-num">{formatRupees(HOURLY_RATES[size] * MONTH_HOURS)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <Calculator />
 
@@ -556,8 +577,8 @@ export function PricingPage() {
           <li>
             {signedIn && !isUser
               ? "Each client adds credit and chooses a plan on their own account."
-              : data?.payments?.enabled
-                ? "Pay as you go starts with a Razorpay payment that adds prepaid credit; Sandbox and Enterprise still switch without a card."
+              : payments.enabled
+                ? "Pay as you go starts with a Razorpay payment that adds prepaid credit. The Sandbox needs no card, and Enterprise is set up with you."
                 : "Payments aren't open yet, so changing plan is free for now and nothing is charged."}
           </li>
           <li>
@@ -632,7 +653,9 @@ export function PricingPage() {
                 <dt>How it&apos;s billed</dt>
                 <dd>
                   {picked.billed
-                    ? "Awake time, by the second, each month"
+                    ? payments.enabled
+                      ? "Awake time, by the second, from your prepaid credit"
+                      : "Awake time, by the second"
                     : picked.freeHours !== null
                       ? `Free, ${picked.freeHours} awake hours a month`
                       : "Agreed with you (demo)"}

@@ -424,7 +424,7 @@ export const DOC_PAGES: DocPage[] = [
       { h2: "Plans" },
       { table: { head: ["Plan", "Price", "Includes"], rows: [
         ["Sandbox", "Free", "1 repository, 2 previews at a time, 30 awake hours a month, Small or Standard"],
-        ["Pay as you go", "₹1.50 / ₹3 / ₹6 per awake hour (Small / Standard / Large)", "No limits, no seat fees, billed by the second"],
+        ["Pay as you go", "₹1.50 / ₹3 / ₹6 per awake hour (Small / Standard / Large)", "No plan limits, no seat fees, billed by the second"],
         ["Enterprise", "Custom", "Volume rates, your own servers, help with setup"],
       ] } },
       { p: "Compare them on [Pricing](/pricing). Limits are checked when a new preview would start; running previews are never stopped by a plan change. Over a limit, the pull request gets a note saying why." },

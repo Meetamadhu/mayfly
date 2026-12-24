@@ -192,10 +192,10 @@ The same problem isn't posted again for six hours. Messages contain the reposito
 Mayfly is priced on awake time, in rupees, like usage-based hosting: asleep previews cost nothing. The **Pricing** page (`/pricing`) shows three plans:
 
 - **Sandbox** (free): 30 awake hours a month, 2 previews at a time, 1 repository, Small or Standard sizes.
-- **Pay as you go**: ₹1.50, ₹3 or ₹6 per awake hour for Small, Standard or Large, billed by the second. No limits, no seat fees.
+- **Pay as you go**: ₹1.50, ₹3 or ₹6 per awake hour for Small, Standard or Large, billed by the second. No plan limits, no seat fees.
 - **Enterprise**: custom rates and terms.
 
-The page also shows this month's bill so far (from the awake time Mayfly already records, counted at Standard size) and where it's heading, a rates table, and a calculator that compares Pay as you go with previews that never sleep. With Razorpay keys set, **Pay as you go** starts through Checkout (₹500 starting credit, plan marked paid). Sandbox and Enterprise still switch without a card. Without keys, plan changes stay a **demo checkout** (nothing charged). The **Billing** page lists payments, receipts, this month's usage statement, and a low-credit warning threshold.
+The page also shows this month's bill so far (from the awake time Mayfly already records, counted at Standard size) and where it's heading, a rates table, and a calculator that compares Pay as you go with previews that never sleep. With Razorpay keys set, **Pay as you go** starts through Checkout (starting credit, plan marked paid). The Sandbox needs no card, and Enterprise is set up by the Mayfly team. Without keys, plan changes stay a **demo checkout** (nothing charged). The **Billing** page lists payments, receipts, this month's usage statement, and a low-credit warning threshold.
 
 Limits are checked when a new preview would start. Over a limit (including the Sandbox's monthly hours), the preview doesn't start and the pull request gets a note saying why, with a link to the plans. A Large size picked by hand on the Sandbox is refused; a repository's saved Large size falls back to Standard. Running previews are never stopped by a plan change. A new install is on Pay as you go, so installs from before plans existed have no new limits; plans saved as Free, Team or Business load as Sandbox, Pay as you go and Pay as you go.
 

@@ -286,7 +286,7 @@ function sizeList(sizes: PreviewSize[]) {
 export function planLines(plan: Plan) {
   const lines: string[] = [];
   if (plan.freeHours !== null) lines.push(`${plan.freeHours} awake hours a month included`);
-  if (plan.maxPreviews === null && plan.maxRepositories === null) lines.push("Unlimited previews and repositories");
+  if (plan.maxPreviews === null && plan.maxRepositories === null) lines.push("No plan limit on previews or repositories");
   else {
     if (plan.maxPreviews !== null) lines.push(`${plural(plan.maxPreviews, "preview", "previews")} at a time`);
     if (plan.maxRepositories !== null) lines.push(plural(plan.maxRepositories, "repository", "repositories"));
@@ -316,6 +316,8 @@ export function overLimits(next: Plan, usage: PlanUsage) {
 export type Estimate = {
   /** Awake hours a month, as they happen. */
   awakeHours: number;
+  /** Set when more awake hours were entered than a preview is open for: the hours counted for each preview instead. */
+  cappedHours: number | null;
   /** The same counted at Standard size, for the Sandbox's allowance. */
   standardHours: number;
   /** Pay as you go, per month. */
@@ -343,6 +345,7 @@ export function estimateBill(input: { pullRequests: number; size: PreviewSize; h
   const standardHours = awakeHours * weight;
   return {
     awakeHours,
+    cappedHours: hoursAwake < input.hoursAwake ? hoursAwake : null,
     standardHours,
     mayfly,
     alwaysOn,
