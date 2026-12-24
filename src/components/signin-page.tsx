@@ -7,7 +7,7 @@ import { SignInIcon } from "@/components/signin-icons";
 import { createdSignInUrl, takeCreatedEmail } from "@/lib/signup-handoff";
 import { noteSignInPage } from "@/lib/tab-session";
 
-type Methods = { ready: boolean; github: boolean; email: boolean; password: boolean };
+type Methods = { ready: boolean; github: boolean; google: boolean; email: boolean; password: boolean };
 type Tab = "signin" | "signup" | "admin";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -21,6 +21,18 @@ const INTRO: Record<Tab, { title: string; text: string }> = {
   signup: { title: "Create your account", text: "Free for one project. No card needed." },
   admin: { title: "Admin sign-in", text: "For the Mayfly team, with the admin token." },
 };
+
+/** Google's own mark: their rules for this button ask for it unchanged, in its colours. */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 256 262" width="19" height="19" aria-hidden="true">
+      <path fill="#4285f4" d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622l38.755 30.023l2.685.268c24.659-22.774 38.875-56.282 38.875-96.027" />
+      <path fill="#34a853" d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055c-34.523 0-63.824-22.773-74.269-54.25l-1.531.13l-40.298 31.187l-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1" />
+      <path fill="#fbbc05" d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82c0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602z" />
+      <path fill="#eb4335" d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0C79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251" />
+    </svg>
+  );
+}
 
 function GithubMark() {
   return (
@@ -40,8 +52,8 @@ function tabFrom(params: URLSearchParams): Tab {
 }
 
 /**
- * Sign in (/signin), one page with three tabs, each with only its own form. Sign in: email and password, plus GitHub
- * and a one-time email link when set up. Sign up (?tab=signup): name, email and password, or GitHub. Admin
+ * Sign in (/signin), one page with three tabs, each with only its own form. Sign in: email and password, plus GitHub,
+ * Google and a one-time email link when set up. Sign up (?tab=signup): name, email and password, or GitHub or Google. Admin
  * (?tab=admin): the admin token, the same form as /admin/login.
  */
 export function SignInPage() {
@@ -85,9 +97,9 @@ export function SignInPage() {
     void fetch("/api/auth/methods", { cache: "no-store" })
       .then((res) => res.json() as Promise<Methods>)
       .then((body) =>
-        setMethods({ ready: Boolean(body.ready), github: Boolean(body.github), email: Boolean(body.email), password: Boolean(body.password) }),
+        setMethods({ ready: Boolean(body.ready), github: Boolean(body.github), google: Boolean(body.google), email: Boolean(body.email), password: Boolean(body.password) }),
       )
-      .catch(() => setMethods({ ready: false, github: false, email: false, password: false }));
+      .catch(() => setMethods({ ready: false, github: false, google: false, email: false, password: false }));
   }, []);
 
   const isNew = tab === "signup";
@@ -200,7 +212,7 @@ export function SignInPage() {
     choose(TABS[to].id, true);
   }
 
-  const nothingSetUp = methods !== null && (!methods.ready || (!methods.github && !methods.email && !methods.password));
+  const nothingSetUp = methods !== null && (!methods.ready || (!methods.github && !methods.google && !methods.email && !methods.password));
   const passwordOff = methods !== null && !methods.password;
 
   return (
@@ -308,16 +320,23 @@ export function SignInPage() {
                   </div>
                 ) : (
                   <>
-                    {/* GitHub only shows once it is set up on this server (a greyed-out button looks broken). */}
-                    {methods?.github ? (
+                    {/* Google and GitHub only show once they are set up on this server (a greyed-out button looks broken). */}
+                    {methods?.github || methods?.google ? (
                       <>
-                        <a
-                          className="si-github"
-                          href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}
-                        >
-                          <GithubMark />
-                          {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
-                        </a>
+                        <div className="si-providers">
+                          {methods.google ? (
+                            <a className="si-github" href={`/api/auth/google?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}>
+                              <GoogleMark />
+                              {isNew ? "Sign up with Google" : "Continue with Google"}
+                            </a>
+                          ) : null}
+                          {methods.github ? (
+                            <a className="si-github" href={`/api/auth/github?next=${encodeURIComponent(next)}${isNew ? "&signup=1" : ""}`}>
+                              <GithubMark />
+                              {isNew ? "Sign up with GitHub" : "Continue with GitHub"}
+                            </a>
+                          ) : null}
+                        </div>
 
                         <p className="si-or">
                           <span>or use your email</span>
@@ -416,7 +435,8 @@ export function SignInPage() {
 
                 {nothingSetUp ? (
                   <p className="si-note">
-                    The server owner needs to add GitHub sign-in (GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET) or email (SMTP_URL and
+                    The server owner needs to add GitHub sign-in (GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET), Google sign-in
+                    (GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET) or email (SMTP_URL and
                     REPORT_EMAIL_FROM).
                   </p>
                 ) : null}

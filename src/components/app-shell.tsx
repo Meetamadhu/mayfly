@@ -356,7 +356,7 @@ function AccountMenu({
   const sub = user ? (user.email ?? (user.githubLogin ? `@${user.githubLogin}` : "Signed in")) + (signedIn ? " · Admin" : "") : signedIn ? "Signed in" : "Not signed in";
   const avatar = user?.avatarUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={user.avatarUrl} alt="" width={36} height={36} className="board-avatar-img" />
+    <img src={user.avatarUrl} referrerPolicy="no-referrer" alt="" width={36} height={36} className="board-avatar-img" />
   ) : (
     initial ?? <PersonIcon />
   );

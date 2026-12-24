@@ -66,7 +66,7 @@ export const DOC_PAGES: DocPage[] = [
     blocks: [
       { h2: "1. Create your account" },
       {
-        p: "Open [Sign up](/signin?tab=signup) and create an account with your email and a password, or continue with GitHub. Your account holds your previews, your plan, your credit and your team.",
+        p: "Open [Sign up](/signin?tab=signup) and create an account with your email and a password, or continue with GitHub or Google. Your account holds your previews, your plan, your credit and your team.",
       },
       {
         note: "Once you're signed in, the **Getting started** checklist at the top of [Previews](/board) walks you through these steps and ticks each one off by itself: connect a repository, open your first preview, choose a plan or add credit, and (optional) chat alerts and inviting your team. Press **Hide** to put it away; [open the checklist](/board?welcome=1) to bring it back.",
@@ -534,7 +534,7 @@ export const DOC_PAGES: DocPage[] = [
     summary: "Passwords, two-step sign-in, automatic sign-out and what to do if you forget your password.",
     blocks: [
       { h2: "Ways to sign in" },
-      { p: "Sign in with your email and password, or with GitHub if the server has GitHub sign-in turned on." },
+      { p: "Sign in with your email and password, or with GitHub or Google if the server has them turned on." },
       { h2: "Automatic sign-out" },
       {
         ul: [
@@ -546,7 +546,7 @@ export const DOC_PAGES: DocPage[] = [
       { p: "Open [Your account](/account) from the account menu, enter your current password and a new one." },
       { h2: "Two-step sign-in" },
       {
-        p: "Two-step sign-in asks for a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password and others) after your password, email link or GitHub. Someone who learns your password still can't get in. It's optional and set per person, so each team member turns it on for themselves.",
+        p: "Two-step sign-in asks for a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password and others) after your password, email link, GitHub or Google. Someone who learns your password still can't get in. It's optional and set per person, so each team member turns it on for themselves.",
       },
       {
         ol: [
@@ -557,7 +557,7 @@ export const DOC_PAGES: DocPage[] = [
         ],
       },
       {
-        p: "Turning it on signs you out everywhere else. From then on, after your password, email link or GitHub, Mayfly asks for the newest code from the app. Codes change every 30 seconds and each works once.",
+        p: "Turning it on signs you out everywhere else. From then on, after your password, email link, GitHub or Google, Mayfly asks for the newest code from the app. Codes change every 30 seconds and each works once.",
       },
       { h2: "Lost your phone" },
       {
@@ -706,6 +706,7 @@ export const DOC_PAGES: DocPage[] = [
         ["`PREVIEW_DB_POSTGRES_URL`, `PREVIEW_DB_MYSQL_URL`, `PREVIEW_DB_MONGO_URL`", "Admin logins to dedicated database servers, for a database per preview. `setup.sh --preview-databases` starts Postgres and MySQL ones on AWS."],
         ["`GITHUB_WEBHOOK_SECRET`, `GITHUB_TOKEN`", "GitHub webhook signature, and posting checks and comments."],
         ["`GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`", "Turn on Sign in with GitHub."],
+        ["`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`", "Turn on Sign in with Google. The redirect URI is `https://<your Mayfly>/api/auth/google/callback`."],
         ["`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`", "Payments."],
         ["`ALERT_WEBHOOK_URL`", "Chat channel for alerts."],
         ["`DEMO_PREVIEW`", "Keep one preview (`\"owner/repo#N\"`) for visitors to try."],

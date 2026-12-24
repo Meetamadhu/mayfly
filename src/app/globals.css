@@ -12378,6 +12378,7 @@ html .lp .lp-getapp .lp-getapp-btn:focus-visible { outline: 2px solid #ffa04a; o
 .si-door .si-tab[aria-selected="true"] .si-icon { color: var(--brand-text); }
 .si-door .si-github, html[data-theme="dark"] .si-door .si-github { min-height: 48px; border: 1px solid color-mix(in srgb, var(--muted) 45%, var(--line)); border-radius: 12px; background: var(--paper); color: var(--ink); }
 .si-door .si-github:hover { border-color: var(--brand-line); background: var(--surface); }
+.si-providers { display: grid; gap: 0.6rem; }
 .si-door .si-form label { font-size: 0.94rem; }
 .si-door .si-form label:not(:first-child) { margin-top: 0.55rem; }
 .si-field { position: relative; display: block; }

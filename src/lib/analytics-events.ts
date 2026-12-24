@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-export type SignupMethod = "password" | "github" | "email" | "invite";
+export type SignupMethod = "password" | "github" | "google" | "email" | "invite";
 
 /** What POST /api/billing/verify returns for a confirmed payment: the Razorpay order id and rupees paid. */
 export type Purchase = { transactionId: string; value: number };
@@ -20,7 +20,7 @@ export type Purchase = { transactionId: string; value: number };
  * HttpOnly, because the page has to read it; it holds only the sign-up method.
  */
 export const SIGNUP_FLAG_COOKIE = "mayfly_signed_up";
-export const SIGNUP_METHODS: readonly SignupMethod[] = ["password", "github", "email", "invite"];
+export const SIGNUP_METHODS: readonly SignupMethod[] = ["password", "github", "google", "email", "invite"];
 
 const PURCHASES_KEY = "mayfly-ga-purchases";
 

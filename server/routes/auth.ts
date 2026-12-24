@@ -1,5 +1,5 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, githubState, newLoginLink, publicUser, readGithubState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, USER_COOKIE, userCookie, userIdFromSession, type GithubProfile, type User, hashPassword, withNewSessionVersion, claimedByEmailOwner } from "@/lib/accounts";
+import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, googleOAuthSettings, googleProfileFrom, hashToken, oauthState, newLoginLink, publicUser, readOauthState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, upsertGoogleUser, USER_COOKIE, userCookie, userIdFromSession, type GithubProfile, type GoogleProfile, type User, hashPassword, withNewSessionVersion, claimedByEmailOwner } from "@/lib/accounts";
 import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import { findResetLink, newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
@@ -27,6 +27,8 @@ import { viewingAs } from "../middleware/view-as";
  *   GET    /api/auth/email/verify       ?token=… from that link: signs in, then goes to `next`
  *   GET    /api/auth/github             ?next=… goes to GitHub to sign in
  *   GET    /api/auth/github/callback    GitHub comes back here
+ *   GET    /api/auth/google             ?next=… goes to Google to sign in
+ *   GET    /api/auth/google/callback    Google comes back here
  *   GET    /api/auth/methods            which ways to sign in are set up on this server
  */
 export const authRouter = Router();
@@ -118,6 +120,7 @@ authRouter.get(
       ok: true,
       ready: accountsReady(),
       github: Boolean(githubOAuthSettings()),
+      google: Boolean(googleOAuthSettings()),
       email: mailSettings().ok || devLinksOn(),
       password: accountsReady(),
     });
@@ -605,7 +608,7 @@ authRouter.post(
         {
           ok: false,
           code: "wrong",
-          error: "That email and password don't match. Accounts made with GitHub or an email link have no password: sign in that way instead.",
+          error: "That email and password don't match. Accounts made with Google, GitHub or an email link have no password: sign in that way instead.",
         },
         401,
       );
@@ -652,7 +655,7 @@ authRouter.get(
 authRouter.get("/api/auth/github", (req, res) => {
   const next = safeNext(req.query.next);
   const settings = githubOAuthSettings();
-  const state = githubState(next);
+  const state = oauthState(next);
   if (!settings || !state) {
     res.redirect(302, signInPage("GitHub sign-in isn't set up on this server yet.", next));
     return;
@@ -702,7 +705,7 @@ authRouter.get(
     const settings = githubOAuthSettings();
     const code = typeof req.query.code === "string" ? req.query.code : "";
     const stateParam = typeof req.query.state === "string" ? req.query.state : "";
-    const checked = readGithubState(stateParam, cookieFrom(req.headers.cookie, STATE_COOKIE));
+    const checked = readOauthState(stateParam, cookieFrom(req.headers.cookie, STATE_COOKIE));
     res.append("Set-Cookie", stateCookie("", 0));
     const signup = cookieFrom(req.headers.cookie, SIGNUP_COOKIE) === "1";
     res.append("Set-Cookie", signupCookie(false));
@@ -744,6 +747,110 @@ authRouter.get(
       return;
     }
     if (user.created) flagNewAccount(res, "github");
+    res.redirect(302, done.next);
+  }),
+);
+
+const GOOGLE_STATE_COOKIE = "mayfly_google_state";
+const GOOGLE_SIGNUP_COOKIE = "mayfly_google_signup";
+/** The two short cookies for the Google round trip, as for GitHub: the state's nonce, and "Create account" or not. */
+function googleCookies(nonce: string, signup: boolean) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const cookie = (name: string, value: string) => `${name}=${value}; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=${value ? 600 : 0}${secure}`;
+  return [cookie(GOOGLE_STATE_COOKIE, nonce), cookie(GOOGLE_SIGNUP_COOKIE, signup ? "1" : "")];
+}
+
+authRouter.get("/api/auth/google", (req, res) => {
+  const next = safeNext(req.query.next);
+  const settings = googleOAuthSettings();
+  const state = oauthState(next);
+  if (!settings || !state) {
+    res.redirect(302, signInPage("Google sign-in isn't set up on this server yet.", next));
+    return;
+  }
+  const url = new URL(settings.authUrl);
+  url.searchParams.set("client_id", settings.clientId);
+  url.searchParams.set("redirect_uri", `${baseUrl()}/api/auth/google/callback`);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "openid email profile");
+  url.searchParams.set("state", state.state);
+  // Google repeats this in its answer, so an answer meant for another browser is refused.
+  url.searchParams.set("nonce", hashToken(state.nonce));
+  url.searchParams.set("prompt", "select_account");
+  res.set("Set-Cookie", googleCookies(state.nonce, req.query.signup === "1"));
+  res.redirect(302, url.toString());
+});
+
+async function googleProfile(settings: NonNullable<ReturnType<typeof googleOAuthSettings>>, code: string, nonce: string): Promise<GoogleProfile | null> {
+  const tokenRes = await fetch(settings.tokenUrl, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: settings.clientId,
+      client_secret: settings.clientSecret,
+      code,
+      grant_type: "authorization_code",
+      redirect_uri: `${baseUrl()}/api/auth/google/callback`,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const body = (await tokenRes.json().catch(() => ({}))) as { id_token?: string; error?: string };
+  if (!tokenRes.ok) {
+    // "invalid_client" or "redirect_uri_mismatch" means the settings are wrong, so say it in the log.
+    console.error("Google sign-in failed", typeof body.error === "string" ? body.error.slice(0, 80) : `HTTP ${tokenRes.status}`);
+    return null;
+  }
+  return googleProfileFrom(body.id_token, { clientId: settings.clientId, nonce: hashToken(nonce) });
+}
+
+authRouter.get(
+  "/api/auth/google/callback",
+  asyncHandler(async (req, res) => {
+    const settings = googleOAuthSettings();
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const nonce = cookieFrom(req.headers.cookie, GOOGLE_STATE_COOKIE);
+    const checked = readOauthState(typeof req.query.state === "string" ? req.query.state : "", nonce);
+    const signup = cookieFrom(req.headers.cookie, GOOGLE_SIGNUP_COOKIE) === "1";
+    for (const cookie of googleCookies("", false)) res.append("Set-Cookie", cookie);
+    if (!settings || !checked || !code) {
+      res.redirect(302, signInPage("Google sign-in didn't finish. Try again."));
+      return;
+    }
+    let found: GoogleProfile | null = null;
+    try {
+      found = await googleProfile(settings, code, nonce);
+    } catch (error) {
+      console.error("Google sign-in failed", error instanceof Error ? error.message : error);
+    }
+    if (!found) {
+      res.redirect(302, signInPage("Google didn't confirm the sign-in. Try again.", checked.next));
+      return;
+    }
+    const profile = found;
+    const result = await exclusive(async () => {
+      const state = await loadState();
+      // "Create account" with a Google account (or its email) that already has a Mayfly account: say so, don't sign in.
+      if (signup && state.users?.some((item) => item.googleId === profile.id || item.email === profile.email)) return "exists" as const;
+      const made = upsertGoogleUser(state.users, profile);
+      if (!made) return "other_way" as const;
+      state.users = made.users;
+      await saveState(state);
+      return made;
+    });
+    if (result === "exists") {
+      res.redirect(302, `${signInPage(EXISTS_MESSAGE, checked.next)}&tab=signup`);
+      return;
+    }
+    if (result === "other_way") {
+      res.redirect(302, signInPage("This email already has a Mayfly account. Sign in the way you did before.", checked.next));
+      return;
+    }
+    const done = finishSignIn(res, result.user, checked.next);
+    if (!done) {
+      res.redirect(302, signInPage("Sign-in isn't set up on this server yet."));
+      return;
+    }
+    if (result.created) flagNewAccount(res, "google");
     res.redirect(302, done.next);
   }),
 );
