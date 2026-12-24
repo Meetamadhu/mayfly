@@ -57,9 +57,9 @@ export function JoinPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(view?.signedInAs ? {} : { name: name.trim(), password }),
       });
-      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; next?: string; created?: boolean } | null;
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; next?: string; created?: boolean; mailed?: boolean } | null;
       if (res.ok && body?.ok) {
-        window.location.assign(body.created ? createdSignInUrl(body.next ?? "/board", view?.email) : (body.next ?? "/board"));
+        window.location.assign(body.created ? createdSignInUrl(body.next ?? "/board", { email: view?.email, name: name.trim(), team: view?.owner.name, mailed: body.mailed }) : (body.next ?? "/board"));
         return;
       }
       setProblem(body?.error ?? "That didn't work. Try again.");

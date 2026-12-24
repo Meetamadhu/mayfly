@@ -10,6 +10,7 @@ import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { sendCreatedEmail } from "../lib/created-email";
 import { flagNewAccount } from "../lib/signup-flag";
 import { removeAccount } from "../lib/remove-account";
 import { sleepEnvironment } from "@/lib/lifecycle";
@@ -560,7 +561,9 @@ authRouter.post(
     }
     // No session: new accounts sign in themselves before they can buy.
     flagNewAccount(res, "password");
-    sendJson(res, { ok: true, created: true, next: safeNext(body.next) }, 201);
+    // Without the typed name: nobody has shown yet that this email is theirs (see createdEmail).
+    const mailed = sendCreatedEmail({ email: created.email });
+    sendJson(res, { ok: true, created: true, next: safeNext(body.next), ...(mailed ? { mailed } : {}) }, 201);
   }),
 );
 
@@ -647,7 +650,7 @@ authRouter.get(
       res.redirect(302, signInPage("This sign-in link has expired or was already used. Ask for a new one."));
       return;
     }
-    if (result.created) flagNewAccount(res, "email");
+    if (result.created) flagNewAccount(res, "email", sendCreatedEmail(result.user));
     res.redirect(302, done.next);
   }),
 );
@@ -746,7 +749,7 @@ authRouter.get(
       res.redirect(302, signInPage("Sign-in isn't set up on this server yet."));
       return;
     }
-    if (user.created) flagNewAccount(res, "github");
+    if (user.created) flagNewAccount(res, "github", sendCreatedEmail({ email: user.user.email, name: user.user.name }));
     res.redirect(302, done.next);
   }),
 );
@@ -850,7 +853,7 @@ authRouter.get(
       res.redirect(302, signInPage("Sign-in isn't set up on this server yet."));
       return;
     }
-    if (result.created) flagNewAccount(res, "google");
+    if (result.created) flagNewAccount(res, "google", sendCreatedEmail({ email: result.user.email, name: result.user.name }));
     res.redirect(302, done.next);
   }),
 );

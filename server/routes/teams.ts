@@ -22,6 +22,7 @@ import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import { accountIdOf, canManageTeam, findTeamInvite, inviteId, newTeamInvite, teamMembers, teamRoleOf, withoutTeam } from "@/lib/teams";
 import { accountLogFor, logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { sendCreatedEmail } from "../lib/created-email";
 import { flagNewAccount } from "../lib/signup-flag";
 import { randomUUID } from "node:crypto";
 
@@ -415,7 +416,8 @@ teamsRouter.post(
     if (result.created) {
       // Same as password sign-up: a new account signs in itself.
       flagNewAccount(res, "invite");
-      sendJson(res, { ok: true, created: true, owner: { name: result.owner.name }, next: "/board" });
+      const mailed = sendCreatedEmail({ email: result.user.email, invited: true });
+      sendJson(res, { ok: true, created: true, owner: { name: result.owner.name }, next: "/board", ...(mailed ? { mailed } : {}) });
       return;
     }
     const session = issueUserSession(result.user.id);
