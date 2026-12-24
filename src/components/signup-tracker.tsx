@@ -12,7 +12,7 @@ function clearFlag() {
 
 /**
  * Sends GA4's sign_up once, on the first page after a new account is made. The server leaves a one-time cookie
- * with the method (password, GitHub, email link or team invite); this deletes it as soon as the event is sent, so
+ * with the method (password, GitHub, Google, email link or team invite); this deletes it as soon as the event is sent, so
  * a refresh doesn't send it again. The Google tag loads after the page, so this waits a few seconds for it.
  */
 export function SignupTracker() {

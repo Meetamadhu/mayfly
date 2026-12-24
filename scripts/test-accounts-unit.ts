@@ -161,16 +161,59 @@ async function main() {
 
   check("the GitHub round trip state is signed and tied to the browser", () => {
     const now = Date.now();
-    const s = a.githubState("/pricing", now, env)!;
-    assert.deepEqual(a.readGithubState(s.state, s.nonce, now, env), { next: "/pricing" });
-    assert.equal(a.readGithubState(s.state, "other-nonce-value", now, env), null);
-    assert.equal(a.readGithubState(s.state, s.nonce, now + 11 * 60 * 1000, env), null);
-    assert.equal(a.readGithubState(`${s.state}x`, s.nonce, now, env), null);
+    const s = a.oauthState("/pricing", now, env)!;
+    assert.deepEqual(a.readOauthState(s.state, s.nonce, now, env), { next: "/pricing" });
+    assert.equal(a.readOauthState(s.state, "other-nonce-value", now, env), null);
+    assert.equal(a.readOauthState(s.state, s.nonce, now + 11 * 60 * 1000, env), null);
+    assert.equal(a.readOauthState(`${s.state}x`, s.nonce, now, env), null);
   });
 
   check("the browser only gets name, email, login and picture", () => {
     const user = a.upsertGithubUser([], { id: 9, login: "z", name: "Zed", email: "z@e.co", avatarUrl: "https://x/a.png" }).user;
     assert.deepEqual(Object.keys(a.publicUser(user)).sort(), ["avatarUrl", "email", "githubLogin", "name"]);
+  });
+
+  check("Google's ID token is only believed when it is for this Mayfly, this browser and now", () => {
+    const now = Date.now();
+    const good = { iss: "https://accounts.google.com", aud: "me", nonce: "n", exp: now / 1000 + 60, sub: "1001", email: "Asha@Gmail.com", email_verified: true, name: "Asha" };
+    const read = (claims: object) => a.googleProfileFrom(`h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`, { clientId: "me", nonce: "n" }, now);
+    assert.deepEqual(read(good), { id: "1001", email: "asha@gmail.com", emailOwned: true, name: "Asha", avatarUrl: null });
+    for (const bad of [{ iss: "https://evil.example" }, { aud: "other-app" }, { nonce: "other" }, { exp: now / 1000 - 1 }, { email_verified: false }, { email_verified: "true" }, { email: "" }, { sub: "" }, { sub: "a b" }]) {
+      assert.equal(read({ ...good, ...bad }), null, JSON.stringify(bad));
+    }
+    assert.equal(read({ ...good, email: "a@corp.example" })?.emailOwned, false);
+    assert.equal(read({ ...good, email: "a@corp.example", hd: "corp.example" })?.emailOwned, true);
+    assert.equal(read({ ...good, email: "a@notgmail.com" })?.emailOwned, false);
+    assert.equal(a.googleProfileFrom("rubbish", { clientId: "me", nonce: "n" }), null);
+    assert.equal(a.googleProfileFrom(undefined, { clientId: "me", nonce: "n" }), null);
+  });
+
+  check("Google sign-in joins an account only by an email Google answers for", () => {
+    const google = (over = {}) => ({ id: "1001", email: "asha@gmail.com", emailOwned: true, name: "Asha", avatarUrl: "https://x/a.png", ...over });
+    const first = a.upsertGoogleUser([], google())!;
+    assert.equal(first.created, true);
+    assert.equal(first.user.emailUnverified, undefined);
+    assert.deepEqual(a.asUsers(first.users), first.users, "googleId is kept when saved users load");
+    // The same Google account, after its email changed at Google: still the same person.
+    const moved = a.upsertGoogleUser(first.users, google({ email: "new@gmail.com" }))!;
+    assert.equal(moved.user.id, first.user.id);
+    assert.equal(moved.users.length, 1);
+    // Another Google account with an email that's taken by the first one is not let in to it.
+    assert.equal(a.upsertGoogleUser(first.users, google({ id: "2002" })), null);
+    // A GitHub account with the same email gets Google added.
+    const gh = a.upsertGithubUser([], { id: 5, login: "asha", email: "asha@gmail.com" });
+    const both = a.upsertGoogleUser(gh.users, google())!;
+    assert.equal(both.user.id, gh.user.id);
+    assert.equal(both.user.githubId, 5);
+    // A password account on an address Google doesn't answer for stays as it is.
+    const made = a.createPasswordUser([], { email: "ravi@corp.example", password: "long enough" });
+    if (made.exists) throw new Error("exists");
+    assert.equal(a.upsertGoogleUser(made.users, google({ email: "ravi@corp.example", emailOwned: false })), null);
+    // With Google answering for it, an unproven Sign up password goes: whoever typed it may not own the email.
+    const claimed = a.upsertGoogleUser(made.users, google({ email: "ravi@corp.example" }))!;
+    assert.equal(claimed.user.id, made.user.id);
+    assert.equal(claimed.user.passwordHash, undefined);
+    assert.equal(claimed.user.emailUnverified, undefined);
   });
 
   check("passwords are stored as salted scrypt hashes and checked safely", () => {

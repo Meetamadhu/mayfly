@@ -199,6 +199,17 @@ The page also shows this month's bill so far (from the awake time Mayfly already
 
 Limits are checked when a new preview would start. Over a limit (including the Sandbox's monthly hours), the preview doesn't start and the pull request gets a note saying why, with a link to the plans. A Large size picked by hand on the Sandbox is refused; a repository's saved Large size falls back to Standard. Running previews are never stopped by a plan change. A new install is on Pay as you go, so installs from before plans existed have no new limits; plans saved as Free, Team or Business load as Sandbox, Pay as you go and Pay as you go.
 
+### Sign in with Google
+
+Optional. The button shows on the sign-in page once both values are set.
+
+1. In the Google Cloud console, open **Google Auth Platform** and fill in **Branding** (app name, support email). Under **Audience**, choose **External**.
+2. Under **Clients**, choose **Create client** and **Web application**. Add the authorized redirect URI `https://<your Mayfly>/api/auth/google/callback`. For a local server, add `http://localhost:3000/api/auth/google/callback` too, or whatever `PREVIEW_BASE_URL` is.
+3. Put the client's id and secret in `.env.local` as `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, and restart Mayfly.
+4. While the app's publishing status is **Testing**, only the test users you add can sign in. Publish it under **Audience** to let everyone in.
+
+Mayfly asks for the person's name, email and picture only. Someone whose Gmail or Google Workspace email already has a Mayfly account signs in to that account. For any other email that already has one, Google can't vouch for who owns the address today, so they are asked to sign in the way they did before.
+
 ### Payments: prepaid credit with Razorpay
 
 Admins add **prepaid credit** on the Pricing page (₹500, ₹1,000, ₹2,000 or their own amount, ₹100 to ₹50,000) and pay through **Razorpay Checkout**: UPI, cards, net banking and wallets. On Pay as you go, each awake second comes off the credit at the size's hourly rate. When it runs out, new previews wait (with a note on the pull request) until credit is added; running previews carry on.

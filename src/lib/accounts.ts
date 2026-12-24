@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafe
 import { asAdminTwoStepPending, asUserTwoStep, type AdminTwoStepPending, type UserTwoStep } from "./two-step";
 
 /**
- * User accounts (step 1: signing in). People sign in with GitHub or with a one-time link sent to their email.
+ * User accounts (step 1: signing in). People sign in with GitHub, Google or a password, or with a one-time link sent to their email.
  * A signed-in user is separate from the admin token: admins keep signing in at /admin/login.
  *
  * Users live in the saved state (`users`). One-time email links live there too (`loginLinks`), stored only as a
@@ -24,6 +24,8 @@ export interface User {
   email?: string;
   githubId?: number;
   githubLogin?: string;
+  /** Google's id for this person ("sub"): it never changes, unlike their email. */
+  googleId?: string;
   avatarUrl?: string;
   createdAt: string;
   lastSignInAt?: string;
@@ -71,6 +73,9 @@ export interface LoginLink {
 }
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
+
+/** Google's ids are up to 255 ASCII characters (digits, in practice). */
+const GOOGLE_ID = /^[\w.-]{1,255}$/;
 
 /** A tidy, lower-case email address, or null. */
 export function cleanEmail(value: unknown): string | null {
@@ -128,7 +133,8 @@ export function asUsers(value: unknown): User[] | undefined {
     if (!id || !/^[\w-]+$/.test(id) || !name || !createdAt || seen.has(id)) continue;
     const email = cleanEmail(r.email) ?? undefined;
     const githubId = typeof r.githubId === "number" && Number.isInteger(r.githubId) && r.githubId > 0 ? r.githubId : undefined;
-    if (!email && !githubId) continue;
+    const googleId = typeof r.googleId === "string" && GOOGLE_ID.test(r.googleId) ? r.googleId : undefined;
+    if (!email && !githubId && !googleId) continue;
     seen.add(id);
     users.push({
       id,
@@ -136,6 +142,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(email ? { email } : {}),
       ...(githubId ? { githubId } : {}),
       ...(text(r.githubLogin, 80) ? { githubLogin: text(r.githubLogin, 80) } : {}),
+      ...(googleId ? { googleId } : {}),
       ...(typeof r.avatarUrl === "string" && /^https:\/\//.test(r.avatarUrl) ? { avatarUrl: r.avatarUrl.slice(0, 400) } : {}),
       createdAt,
       ...(isoOrUndefined(r.lastSignInAt) ? { lastSignInAt: isoOrUndefined(r.lastSignInAt) } : {}),
@@ -451,6 +458,74 @@ export function upsertGithubUser(users: User[] | undefined, profile: GithubProfi
   return { user, users: [...list, user], created: true };
 }
 
+export interface GoogleProfile {
+  /** "sub" in Google's ID token. */
+  id: string;
+  /** Verified by Google (unverified ones are refused before this). */
+  email: string;
+  /**
+   * Google itself answers for this email: a gmail.com address, or one on a Google Workspace domain. For any other
+   * address Google only checked it once, and it may have changed hands since.
+   */
+  emailOwned: boolean;
+  name?: string | null;
+  avatarUrl?: string | null;
+}
+
+/** Reads Google's ID token, fetched directly from Google over HTTPS (so its signature needn't be checked again). */
+export function googleProfileFrom(idToken: unknown, expected: { clientId: string; nonce: string }, nowMs = Date.now()): GoogleProfile | null {
+  if (typeof idToken !== "string") return null;
+  let claims: Record<string, unknown>;
+  try {
+    claims = JSON.parse(Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString("utf8")) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (!claims || typeof claims !== "object") return null;
+  if (claims.iss !== "https://accounts.google.com" && claims.iss !== "accounts.google.com") return null;
+  if (claims.aud !== expected.clientId || claims.nonce !== expected.nonce) return null;
+  if (typeof claims.exp !== "number" || claims.exp * 1000 <= nowMs) return null;
+  const email = cleanEmail(claims.email);
+  if (typeof claims.sub !== "string" || !GOOGLE_ID.test(claims.sub) || !email || claims.email_verified !== true) return null;
+  return {
+    id: claims.sub,
+    email,
+    emailOwned: email.endsWith("@gmail.com") || (typeof claims.hd === "string" && claims.hd !== ""),
+    name: typeof claims.name === "string" ? claims.name : null,
+    avatarUrl: typeof claims.picture === "string" ? claims.picture : null,
+  };
+}
+
+/**
+ * Finds the user for this Google account, or links it to the user with the same email, or adds a new one. Null when
+ * the email's account can't safely be joined: Google doesn't answer for that email (see emailOwned), or the account
+ * already belongs to another Google account. That person signs in the way they did before.
+ */
+export function upsertGoogleUser(users: User[] | undefined, profile: GoogleProfile, nowIso = new Date().toISOString()) {
+  const list = [...(users ?? [])];
+  const avatarUrl = profile.avatarUrl && /^https:\/\//.test(profile.avatarUrl) ? profile.avatarUrl : undefined;
+  const byGoogle = list.find((user) => user.googleId === profile.id);
+  const byEmail = byGoogle ? undefined : list.find((user) => user.email === profile.email);
+  if (byEmail && (byEmail.googleId || !profile.emailOwned)) return null;
+  const existing = byGoogle ?? byEmail;
+  if (existing) {
+    // Joined by an email Google answers for: an account made for it on the Sign up form becomes this person's.
+    const base = byEmail ? claimedByEmailOwner(existing) : existing;
+    const updated: User = { ...base, googleId: profile.id, ...(base.avatarUrl || !avatarUrl ? {} : { avatarUrl }), lastSignInAt: nowIso };
+    return { user: updated, users: list.map((user) => (user.id === existing.id ? updated : user)), created: false };
+  }
+  const user: User = {
+    id: randomUUID(),
+    name: cleanName(profile.name) ?? nameFromEmail(profile.email),
+    email: profile.email,
+    googleId: profile.id,
+    ...(avatarUrl ? { avatarUrl } : {}),
+    createdAt: nowIso,
+    lastSignInAt: nowIso,
+  };
+  return { user, users: [...list, user], created: true };
+}
+
 /** What the browser is told about the signed-in user (no ids it doesn't need). */
 const PASSWORD_HASH = /^scrypt\$[\w-]{16,64}\$[\w-]{40,200}$/;
 export const PASSWORD_MIN = 8;
@@ -564,8 +639,21 @@ export function githubOAuthSettings(env: Record<string, string | undefined> = pr
   return { clientId, clientSecret, web, api };
 }
 
-/** The signed `state` for the GitHub round trip: a random nonce (also kept in a short cookie) and where to go after. */
-export function githubState(next: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+/** Google sign-in settings (a "Web application" OAuth client from Google Cloud). The addresses only change in tests. */
+export function googleOAuthSettings(env: Record<string, string | undefined> = process.env) {
+  const clientId = (env["GOOGLE_OAUTH_CLIENT_ID"] ?? "").trim();
+  const clientSecret = (env["GOOGLE_OAUTH_CLIENT_SECRET"] ?? "").trim();
+  if (!clientId || !clientSecret) return null;
+  return {
+    clientId,
+    clientSecret,
+    authUrl: (env["GOOGLE_AUTH_URL"] ?? "").trim() || "https://accounts.google.com/o/oauth2/v2/auth",
+    tokenUrl: (env["GOOGLE_TOKEN_URL"] ?? "").trim() || "https://oauth2.googleapis.com/token",
+  };
+}
+
+/** The signed `state` for the GitHub or Google round trip: a random nonce (also kept in a short cookie) and where to go after. */
+export function oauthState(next: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
   const key = sessionSecret(env);
   if (!key) return null;
   const nonce = randomBytes(16).toString("base64url");
@@ -573,7 +661,7 @@ export function githubState(next: string, nowMs = Date.now(), env: Record<string
   return { nonce, state: `${payload}.${mac(key, payload)}` };
 }
 
-export function readGithubState(state: string, nonce: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
+export function readOauthState(state: string, nonce: string, nowMs = Date.now(), env: Record<string, string | undefined> = process.env) {
   const key = sessionSecret(env);
   if (!key || !state || !nonce) return null;
   const parts = state.split(".");

@@ -87,7 +87,7 @@ export function ClientTwoStepCard() {
       setMode("idle");
       setCode("");
       setCodes(null);
-      setNotice("Two-step sign-in is off. Your password, email link or GitHub alone signs you in again.");
+      setNotice("Two-step sign-in is off. Your usual way of signing in is enough again.");
       await load();
     }
   }
@@ -137,7 +137,7 @@ export function ClientTwoStepCard() {
     <section className="si-card ts-panel ts-client" id="two-step" aria-labelledby="ts-title">
       <h2 id="ts-title">Two-step sign-in</h2>
       <p className="si-lede">
-        After your password (or email link, or GitHub), Mayfly also asks for a 6-digit code from an authenticator app on your
+        After you sign in the usual way, Mayfly also asks for a 6-digit code from an authenticator app on your
         phone, such as Google Authenticator, Microsoft Authenticator or 1Password. Someone who learns your password still
         can&apos;t get in.
       </p>
@@ -241,7 +241,7 @@ export function ClientTwoStepCard() {
       ) : (
         <>
           <p className="ts-state" data-on="false">
-            <strong>Off</strong>. Your password, email link or GitHub alone signs you in.
+            <strong>Off</strong>. Your usual way of signing in is enough.
           </p>
           <button type="button" className="np-primary" disabled={busy} onClick={() => void start()}>
             Set up two-step sign-in

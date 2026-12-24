@@ -235,7 +235,7 @@ A stopped and restarted EC2 server gets a new public IP, so its sslip.io address
 
    If previews have their own address (`PREVIEW_OWN_PORTS=1`), also set `PREVIEW_HOST` to a name on another domain, for example the old `1-2-3-4.nip.io`, so previews stay a different site from Mayfly.
 4. Run `bash deploy/aws/setup.sh` again. Caddy gets the HTTPS certificate by itself once DNS points at the server. Later runs keep the domain.
-5. Change the old address to the new one everywhere it was pasted: the GitHub webhook and GitHub App or OAuth App (callback `https://<domain>/api/auth/github/callback`), and the Razorpay webhook.
+5. Change the old address to the new one everywhere it was pasted: the GitHub webhook and GitHub App or OAuth App (callback `https://<domain>/api/auth/github/callback`), the Google client (redirect URI `https://<domain>/api/auth/google/callback`), and the Razorpay webhook.
 
 ## Send email (Amazon SES)
 
