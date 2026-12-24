@@ -208,7 +208,9 @@ export function BillingPage() {
               <>
                 Your credit, usage, warnings and payments. Add credit below, or start Pay as you go on <a href="/pricing">Pricing</a>.
               </>
-            ) : (
+            ) : needsSignIn ? (
+              <>Your credit, usage, warnings and payments.</>
+            ) : !data ? null : (
               <>
                 The server ledger, for repositories that are not on a client account yet. Clients add their own credit and choose a plan.
                 Every payment is on <a href="/payments">Payments</a>.

@@ -225,6 +225,21 @@ export async function pointsHere(domain: string, mayflyHost: string, lookup: Add
   }
 }
 
+/**
+ * Whether a certificate may be requested for www.<Mayfly's own host name>, which only redirects to Mayfly. Yes only
+ * once its DNS record points at this server too: before that a request would fail, and failed ones are rate limited.
+ */
+export async function wwwPointsHere(name: unknown, mayflyHost: string, lookup: AddressLookup = dnsAddresses): Promise<boolean> {
+  const own = mayflyHost.trim().toLowerCase().replace(/\.$/, "");
+  if (typeof name !== "string" || !own || name.trim().toLowerCase().replace(/\.$/, "") !== `www.${own}`) return false;
+  try {
+    const [www, ours] = await Promise.all([lookup(`www.${own}`), lookup(own)]);
+    return www.some((address) => ours.includes(address));
+  } catch {
+    return false;
+  }
+}
+
 const recheck = globalThis as unknown as { __mayflyDomainRecheck?: Map<string, { at: number; ok: boolean }> };
 
 /** The TXT record is still there (cached RECHECK_MS), for the certificate check. */

@@ -301,8 +301,8 @@ export function ContactPage({ page = {}, topicLink }: { page?: Record<string, un
               </svg>
             </span>
             <span>
-              <strong>See it working first</strong>
-              <small>Open the dashboard to look at the previews that are up right now.</small>
+              <strong>Your previews</strong>
+              <small>Have an account? Sign in to see which previews are awake or asleep.</small>
             </span>
           </a>
         </aside>

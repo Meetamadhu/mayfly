@@ -14,6 +14,7 @@ import {
   pointsHere,
   stillVerified,
   txtHasToken,
+  wwwPointsHere,
   type CustomDomain,
 } from "@/lib/custom-domains";
 import { repoKey } from "@/lib/ownership";
@@ -316,13 +317,19 @@ customDomainsRouter.delete(
 /**
  * Caddy's on-demand TLS asks here before getting a certificate for a name it hasn't seen. Yes only for
  * pr-<n>.<verified domain> where the repository has (or had) that pull request's preview, the domain's TXT record is
- * still there, and the feature is on. Everything else, and anyone not on this machine, gets 404.
+ * still there, and the feature is on; and for www.<Mayfly's own name> once its DNS record points here. Everything else,
+ * and anyone not on this machine, gets 404.
  */
 customDomainsRouter.get(
   "/api/domains/tls-check",
   asyncHandler(async (req, res) => {
     const no = () => sendJson(res, { ok: false }, 404);
-    if (!customDomainsOn() || !fromThisMachine(req.socket.remoteAddress)) return no();
+    if (!fromThisMachine(req.socket.remoteAddress)) return no();
+    if (await wwwPointsHere(req.query.domain, mayflyHostName())) {
+      sendJson(res, { ok: true });
+      return;
+    }
+    if (!customDomainsOn()) return no();
     const parsed = parsePreviewHost(req.query.domain);
     if (!parsed) return no();
     const state = await loadState();
