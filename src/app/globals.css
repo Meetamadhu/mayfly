@@ -8360,7 +8360,6 @@ a.np-primary, a.np-primary:hover { text-decoration: none; }
 .si-card { width: min(100%, 26rem); padding: 1.75rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }
 .si-card h1 { margin: 0 0 0.4rem; font-size: 1.5rem; letter-spacing: -0.02em; }
 .si-lede { margin: 0 0 1.25rem; color: var(--muted); line-height: 1.5; }
-.si-card [role="tabpanel"] > h1 { margin-bottom: 1.25rem; }
 .si-github { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 46px; border-radius: 10px; background: #0b1633; color: #fff; font-weight: 650; text-decoration: none; }
 .si-github:hover { background: #142250; color: #fff; }
 .si-github[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
@@ -12362,3 +12361,39 @@ html .lp .lp-getapp .lp-getapp-btn:focus-visible { outline: 2px solid #ffa04a; o
 .ws-service-shot { align-self: center; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
 @media (min-width: 640px) { .ws-service-foot .lp-btn { margin-left: auto; } }
 @media (min-width: 900px) { .ws-service:has(.ws-service-shot) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; } }
+
+/* The sign-in page's own card (.si-door): a title with a badge, tabs with icons and roomier fields. The plain
+   .si-card stays as it is on the reset, invite, two-step and settings pages. */
+.si-page:has(.si-door) { padding-top: 1rem; background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) 9%, transparent), transparent); }
+.si-door { position: relative; overflow: hidden; width: min(100%, 31rem); padding: 2.25rem 2.25rem 2rem; border-radius: 22px; }
+.si-door::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, #0e5f52, #3ddbb0); }
+.si-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.4rem; }
+.si-door .si-head h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+.si-head p { margin: 0.35rem 0 0; color: var(--muted); line-height: 1.5; }
+.si-badge { display: grid; place-items: center; flex: none; width: 3.1rem; height: 3.1rem; border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--brand) 12%, var(--paper)); color: var(--brand-text); }
+.si-icon { display: block; flex: none; }
+.si-door .si-tabs { padding: 0.3rem; border-radius: 14px; }
+.si-door .si-tab { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 44px; padding: 0 0.25rem; border: 1px solid transparent; border-radius: 10px; white-space: nowrap; }
+.si-door .si-tab[aria-selected="true"] { border-color: var(--brand-line); }
+.si-door .si-tab[aria-selected="true"] .si-icon { color: var(--brand-text); }
+.si-door .si-github, html[data-theme="dark"] .si-door .si-github { min-height: 48px; border: 1px solid color-mix(in srgb, var(--muted) 45%, var(--line)); border-radius: 12px; background: var(--paper); color: var(--ink); }
+.si-door .si-github:hover { border-color: var(--brand-line); background: var(--surface); }
+.si-door .si-form label { font-size: 0.94rem; }
+.si-door .si-form label:not(:first-child) { margin-top: 0.55rem; }
+.si-field { position: relative; display: block; }
+.si-field > .si-icon { position: absolute; top: 50%; left: 1rem; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.si-door .si-form input { width: 100%; box-sizing: border-box; min-height: 48px; border-color: color-mix(in srgb, var(--muted) 45%, var(--line)); border-radius: 12px; }
+.si-door .si-form .si-field input { padding-left: 3rem; }
+.si-door .si-form input:focus-visible { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand-line); }
+.si-field:focus-within > .si-icon { color: var(--brand-text); }
+.si-door .si-form .si-password input { padding-right: 3.4rem; }
+.si-door .si-form .si-show { display: grid; place-items: center; width: 44px; height: 44px; right: 0.25rem; padding: 0; color: var(--muted); }
+.si-door .si-form .si-show:hover { color: var(--brand-text); }
+.si-hint { margin: 0; color: var(--muted); font-size: 0.86rem; }
+.si-door .si-form .np-primary { min-height: 50px; margin-top: 0.8rem; border-radius: 12px; }
+@media (max-width: 480px) {
+  .si-page:has(.si-door) { padding-top: 0.5rem; background: none; }
+  .si-door { padding: 1.6rem 1.15rem 1.4rem; }
+  .si-door .si-head h1 { font-size: 1.45rem; }
+  .si-door .si-tab { gap: 0.35rem; font-size: 0.93rem; }
+}

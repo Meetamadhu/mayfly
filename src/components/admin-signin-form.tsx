@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { SignInIcon } from "@/components/signin-icons";
 import { markInternalTraffic } from "@/lib/analytics-events";
 
 /** Where to go after signing in: `next` when it is a page on this site, otherwise the Previews dashboard. */
@@ -82,11 +83,10 @@ export function AdminSignInForm({ variant }: { variant: "panel" | "card" }) {
     <button
       type="button"
       className={card ? "si-show" : "secondary"}
-      aria-pressed={show}
       aria-label={show ? "Hide token" : "Show token"}
       onClick={() => setShow((visible) => !visible)}
     >
-      {show ? "Hide" : "Show"}
+      {card ? <SignInIcon name={show ? "hide" : "show"} /> : show ? "Hide" : "Show"}
     </button>
   );
   const problemText = problem ? (
@@ -100,7 +100,8 @@ export function AdminSignInForm({ variant }: { variant: "panel" | "card" }) {
       {card ? problemText : null}
       <form className={card ? "si-form" : undefined} onSubmit={(event) => void onSubmit(event)}>
         <label htmlFor="admin-token">Admin token</label>
-        <div className={card ? "si-password" : "token-field"}>
+        <div className={card ? "si-field si-password" : "token-field"}>
+          {card ? <SignInIcon name="password" /> : null}
           {tokenInput}
           {showButton}
         </div>
