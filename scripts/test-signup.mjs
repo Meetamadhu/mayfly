@@ -127,6 +127,7 @@ try {
   );
   check(cookies(made).every((c) => !c.startsWith("mayfly_user=")), "creating an account doesn't sign in", cookies(made));
   check(cookies(made).includes("mayfly_signed_up=password"), "creating an account leaves the one-time sign_up flag", cookies(made));
+  check(!cookies(made).includes("mayfly_welcome=1"), "and is welcomed on the sign-in page, not again after signing in", cookies(made));
   const visitor = await fetch(`${BASE}/api/auth/session`);
   check(!(await visitor.json()).signedIn, "without signing in there is no session");
   check((await fetch(`${BASE}/api/billing`)).status === 401, "without signing in, billing (buying) needs sign-in");

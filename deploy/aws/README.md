@@ -237,13 +237,29 @@ A stopped and restarted EC2 server gets a new public IP, so its sslip.io address
 4. Run `bash deploy/aws/setup.sh` again. Caddy gets the HTTPS certificate by itself once DNS points at the server. Later runs keep the domain.
 5. Change the old address to the new one everywhere it was pasted: the GitHub webhook and GitHub App or OAuth App (callback `https://<domain>/api/auth/github/callback`), the Google client (redirect URI `https://<domain>/api/auth/google/callback`), and the Razorpay webhook.
 
-## Send email (Amazon SES)
+## Send email
 
-With email set up, clients can reset a forgotten password themselves ("Forgot your password?" on Sign in), sign in with a one-time email link, and get the weekly summary. Without it, the admin makes reset links in Admin → Accounts and sends them by hand.
+With email set up, a new account gets a confirmation email, and clients can reset a forgotten password themselves ("Forgot your password?" on Sign in), sign in with a one-time email link, and get the weekly summary. Without it, the admin makes reset links in Admin → Accounts and sends them by hand.
+
+Use the mailbox you already have, or Amazon SES.
+
+**A Zoho mailbox on your domain** (quickest):
+
+1. In Zoho, turn on two-factor sign-in, then make an app password at `accounts.zoho.in` → **Security → App Passwords**.
+2. Add two lines to `~/mayfly/.env.local`. The `@` in the address is written `%40`. Use `smtppro.zoho.in` on a paid Zoho plan, `smtp.zoho.in` on a free one (some free plans don't allow SMTP; use SES then). The From address has to be that mailbox:
+
+   ```bash
+   SMTP_URL=smtps://hello%40mayflypreviews.cv:APP_PASSWORD@smtppro.zoho.in:465
+   REPORT_EMAIL_FROM=Mayfly <hello@mayflypreviews.cv>
+   ```
+
+3. Do steps 6 and 7 below.
+
+**Amazon SES** (for more than a few emails a day):
 
 1. In the AWS console, open **Amazon SES** in the same region as the server (Mumbai is `ap-south-1`).
 2. **Identities → Create identity → Domain**, enter your domain (for example `mayflypreviews.cv`) and keep **Easy DKIM** on. Add the three CNAME records it shows at your DNS provider. Wait until the identity says **Verified**.
-3. New SES accounts are in the *sandbox*: they can only send to addresses you have verified. Choose **Account dashboard → Request production access** (say it's for password-reset and sign-in emails to your own users). Approval usually takes about a day.
+3. New SES accounts are in the *sandbox*: they can only send to addresses you have verified. Choose **Account dashboard → Request production access** (say it's for account confirmation, password-reset and sign-in emails to your own users). Approval usually takes about a day.
 4. **SMTP settings → Create SMTP credentials**. Save the user name and password it shows (the password is shown once).
 5. Add two lines to `~/mayfly/.env.local`. In the password, write `/` as `%2F`, `+` as `%2B` and `=` as `%3D`:
 

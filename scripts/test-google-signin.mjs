@@ -119,11 +119,12 @@ try {
   const first = await signIn(asha, "next=/billing&signup=1");
   check(first.session && first.location === "/billing", "a first sign-up with Google makes the account, signs in and goes to next", first);
   check(first.set.includes("mayfly_signed_up=google"), "it counts as a Google sign-up");
+  check(first.set.includes("mayfly_welcome=1"), "and is welcomed on the next page");
   check(asked.type.startsWith("application/x-www-form-urlencoded") && asked.form.client_secret === "google-secret" && asked.form.grant_type === "authorization_code", "the code is exchanged by the server");
   const me = await session(first.session);
   check(me.user.name === "Asha Rao" && me.user.email === "asha@gmail.com" && !JSON.stringify(me).includes("1001"), "the account has their name and email, and Google's id isn't sent to the browser", me);
   const again = await signIn(asha);
-  check(again.session && (await session(again.session)).account.id === me.account.id && !again.set.some((c) => c.startsWith("mayfly_signed_up")), "signing in again opens the same account");
+  check(again.session && (await session(again.session)).account.id === me.account.id && !again.set.some((c) => /^mayfly_(signed_up|welcome)=/.test(c)), "signing in again opens the same account, without another welcome");
   const twice = await signIn(asha, "next=/board&signup=1");
   check(refused(twice) && twice.location.includes("already exists") && twice.location.includes("tab=signup"), "signing up again says the account already exists", twice);
 
