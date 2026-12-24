@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Contact() {
-  return <ContactPage page={(await siteForPages()).pages.contact} />;
+export default async function Contact({ searchParams }: { searchParams: Promise<{ topic?: string | string[] }> }) {
+  const { topic } = await searchParams;
+  return <ContactPage page={(await siteForPages()).pages.contact} topicLink={typeof topic === "string" ? topic : undefined} />;
 }

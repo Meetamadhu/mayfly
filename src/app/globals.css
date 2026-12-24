@@ -11769,6 +11769,8 @@ html:not([data-theme="dark"]) .lp .lp-when,
 html:not([data-theme="dark"]) .lp .lp-service-previews figcaption { color: #475569; }
 html:not([data-theme="dark"]) .lp .lp-kicker,
 html:not([data-theme="dark"]) .lp #how .lp-kicker { color: #0e5f52; }
+/* The page header stays navy in light mode, so its small heading keeps the light mint. */
+html:not([data-theme="dark"]) .lp .ws-hero .lp-kicker { color: #8ff0cf; }
 html:not([data-theme="dark"]) .lp .lp-btn-ghost,
 html:not([data-theme="dark"]) .lp .lp-btn-ghost:hover {
   background-color: #ffffff;
@@ -12346,3 +12348,10 @@ html .lp .lp-getapp .lp-getapp-btn:focus-visible { outline: 2px solid #ffa04a; o
   .lp .lp-getapp .lp-getapp-btn { width: 100%; justify-content: center; }
   .lp .lp-getapp-phone { justify-self: center; width: min(16rem, 100%); height: 14rem; margin-top: 1.75rem; }
 }
+
+/* Services page: a gap between a card's summary and its details, a product screenshot, and every card's button on
+   the right (on phones they stay on the left, under the price). */
+.ws-service .ws-lede-sm + .ws-rich { margin-top: 0.75rem; }
+.ws-service-shot { align-self: center; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+@media (min-width: 640px) { .ws-service-foot .lp-btn { margin-left: auto; } }
+@media (min-width: 900px) { .ws-service:has(.ws-service-shot) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; } }

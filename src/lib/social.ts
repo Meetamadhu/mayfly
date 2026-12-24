@@ -29,3 +29,11 @@ export function formatPhone(number: string) {
   const india = /^91(\d{5})(\d{5})$/.exec(number);
   return india ? `+91 ${india[1]} ${india[2]}` : `+${number}`;
 }
+
+/** The picture shown when a page of the site is shared in a chat or on social media. */
+export const SHARE_IMAGE = {
+  url: "/media/mayfly-intro-poster.jpg",
+  width: 848,
+  height: 480,
+  alt: "Mayfly: every pull request deserves its own environment.",
+};

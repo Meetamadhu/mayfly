@@ -943,7 +943,11 @@ const OLD_PREVIEWS_BODY =
   "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link and click through the change.\n\n- Previews sleep when nobody visits and wake on the next visit\n- Feedback pins let reviewers comment on the page itself\n- Previews are removed when the pull request is merged or closed";
 const PREVIEWS_BODY =
   "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link, click through the change and pin feedback on the page itself.";
-const SETUP_CTA = { ctaLabel: "Ask for setup help", ctaHref: "/contact" };
+const SETUP_CTA = { ctaLabel: "Ask for setup help", ctaHref: "/contact?topic=setup" };
+/** From the Enterprise plan in plans.ts, the only plan that lists setup help. */
+const SETUP_PRICE_NOTE = "Included with Enterprise. On other plans, ask us.";
+const OLD_PREVIEWS_FEATURES = ["A link on each pull request", "Sleeps when idle, wakes on visit", "Removed when the pull request closes"];
+const PREVIEWS_FEATURES = [...OLD_PREVIEWS_FEATURES, "Free for one project: 30 awake hours a month, no card"];
 
 export function defaultServices(): Item[] {
   return [
@@ -952,7 +956,7 @@ export function defaultServices(): Item[] {
       name: "Pull request previews",
       summary: "A live preview of every pull request, with its own link posted on the pull request.",
       body: PREVIEWS_BODY,
-      features: ["A link on each pull request", "Sleeps when idle, wakes on visit", "Removed when the pull request closes"],
+      features: PREVIEWS_FEATURES,
       priceNote: "From ₹1.50 an awake hour",
       ctaLabel: "Start free",
       ctaHref: "/signin?tab=signup",
@@ -963,6 +967,7 @@ export function defaultServices(): Item[] {
       summary: "We connect your repositories and get your first previews running.",
       body: "Tell us about your project and we'll help connect your GitHub repositories, choose preview sizes and set lifetime rules that fit how your team works.",
       features: ["Repository connection", "Preview sizes and lifetimes", "A walkthrough for your team"],
+      priceNote: SETUP_PRICE_NOTE,
       ...SETUP_CTA,
     }),
   ];
@@ -1043,7 +1048,7 @@ export function defaultSite(): SiteContent {
     applications: [],
     staff: [],
     log: [],
-    samples: ["clients", "posts", "jobs", "setup-cta"],
+    samples: ["clients", "posts", "jobs", "setup-cta", "setup-price"],
   };
 }
 
@@ -1253,6 +1258,11 @@ export function asSite(raw: unknown): SiteContent {
     site.services = site.services.map((service) => (service.id === "svc-setup" && !service.ctaHref ? { ...service, ...SETUP_CTA } : service));
     samples.push("setup-cta");
   }
+  // Nor did it say what it costs. Added once too, for the same reason.
+  if (!samples.includes("setup-price")) {
+    site.services = site.services.map((service) => (service.id === "svc-setup" && !service.priceNote ? { ...service, priceNote: SETUP_PRICE_NOTE } : service));
+    samples.push("setup-price");
+  }
   site.samples = samples;
   // Older saved copy still quoted Standard as the starting price. Keep a custom note if an editor changed it.
   site.services = site.services.map((service) =>
@@ -1260,6 +1270,16 @@ export function asSite(raw: unknown): SiteContent {
   );
   // Older saved copy repeated the tick list in the text. Edited text is kept.
   site.services = site.services.map((service) => (service.body === OLD_PREVIEWS_BODY ? { ...service, body: PREVIEWS_BODY } : service));
+  // Older saved copy didn't say what is free, and its setup button opened the contact form with no topic chosen.
+  site.services = site.services.map((service) => {
+    if (service.id === "svc-previews" && JSON.stringify(service.features) === JSON.stringify(OLD_PREVIEWS_FEATURES)) {
+      return { ...service, features: PREVIEWS_FEATURES };
+    }
+    if (service.id === "svc-setup" && service.ctaLabel === SETUP_CTA.ctaLabel && service.ctaHref === "/contact") {
+      return { ...service, ctaHref: SETUP_CTA.ctaHref };
+    }
+    return service;
+  });
   site.faqs = site.faqs.map((faq) =>
     faq.id === "faq-cost" &&
     faq.answer ===
