@@ -1167,7 +1167,7 @@ export function AppShell({
         </div>
       ) : null}
 
-      <AppOnboarding onWebsite={websitePage} />
+      <AppOnboarding onWebsite={websitePage} signedIn={signedIn || Boolean(user)} />
       <InstallSheet />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={paletteCommands} />
     </div>

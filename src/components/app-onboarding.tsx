@@ -123,7 +123,11 @@ function Art({ kind }: { kind: Slide["art"] }) {
  * Get started; Escape skips. Shown once per visit (and on every launch of the Android app), not on every page.
  * "Show the intro again" (app More sheet) and "Show the intro" (website sidebar) bring it back.
  */
-export function AppOnboarding({ showOnLoad = true, onWebsite = false }: { showOnLoad?: boolean; onWebsite?: boolean } = {}) {
+export function AppOnboarding({
+  showOnLoad = true,
+  onWebsite = false,
+  signedIn = true,
+}: { showOnLoad?: boolean; onWebsite?: boolean; signedIn?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -131,6 +135,8 @@ export function AppOnboarding({ showOnLoad = true, onWebsite = false }: { showOn
   // on the way set the index back to the slide being left, and a quick second "Next" was lost.
   const targetRef = useRef<number | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // It opens by itself once per page load, even when the sign-in answer arrives later and the effect runs again.
+  const autoOpenedRef = useRef(false);
 
   useEffect(() => {
     const seen = introSeen();
@@ -149,16 +155,20 @@ export function AppOnboarding({ showOnLoad = true, onWebsite = false }: { showOn
     }
     // showOnLoad={false} leaves it to SHOW_INTRO_EVENT alone (no page does that today).
     // The website's own pages (home, about, pricing…) never open it by themselves: a visitor reads the page first.
-    // It opens on the app's pages (the board after signing up) and on every launch of the Android app.
-    const autoOpen = showOnLoad && (!onWebsite || document.documentElement.dataset.app === "1");
-    if (autoOpen && ((!seen && !backFromPreview) || launchedFromIcon)) setOpen(true);
+    // It opens on the app's pages (the board after signing up) and on every launch of the Android app. A visitor who
+    // isn't signed in only gets "Sign in to see this" there, so the intro doesn't cover that.
+    const autoOpen = showOnLoad && ((!onWebsite && signedIn) || document.documentElement.dataset.app === "1");
+    if (autoOpen && !autoOpenedRef.current && ((!seen && !backFromPreview) || launchedFromIcon)) {
+      autoOpenedRef.current = true;
+      setOpen(true);
+    }
     const show = () => {
       setIndex(0);
       setOpen(true);
     };
     window.addEventListener(SHOW_INTRO_EVENT, show);
     return () => window.removeEventListener(SHOW_INTRO_EVENT, show);
-  }, [showOnLoad, onWebsite]);
+  }, [showOnLoad, onWebsite, signedIn]);
 
   useEffect(() => {
     if (!open) return;

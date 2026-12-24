@@ -915,15 +915,20 @@ export function SiteHeader({
                   })}
               </div>
             ))}
-            {menuPages && (who.admin || who.user) ? null : who.admin ? (
-              <a href="/admin">Admin</a>
-            ) : who.user ? (
-              <a href="/board">Your previews</a>
-            ) : (
-              <>
-                <a href="/signin">Sign in</a>
-                <a href="/signin?tab=signup">Sign up</a>
-              </>
+            {menuPages && (who.admin || who.user) ? null : (
+              <div>
+                <p className="lp-mobile-group">Account</p>
+                {who.admin ? (
+                  <a href="/admin">Admin</a>
+                ) : who.user ? (
+                  <a href="/board">Your previews</a>
+                ) : (
+                  <>
+                    <a href="/signin">Sign in</a>
+                    <a href="/signin?tab=signup">Sign up</a>
+                  </>
+                )}
+              </div>
             )}
           </nav>
           <div className="lp-mobile-menu-row">

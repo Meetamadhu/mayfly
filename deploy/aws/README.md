@@ -226,7 +226,7 @@ A stopped and restarted EC2 server gets a new public IP, so its sslip.io address
 ## Use your own domain
 
 1. In EC2, give the server an **Elastic IP** so its address never changes, and note it.
-2. At your domain's DNS provider, add an **A record** for the domain (for example `mayflypreviews.cv`) pointing at that IP. To also serve `www`, add an A record for `www` too.
+2. At your domain's DNS provider, add an **A record** for the domain (for example `mayflypreviews.cv`) pointing at that IP. To make `www` work, add an A record for `www` with the same IP, now or later: Caddy sends `www` visitors to the address without it, and gets that certificate on the first visit.
 3. Add this line to `~/mayfly/.env.local`:
 
    ```bash

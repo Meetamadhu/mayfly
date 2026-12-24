@@ -1,6 +1,6 @@
 # Global options. Clients' own preview domains (PREVIEW_CUSTOM_DOMAINS=1) get certificates on demand, but only for
-# names Mayfly says yes to: pr-<n>.<a verified domain> with a real preview. Mayfly answers no to everything while
-# PREVIEW_CUSTOM_DOMAINS is off, so no certificate is ever requested for a name nobody verified.
+# names Mayfly says yes to: pr-<n>.<a verified domain> with a real preview (never while PREVIEW_CUSTOM_DOMAINS is off),
+# and www.<Mayfly's address> once its DNS record points at this server.
 {
 	on_demand_tls {
 		ask http://127.0.0.1:3000/api/domains/tls-check
@@ -15,6 +15,15 @@
 	request_header -X-Mayfly-Preview-Port
 	request_header -X-Mayfly-Custom-Host
 	reverse_proxy 127.0.0.1:3000
+}
+
+# www.<Mayfly's address> goes to the address without www. Its certificate is requested on the first visit, not at
+# start-up, so nothing fails or waits here while the www DNS record doesn't exist.
+www.{$MAYFLY_HOST} {
+	tls {
+		on_demand
+	}
+	redir https://{$MAYFLY_HOST}{uri} permanent
 }
 
 # Previews on their own address (PREVIEW_OWN_PORTS=1 in .env.local): https://<preview host>:14300 to :14399, one per

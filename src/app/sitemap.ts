@@ -21,7 +21,6 @@ const PAGES: { path: string; section?: string; priority: number }[] = [
   { path: "/testimonials", priority: 0.4 },
   { path: "/privacy", priority: 0.2 },
   { path: "/terms", priority: 0.2 },
-  { path: "/policies", priority: 0.2 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
