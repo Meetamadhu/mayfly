@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AdminSignInForm } from "@/components/admin-signin-form";
 import { AppShell } from "@/components/app-shell";
+import { SignInIcon } from "@/components/signin-icons";
 import { createdSignInUrl, takeCreatedEmail } from "@/lib/signup-handoff";
 import { noteSignInPage } from "@/lib/tab-session";
 
@@ -14,6 +15,12 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "signup", label: "Sign up" },
   { id: "admin", label: "Admin" },
 ];
+
+const INTRO: Record<Tab, { title: string; text: string }> = {
+  signin: { title: "Sign in to Mayfly", text: "Open your previews, usage and billing." },
+  signup: { title: "Create your account", text: "Free for one project. No card needed." },
+  admin: { title: "Admin sign-in", text: "For the Mayfly team, with the admin token." },
+};
 
 function GithubMark() {
   return (
@@ -196,11 +203,20 @@ export function SignInPage() {
   const nothingSetUp = methods !== null && (!methods.ready || (!methods.github && !methods.email && !methods.password));
   const passwordOff = methods !== null && !methods.password;
 
-  const title = tab === "admin" ? "Admin sign-in" : isNew ? "Create your Mayfly account" : "Sign in to Mayfly";
   return (
     <AppShell active="signin">
       <div className="si-page">
-        <section className="si-card" aria-labelledby="si-title">
+        <section className="si-card si-door" aria-labelledby="si-title">
+          <header className="si-head">
+            <div>
+              <h1 id="si-title">{INTRO[tab].title}</h1>
+              <p>{INTRO[tab].text}</p>
+            </div>
+            <span className="si-badge">
+              <SignInIcon name={tab} size={24} />
+            </span>
+          </header>
+
           <div className="si-tabs" role="tablist" aria-label="Sign in, sign up or admin sign-in">
             {TABS.map((item) => (
               <button
@@ -218,14 +234,13 @@ export function SignInPage() {
                 onClick={() => choose(item.id)}
                 onKeyDown={onTabKey}
               >
+                <SignInIcon name={item.id} size={17} />
                 {item.label}
               </button>
             ))}
           </div>
 
           <div role="tabpanel" id="si-panel" aria-labelledby={`si-tab-${tab}`}>
-            <h1 id="si-title">{title}</h1>
-
             {tab === "admin" ? (
               <AdminSignInForm variant="card" />
             ) : (
@@ -305,7 +320,7 @@ export function SignInPage() {
                         </a>
 
                         <p className="si-or">
-                          <span>or</span>
+                          <span>or use your email</span>
                         </p>
                       </>
                     ) : null}
@@ -314,46 +329,64 @@ export function SignInPage() {
                       {isNew ? (
                         <>
                           <label htmlFor="si-name">Your name</label>
-                          <input
-                            id="si-name"
-                            type="text"
-                            autoComplete="name"
-                            maxLength={80}
-                            placeholder="Asha Rao"
-                            value={name}
-                            onChange={(event) => setName(event.target.value)}
-                            disabled={passwordOff}
-                          />
+                          <span className="si-field">
+                            <SignInIcon name="name" />
+                            <input
+                              id="si-name"
+                              type="text"
+                              autoComplete="name"
+                              maxLength={80}
+                              placeholder="Asha Rao"
+                              value={name}
+                              onChange={(event) => setName(event.target.value)}
+                              disabled={passwordOff}
+                            />
+                          </span>
                         </>
                       ) : null}
                       <label htmlFor="si-email">Email</label>
-                      <input
-                        id="si-email"
-                        type="email"
-                        autoComplete={isNew ? "email" : "username"}
-                        required
-                        placeholder="you@company.com"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        disabled={passwordOff}
-                      />
+                      <span className="si-field">
+                        <SignInIcon name="email" />
+                        <input
+                          id="si-email"
+                          type="email"
+                          autoComplete={isNew ? "email" : "username"}
+                          required
+                          placeholder="you@company.com"
+                          value={email}
+                          onChange={(event) => setEmail(event.target.value)}
+                          disabled={passwordOff}
+                        />
+                      </span>
                       <label htmlFor="si-password">Password</label>
-                      <span className="si-password">
+                      <span className="si-field si-password">
+                        <SignInIcon name="password" />
                         <input
                           id="si-password"
                           type={showPassword ? "text" : "password"}
                           autoComplete={isNew ? "new-password" : "current-password"}
                           required
                           minLength={isNew ? 8 : undefined}
-                          placeholder={isNew ? "At least 8 characters" : "Your password"}
+                          aria-describedby={isNew ? "si-password-hint" : undefined}
+                          placeholder={isNew ? "Choose a password" : "Your password"}
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
                           disabled={passwordOff}
                         />
-                        <button type="button" className="si-show" onClick={() => setShowPassword((on) => !on)} aria-pressed={showPassword}>
-                          {showPassword ? "Hide" : "Show"}
+                        <button
+                          type="button"
+                          className="si-show"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          onClick={() => setShowPassword((on) => !on)}
+                        >
+                          <SignInIcon name={showPassword ? "hide" : "show"} />
                         </button>
                       </span>
+                      {isNew ? (
+                        <p className="si-hint" id="si-password-hint">
+                          At least 8 characters.
+                        </p>
+                      ) : null}
                       <button type="submit" className="np-primary" disabled={busy || passwordOff}>
                         {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
                       </button>
