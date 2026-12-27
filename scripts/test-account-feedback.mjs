@@ -5,7 +5,7 @@
  * as Contact us; admins see it as kind "feedback" with the rating, and a message saved before feedback existed
  * still shows as "contact". Each piece of feedback is emailed to FEEDBACK_EMAIL_TO (caught by a small SMTP server
  * here) with Reply-To set to the user; without FEEDBACK_EMAIL_TO nothing is sent, and a mail server that is slow or
- * down never holds up or fails the request.
+ * down never holds up or fails the request. Contact us messages are emailed the same way, to CONTACT_EMAIL_TO.
  * Run: npm run build && node scripts/test-account-feedback.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and port 13044. MONGODB_URI is ignored.
  */
@@ -116,6 +116,7 @@ async function startMayfly(env) {
       SMTP_URL: "",
       REPORT_EMAIL_FROM: "",
       FEEDBACK_EMAIL_TO: "",
+      CONTACT_EMAIL_TO: "",
       ...env,
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -166,6 +167,9 @@ try {
   // An account, signed in with a password.
   const made = await api("POST", "/api/auth/signup", { name: "Asha Rao", email: "asha@example.com", password: "correct horse" });
   check(made.status === 201, "an account is created", made.json);
+  // Signing up sends its own confirmation email: let it arrive, then count only what comes after it.
+  check(await waitFor(() => catcher.messages.length === 1), "with its confirmation email", catcher.messages.length);
+  catcher.messages.length = 0;
   const signIn = await api("POST", "/api/auth/password", { email: "asha@example.com", password: "correct horse" });
   const user = cookies(signIn.res).find((c) => c.startsWith("mayfly_user="));
   check(signIn.status === 200 && user, "and signs in");
@@ -227,7 +231,7 @@ try {
   const contactLimited = await api("POST", "/api/contact", { name: "Visitor", email: "v@example.com", message: "Another question here." });
   check(contactLimited.status === 429, "and so is Contact us from the same address");
   await sleep(300);
-  check(catcher.messages.length === 2, "Contact us messages and rate-limited feedback aren't emailed", catcher.messages.length);
+  check(catcher.messages.length === 2, "without CONTACT_EMAIL_TO, Contact us messages aren't emailed, and neither is rate-limited feedback", catcher.messages.length);
 
   const end = await api("GET", "/api/admin/messages", undefined, admin);
   const kinds = end.json.messages.map((m) => m.kind);
@@ -268,6 +272,32 @@ try {
   check(await waitFor(() => /Feedback email wasn't sent/.test(log)), "the failure is logged", log.slice(-500));
   const last = await api("GET", "/api/admin/messages", undefined, admin);
   check(last.json.messages[0]?.message === "Mail is down.", "and the feedback is saved anyway");
+
+  // Contact us messages go to their own address, with Reply-To set to the visitor.
+  await stopMayfly();
+  await startMayfly({ ...mailEnv(catcher.port), CONTACT_EMAIL_TO: "hello@mayflypreviews.cv" });
+  const before = catcher.messages.length;
+  const bot = await api("POST", "/api/contact", { name: "Bot", email: "bot@example.com", message: "buy cheap things now", website: "http://spam.example" });
+  const invalid = await api("POST", "/api/contact", { name: "Bo", email: "nope", message: "hello there!" });
+  check(bot.status === 200 && invalid.status === 400, "a bot's message and a bad email address are handled as before");
+  const demo = await api("POST", "/api/contact", { name: "Meera Iyer", email: "meera@example.com", message: "Team pilot\nCan we see a demo?" });
+  check(demo.status === 200, "with CONTACT_EMAIL_TO, a visitor's message is accepted", demo.json);
+  check(await waitFor(() => catcher.messages.length > before), "and emailed");
+  await sleep(300);
+  check(catcher.messages.length === before + 1, "once, and the bot's and the refused one aren't", catcher.messages.length - before);
+  const contactMail = parseMail(catcher.messages.at(-1));
+  check(contactMail.header("To") === "hello@mayflypreviews.cv" && contactMail.header("From") === "Mayfly <mayfly@example.com>", "to CONTACT_EMAIL_TO only, from REPORT_EMAIL_FROM", contactMail.header("To"));
+  check(contactMail.header("Subject") === "Mayfly contact: message from Meera Iyer" && contactMail.header("Reply-To") === "meera@example.com", "replying reaches the visitor", contactMail.header("Reply-To"));
+  check(contactMail.text.includes("Team pilot\nCan we see a demo?") && contactMail.text.includes("Meera Iyer <meera@example.com>"), "the body has the message and who sent it", contactMail.text);
+
+  // The mail server refuses or is down: the visitor isn't told, and nothing is lost.
+  await stopMayfly();
+  await startMayfly({ ...mailEnv(closed.port), CONTACT_EMAIL_TO: "hello@mayflypreviews.cv" });
+  const lost = await api("POST", "/api/contact", { name: "Meera Iyer", email: "meera@example.com", message: "Sent while mail is down." });
+  check(lost.status === 200, "a mail server that is down doesn't fail a Contact us message", lost.json);
+  check(await waitFor(() => /Contact email wasn't sent/.test(log)), "the failure is logged", log.slice(-500));
+  const inbox = await api("GET", "/api/admin/messages", undefined, admin);
+  check(inbox.json.messages[0]?.message === "Sent while mail is down." && inbox.json.messages[0].kind === "contact", "and the message is in the inbox");
 
   console.log(`\n${passed} checks passed`);
 } catch (error) {

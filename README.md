@@ -229,7 +229,8 @@ An unpaid order is kept for 7 days, so a payment Razorpay confirms late (by webh
 ## Contact us
 
 The **Contact us** page (`/contact`, linked from the home page's top bar and footer) has a short form: name, email and
-message. Messages are kept on the Mayfly server with the rest of its data (and in backups) and nothing is emailed.
+message. Messages are kept on the Mayfly server with the rest of its data (and in backups). Set `CONTACT_EMAIL_TO` (with
+`SMTP_URL` and `REPORT_EMAIL_FROM`) to also get each one by email; replying to that email reaches the visitor.
 Admins read them on **Messages** (`/messages`, in the admin menu), reply by email, mark them read or delete them; the
 newest 200 are kept. The form takes JSON only, so other websites can't post into it, and it allows 3 messages per
 address in 10 minutes and 30 an hour overall.
