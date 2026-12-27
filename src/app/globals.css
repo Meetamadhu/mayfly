@@ -7177,6 +7177,7 @@ html[data-app="1"] .app-tabbar { padding-bottom: max(0.35rem, env(safe-area-inse
 .ct-way small { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
 .ct-way-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--mint-bg); color: var(--brand-text); }
 .ct-way-linkedin { background: #0a66c2; color: #ffffff; }
+.ct-way-instagram { background: #c13584; color: #ffffff; }
 .ct-side .ct-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
 .ct-card { display: grid; gap: 1.1rem; padding: 1.6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
 .ct-field { display: grid; gap: 0.4rem; }
@@ -7209,7 +7210,7 @@ html[data-theme="dark"] .ct-hero h1, html[data-theme="dark"] .ct-sent h2, html[d
 html[data-theme="dark"] .ct-hero { background: radial-gradient(ellipse 60% 120% at 85% 0%, rgba(61, 219, 176, 0.16), transparent 70%), #0b1322; border-bottom-color: #1c2a44; }
 html[data-theme="dark"] .ct-hero p, html[data-theme="dark"] .ct-way small, html[data-theme="dark"] .ct-side .ct-note { color: #c0cbe0; }
 html[data-theme="dark"] .ct-way { background: #111c33; border-color: #22314f; }
-html[data-theme="dark"] .ct-way-icon:not(.ct-way-linkedin):not(.ct-way-whatsapp) { background: rgba(61, 219, 176, 0.14); color: #8ff0cf; }
+html[data-theme="dark"] .ct-way-icon:not(.ct-way-linkedin):not(.ct-way-instagram):not(.ct-way-whatsapp) { background: rgba(61, 219, 176, 0.14); color: #8ff0cf; }
 html[data-theme="dark"] .ct-topic:not([aria-pressed="true"]) { background: #0b1322; border-color: #2a3b5c; color: #e6edf7; }
 html[data-theme="dark"] .ct-sent p, html[data-theme="dark"] .ct-count { color: #c0cbe0; }
 html[data-theme="dark"] .ct-card { background: #111c33; border-color: #22314f; }
