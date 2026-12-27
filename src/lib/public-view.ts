@@ -7,7 +7,7 @@ import type { DeploymentRecord, Environment, Overview } from "./types";
  */
 export function publicEnvironment(env: Environment): Environment {
   // Check results and screenshots stay with the admins (they can name a production site).
-  const { githubCommentId: _comment, labels: _labels, feedback: _feedback, checks: _checks, visual: _visual, ...rest } = env;
+  const { githubCommentId: _comment, labels: _labels, feedback: _feedback, checks: _checks, visual: _visual, nextPush: _nextPush, ...rest } = env;
   const firstLine = env.error?.split(/\r?\n/, 1)[0]?.trim() ?? "";
   return {
     ...rest,

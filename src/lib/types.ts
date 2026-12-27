@@ -17,7 +17,8 @@ export type LifecycleAction =
   | "slept"
   | "keep_awake"
   | "keep_awake_off"
-  | "labels";
+  | "labels"
+  | "queued";
 
 export interface PreviewComment {
   at: string;
@@ -93,6 +94,8 @@ export interface Environment {
   visual?: import("./visual-diff").VisualResult | null;
   /** Until when the awake hours or a pre-wake ask this preview to stay awake. Set by the schedule, not by people. */
   scheduleHoldUntil?: string | null;
+  /** The newest push that arrived while the first build or the removal was running. It starts when that finishes. */
+  nextPush?: PullRequestEvent | null;
 }
 
 /** Per-preview estimated awake/asleep accumulators. */
