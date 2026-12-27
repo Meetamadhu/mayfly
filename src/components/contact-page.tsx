@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
-import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP, LINKEDIN_URL, formatPhone } from "@/lib/social";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP, INSTAGRAM_HANDLE, INSTAGRAM_URL, LINKEDIN_URL, formatPhone } from "@/lib/social";
 
 type Field = "name" | "email" | "message";
 
@@ -172,7 +172,7 @@ export function ContactForm({ topicLink }: { topicLink?: string }) {
 }
 
 /**
- * The Contact us page (/contact): the form, and the other ways to reach the team (LinkedIn, GitHub, the live
+ * The Contact us page (/contact): the form, and the other ways to reach the team (LinkedIn, Instagram, the live
  * dashboard). Linked from the home page's top bar and footer.
  */
 export function ContactPage({ page = {}, topicLink }: { page?: Record<string, unknown>; topicLink?: string } = {}) {
@@ -291,6 +291,19 @@ export function ContactPage({ page = {}, topicLink }: { page?: Record<string, un
             <span>
               <strong>LinkedIn</strong>
               <small>Follow Mayfly for updates, or send us a message there.</small>
+            </span>
+          </a>
+          <a className="ct-way" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+            <span className="ct-way-icon ct-way-instagram" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span>
+              <strong>Instagram</strong>
+              <small>{INSTAGRAM_HANDLE ? `Follow @${INSTAGRAM_HANDLE}` : "Follow Mayfly"}</small>
             </span>
           </a>
           <a className="ct-way" href="/board">

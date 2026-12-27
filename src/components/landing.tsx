@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
-import { CONTACT_EMAIL, CONTACT_WHATSAPP, LINKEDIN_URL, X_URL } from "@/lib/social";
+import { CONTACT_EMAIL, CONTACT_WHATSAPP, INSTAGRAM_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { IntroPreviewCards } from "@/components/app-onboarding";
 import { RichText } from "@/components/rich-text";
@@ -49,7 +49,7 @@ const MOMENTS: { at: number; when: string; what: string }[] = [
   { at: 100, when: "Tue 16:15", what: "Merged, and the preview is gone" },
 ];
 
-type SocialId = "linkedin" | "x" | "whatsapp" | "email";
+type SocialId = "linkedin" | "instagram" | "x" | "whatsapp" | "email";
 
 /**
  * Footer icons: the social profiles, then WhatsApp and email (the same settings as the Contact us page). An icon
@@ -57,6 +57,7 @@ type SocialId = "linkedin" | "x" | "whatsapp" | "email";
  */
 const SOCIAL: { id: SocialId; label: string; href: string; sameTab?: boolean }[] = [
   { id: "linkedin", label: "LinkedIn", href: LINKEDIN_URL },
+  { id: "instagram", label: "Instagram", href: INSTAGRAM_URL },
   ...(X_URL ? [{ id: "x" as const, label: "X", href: X_URL }] : []),
   { id: "whatsapp", label: "WhatsApp", href: CONTACT_WHATSAPP ? `https://wa.me/${CONTACT_WHATSAPP}` : "" },
   { id: "email", label: "Email", href: CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : "", sameTab: true },
@@ -76,6 +77,15 @@ function SocialIcon({ id }: { id: SocialId }) {
       <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="M3.5 6.5 12 13l8.5-6.5" />
+      </svg>
+    );
+  }
+  if (id === "instagram") {
+    return (
+      <svg {...common} fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none" />
       </svg>
     );
   }
@@ -1407,6 +1417,9 @@ export function AppFooter() {
         <a href="/contact">Contact us</a>
         <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
           LinkedIn
+        </a>
+        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+          Instagram
         </a>
       </nav>
     </footer>
