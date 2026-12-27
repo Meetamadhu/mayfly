@@ -46,7 +46,7 @@ import {
   setCurrentPolicy,
   type PreviewPolicy,
 } from "./policy";
-import { dataDir, exclusive, loadState, saveState } from "./store";
+import { dataDir, exclusive, loadState, saveState, type State } from "./store";
 import { viewerUrlFor } from "./viewer-link";
 import { withOpenPath } from "./app-source";
 import { repoOpenPath } from "./preview-settings";
@@ -768,6 +768,44 @@ export async function recheckEnvironment(id: string, which: Which): Promise<Life
   return { ok: true, action: "unchanged", environment: env };
 }
 
+/**
+ * A push that arrives while the first build is running, or while an old preview is being removed, is kept on the
+ * preview and started by startWaitingPush when that finishes. Only the newest is kept. The caller holds the lock.
+ */
+async function keepForLater(state: State, env: Environment, event: PullRequestEvent, now: string): Promise<LifecycleResult> {
+  // Labels are saved on the preview itself, so one changed while the push waits isn't undone when it starts.
+  const labels = eventLabels(event);
+  if (labels) {
+    const wasKept = hasKeepLabel(env.labels);
+    env.labels = labels;
+    noteKeepChange(env, wasKept, now);
+  }
+  const { labels: _labels, ...push } = event;
+  env.nextPush = push;
+  await saveState(state);
+  return { ok: true, action: "queued", environment: clone(env) };
+}
+
+/** Start the push that waited for this preview's first build, or its removal, to finish. Never throws. */
+async function startWaitingPush(envId: string) {
+  try {
+    const push = await exclusive(async () => {
+      const state = await loadState();
+      const env = state.environments.find((item) => item.id === envId);
+      if (!env?.nextPush || env.status === "provisioning" || env.status === "destroying") return null;
+      const next: PullRequestEvent = { ...env.nextPush, labels: env.labels ?? [] };
+      env.nextPush = null;
+      await saveState(state);
+      return next;
+    });
+    if (!push) return;
+    const result = await applyPullRequestEvent(push);
+    if (!result.ok) console.error(`The waiting commit for ${push.repository}#${push.prNumber} was not started: ${result.error}`);
+  } catch (error) {
+    console.error("A waiting commit was not started", error);
+  }
+}
+
 async function reserve(event: PullRequestEvent): Promise<LifecycleResult> {
   const normalized = normalizeEvent(event);
   return exclusive(async () => {
@@ -783,6 +821,13 @@ async function reserve(event: PullRequestEvent): Promise<LifecycleResult> {
 
     if (existing) {
       if (existing.status === "provisioning" || existing.status === "destroying") {
+        // The commit already being built was sent again, or a force-push went back to it: nothing else should follow.
+        const building = existing.status === "provisioning" && existing.sha === normalized.sha;
+        if (!building) return keepForLater(state, existing, normalized, now);
+        if (existing.nextPush) {
+          existing.nextPush = null;
+          await saveState(state);
+        }
         return {
           ok: false,
           code: "conflict",
@@ -912,7 +957,7 @@ async function reserve(event: PullRequestEvent): Promise<LifecycleResult> {
   });
 }
 
-function startDeploy(
+async function startDeploy(
   environment: Environment,
   action: "created" | "updated",
   rebuild = false,
@@ -929,7 +974,9 @@ function startDeploy(
     rebuild,
   };
   const work = action === "created" ? () => deployer.provision(request) : () => deployer.update(request);
-  return runDeploy(environment, work, action);
+  const result = await runDeploy(environment, work, action);
+  void startWaitingPush(environment.id);
+  return result;
 }
 
 /**
@@ -1045,6 +1092,12 @@ export async function applyPullRequestEvent(
     if (reserved.code === "plan_cap") void explainPlanLimit(normalizeEvent(event), reserved.error);
     return reserved;
   }
+  if (reserved.action === "queued") {
+    void statusQuietly(
+      { ...reserved.environment, sha: normalizeEvent(event).sha },
+      { state: "pending", description: "Waiting for the build before this one to finish…" },
+    );
+  }
   if (reserved.action !== "created" && reserved.action !== "updated") return reserved;
 
   const pending = startDeploy(reserved.environment, reserved.action, options?.rebuild === true);
@@ -1138,6 +1191,11 @@ export async function destroyEnvironment(
     if (env.status === "destroyed") {
       return { ok: true as const, action: "unchanged" as const, environment: clone(env) };
     }
+    // A commit waiting for the first build goes with the preview, unless the preview is only removed for being stuck.
+    if (env.nextPush && reason !== "stuck") {
+      env.nextPush = null;
+      await saveState(state);
+    }
     // Failed previews can still be removed: clean up any leftover deploy for this id, then mark destroyed.
     if (env.status !== "destroying") {
       env.status = "destroying";
@@ -1153,7 +1211,10 @@ export async function destroyEnvironment(
   if (!reserved.ok) return reserved;
   if (reserved.action === "unchanged") return reserved;
 
-  const pending = finishDestroy(reserved.environment.id, reserved.environment.deploymentId);
+  const pending = finishDestroy(reserved.environment.id, reserved.environment.deploymentId).then((environment) => {
+    void startWaitingPush(environment.id);
+    return environment;
+  });
   if (options?.wait) {
     const environment = await pending;
     if (environment.status === "failed" || environment.status === "destroying") {
