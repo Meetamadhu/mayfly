@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 
 /**
  * Messages sent from the Contact us page (/contact). They are kept with the rest of Mayfly's state and read by
- * admins on the Messages page (/messages). Nothing is emailed and nothing goes to another service.
+ * admins on the Messages page (/messages). A copy is emailed only when CONTACT_EMAIL_TO (Contact us) or
+ * FEEDBACK_EMAIL_TO (feedback) is set along with the server's mail settings.
  *
  * What a visitor sends is plain text: it is length-limited, control characters are dropped, and pages show it as
  * text (React escapes it), never as HTML.
@@ -137,12 +138,22 @@ export function addMessage(messages: ContactMessage[] | undefined, input: NewMes
 const RATING_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
 const MAIL_ADDRESS = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
 
-/** FEEDBACK_EMAIL_TO: the address (or a comma-separated list) each piece of feedback is emailed to. */
-export function feedbackRecipients(env: Record<string, string | undefined> = process.env): string[] {
-  return (env["FEEDBACK_EMAIL_TO"] ?? "")
+/** The usable addresses in a setting that holds one address or a comma-separated list. */
+function addressList(value: string | undefined): string[] {
+  return (value ?? "")
     .split(",")
     .map((item) => item.trim())
     .filter((item) => MAIL_ADDRESS.test(item));
+}
+
+/** FEEDBACK_EMAIL_TO: where each piece of feedback is emailed. */
+export function feedbackRecipients(env: Record<string, string | undefined> = process.env): string[] {
+  return addressList(env["FEEDBACK_EMAIL_TO"]);
+}
+
+/** CONTACT_EMAIL_TO: where each Contact us message is emailed. */
+export function contactRecipients(env: Record<string, string | undefined> = process.env): string[] {
+  return addressList(env["CONTACT_EMAIL_TO"]);
 }
 
 /** The plain-text email for one piece of feedback. Reply-To is the sender's address when the account has one. */
@@ -162,6 +173,23 @@ export function feedbackEmail(message: ContactMessage): { subject: string; text:
   ].join("\n");
   return {
     subject: `Mayfly feedback: ${rating}/5 from ${message.name}`,
+    text,
+    ...(MAIL_ADDRESS.test(message.email) ? { replyTo: message.email } : {}),
+  };
+}
+
+/** The plain-text email for one Contact us message. Replying reaches the visitor, at the address they typed. */
+export function contactEmail(message: ContactMessage): { subject: string; text: string; replyTo?: string } {
+  const text = [
+    message.message,
+    "",
+    `From: ${message.name} <${message.email}>`,
+    `Time: ${new Date(message.createdAt).toUTCString()}`,
+    "",
+    "Sent from the Contact us page. Reply to this email to answer them. It's also in Messages on the admin board.",
+  ].join("\n");
+  return {
+    subject: `Mayfly contact: message from ${message.name}`,
     text,
     ...(MAIL_ADDRESS.test(message.email) ? { replyTo: message.email } : {}),
   };

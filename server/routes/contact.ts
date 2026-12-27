@@ -1,6 +1,15 @@
 import express, { Router, type Request, type RequestHandler } from "express";
 import { originMatchesHost } from "@/lib/admin";
-import { addMessage, createLimiter, feedbackEmail, feedbackRecipients, parseContact, parseFeedback, type ContactMessage } from "@/lib/contact";
+import {
+  addMessage,
+  contactEmail,
+  contactRecipients,
+  createLimiter,
+  feedbackEmail,
+  feedbackRecipients,
+  parseContact,
+  parseFeedback,
+} from "@/lib/contact";
 import { mailSettings, sendMail } from "@/lib/mailer";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { requireAdmin } from "../middleware/require-admin";
@@ -9,7 +18,8 @@ import { currentUser } from "./auth";
 
 /**
  * Contact us and product feedback, one inbox:
- *   POST   /api/contact                 { name, email, message } from the Contact us page (anyone)
+ *   POST   /api/contact                 { name, email, message } from the Contact us page (anyone). Also emailed
+ *                                       to CONTACT_EMAIL_TO when that and the mail settings are set.
  *   POST   /api/account/feedback        { rating 1–5, comment?, page? } from a signed-in user; their name and email
  *                                       come from the account (not to be confused with /api/feedback, preview pins).
  *                                       Also emailed to FEEDBACK_EMAIL_TO when that and the mail settings are set.
@@ -61,11 +71,14 @@ contactRouter.post(
       sendJson(res, { ok: false, code: "rate_limited", error: BUSY }, 429);
       return;
     }
-    await exclusive(async () => {
+    const saved = await exclusive(async () => {
       const state = await loadState();
-      state.messages = addMessage(state.messages, parsed.value).messages;
+      const added = addMessage(state.messages, parsed.value);
+      state.messages = added.messages;
       await saveState(state);
+      return added.message;
     });
+    emailCopy("Contact", contactRecipients(), contactEmail(saved));
     sendJson(res, { ok: true });
   }),
 );
@@ -117,19 +130,21 @@ contactRouter.post(
       await saveState(state);
       return added.message;
     });
-    emailFeedback(saved);
+    emailCopy("Feedback", feedbackRecipients(), feedbackEmail(saved));
     sendJson(res, { ok: true });
   }),
 );
 
-/** Emails feedback to FEEDBACK_EMAIL_TO without holding up the request; skipped when that or mail isn't set up. */
-function emailFeedback(message: ContactMessage) {
-  const to = feedbackRecipients();
+/**
+ * Emails a copy of a saved message without holding up the request; skipped when it has no recipients or mail isn't
+ * set up. The message is already in the inbox, so a failure is only logged.
+ */
+function emailCopy(what: "Contact" | "Feedback", to: string[], email: { subject: string; text: string; replyTo?: string }) {
   if (to.length === 0) return;
   const mail = mailSettings();
   if (!mail.ok) return;
-  sendMail(mail.settings.target, { from: mail.settings.from, to, ...feedbackEmail(message) }).catch((error: unknown) => {
-    console.error(`Feedback email wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
+  sendMail(mail.settings.target, { from: mail.settings.from, to, ...email }).catch((error: unknown) => {
+    console.error(`${what} email wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
   });
 }
 

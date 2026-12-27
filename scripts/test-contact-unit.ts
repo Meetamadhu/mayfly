@@ -113,6 +113,20 @@ async function main() {
     assert.deepEqual(c.feedbackRecipients({}), []);
   });
 
+  check("the contact email: subject, plain-text body and Reply-To", () => {
+    const { message } = c.addMessage(undefined, { name: "Asha Rao", email: "asha@example.com", message: "Team pilot\nCan we see a demo?" }, Date.parse("2026-12-21T18:00:00Z"));
+    const mail = c.contactEmail(message);
+    assert.equal(mail.subject, "Mayfly contact: message from Asha Rao");
+    assert.equal(mail.replyTo, "asha@example.com");
+    for (const part of ["Team pilot\nCan we see a demo?", "From: Asha Rao <asha@example.com>", "Time: Mon, 21 Dec 2026 18:00:00 GMT"]) {
+      assert.ok(mail.text.includes(part), part);
+    }
+    // The form's own check lets through addresses with characters that could add a second recipient: no Reply-To then.
+    assert.equal(c.contactEmail({ ...message, email: "a@b.co,c@d.co" }).replyTo, undefined);
+    assert.deepEqual(c.contactRecipients({ CONTACT_EMAIL_TO: "hello@mayflypreviews.cv, nope" }), ["hello@mayflypreviews.cv"]);
+    assert.deepEqual(c.contactRecipients({ FEEDBACK_EMAIL_TO: "b@c.de" }), [], "feedback's address isn't used for contact messages");
+  });
+
   check("the rate limit allows the set number per window, then frees up", () => {
     const allow = c.createLimiter(3, 1000);
     assert.deepEqual([allow("ip", 0), allow("ip", 1), allow("ip", 2), allow("ip", 3)], [true, true, true, false]);
