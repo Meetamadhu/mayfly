@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { checkAdmin } from "./admin";
+import { getConfig } from "./config";
 import { cookieFrom, USER_COOKIE, userIdFromSession } from "./accounts";
 import { feedbackKey, feedbackKeyMatches } from "./feedback";
 import { repoKey, reposOf } from "./ownership";
@@ -129,6 +130,16 @@ export async function ownsRepository(headers: Headers, repository: string) {
   const wanted = repoKey(repository);
   for (const owned of reposOf(state.repoOwners, accountIdOf(state.users, userId))) if (repoKey(owned) === wanted) return true;
   return false;
+}
+
+/**
+ * Whether this request may see details of a preview (its title, branch, commit and state) on Mayfly's own pages.
+ * The same people who may open it; everyone else gets what the preview's address already says.
+ */
+export async function maySeePreview(headers: Headers, env: { id: string; repository: string; prNumber: number }) {
+  const demo = getConfig().demo;
+  const isDemo = Boolean(demo) && env.repository === demo!.repository && env.prNumber === demo!.prNumber;
+  return mayOpenPreview(headers, { envId: env.id, demo: isDemo }, env.repository);
 }
 
 /** Whether this request may open the preview. */
