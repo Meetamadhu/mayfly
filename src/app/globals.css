@@ -4447,7 +4447,7 @@ html[data-onboarding="open"] body { overflow: hidden; }
 }
 .onb-pill[data-tone="ready"] { background: #d8f3e8; color: #0f6b4a; }
 .onb-pill[data-tone="work"] { background: #e2eefc; color: #1d4f91; }
-.onb-pill[data-tone="asleep"] { background: #f8efd4; color: #8a5a12; }
+.onb-pill[data-tone="asleep"] { background: #f8efd4; color: #6b430a; }
 .onb-sleep { top: 14%; background: #1a2438; color: #d3dae4; }
 .onb-sleep .onb-branch { color: #94a3b8; }
 .onb-sleep svg { color: #f0c46b; }
