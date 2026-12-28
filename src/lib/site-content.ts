@@ -135,6 +135,8 @@ export const COLLECTIONS: CollectionSpec[] = [
       },
       { key: "team", label: "Team", kind: "text", max: 60, placeholder: "Engineering" },
       { key: "location", label: "Location", kind: "text", max: 80, placeholder: "Remote, India" },
+      { key: "experience", label: "Experience", kind: "text", max: 60, placeholder: "1 to 3 years" },
+      { key: "pay", label: "Pay", kind: "text", max: 80, placeholder: "₹6 to 9 lakh a year" },
       { key: "summary", label: "Summary", kind: "long", max: 300, required: true, rows: 3 },
       { key: "body", label: "Role, requirements and benefits", kind: "rich", max: 20000, required: true, rows: 14 },
       { key: "closes", label: "Applications close on", kind: "date", help: "Leave empty to keep it open until you hide it." },
@@ -605,8 +607,8 @@ export function defaultPages(): Record<PageKey, Record<string, unknown>> {
       description: "Articles, updates and company news from the Mayfly team.",
     },
     careers: {
-      title: "Careers",
-      intro: "Help teams see their work before it ships.",
+      title: "Help teams see their work before it ships",
+      intro: "See the current job openings and internships at Mayfly, and apply online.",
       description: "Job openings and internships at Mayfly.",
     },
     contact: {
@@ -1190,6 +1192,8 @@ function asLog(raw: unknown): SiteLogEntry[] {
 const OLD_ABOUT_STORY =
   "Reviewing a change is easier when you can open it. Mayfly builds each pull request into a running preview with its own link, posted on the pull request.\n\nPreviews sleep when nobody visits and wake on the next visit, so teams pay only for the hours a preview is awake. When the pull request is merged or closed, its preview is removed.";
 
+const OLD_CAREERS_INTRO = "Help teams see their work before it ships.";
+
 /** Saved content, checked again on the way in; anything missing or damaged falls back to the starting content. */
 export function asSite(raw: unknown): SiteContent {
   const base = defaultSite();
@@ -1207,6 +1211,11 @@ export function asSite(raw: unknown): SiteContent {
         if (pages.about[field] === undefined) pages.about[field] = value;
       }
       if (pages.about.story === OLD_ABOUT_STORY) pages.about.story = base.pages.about.story;
+    }
+    // Careers was saved with a one-word heading before its redesign. Edited text is kept.
+    if (key === "careers" && pages.careers.title === "Careers" && pages.careers.intro === OLD_CAREERS_INTRO) {
+      pages.careers.title = base.pages.careers.title;
+      pages.careers.intro = base.pages.careers.intro;
     }
   }
   const legalRaw = r.legal && typeof r.legal === "object" ? (r.legal as Record<string, unknown>) : {};

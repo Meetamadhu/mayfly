@@ -164,6 +164,16 @@ async function main() {
     assert.ok(!c.canEditLegal(writer));
   });
 
+  check("the one-word Careers heading is replaced, an edited one is kept", () => {
+    const start = c.defaultSite().pages.careers;
+    const old = c.asSite({ pages: { careers: { title: "Careers", intro: "Help teams see their work before it ships." } } });
+    assert.equal(old.pages.careers.title, start.title);
+    assert.equal(old.pages.careers.intro, start.intro);
+    const edited = c.asSite({ pages: { careers: { title: "Careers", intro: "Join us in Pune." } } });
+    assert.equal(edited.pages.careers.title, "Careers");
+    assert.equal(edited.pages.careers.intro, "Join us in Pune.");
+  });
+
   console.log(`\n${passed} passed`);
 }
 
