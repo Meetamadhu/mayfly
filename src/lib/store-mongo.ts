@@ -9,6 +9,7 @@ import { asResetLinks } from "./reset-links";
 import { asRepoOwners } from "./ownership";
 import { asRepoRequests } from "./repo-requests";
 import { asPromoCodes } from "./promo-codes";
+import { asCustomDomains } from "./custom-domains";
 import { asAccounts } from "./ledger";
 import { asInvoiceCounters, asInvoiceSettings } from "./invoices";
 import { asAccountLog } from "./account-log";
@@ -152,6 +153,7 @@ function asState(value: unknown): State {
   const adminSessionVersion = asAdminSessionVersion((value as State).adminSessionVersion);
   noteAdminSessionVersion(adminSessionVersion);
   noteAdminTwoStep(Boolean(adminTwoStep), adminTwoStep ? openSecret(adminTwoStep.secret) : null);
+  const customDomains = asCustomDomains((value as State).customDomains);
   const promoCodes = asPromoCodes((value as State).promoCodes);
   return {
     environments,
@@ -177,6 +179,7 @@ function asState(value: unknown): State {
     ...(adminTwoStep ? { adminTwoStep } : {}),
     ...(adminTwoStepPending ? { adminTwoStepPending } : {}),
     ...(adminSessionVersion ? { adminSessionVersion } : {}),
+    ...(customDomains && customDomains.length ? { customDomains } : {}),
     ...(promoCodes && promoCodes.length ? { promoCodes } : {}),
   };
 }
