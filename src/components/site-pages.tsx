@@ -673,10 +673,13 @@ export function CareersPage({ site }: { site: PublicSite }) {
   const page = site.pages.careers;
   // Open roles first, then the ones that stopped taking applications.
   const jobs = [...site.jobs].sort((a, b) => Number(b.open === true) - Number(a.open === true));
+  const culture = text(page.culture);
+  // The title has no picture behind it, so the page's banner is shown whole, next to "Working with us".
+  const picture = text(page.banner);
   return (
     <SiteFrame page="careers">
       <PageHero
-        page={page}
+        page={{ ...page, banner: undefined }}
         kicker={
           <>
             <CareerIcon name="briefcase" />
@@ -724,18 +727,24 @@ export function CareersPage({ site }: { site: PublicSite }) {
               <span className="cr-none-icon">
                 <CareerIcon name="briefcase" size={30} />
               </span>
+              <h3>No openings right now</h3>
               <Empty collection="jobs">
-                No openings right now. You&apos;re welcome to introduce yourself through the <a href="/contact">Contact us</a> page.
+                You&apos;re welcome to introduce yourself through the <a href="/contact">Contact us</a> page.
               </Empty>
             </div>
           )}
         </section>
-        {text(page.culture) ? (
-          <section className="ws-section ws-split" aria-labelledby="ws-culture">
-            <h2 id="ws-culture">Working with us</h2>
-            <RichText source={page.culture} />
+        {culture ? (
+          <section className="cr-culture" aria-labelledby="ws-culture">
+            <div>
+              <h2 id="ws-culture">Working with us</h2>
+              <RichText source={culture} />
+            </div>
+            <Picture className="cr-picture" file={picture} alt="" />
           </section>
-        ) : null}
+        ) : (
+          <Picture className="cr-picture" file={picture} alt="" />
+        )}
       </div>
     </SiteFrame>
   );

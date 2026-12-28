@@ -86,7 +86,7 @@ const BOARD_HELP: Partial<Record<string, string>> = {
   about: "The company introduction, story, mission, values, services, and commitment, then the people and the timeline.",
   services: "The introduction, then each service or product, its picture and the price visitors read. The amounts people are charged are set in Billing.",
   blog: "The introduction, then each article, announcement or company news post. Add a cover picture or a video on the post.",
-  careers: "The introduction and each opening. People apply on the job page; their applications are under Job applications.",
+  careers: "The introduction and each opening. Add a job under Job openings, not in the heading. The banner picture shows beside Working with us. People apply on the job page; their applications are under Job applications.",
   contact: "The introduction, email addresses, phone, hours and address on Contact us.",
   clients: "The introduction, then each client or partner, with a logo.",
   testimonials: "The introduction, then each review, rating and photo.",
