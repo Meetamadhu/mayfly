@@ -174,6 +174,14 @@ async function main() {
     assert.equal(edited.pages.careers.intro, "Join us in Pune.");
   });
 
+  check("a list straight under a heading or a line of text is a list", () => {
+    const kinds = (source: string) => rt.parseRich(source).map((block) => block.t);
+    assert.deepEqual(kinds("## What you'll do\n- Build things\n- Fix bugs"), ["h2", "ul"]);
+    assert.deepEqual(kinds("### Steps\n1. One\n2. Two"), ["h3", "ol"]);
+    assert.deepEqual(kinds("You'll need:\n- React\n- Node.js"), ["p", "ul"]);
+    assert.deepEqual(kinds("One line\n- a dash\nand more text"), ["p"]);
+  });
+
   console.log(`\n${passed} passed`);
 }
 

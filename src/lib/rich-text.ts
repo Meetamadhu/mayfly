@@ -82,14 +82,16 @@ export function parseRich(source: string): Block[] {
       if (image ? MEDIA_FILE.test(file) : true) blocks.push({ t: "img", file, alt });
       continue;
     }
-    if (/^###\s/.test(text)) {
-      blocks.push({ t: "h3", c: parseInline(lines[0].replace(/^###\s+/, "")) });
-      if (lines.length > 1) blocks.push({ t: "p", c: parseInline(lines.slice(1).join("\n")) });
+    if (/^#{1,3}\s/.test(text)) {
+      blocks.push({ t: /^###\s/.test(text) ? "h3" : "h2", c: parseInline(lines[0].replace(/^#{1,3}\s+/, "")) });
+      // What follows a heading without a blank line between them, often a list, is formatted as usual.
+      if (lines.length > 1) blocks.push(...parseRich(lines.slice(1).join("\n")));
       continue;
     }
-    if (/^##?\s/.test(text)) {
-      blocks.push({ t: "h2", c: parseInline(lines[0].replace(/^##?\s+/, "")) });
-      if (lines.length > 1) blocks.push({ t: "p", c: parseInline(lines.slice(1).join("\n")) });
+    // A list straight under a line of text ("You'll need:") is a list too, not lines that start with a dash.
+    const firstBullet = lines.findIndex((line) => /^[-*]\s+/.test(line));
+    if (firstBullet > 0 && lines.slice(firstBullet).every((line) => /^[-*]\s+/.test(line))) {
+      blocks.push(...parseRich(lines.slice(0, firstBullet).join("\n")), ...parseRich(lines.slice(firstBullet).join("\n")));
       continue;
     }
     if (lines.every((line) => /^[-*]\s+/.test(line))) {
