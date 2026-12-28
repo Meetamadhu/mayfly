@@ -65,6 +65,38 @@ async function main() {
     assert.equal((data.previewSettings["o/r"] as { size?: string }).size, "large");
   });
 
+  await check("clients' custom domains are kept", async () => {
+    const domain = {
+      domain: "preview.client.com",
+      repository: "o/r",
+      accountId: "user_1",
+      token: "a".repeat(32),
+      createdAt: "2026-12-01T00:00:00.000Z",
+      createdBy: "user_1",
+      verifiedAt: "2026-12-01T01:00:00.000Z",
+    };
+    const withDomain = path.join(dir, "domains.json");
+    await writeFile(withDomain, JSON.stringify({ ...state, customDomains: [domain] }));
+    const col = fakeCollection();
+    assert.equal(await importFileState(col as unknown as Col, withDomain), "imported");
+    assert.deepEqual((col.docs.get("state")?.data as { customDomains?: unknown }).customDomains, [domain]);
+  });
+
+  await check("every kind of saved data is read by both the file store and the MongoDB store", async () => {
+    // Each store has its own asState, and one that skips a field silently deletes it on the next save.
+    const lib = path.join(import.meta.dirname, "..", "src", "lib");
+    const store = await readFile(path.join(lib, "store.ts"), "utf8");
+    const mongo = await readFile(path.join(lib, "store-mongo.ts"), "utf8");
+    const shape = /export interface State \{([\s\S]*?)\r?\n\}/.exec(store)?.[1] ?? "";
+    const fields = [...shape.matchAll(/^ {2}(\w+)\??:/gm)].map((match) => match[1]);
+    assert.ok(fields.includes("environments") && fields.includes("customDomains"), "couldn't read State's fields");
+    for (const [name, source] of [["store.ts", store], ["store-mongo.ts", mongo]]) {
+      const body = /function asState\([\s\S]*?\r?\n\}/.exec(source)?.[0] ?? "";
+      const missing = fields.filter((field) => !body.includes(`(value as State).${field}`));
+      assert.deepEqual(missing, [], `${name}'s asState drops: ${missing.join(", ")}`);
+    }
+  });
+
   await check("the file itself is left exactly as it was", async () => {
     assert.equal(await readFile(file, "utf8"), before);
   });
