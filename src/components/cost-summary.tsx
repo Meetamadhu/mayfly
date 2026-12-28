@@ -68,10 +68,12 @@ export function CostSummary(props: {
   currency: string;
   running: number | null;
   creditUsed: number | null;
+  /** A client is looking: when the credit is hidden, it is their team owner who sees it. */
+  client?: boolean;
   loaded: boolean;
   now: number;
 }) {
-  const { range, onRange, custom, onCustom, usage, environments, costPerHour, currency, running, creditUsed, loaded, now, demo } = props;
+  const { range, onRange, custom, onCustom, usage, environments, costPerHour, currency, running, creditUsed, client, loaded, now, demo } = props;
   const totals = rangeAwake(usage, range, now, custom);
   const today = dayKey(now);
   const shownTo = totals.to > today ? today : totals.to;
@@ -187,7 +189,7 @@ export function CostSummary(props: {
             <Kpi
               label="Credit used"
               value={creditUsed === null ? "—" : formatMoneyShort(creditUsed, currency)}
-              note={creditUsed === null ? "Admins see credit" : "All time, from prepaid credit"}
+              note={creditUsed === null ? (client ? "Your team owner sees credit" : "Admins see credit") : "All time, from prepaid credit"}
             />
             <Kpi label="Previews running" value={running === null ? "…" : String(running)} note="Right now" />
           </section>

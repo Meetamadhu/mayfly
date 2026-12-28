@@ -196,6 +196,9 @@ try {
   check(viewer.status === 200 && viewerHtml.includes("vw-top") && viewerHtml.includes("acme/"), "the viewer page opens", viewer.status);
   check(viewerHtml.includes("Back to admin") && viewerHtml.includes("Full screen") && viewerHtml.includes('href="/p/acme/web/42/"'), "it has Back, and Full screen opens the preview's own link", viewerHtml.slice(0, 400));
   check(!viewerHtml.includes("No live preview"), "a live preview isn't reported as gone");
+  check(!viewerHtml.includes("feat/shop") && !viewerHtml.includes("Shop") && !viewerHtml.includes(">Live<"), "a stranger sees neither its title, its branch nor its state there");
+  const viewerAdmin = await (await fetch(`${BASE}/view/acme/web/42`, { headers: { cookie: share } })).text();
+  check(viewerAdmin.includes(">Live<"), "someone with the share link sees its state");
   const viewerGone = await (await fetch(`${BASE}/view/acme/web/999`)).text();
   check(viewerGone.includes("No live preview") && viewerGone.includes("Back to board"), "a pull request without a preview says so");
   const viewerOnPort = await (await onPort(port, "/view/acme/web/42", { accept: "text/html" })).text();

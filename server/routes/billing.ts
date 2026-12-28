@@ -135,7 +135,8 @@ function view(state: State, id: LedgerId) {
     credit: left,
     credited: Math.round((billing?.credited ?? 0) * 100) / 100,
     spent: Math.round((billing?.spent ?? 0) * 100) / 100,
-    low: isCreditLow(billing),
+    // Like the banner: a client on a plan that uses no credit (Sandbox) is never low.
+    low: isCreditLow(billing) && (id === null || plan.billed),
     warnBelow: warnBelowOf(billing),
     // The account's monthly spending limit (client accounts only; the server has its budget on Cost).
     ...(id === null ? {} : { monthLimit: limitOf(ledger), monthSpend: monthSpendOf(state, id), limitReached: Boolean(limitStatus(state, id)?.reached) }),

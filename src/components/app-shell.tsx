@@ -643,6 +643,7 @@ export function AppShell({
     () =>
       defaultPaletteCommands({
         signedIn,
+        client: Boolean(user),
         theme,
         onTheme: chooseTheme,
         onNewPreview: signedIn
@@ -652,9 +653,9 @@ export function AppShell({
             }
           : undefined,
       }),
-    // chooseTheme is stable enough for this render; theme/signedIn/active drive the list.
+    // chooseTheme is stable enough for this render; theme/signedIn/user/active drive the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [signedIn, theme, active],
+    [signedIn, user, theme, active],
   );
 
   function chooseTheme(next: "light" | "dark") {

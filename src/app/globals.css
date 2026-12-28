@@ -4447,7 +4447,7 @@ html[data-onboarding="open"] body { overflow: hidden; }
 }
 .onb-pill[data-tone="ready"] { background: #d8f3e8; color: #0f6b4a; }
 .onb-pill[data-tone="work"] { background: #e2eefc; color: #1d4f91; }
-.onb-pill[data-tone="asleep"] { background: #f8efd4; color: #8a5a12; }
+.onb-pill[data-tone="asleep"] { background: #f8efd4; color: #6b430a; }
 .onb-sleep { top: 14%; background: #1a2438; color: #d3dae4; }
 .onb-sleep .onb-branch { color: #94a3b8; }
 .onb-sleep svg { color: #f0c46b; }
@@ -5217,7 +5217,7 @@ html[data-theme="dark"] {
 .act-icon[data-tone="failed"] { background: var(--danger-bg); color: var(--danger); }
 .act-icon[data-tone="time"] { background: var(--time-bg); color: var(--time); }
 .act-icon[data-tone="saved"] { background: var(--mint-bg); color: var(--mint); }
-html:not([data-theme="dark"]) { --danger: #dc2626; --danger-bg: #fee2e2; }
+html:not([data-theme="dark"]) { --danger: #c81e1e; --danger-bg: #fee2e2; }
 html[data-theme="dark"] .act-icon[data-tone="failed"] { background: #3b1518; color: #fca5a5; }
 
 /* Cards */
@@ -7086,6 +7086,7 @@ html:not([data-theme="dark"]) .lp-nav .theme-toggle button:hover:not([aria-press
 .cost-ctrl-field { display: grid; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
 .cost-ctrl-field input { min-width: 10rem; padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
 .cost-ctrl-check { display: inline-flex; gap: 0.45rem; align-items: center; color: var(--ink); font-size: 0.9rem; }
+.cost-ctrl-check input { width: auto; flex: none; margin: 0; }
 .cost-budget-meter { margin-top: 0.5rem; }
 .cost-budget-bar { height: 0.55rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
 .cost-budget-bar > span { display: block; height: 100%; background: var(--accent); }
@@ -9736,6 +9737,11 @@ html:not([data-theme="dark"]) .dc :is(a, button, input):focus-visible { outline-
   .adm-tabs-nav::-webkit-scrollbar { display: none; }
   .adm-tabs-nav a { flex: none; white-space: nowrap; font-size: 0.95rem; }
 }
+@media (max-width: 480px) {
+  /* All five tabs fit on a phone, so Content is not hidden past the edge. */
+  .adm-tabs-nav { gap: 0.6rem; justify-content: space-between; }
+  .adm-tabs-nav a { font-size: 0.82rem; padding: 0; }
+}
 
 /* ═════════ One header and footer on every page (Dec 2026) ═════════
    Home's dark header sits on top of Docs and every app page, and the site footer runs under all of them.
@@ -10060,6 +10066,7 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
 .ss-now { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(127, 127, 127, 0.06); }
 .ss-now p { margin: 0; }
 .ss-toggle { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.ss-toggle input, .ss-day input { width: auto; flex: none; margin: 0; }
 .ss-form { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 0.5rem; }
 .ss-group { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .ss-group legend { padding: 0 0.35rem; font-weight: 600; font-size: 0.9rem; }
@@ -10300,11 +10307,6 @@ html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 .ws-legal-other { margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); }
 .ws-legal-other a { color: var(--brand-text); }
 
-.ws-jobs { display: grid; gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
-.ws-job { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
-.ws-job > div { flex: 1 1 22rem; }
-.ws-job h3 a { color: inherit; text-decoration: none; }
-.ws-job h3 a:hover { color: var(--brand-text); }
 .ws-apply { padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 .ws-apply h2 { margin: 0 0 1rem; font-size: 1.3rem; }
 .ws-form { display: grid; gap: 1rem; }
@@ -12385,3 +12387,66 @@ html .lp .lp-getapp .lp-getapp-btn:focus-visible { outline: 2px solid #ffa04a; o
 .wm-dialog::backdrop { background: rgba(2, 6, 24, 0.6); }
 @keyframes wm-in { from { transform: scale(0.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wm-tick { animation: none; } }
+
+/* ───── Careers (cr-): a centred title, then one wide card per role with its tags, details and Apply now ───── */
+[data-page="careers"] .ws-hero-text { display: grid; justify-items: center; text-align: center; }
+.ws-in-shell[data-page="careers"] .ws-hero-inner { padding-top: clamp(2.5rem, 6vw, 4.75rem); padding-bottom: clamp(2.5rem, 6vw, 4.75rem); }
+html body [data-page="careers"] .ws-hero h1 { max-width: 20ch; font-size: clamp(2.1rem, 4.6vw, 3.4rem); }
+[data-page="careers"] .ws-hero .ws-lede { max-width: 40rem; text-wrap: balance; }
+[data-page="careers"] .ws-hero .ws-kicker { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0 0 1.25rem; padding: 0.4rem 1rem; border: 1px solid #2b5a56; border-radius: 999px; background: rgba(61, 219, 176, 0.1); font-size: 0.88rem; font-weight: 650; letter-spacing: 0; text-transform: none; }
+[data-page="careers"] .ws-hero .ws-kicker::before { content: none; }
+.cr-list { display: grid; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+.lp .cr-job { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem 2rem; padding: 1.6rem 1.75rem; border-radius: 24px; }
+.cr-job-text { display: grid; gap: 0.7rem; min-width: 0; }
+.cr-job-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.6rem; }
+.cr-job .cr-job-head h3 { margin: 0; font-size: 1.25rem; letter-spacing: -0.015em; }
+.cr-job h3 a { color: inherit; text-decoration: none; }
+.cr-job h3 a:hover { color: var(--brand-text); text-decoration: underline; text-underline-offset: 3px; }
+.cr-job .cr-job-text > p { margin: 0; }
+.cr-tag { padding: 0.2rem 0.7rem; border: 1px solid #b5e3d2; border-radius: 999px; background: #e3f6ee; color: #0e5f52; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+html[data-theme="dark"] .cr-tag { border-color: #1f4d57; background: #13314a; color: #8ff0cf; }
+.cr-details { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.93rem; }
+.cr-details li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.cr-details .cr-pay { color: var(--ink); font-weight: 650; }
+.ws-article-head .cr-details { margin-top: 1rem; }
+.lp .cr-apply { flex: none; gap: 0.5rem; min-height: 48px; padding: 0 1.5rem; border-radius: 999px; }
+.cr-closed { flex: none; color: var(--muted); font-size: 0.93rem; font-weight: 600; }
+.cr-none { display: grid; justify-items: center; gap: 1.1rem; width: min(34rem, 100%); margin: 0 auto; padding: 2.5rem 1.75rem; border: 1px solid var(--line); border-radius: 24px; background: var(--paper); text-align: center; }
+.cr-none-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: #e3f6ee; color: #0e5f52; }
+html[data-theme="dark"] .cr-none-icon { background: #13314a; color: #8ff0cf; }
+.cr-none .ws-empty { padding: 0; border: 0; background: none; }
+.cr-dialog { width: min(40rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 1.75rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 24px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 60px rgba(2, 6, 24, 0.35); text-align: left; }
+.cr-dialog::backdrop { background: rgba(2, 6, 24, 0.6); }
+.cr-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.cr-dialog h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+.cr-dialog header p { margin: 0.3rem 0 0; }
+.cr-dialog header a { color: var(--brand-text); font-weight: 600; text-underline-offset: 3px; }
+.cr-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
+.cr-close:hover { border-color: var(--brand-line); color: var(--brand-text); }
+@media (max-width: 640px) {
+  .lp .cr-job { flex-direction: column; align-items: stretch; padding: 1.3rem 1.25rem; }
+  .cr-dialog { padding: 1.25rem; }
+}
+
+/* Careers, light theme: the title sits on a white band across the page, in dark text, with the list on the grey below. */
+html:not([data-theme="dark"]) .ws-in-shell[data-page="careers"] .ws-hero { background: #ffffff; color: #0f172a; }
+html:not([data-theme="dark"]) .ws-in-shell[data-page="careers"] .ws-hero h1 { color: #0b1324; }
+html:not([data-theme="dark"]) .ws-in-shell[data-page="careers"] .ws-hero .ws-lede { color: #475569; }
+html:not([data-theme="dark"]) .lp.ws-in-shell[data-page="careers"] .ws-hero .ws-kicker { border-color: #b5e3d2; background: #e3f6ee; color: #0e5f52; }
+/* Signed out there is no sidebar, so the band runs edge to edge, right under the site header. */
+.board-app[data-site] .board-content:has(> [data-page="careers"]) { padding-top: 0; }
+.board-app[data-site] [data-page="careers"] .ws-hero { width: 100vw; margin-inline: calc(50% - 50vw); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.board-app[data-site]:has([data-page="careers"]) { padding-top: 0; overflow-x: clip; }
+[data-page="careers"] .ws-body { padding-top: 2.75rem; }
+.cr-none h3 { margin: 0; font-size: 1.3rem; letter-spacing: -0.015em; }
+.cr-none { gap: 0.6rem; text-wrap: balance; }
+.cr-none-icon { margin-bottom: 0.6rem; }
+.cr-culture { padding: clamp(1.4rem, 3vw, 2.25rem); border: 1px solid var(--line); border-radius: 24px; background: var(--paper); }
+@media (min-width: 860px) { .cr-culture:has(.cr-picture) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 2.5rem; align-items: center; } }
+.cr-picture { display: block; justify-self: center; width: auto; max-width: 100%; max-height: 28rem; margin: 0 auto; border-radius: 16px; }
+@media (max-width: 859px) { .cr-culture .cr-picture { margin-top: 1.5rem; } }
+.cr-culture h2#ws-culture { margin: 0 0 1.1rem; font-size: 1.5rem; letter-spacing: -0.02em; }
+.cr-culture .ws-rich h2 { margin-top: 1.5rem; font-size: 1.12rem; letter-spacing: -0.01em; }
+.cr-culture .ws-rich > h2:first-child { margin-top: 0; }
+.cr-culture .ws-rich h2 + ul { margin-top: 0.5rem; }
+.cr-culture .ws-rich li::marker { color: var(--brand-text); }

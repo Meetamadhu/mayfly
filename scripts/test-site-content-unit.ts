@@ -164,6 +164,24 @@ async function main() {
     assert.ok(!c.canEditLegal(writer));
   });
 
+  check("the one-word Careers heading is replaced, an edited one is kept", () => {
+    const start = c.defaultSite().pages.careers;
+    const old = c.asSite({ pages: { careers: { title: "Careers", intro: "Help teams see their work before it ships." } } });
+    assert.equal(old.pages.careers.title, start.title);
+    assert.equal(old.pages.careers.intro, start.intro);
+    const edited = c.asSite({ pages: { careers: { title: "Careers", intro: "Join us in Pune." } } });
+    assert.equal(edited.pages.careers.title, "Careers");
+    assert.equal(edited.pages.careers.intro, "Join us in Pune.");
+  });
+
+  check("a list straight under a heading or a line of text is a list", () => {
+    const kinds = (source: string) => rt.parseRich(source).map((block) => block.t);
+    assert.deepEqual(kinds("## What you'll do\n- Build things\n- Fix bugs"), ["h2", "ul"]);
+    assert.deepEqual(kinds("### Steps\n1. One\n2. Two"), ["h3", "ol"]);
+    assert.deepEqual(kinds("You'll need:\n- React\n- Node.js"), ["p", "ul"]);
+    assert.deepEqual(kinds("One line\n- a dash\nand more text"), ["p"]);
+  });
+
   console.log(`\n${passed} passed`);
 }
 

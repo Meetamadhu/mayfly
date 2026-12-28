@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { AppShell } from "@/components/app-shell";
 import { getPreview } from "@/lib/lifecycle";
+import { maySeePreview } from "@/lib/preview-share";
 import { removedBecause } from "@/lib/timeline";
 
 export const runtime = "nodejs";
@@ -13,7 +15,11 @@ export default async function PreviewPage({ params }: RouteContext) {
   const prNumber = Number(pr);
   const repository = `${decodeURIComponent(owner)}/${decodeURIComponent(name)}`.toLowerCase();
   const preview = Number.isInteger(prNumber) ? await getPreview(repository, prNumber) : { environment: null, deployment: null };
-  const environment = preview.environment;
+  // Its branch, commit and state are only for people who may open the preview. To anyone else, a preview that is gone
+  // looks the same as one that never existed.
+  const allowed = preview.environment ? await maySeePreview(Object.fromEntries(await headers()), preview.environment) : false;
+  const isPrivate = Boolean(preview.environment) && !allowed && preview.environment?.status !== "destroyed" && preview.environment?.status !== "failed";
+  const environment = allowed ? preview.environment : null;
   const deployment = preview.deployment;
   const running = Boolean(deployment) && environment?.status !== "destroyed" && environment?.status !== "failed";
 
@@ -24,7 +30,12 @@ export default async function PreviewPage({ params }: RouteContext) {
       <h1>
         {repository}#{Number.isInteger(prNumber) ? prNumber : pr}
       </h1>
-      {running && environment ? (
+      {isPrivate ? (
+        <p>
+          This preview is private. <a href="/signin">Sign in</a> with an account on this team, or ask the team for the
+          preview&apos;s share link.
+        </p>
+      ) : running && environment ? (
         <>
           <p className="meta">
             <span className="status" data-status={environment.status}>{environment.status}</span>

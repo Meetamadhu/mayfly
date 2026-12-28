@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { auditRows, auditToCsv } from "@/lib/audit";
 import { checkHealth, opsMetrics } from "@/lib/health";
+import { getOverview } from "@/lib/lifecycle";
 import { serverResources } from "@/lib/resources";
 import { exclusive, loadState } from "@/lib/store";
 import { requireAdmin } from "../middleware/require-admin";
@@ -17,7 +18,7 @@ opsRouter.get(
   "/api/ops",
   requireAdmin,
   asyncHandler(async (_req, res) => {
-    const [health, metrics, resources] = await Promise.all([checkHealth({ fresh: true }), opsMetrics(), serverResources().catch(() => null)]);
+    const [health, metrics, resources] = await Promise.all([checkHealth({ fresh: true }), getOverview().then((overview) => opsMetrics(overview.environments)), serverResources().catch(() => null)]);
     sendJson(res, {
       ok: true,
       health,
