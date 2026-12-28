@@ -12,6 +12,7 @@ import { siteForPages } from "@/lib/site-bridge";
 import { emptySiteSections } from "@/lib/site-content";
 import { SHARE_IMAGE } from "@/lib/social";
 import "./globals.css";
+import "./landing-home.css";
 
 // One grotesque with some character for everything people read; Plex Mono only for commits and branches.
 const sans = Schibsted_Grotesk({

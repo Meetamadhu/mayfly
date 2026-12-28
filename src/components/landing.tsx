@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, INSTAGRAM_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
@@ -257,7 +257,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
 
   return (
-    <div className="lp" data-shell={inShell ? "1" : undefined}>
+    <div className="lp lp-home" data-shell={inShell ? "1" : undefined}>
       {inShell ? null : (
         <a className="lp-skip" href="#lp-title">
           Skip to content
@@ -337,6 +337,39 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         </a>
       </section>
 
+      <section className="lp-show" aria-label="How Mayfly connects to GitHub">
+        <figure className="lp-show-card">
+          <div className="lp-show-art">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/screens/github-integration.png" width={1024} height={764} alt="GitHub integration: choose the repositories Mayfly may use, then connect GitHub." />
+          </div>
+          <figcaption>
+            <p className="lp-kicker">GitHub App</p>
+            <h3>Authorise only the repositories you choose</h3>
+            <p>Install Mayfly as a GitHub App. You pick the repositories, and access stays in GitHub settings.</p>
+          </figcaption>
+        </figure>
+        <figure className="lp-show-card">
+          <div className="lp-show-art lp-show-comment" aria-hidden="true">
+            <div className="lp-show-comment-bar">
+              <span>Pull request #42</span>
+              <small>Open</small>
+            </div>
+            <div className="lp-show-comment-body">
+              <p><b>mayfly</b> commented</p>
+              <strong>Preview is ready</strong>
+              <span>feat/checkout is awake. Open the preview to review the change.</span>
+              <em>Open preview</em>
+            </div>
+          </div>
+          <figcaption>
+            <p className="lp-kicker">On the pull request</p>
+            <h3>One comment, and a preview link</h3>
+            <p>Mayfly posts one comment on each pull request and keeps the preview link up to date.</p>
+          </figcaption>
+        </figure>
+      </section>
+
       <section className="lp-section lp-services" aria-labelledby="lp-services-title">
         <div className="lp-services-head">
           <div>
@@ -384,6 +417,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 <span className="lp-step-num" aria-hidden="true">
                   {STATES.indexOf(state) + 1}
                 </span>
+                <span className="lp-state-pill" data-tone={state.tone} aria-hidden="true">{state.title}</span>
                 <span className="act-icon" data-tone={state.glyph === "failed" ? "failed" : state.glyph} aria-hidden="true">
                   <StateGlyph tone={state.glyph} />
                 </span>
@@ -443,31 +477,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         <section className="lp-section" id="plans" aria-labelledby="lp-plans-title">
           <p className="lp-kicker">Plans</p>
           <h2 id="lp-plans-title">Pay for the hours someone is looking.</h2>
-          <ul className="pr-grid">
-            {PLAN_IDS.map((id) => {
-              const plan = PLANS[id];
-              return (
-                <li key={plan.id} className="pr-card" data-plan={plan.id} data-featured={plan.id === "payg" ? "1" : undefined}>
-                  <PlanCardDetails plan={plan} heading="h3" />
-                  <div className="pr-card-foot">
-                    {plan.id === "sandbox" ? (
-                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href={startHref}>
-                        Start free
-                      </a>
-                    ) : plan.id === "enterprise" ? (
-                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href="/contact">
-                        Contact sales
-                      </a>
-                    ) : (
-                      <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?tab=signup"}>
-                        {signedIn || userSignedIn ? "Choose this plan" : "Sign up"}
-                      </a>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
           <div className="lp-est-grid" id="estimate">
             <div className="lp-est-col">
             <h3 className="lp-includes-title">Example estimate — illustrative, not a quote</h3>
@@ -492,16 +501,40 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               </p>
             </div>
             </div>
-  
-            <div className="lp-includes-wrap">
-              <h3 className="lp-includes-title">Every plan includes</h3>
-              <ul className="lp-includes">
-                <li>Previews sleep when nobody visits and wake on the next visit</li>
-                <li>A link on each pull request</li>
-                <li>Feedback pins on the preview</li>
-                <li>Previews removed when the pull request closes</li>
-              </ul>
-            </div>
+          </div>
+          <ul className="pr-grid">
+            {PLAN_IDS.map((id) => {
+              const plan = PLANS[id];
+              return (
+                <li key={plan.id} className="pr-card" data-plan={plan.id} data-featured={plan.id === "payg" ? "1" : undefined}>
+                  <PlanCardDetails plan={plan} heading="h3" badge={plan.id === "payg" ? "Most popular" : null} />
+                  <div className="pr-card-foot">
+                    {plan.id === "sandbox" ? (
+                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href={startHref}>
+                        Start free
+                      </a>
+                    ) : plan.id === "enterprise" ? (
+                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href="/contact">
+                        Contact sales
+                      </a>
+                    ) : (
+                      <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?tab=signup"}>
+                        {signedIn || userSignedIn ? "Choose this plan" : "Sign up"}
+                      </a>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="lp-includes-wrap">
+            <h3 className="lp-includes-title">Every plan includes</h3>
+            <ul className="lp-includes">
+              <li>Previews sleep when nobody visits and wake on the next visit</li>
+              <li>A link on each pull request</li>
+              <li>Feedback pins on the preview</li>
+              <li>Previews removed when the pull request closes</li>
+            </ul>
           </div>
         </section>
       </div>
@@ -1363,12 +1396,21 @@ export function LandingFooter(props: { signedIn?: boolean }) {
         </div>
         <nav className="lp-footer-cols" aria-label="Footer">
           {columns.map((column) => (
-            <div key={column.title}>
+            <div key={column.title} data-footer-col={column.title.toLowerCase()}>
               <h2>{column.title}</h2>
               {column.links.map((link) => (
-                <a key={link.href} href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener" } : {})}>
-                  {link.label}
-                </a>
+                <Fragment key={link.href}>
+                  <a href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener" } : {})}>
+                    {link.label}
+                  </a>
+                  {column.title === "Product" && link.href === "/app" ? (
+                    <div className="lp-footer-legal-mobile">
+                      <h2>Legal</h2>
+                      <a href="/privacy">Privacy Policy</a>
+                      <a href="/terms">Terms of Service</a>
+                    </div>
+                  ) : null}
+                </Fragment>
               ))}
             </div>
           ))}

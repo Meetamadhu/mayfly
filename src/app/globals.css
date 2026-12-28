@@ -9115,8 +9115,12 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
 .lp-footer-about p { max-width: 22rem; margin: 0; color: #a9b6cb; line-height: 1.6; }
 .lp-footer .lp-footer-cols a { width: fit-content; }
 .lp-footer .lp-footer-bottom { color: #8796ab; }
+.lp-footer-legal-mobile { display: none; }
 @media (max-width: 760px) {
   .lp-footer .lp-footer-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2.5rem; }
+  .lp-footer-cols > [data-footer-col="legal"] { display: none; }
+  .lp-footer-legal-mobile { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
+  .lp-footer-legal-mobile h2 { margin: 0 0 0.25rem; }
 }
 @media (max-width: 420px) {
   .lp-footer .lp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
