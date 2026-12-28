@@ -49,7 +49,7 @@ const env = (id, repository, prNumber, error) => ({
   repository,
   prNumber,
   sha: "abcdef1234567",
-  branch: "feature",
+  branch: "private-branch-name",
   status: "failed",
   deploymentId: null,
   url: null,
@@ -155,6 +155,9 @@ async function stream(url, headers = {}) {
 }
 
 const admin = { authorization: `Bearer ${ADMIN}` };
+/** A page as text, with React's comment markers and escaped apostrophes tidied. */
+const page_ = async (url, headers = {}) =>
+  (await (await fetch(BASE + url, { headers })).text()).replace(/<!-- -->/g, "").replace(/There&#x27;s/g, "There's");
 const asha = { cookie: sessionCookie("u-asha") };
 const mem = { cookie: sessionCookie("u-mem") };
 const ravi = { cookie: sessionCookie("u-ravi") };
@@ -172,6 +175,14 @@ try {
   check((await api("/api/environments/env-asha/usage", ravi)).status === 404, "another client can't read its CPU and memory");
   check((await api("/api/environments/env-asha/logs", ravi)).status === 404, "another client can't read its app output");
   check((await api("/api/environments/env-asha/usage")).status === 404, "a visitor can't read its CPU and memory");
+  for (const page of ["/preview/asha/web/3", "/view/asha/web/3"]) {
+    for (const [who, headers] of [["a visitor", {}], ["another client", ravi]]) {
+      const seen = await page_(page, headers);
+      check(!seen.includes("private-branch-name") && !/build failed|be built/i.test(seen) && seen.includes("no preview for this pull request"), `${who} learns nothing about the preview on ${page}`);
+    }
+  }
+  check(/couldn(&#x27;|')t be built/.test(await page_("/view/asha/web/3", asha)), "its owner still sees why it isn't live");
+  check((await page_("/preview/asha/web/3", asha)).includes("This preview has been removed"), "and so on the preview page");
   check((await stream("/api/environments/nope/logs/stream?source=build", admin)).status === 404, "an unknown preview is not found");
   check((await stream("/api/environments/env-asha/logs/stream?source=other", asha)).status === 400, "an unknown log source is refused");
 

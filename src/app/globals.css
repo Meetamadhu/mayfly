@@ -5217,7 +5217,7 @@ html[data-theme="dark"] {
 .act-icon[data-tone="failed"] { background: var(--danger-bg); color: var(--danger); }
 .act-icon[data-tone="time"] { background: var(--time-bg); color: var(--time); }
 .act-icon[data-tone="saved"] { background: var(--mint-bg); color: var(--mint); }
-html:not([data-theme="dark"]) { --danger: #dc2626; --danger-bg: #fee2e2; }
+html:not([data-theme="dark"]) { --danger: #c81e1e; --danger-bg: #fee2e2; }
 html[data-theme="dark"] .act-icon[data-tone="failed"] { background: #3b1518; color: #fca5a5; }
 
 /* Cards */
@@ -7086,6 +7086,7 @@ html:not([data-theme="dark"]) .lp-nav .theme-toggle button:hover:not([aria-press
 .cost-ctrl-field { display: grid; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
 .cost-ctrl-field input { min-width: 10rem; padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
 .cost-ctrl-check { display: inline-flex; gap: 0.45rem; align-items: center; color: var(--ink); font-size: 0.9rem; }
+.cost-ctrl-check input { width: auto; flex: none; margin: 0; }
 .cost-budget-meter { margin-top: 0.5rem; }
 .cost-budget-bar { height: 0.55rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
 .cost-budget-bar > span { display: block; height: 100%; background: var(--accent); }
@@ -9732,6 +9733,11 @@ html:not([data-theme="dark"]) .dc :is(a, button, input):focus-visible { outline-
   .adm-tabs-nav::-webkit-scrollbar { display: none; }
   .adm-tabs-nav a { flex: none; white-space: nowrap; font-size: 0.95rem; }
 }
+@media (max-width: 480px) {
+  /* All five tabs fit on a phone, so Content is not hidden past the edge. */
+  .adm-tabs-nav { gap: 0.6rem; justify-content: space-between; }
+  .adm-tabs-nav a { font-size: 0.82rem; padding: 0; }
+}
 
 /* ═════════ One header and footer on every page (Dec 2026) ═════════
    Home's dark header sits on top of Docs and every app page, and the site footer runs under all of them.
@@ -10056,6 +10062,7 @@ html[data-theme="dark"] .dc .dc-pager a:hover { border-color: #3ddbb0; }
 .ss-now { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(127, 127, 127, 0.06); }
 .ss-now p { margin: 0; }
 .ss-toggle { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.ss-toggle input, .ss-day input { width: auto; flex: none; margin: 0; }
 .ss-form { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 0.5rem; }
 .ss-group { margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .ss-group legend { padding: 0 0.35rem; font-weight: 600; font-size: 0.9rem; }

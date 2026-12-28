@@ -159,6 +159,25 @@ export function AccountsPanel() {
     setFilter(filterFromUrl());
   }, []);
 
+  // A link to #accounts (the "See accounts" button) opens before the panels above have loaded and pushed this one
+  // down, so go there once the list is in, and again while the page settles, until the admin scrolls.
+  const listed = listing !== null;
+  useEffect(() => {
+    if (!listed || window.location.hash !== "#accounts") return;
+    const go = () => document.getElementById("accounts")?.scrollIntoView({ block: "start" });
+    const observer = new ResizeObserver(go);
+    const stop = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      for (const name of ["wheel", "touchstart", "keydown", "mousedown"]) window.removeEventListener(name, stop);
+    };
+    const timer = window.setTimeout(stop, 2500);
+    for (const name of ["wheel", "touchstart", "keydown", "mousedown"]) window.addEventListener(name, stop, { passive: true });
+    go();
+    observer.observe(document.body);
+    return stop;
+  }, [listed]);
+
   useEffect(() => {
     const dialog = deleteRef.current;
     if (!dialog || !deleteFor || dialog.open) return;

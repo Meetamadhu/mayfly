@@ -8,7 +8,7 @@ import { githubAppConfigured } from "./github-app";
 import { instanceName, instanceRepos } from "./instance";
 import { memoryAlertPercent, serverResources } from "./resources";
 import { dataDir, loadState } from "./store";
-import { isLiveStatus } from "./types";
+import { isLiveStatus, type Environment } from "./types";
 
 /**
  * Health: is Mayfly able to do its job right now? Used by GET /api/health (for an uptime monitor) and by the
@@ -163,16 +163,18 @@ export async function checkHealth(options: { fresh?: boolean; now?: number } = {
   return report;
 }
 
-/** Preview counts for the ops page. Not cached with health, so a restore shows up straight away. */
-export async function opsMetrics(): Promise<OpsMetrics> {
-  const state = await loadState();
+/**
+ * Preview counts for the ops page, from the overview's previews: whether one is asleep is asked of its gate, never
+ * saved. Not cached with health, so a restore shows up straight away.
+ */
+export async function opsMetrics(environments: Environment[]): Promise<OpsMetrics> {
   let live = 0;
   let awake = 0;
   let asleep = 0;
   let building = 0;
   let failed = 0;
   let destroyed = 0;
-  for (const env of state.environments) {
+  for (const env of environments) {
     if (env.status === "destroyed") {
       destroyed += 1;
       continue;

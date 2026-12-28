@@ -57,6 +57,8 @@ export function CostPage() {
   const [range, setRange] = useState<CostRange>("month");
   const [custom, setCustom] = useState<{ from: string; to: string }>({ from: "", to: "" });
   const [creditUsed, setCreditUsed] = useState<number | null>(null);
+  /** A signed-in client: the credit used is their account's (members of a team can't see it). */
+  const client = overview?.viewer === "user";
   const period = periodForRange(range);
   const [showAll, setShowAll] = useState(false);
 
@@ -70,7 +72,7 @@ export function CostPage() {
   }, []);
 
   useEffect(() => {
-    if (!signedIn) {
+    if (!signedIn && !client) {
       setCreditUsed(null);
       return;
     }
@@ -84,7 +86,7 @@ export function CostPage() {
     return () => {
       live = false;
     };
-  }, [signedIn]);
+  }, [signedIn, client]);
 
   function chooseRange(next: CostRange) {
     setRange(next);
@@ -168,6 +170,7 @@ export function CostPage() {
         running={overview ? overview.environments.filter((env) => !isDemo(env) && env.status !== "destroyed").length : null}
         demo={Boolean(overview?.environments.some((env) => isDemo(env) && env.status !== "destroyed"))}
         creditUsed={creditUsed}
+        client={client}
         loaded={Boolean(overview)}
         now={now}
       />

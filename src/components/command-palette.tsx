@@ -133,7 +133,10 @@ export function CommandPalette({
 }
 
 export function defaultPaletteCommands(options: {
+  /** The admin is signed in. */
   signedIn: boolean;
+  /** A client is signed in. */
+  client?: boolean;
   theme: "light" | "dark";
   onTheme: (theme: "light" | "dark") => void;
   onNewPreview?: () => void;
@@ -152,7 +155,7 @@ export function defaultPaletteCommands(options: {
     { id: "settings", label: "Preview settings", group: "Go to", run: go("/preview-settings"), admin: true, keywords: ["secrets", "env"] },
     { id: "comments", label: "PR comments", group: "Go to", run: go("/pr-comments"), admin: true },
     { id: "messages", label: "Messages", group: "Go to", run: go("/messages"), admin: true },
-    { id: "billing", label: "Billing", group: "Go to", run: go("/billing"), admin: true, keywords: ["payments", "receipts", "credit", "invoice"] },
+    { id: "billing", label: "Billing", group: "Go to", run: go("/billing"), admin: !options.client, keywords: ["payments", "receipts", "credit", "invoice"] },
     { id: "payments", label: "Payments", group: "Go to", run: go("/payments"), admin: true, keywords: ["recent payments", "receipts", "razorpay"] },
   ];
   const actions: PaletteCommand[] = [
@@ -174,7 +177,14 @@ export function defaultPaletteCommands(options: {
       admin: true,
     });
   }
-  if (!options.signedIn) {
+  if (options.client) {
+    pages.push(
+      { id: "repos", label: "Repositories", group: "Go to", run: go("/repositories"), keywords: ["github", "variables", "database", "domain"] },
+      { id: "team", label: "Team", group: "Go to", run: go("/team"), keywords: ["invite", "people", "members"] },
+      { id: "account", label: "Your account", group: "Go to", run: go("/account"), keywords: ["profile", "password", "two-step"] },
+    );
+  }
+  if (!options.signedIn && !options.client) {
     pages.push({ id: "login", label: "Sign in", group: "Go to", run: go("/signin?tab=admin"), keywords: ["admin"] });
   }
   return [...pages, ...actions].filter((command) => !command.admin || options.signedIn);
