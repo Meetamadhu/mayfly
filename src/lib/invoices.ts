@@ -255,11 +255,14 @@ export function rupeesInWords(amount: number) {
   return `${words}${paise ? ` and ${belowHundred(paise)} Paise` : ""} Only`;
 }
 
-function esc(value: string) {
+/** public/icons/favicon.svg, inline: invoices and receipts are also saved as single files. */
+export const MAYFLY_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mayfly"><rect width="512" height="512" rx="120" fill="#0b1320"/><path d="M305 103 H207 A100 100 0 0 0 107 203 V310 A100 100 0 0 0 207 410 H313 A100 100 0 0 0 413 310 V205" fill="none" stroke="#e6efea" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M178 218 V296 M178 257 A40 40 0 0 1 258 257 V296 M258 257 A40 40 0 0 1 338 257 V296" fill="none" stroke="#e6efea" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><g fill="#3ddbb0"><circle cx="347.5" cy="164" r="25"/><circle cx="385" cy="130" r="14.5"/><circle cx="414" cy="104.5" r="11"/><circle cx="437.5" cy="85" r="7.5"/></g></svg>`;
+
+export function esc(value: string) {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-function money(n: number) {
+export function money(n: number) {
   return `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
@@ -312,6 +315,8 @@ export function invoiceHtml(
   .bar button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid #0f1d3a; background: #0f1d3a; color: #fff; cursor: pointer; }
   header { display: flex; justify-content: space-between; gap: 24px; border-bottom: 3px solid #f2c46d; padding-bottom: 16px; }
   h1 { margin: 0; font-size: 24px; color: #0f1d3a; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand svg { width: 52px; height: 52px; flex: none; }
   .muted { color: #5b6476; }
   .test { margin: 16px 0 0; padding: 8px 12px; border: 1px dashed #d97706; border-radius: 8px; background: #fff7e6; color: #92400e; font-weight: 600; }
   .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 20px 0; }
@@ -332,9 +337,12 @@ export function invoiceHtml(
 <div class="bar"><button type="button" onclick="window.print()">Print or save as PDF</button></div>
 <main class="sheet">
   <header>
-    <div>
-      <h1>${esc(title)}</h1>
-      <div class="muted">${registered ? "Original for recipient" : "Seller is not registered under GST"}</div>
+    <div class="brand">
+      ${MAYFLY_LOGO}
+      <div>
+        <h1>${esc(title)}</h1>
+        <div class="muted">${registered ? "Original for recipient" : "Seller is not registered under GST"}</div>
+      </div>
     </div>
     <div>
       <div><strong>Invoice no.</strong> ${esc(number)}</div>

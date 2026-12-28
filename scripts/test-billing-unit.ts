@@ -8,6 +8,7 @@ import { createHmac } from "node:crypto";
 
 async function main() {
   const b = await import("../src/lib/billing");
+  const { receiptHtml } = await import("../src/lib/receipt");
   const plans = await import("../src/lib/plans");
   let passed = 0;
   const check = (name: string, fn: () => void) => {
@@ -125,7 +126,7 @@ async function main() {
     assert.equal(first.fire, true);
     const again = b.lowCreditAlert(first.billing);
     assert.equal(again.fire, false);
-    assert.match(b.receiptText(paid.order!, b.creditLeft(paid.billing)), /Pay as you go plan start/);
+    assert.match(receiptHtml(paid.order!, {}, { name: "Asha" }), /Pay as you go plan start/);
   });
 
   check("webhooks: order.paid and payment.captured give the order and payment; other events don't", () => {

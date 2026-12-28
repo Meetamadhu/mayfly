@@ -167,7 +167,8 @@ try {
   const hook = await razorpayWebhook(orderB, "pay_PROMO00000001");
   check(hook.credited === false, "the webhook for the same payment adds nothing more");
   const shown = verify.json.orders.find((o) => o.id === orderB);
-  check(shown.amount === 800 && shown.credit === 1000 && shown.promo === "PILOT20" && /PILOT20 took ₹200 off ₹1,000/.test(shown.receipt), "Billing and the receipt show ₹800 paid with the code", shown);
+  const receipt = await api("GET", `/api/billing/receipt/${orderB}`, undefined, asha);
+  check(shown.amount === 800 && shown.credit === 1000 && shown.promo === "PILOT20" && /Promo code PILOT20<\/td><td class="n">-₹200\.00/.test(receipt.text) && /Amount paid<\/td><td class="n">₹800\.00/.test(receipt.text), "Billing and the receipt show ₹800 paid with the code", shown);
   // The abandoned first order, if paid anyway, adds only what was paid.
   const stale = await api("POST", "/api/billing/verify", pay(orderA, 2), asha);
   check(stale.status === 200 && stale.json.added === 800 && stale.json.credit === 1800, "the abandoned order paid later adds only the ₹800 paid, not a second discount", stale.json);

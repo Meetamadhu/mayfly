@@ -56,7 +56,7 @@ export function InvoiceSettingsPanel() {
     <section className="panel config-check inv-panel" id="invoices" aria-label="Invoices">
       <h2>GST invoices</h2>
       <p className="help">
-        Your business details, printed on every client&apos;s invoice. Clients download an invoice for each Razorpay payment from Billing.
+        Your business details, printed on every client&apos;s invoice and receipt. Clients download an invoice for each Razorpay payment from Billing.
         {ready === false ? " Invoices are off until you save these." : ""}
       </p>
       {error ? (

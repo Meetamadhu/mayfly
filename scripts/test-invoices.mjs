@@ -93,6 +93,10 @@ try {
   check(b0.status === 200 && b0.json.invoices.ready === false && b0.json.orders.every((o) => !o.invoiceNo), "invoices are off until the admin saves business details", b0.json.invoices);
   check((await api("GET", "/api/billing/invoice/order_asha01", undefined, asha)).status === 409, "an invoice can't be opened before then");
 
+  const early = await api("GET", "/api/billing/receipt/order_asha01", undefined, asha);
+  check(early.status === 200 && /<strong>Mayfly<\/strong>/.test(early.text) && !/Add them in Admin/.test(early.text), "a receipt opens before then, with Mayfly's name only");
+  check(/Add them in Admin/.test((await api("GET", "/api/admin/receipt/order_asha01", undefined, undefined, admin)).text), "the admin's copy says the business details are missing");
+
   const seller = { sellerName: "Madhu Tech", address: "Technopark\nThiruvananthapuram", gstin: "32ABCDE1234F1Z5", sac: "998315", mode: "inclusive", prefix: "MF" };
   check((await api("PUT", "/api/admin/invoice-settings", seller, asha)).status === 401, "a client can't change the seller settings");
   check((await api("PUT", "/api/admin/invoice-settings", { ...seller, gstin: "" }, undefined, admin)).status === 400, "prices with GST need a GSTIN");
@@ -144,6 +148,19 @@ try {
   const adminInvoice = await api("GET", "/api/admin/invoice/order_ravi01", undefined, undefined, admin);
   check(adminInvoice.status === 200 && /MF\/2026-27\/0002/.test(adminInvoice.text) && /Ravi/.test(adminInvoice.text), "the admin opens any client's invoice");
   check((await api("GET", "/api/admin/invoice/order_ravi01", undefined, asha)).status === 401, "clients can't use the admin invoice link");
+  // Receipts carry the logo and the same business details.
+  const receipt = await api("GET", "/api/billing/receipt/order_asha01", undefined, asha);
+  check(
+    receipt.type.startsWith("text/html") && /aria-label="Mayfly"/.test(receipt.text) && /Madhu Tech/.test(receipt.text) && /Technopark<br>Thiruvananthapuram/.test(receipt.text) && /GSTIN: 32ABCDE1234F1Z5/.test(receipt.text),
+    "the receipt has the logo, business name, address and GSTIN",
+  );
+  check(/Asha Labs Pvt Ltd/.test(receipt.text) && /pay_asha01/.test(receipt.text) && /RCT-asha01/.test(receipt.text) && /₹1,000\.00/.test(receipt.text), "and the client, payment id, receipt number and amount");
+  check(/No money was taken/.test((await api("GET", "/api/billing/receipt/order_ashat1", undefined, asha)).text), "a test payment's receipt says so");
+  check((await api("GET", "/api/billing/receipt/order_asha01?download=1", undefined, asha)).disposition.startsWith("attachment"), "the receipt can be downloaded as a file");
+  check((await api("GET", "/api/billing/receipt/order_ravi01", undefined, asha)).status === 404, "a client can't open another client's receipt");
+  check((await api("GET", "/api/billing/receipt/order_asha01")).status === 401, "visitors can't open receipts");
+  check((await api("GET", "/api/admin/receipt/order_ravi01", undefined, asha)).status === 401, "clients can't use the admin receipt link");
+  check(/Ravi/.test((await api("GET", "/api/admin/receipt/order_ravi01", undefined, undefined, admin)).text), "the admin opens any client's receipt");
   const payments = await api("GET", "/api/admin/payments", undefined, undefined, admin);
   check(payments.json.invoicesReady === true && payments.json.payments.some((p) => p.invoiceNo === "MF/2026-27/0002"), "the Payments page gets invoice numbers");
 } catch (error) {

@@ -15,7 +15,6 @@ import {
   paidFromWebhook,
   refundFromWebhook,
   razorpaySettings,
-  receiptText,
   setWarnBelow,
   topUpProblem,
   verifyPaymentSignature,
@@ -30,6 +29,7 @@ import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import type { Environment } from "@/lib/types";
 import { allLedgers, chosenSince, environmentsOf, ledgerOf, ledgerWithOrder, removedName, setLedger, usageOf, type LedgerId } from "@/lib/ledger";
 import { asInvoiceSettings, asInvoiceTo, gstCsv, gstRows, invoiceHtml, invoiceSettingsProblem, invoiceToProblem, invoicesReady, istMonth, numberInvoices } from "@/lib/invoices";
+import { receiptHtml, receiptNo } from "@/lib/receipt";
 import { usageCsv, usageRows } from "@/lib/usage-export";
 import { logAccount, rupees } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
@@ -52,7 +52,7 @@ import { promoAttemptsLeft, notePromoMiss } from "../lib/promo-attempts";
  *   POST /api/billing/orders         credit top-up { amount } or plan start { purpose:"plan", plan:"payg" }
  *   POST /api/billing/verify         Checkout's { razorpay_order_id, razorpay_payment_id, razorpay_signature }
  *   GET  /api/billing/alert          low or used-up credit to show as a banner in the app (null when fine)
- *   GET  /api/billing/receipt/:id    plain-text receipt for a paid order
+ *   GET  /api/billing/receipt/:id    the receipt for a paid order, as a printable page (?download=1 saves it)
  *   POST /api/webhooks/razorpay      order.paid / payment.captured / refund.processed, signed with RAZORPAY_WEBHOOK_SECRET
  */
 export const billingRouter = Router();
@@ -87,6 +87,31 @@ function logPaid(state: State, id: LedgerId, actorId: string | null, order: Bill
   if (order.purpose === "plan" && order.planId === "payg") {
     logAccount(state, { accountId: id, actorId, kind: "plan_changed", detail: "Plan changed to Pay as you go" });
   }
+}
+
+/** Sends a paid order's receipt page, with the seller's details from Admin and the client's from Billing. */
+function sendReceipt(req: express.Request, res: express.Response, state: State, id: LedgerId, order: BillingOrder, options: { admin?: boolean } = {}) {
+  const user = id ? state.users?.find((item) => item.id === id) : undefined;
+  const account = id ? state.accounts?.[id] : undefined;
+  const email = user?.email ?? account?.removed?.email;
+  const website = (process.env.PREVIEW_BASE_URL ?? "").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const html = receiptHtml(
+    order,
+    { ...(state.invoiceSettings ? { settings: state.invoiceSettings } : {}), ...(website ? { website } : {}) },
+    {
+      name: user?.name ?? (id === null ? "Mayfly customer" : removedName(state, id)),
+      ...(email ? { email } : {}),
+      ...(account?.invoiceTo ? { details: account.invoiceTo } : {}),
+    },
+    options,
+  );
+  const file = `mayfly-receipt-${receiptNo(order).replace(/[^A-Za-z0-9-]+/g, "-")}.html`;
+  res.status(200);
+  res.setHeader("content-type", "text/html; charset=utf-8");
+  res.setHeader("cache-control", "private, no-store");
+  res.setHeader("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:");
+  res.setHeader("content-disposition", `${req.query.download === "1" ? "attachment" : "inline"}; filename="${file}"`);
+  res.send(html);
 }
 
 function view(state: State, id: LedgerId) {
@@ -133,7 +158,6 @@ function view(state: State, id: LedgerId) {
         ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
         ...(o.promo ? { promo: o.promo, credit: creditOf(o), discount: o.discount } : {}),
         ...(o.refunds?.length ? { refunded: Math.round(o.refunds.reduce((sum, r) => sum + r.amount, 0) * 100) / 100 } : {}),
-        receipt: receiptText(o, left),
       })),
     invoices: invoicesReady(state.invoiceSettings) ? { ready: true, mode: state.invoiceSettings.mode } : { ready: false },
     invoiceTo: ledger.invoiceTo ?? null,
@@ -183,7 +207,6 @@ billingRouter.get(
           account: id === null ? "Server" : (names.get(id) ?? removedName(state, id)),
           ...(o.invoiceNo ? { invoiceNo: o.invoiceNo } : {}),
           ...(o.promo ? { promo: o.promo, discount: o.discount } : {}),
-          receipt: receiptText(o, creditLeft(billing)),
         })),
     );
     payments.sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
@@ -308,19 +331,28 @@ billingRouter.get(
   asyncHandler(async (req, res) => {
     const who = await ledgerForRequest(req, res, { teamAdmins: true });
     if (!who) return;
-    const orderId = req.params.orderId;
     const state = await loadState();
-    const billing = ledgerOf(state, who.id).billing;
-    const order = billing?.orders.find((o) => o.id === orderId && o.status === "paid");
+    const order = ledgerOf(state, who.id).billing?.orders.find((o) => o.id === req.params.orderId && o.status === "paid");
     if (!order) {
       sendJson(res, { ok: false, code: "not_found", error: "No paid receipt for that order." }, 404);
       return;
     }
-    const text = receiptText(order, creditLeft(billing));
-    res.status(200);
-    res.setHeader("content-type", "text/plain; charset=utf-8");
-    res.setHeader("content-disposition", `attachment; filename="mayfly-receipt-${order.paymentId ?? order.id}.txt"`);
-    res.send(text);
+    sendReceipt(req, res, state, who.id, order);
+  }),
+);
+
+/** Admin: any client's receipt (for the Payments page). */
+billingRouter.get(
+  "/api/admin/receipt/:orderId",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    const found = ledgerWithOrder(state, String(req.params.orderId ?? ""));
+    if (!found || found.order.status !== "paid") {
+      sendJson(res, { ok: false, code: "not_found", error: "No paid order with that id." }, 404);
+      return;
+    }
+    sendReceipt(req, res, state, found.id, found.order, { admin: true });
   }),
 );
 

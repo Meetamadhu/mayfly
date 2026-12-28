@@ -41,7 +41,6 @@ export type BillingView = {
     invoiceNo?: string;
     /** Rupees Razorpay refunded for this payment (its credit was taken back). */
     refunded?: number;
-    receipt: string;
   }[];
   /** GST invoices: on once the Mayfly admin has saved their business details. */
   invoices?: { ready: boolean; mode?: "inclusive" | "unregistered" };
@@ -62,16 +61,6 @@ export type BillingView = {
 
 export function day(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
-
-export function downloadReceipt(orderId: string, paymentId: string | undefined, text: string) {
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `mayfly-receipt-${paymentId ?? orderId}.txt`;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 export function BillingPage() {
@@ -486,9 +475,9 @@ export function BillingPage() {
                               {order.mode === "test" ? "Test invoice" : "Invoice"}
                             </a>
                           ) : null}
-                          <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
+                          <a className="np-secondary" href={`/api/billing/receipt/${encodeURIComponent(order.id)}`} target="_blank" rel="noreferrer">
                             Receipt
-                          </button>
+                          </a>
                         </div>
                       </li>
                     ))}

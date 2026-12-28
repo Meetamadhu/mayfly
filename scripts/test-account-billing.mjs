@@ -243,7 +243,7 @@ try {
   check((await api("GET", "/api/billing")).json.credit === 0, "the server's credit is untouched");
   check((await api("GET", "/api/billing", undefined, ravi)).json.credit === 0, "Ravi's credit is untouched");
   const receipt = await api("GET", `/api/billing/receipt/${orderId}`, undefined, asha);
-  check(receipt.status === 200 && receipt.text.includes("500"), "Asha can download her receipt");
+  check(receipt.status === 200 && /Payment receipt/.test(receipt.text) && receipt.text.includes("₹500.00"), "Asha can open her receipt");
   check((await api("GET", `/api/billing/receipt/${orderId}`, undefined, ravi)).status === 404, "Ravi can't");
 
   // ---- Ravi starts Pay as you go; the signed webhook credits Ravi ----
@@ -268,7 +268,7 @@ try {
   // ---- Payments (every account's) are for admins only ----
   check((await api("GET", "/api/admin/payments", undefined, { cookie: asha.cookie })).status === 401, "a signed-in user can't open the admins' Payments list");
   const allPayments = await api("GET", "/api/admin/payments");
-  check(allPayments.status === 200 && Array.isArray(allPayments.json.payments) && allPayments.json.payments.every((p) => typeof p.account === "string" && p.receipt), "an admin sees every payment with whose it was and its receipt", allPayments.json);
+  check(allPayments.status === 200 && Array.isArray(allPayments.json.payments) && allPayments.json.payments.every((p) => typeof p.account === "string"), "an admin sees every payment with whose it was", allPayments.json);
 
   // ---- previews use the owner's plan and credit ----
   const mine = await webhook("opened", "acme/web", 1);

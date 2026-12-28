@@ -280,31 +280,6 @@ export function lowCreditAlert(billing: Billing | undefined): { fire: boolean; b
   return { fire: true, billing: { ...current, lowNotified: key } };
 }
 
-/** Plain-text receipt for a paid order. */
-export function receiptText(order: BillingOrder, creditAfter: number) {
-  const when = order.paidAt ? new Date(order.paidAt).toUTCString() : "";
-  const what =
-    order.purpose === "plan" && order.planId === "payg"
-      ? "Pay as you go plan start (includes prepaid credit)"
-      : "Prepaid credit top-up";
-  return [
-    "Mayfly payment receipt",
-    "======================",
-    `Payment: ${order.paymentId ?? "(pending)"}`,
-    `Order:   ${order.id}`,
-    `When:    ${when}`,
-    `Amount:  ₹${order.amount.toLocaleString("en-IN")}`,
-    ...(order.promo && order.discount
-      ? [`Promo:   ${order.promo} took ₹${order.discount.toLocaleString("en-IN")} off ₹${creditOf(order).toLocaleString("en-IN")} of credit`]
-      : []),
-    `Mode:    ${order.mode}`,
-    `For:     ${what}`,
-    `Credit after this payment: ₹${creditAfter.toLocaleString("en-IN")}`,
-    "",
-    "Keep this for your records. Refunds are handled in the Razorpay dashboard.",
-  ].join("\n");
-}
-
 // ---- Razorpay ----
 
 export type RazorpaySettings =

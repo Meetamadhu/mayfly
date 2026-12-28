@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 async function main() {
   const p = await import("../src/lib/promo-codes");
   const b = await import("../src/lib/billing");
+  const { receiptHtml } = await import("../src/lib/receipt");
   type State = import("../src/lib/store").State;
   let passed = 0;
   const check = (name: string, fn: () => void) => {
@@ -119,8 +120,10 @@ async function main() {
     const order = { id: "order_PROMO0001", amount: 800, status: "created" as const, mode: "test" as const, purpose: "credit" as const, createdAt: now.toISOString(), credit: 1000, promo: "PILOT20", discount: 200 };
     const paid = b.markPaid(b.addOrder(undefined, order, T), order.id, "pay_PROMO0001", T);
     assert.equal(paid.billing.credited, 1000);
-    assert.match(b.receiptText(paid.order!, 1000), /Amount: {2}₹800/);
-    assert.match(b.receiptText(paid.order!, 1000), /PILOT20 took ₹200 off ₹1,000/);
+    const receipt = receiptHtml(paid.order!, {}, { name: "Asha" });
+    assert.match(receipt, /Amount paid<\/td><td class="n">₹800\.00/);
+    assert.match(receipt, /Promo code PILOT20<\/td><td class="n">-₹200\.00/);
+    assert.match(receipt, /₹1,000\.00 of Mayfly credit/);
     const loaded = b.asBilling(JSON.parse(JSON.stringify(paid.billing)))!;
     assert.equal(loaded.orders[0].credit, 1000);
     const forged = b.asBilling({ ...paid.billing, orders: [{ ...order, credit: 5000 }] })!;

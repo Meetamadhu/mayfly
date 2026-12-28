@@ -107,6 +107,19 @@ async function main() {
     assert.match(test, /not a tax invoice/);
   });
 
+  const { receiptHtml } = await import("../src/lib/receipt");
+  check("the receipt escapes text and shows refunds", () => {
+    const order = { id: "order_r1", amount: 500, status: "paid" as const, mode: "live" as const, purpose: "credit" as const, createdAt: "2026-12-01T00:00:00Z", paidAt: "2026-12-01T20:00:00Z", paymentId: "pay_r1" };
+    const html = receiptHtml(order, { settings: inv.asInvoiceSettings({ ...seller, sellerName: "<b>Seller</b>" }) }, { name: "<script>x</script>" });
+    assert.match(html, /&lt;b&gt;Seller/);
+    assert.ok(!html.includes("<script>x"));
+    assert.match(html, /02 Dec 2026/, "the date is India's");
+    assert.match(html, />Paid</);
+    const part = receiptHtml({ ...order, refunds: [{ id: "rfnd_1", amount: 200, credit: 200, at: order.paidAt }] }, {}, { name: "Asha" });
+    assert.match(part, /Partly refunded/);
+    assert.match(part, /Kept after refund<\/td><td class="n">₹300\.00/);
+  });
+
   console.log(`\n${passed} passed`);
 }
 

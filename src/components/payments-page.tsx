@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
-import { day, downloadReceipt, type BillingView } from "@/components/billing-page";
+import { day, type BillingView } from "@/components/billing-page";
 
 type Payment = BillingView["orders"][number] & { account: string };
 import { formatRupees } from "@/lib/plans";
@@ -107,9 +107,9 @@ export function PaymentsPage() {
                         {order.mode === "test" ? "Test invoice" : "Invoice"}
                       </a>
                     ) : null}
-                    <button type="button" className="np-secondary" onClick={() => downloadReceipt(order.id, order.paymentId, order.receipt)}>
+                    <a className="np-secondary" href={`/api/admin/receipt/${encodeURIComponent(order.id)}`} target="_blank" rel="noreferrer">
                       Receipt
-                    </button>
+                    </a>
                   </div>
                 </li>
               ))}
