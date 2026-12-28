@@ -11,6 +11,7 @@ until then the site simply has no icon. See `src/lib/app-icons.ts`.
 | `apple-touch-icon.png` | 180 × 180 | iPhone home screen |
 | `favicon.svg` | any | Browser tab (simplified mark) |
 | `favicon-32.png`, `favicon-16.png` | 32, 16 | Browser tab fallbacks |
+| `../favicon.ico` | 16, 32, 48 | The same tab icon at `/favicon.ico`, for browsers and apps that ask for that address without reading the page |
 
 These are the **final logo** (design 8.2): an open window with an "m" and a trail of four mint dots, getting smaller, leaving through the gap.
 `icon-512.png` and `favicon.svg` are the rounded navy square; `maskable-512.png` and `apple-touch-icon.png` fill the
