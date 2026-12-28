@@ -259,12 +259,15 @@ try {
   check(r.status === 403, "a hiring manager can't upload pictures");
 
   // ---------- Careers ----------
-  r = await api("POST", "/api/site/admin/items/jobs", { title: "Frontend engineer", type: "full-time", summary: "Build the dashboard.", body: "## You'll\n\n- Build things", open: true, published: true }, as("u-hire"));
+  r = await api("POST", "/api/site/admin/items/jobs", { title: "Frontend engineer", type: "full-time", experience: "2 to 4 years", pay: "Paid monthly", summary: "Build the dashboard.", body: "## You'll\n\n- Build things", open: true, published: true }, as("u-hire"));
   check(r.status === 200, "the hiring manager posts a job", r.json);
   const job = r.json.site.jobs.find((j) => j.title === "Frontend engineer");
   p = await page(`/careers/${job.slug}`);
   check(p.status === 200 && p.html.includes("Frontend engineer") && p.html.includes("Send application"), "the job page has the application form");
   check((await page("/careers")).html.includes("Frontend engineer"), "and Careers lists it");
+  p = await page("/careers");
+  check(p.html.includes("2 to 4 years") && p.html.includes("Paid monthly"), "with its experience and pay");
+  check(p.html.includes(`href="/careers/${job.slug}#apply"`), "and an Apply now button that leads to the form");
   const apply = (body, ip) => api("POST", "/api/site/apply", { jobId: job.id, ...body }, ip ? { "x-forwarded-for": ip } : {});
   r = await apply({ name: "Ira", email: "ira@example.com", resume: { name: "cv.pdf", data: Buffer.from("MZ not a pdf").toString("base64") } });
   check(r.status === 400 && r.json.field === "resume", "a CV that isn't a PDF is refused", r.json);

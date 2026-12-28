@@ -4,6 +4,7 @@ import { AppShell, type AppPage } from "@/components/app-shell";
 import { CardStack } from "@/components/card-stack";
 import { RichText } from "@/components/rich-text";
 import { ApplyForm } from "@/components/site-apply-form";
+import { JobApply } from "@/components/site-job-apply";
 import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
 import { USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { mediaUrl } from "@/lib/rich-text";
@@ -63,7 +64,7 @@ function Picture({ file, alt, className }: { file: unknown; alt: string; classNa
   return <img className={className} src={mediaUrl(file)} alt={alt} loading="lazy" />;
 }
 
-export function PageHero({ page, kicker, children, aside }: { page: Record<string, unknown>; kicker?: string; children?: ReactNode; aside?: ReactNode }) {
+export function PageHero({ page, kicker, children, aside }: { page: Record<string, unknown>; kicker?: ReactNode; children?: ReactNode; aside?: ReactNode }) {
   const banner = text(page.banner);
   return (
     <header className="ws-hero" data-banner={banner ? "1" : undefined}>
@@ -618,51 +619,121 @@ export function BlogPostPage({ site, post }: { site: PublicSite; post: Item }) {
 const JOB_TYPES: Record<string, string> = { "full-time": "Full time", "part-time": "Part time", internship: "Internship", contract: "Contract" };
 
 function jobFacts(job: Item) {
-  return [JOB_TYPES[text(job.type)] ?? "", text(job.team), text(job.location)].filter(Boolean).join(" · ");
+  return [JOB_TYPES[text(job.type)] ?? "", text(job.team)].filter(Boolean).join(" · ");
+}
+
+/** Line icons for the Careers page, drawn in the text colour. */
+const CAREER_ICONS = {
+  briefcase: "M3 8h18v12H3ZM8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3M3 13h18",
+  pin: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2",
+} as const;
+
+function CareerIcon({ name, size = 16 }: { name: keyof typeof CAREER_ICONS; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={CAREER_ICONS[name]} />
+    </svg>
+  );
+}
+
+/** Where, how much experience and what it pays. Each shows only when the hiring team filled it in. */
+function JobDetails({ job }: { job: Item }) {
+  const location = text(job.location);
+  const experience = text(job.experience);
+  const pay = text(job.pay);
+  if (!location && !experience && !pay) return null;
+  return (
+    <ul className="cr-details">
+      {location ? (
+        <li>
+          <CareerIcon name="pin" />
+          <span className="wa-sr">Location: </span>
+          {location}
+        </li>
+      ) : null}
+      {experience ? (
+        <li>
+          <CareerIcon name="clock" />
+          <span className="wa-sr">Experience: </span>
+          {experience}
+        </li>
+      ) : null}
+      {pay ? (
+        <li className="cr-pay">
+          <span className="wa-sr">Pay: </span>
+          {pay}
+        </li>
+      ) : null}
+    </ul>
+  );
 }
 
 export function CareersPage({ site }: { site: PublicSite }) {
   const page = site.pages.careers;
+  // Open roles first, then the ones that stopped taking applications.
   const jobs = [...site.jobs].sort((a, b) => Number(b.open === true) - Number(a.open === true));
-  const internships = jobs.filter((job) => job.type === "internship");
-  const roles = jobs.filter((job) => job.type !== "internship");
-  const list = (items: Item[]) => (
-    <ul className="ws-jobs">
-      {items.map((job) => (
-        <li key={job.id} className="ws-card ws-job">
-          <div>
-            {job.sample ? <p className="ws-sample">Sample opening, not a real job</p> : null}
-            <h3>
-              <a href={`/careers/${text(job.slug)}`}>{text(job.title)}</a>
-            </h3>
-            <p className="ws-muted">{jobFacts(job)}</p>
-            <p>{text(job.summary)}</p>
-          </div>
-          <a className={job.open ? "lp-btn" : "lp-btn-ghost"} href={`/careers/${text(job.slug)}`}>
-            {job.sample ? "View sample" : job.open ? "View and apply" : "Closed"}
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
   return (
     <SiteFrame page="careers">
-      <PageHero page={page} kicker="Careers" />
+      <PageHero
+        page={page}
+        kicker={
+          <>
+            <CareerIcon name="briefcase" />
+            Careers and internships
+          </>
+        }
+      />
       <div className="ws-body">
+        <section aria-labelledby="ws-openings">
+          <h2 id="ws-openings" className="wa-sr">
+            Current openings
+          </h2>
+          {jobs.length ? (
+            <ul className="cr-list">
+              {jobs.map((job) => {
+                const href = `/careers/${text(job.slug)}`;
+                const tags = [text(job.team), JOB_TYPES[text(job.type)] ?? ""].filter(Boolean);
+                return (
+                  <li key={job.id} className="ws-card cr-job">
+                    <div className="cr-job-text">
+                      <div className="cr-job-head">
+                        <h3>
+                          <a href={href}>{text(job.title)}</a>
+                        </h3>
+                        {tags.map((tag) => (
+                          <span key={tag} className="cr-tag">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      <p>{text(job.summary)}</p>
+                      <JobDetails job={job} />
+                    </div>
+                    {job.open ? (
+                      <JobApply jobId={job.id} title={text(job.title)} href={href} />
+                    ) : (
+                      <span className="cr-closed">Applications closed</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="cr-none">
+              <span className="cr-none-icon">
+                <CareerIcon name="briefcase" size={30} />
+              </span>
+              <Empty collection="jobs">
+                No openings right now. You&apos;re welcome to introduce yourself through the <a href="/contact">Contact us</a> page.
+              </Empty>
+            </div>
+          )}
+        </section>
         {text(page.culture) ? (
           <section className="ws-section ws-split" aria-labelledby="ws-culture">
             <h2 id="ws-culture">Working with us</h2>
             <RichText source={page.culture} />
-          </section>
-        ) : null}
-        <section className="ws-section" aria-labelledby="ws-openings">
-          <h2 id="ws-openings">Current openings</h2>
-          {roles.length ? list(roles) : <Empty collection={internships.length ? undefined : "jobs"}>No openings right now. You&apos;re welcome to introduce yourself through the <a href="/contact">Contact us</a> page.</Empty>}
-        </section>
-        {internships.length ? (
-          <section className="ws-section" aria-labelledby="ws-interns">
-            <h2 id="ws-interns">Internships</h2>
-            {list(internships)}
           </section>
         ) : null}
       </div>
@@ -683,10 +754,11 @@ export function JobPage({ job }: { job: Item }) {
           <p className="ws-post-meta">{jobFacts(job)}</p>
           <h1 id="ws-title">{text(job.title)}</h1>
           <p className="ws-lede">{text(job.summary)}</p>
+          <JobDetails job={job} />
           {closes && job.open ? <p className="ws-muted">Applications close on {formatDay(closes)}.</p> : null}
         </header>
         <RichText source={job.body} className="ws-article-body" />
-        <section className="ws-apply" aria-labelledby="ws-apply-title">
+        <section className="ws-apply" id="apply" aria-labelledby="ws-apply-title">
           <h2 id="ws-apply-title">Apply for this job</h2>
           {job.sample ? (
             <p>This is a sample opening, so it doesn&apos;t take applications. You&apos;re welcome to introduce yourself through the Contact us page.</p>
@@ -926,9 +998,10 @@ export function LegalPage({ site, which }: { site: PublicSite; which: LegalKey }
   );
 }
 
-export function pageMeta(site: PublicSite, key: PageKey, fallbackTitle: string) {
+/** `tabTitle` names the page in the browser tab and in search when its heading is a sentence. */
+export function pageMeta(site: PublicSite, key: PageKey, fallbackTitle: string, tabTitle?: string) {
   const page = site.pages[key];
-  const title = `${text(page.title) || fallbackTitle} · Mayfly`;
+  const title = `${tabTitle || text(page.title) || fallbackTitle} · Mayfly`;
   const description = text(page.description) || text(page.intro) || undefined;
   return {
     title,
