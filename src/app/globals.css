@@ -12466,12 +12466,12 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   -webkit-mask-image: radial-gradient(circle 0.55em at var(--x, 50%) var(--y, 50%), #000, transparent);
   mask-image: radial-gradient(circle 0.55em at var(--x, 50%) var(--y, 50%), #000, transparent);
 }
-/* Desktop: the footer runs the width of the screen, with the same gap between the brand and every link column. */
+/* Desktop: the footer runs the width of the screen, the brand on the left and the link columns together on the right. */
 @media (min-width: 981px) {
   .lp-footer-wrap { width: calc(100% - 2 * clamp(1.5rem, 4vw, 5rem)); }
   .lp-footer-top { display: flex; justify-content: space-between; gap: 2rem; }
   .lp-footer-about { flex: 0 1 auto; }
-  .lp-footer-cols { display: contents; }
+  .lp-footer-cols { display: flex; justify-content: flex-end; gap: clamp(1.75rem, 3vw, 3.25rem); }
   .lp-footer-cols a { white-space: nowrap; }
 }
 @media (min-width: 981px) and (max-width: 1279px) { .lp-footer-about { flex-basis: 15rem; } }
