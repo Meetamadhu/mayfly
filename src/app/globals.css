@@ -12392,7 +12392,7 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 .lp-footer-group a { font-size: 0.9375rem; font-weight: 500; line-height: 1.3; }
 .lp-footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: 1.5rem; }
 .lp-footer-about { margin: 0; font-size: 1rem; line-height: 1.3; }
-.lp-footer-social { display: flex; flex: none; flex-wrap: wrap; gap: 0.5rem; margin-right: 100px; }
+.lp-footer-social { display: flex; flex: none; flex-wrap: wrap; gap: 0.5rem; }
 .lp-footer .lp-footer-social a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; background: #fff; color: var(--footer-bg); }
 .lp-footer .lp-footer-social a:hover { background: var(--mint); color: var(--footer-bg); }
 .lp-footer .lp-footer-social a:focus-visible { border-radius: 5px; }
@@ -12410,10 +12410,11 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
   .lp-footer-group { gap: 0; }
   .lp-footer-group h2 { margin-bottom: 0.5rem; font-size: 1.05rem; }
   .lp-footer-group a { display: flex; align-items: center; min-width: 44px; min-height: 30px; }
-  .lp-footer-top > .lp-footer-cols { margin-bottom: 0.5rem; }
+  /* The name is too small here to sit behind the links without crowding them, so it goes below. */
+  .lp-footer-top > .lp-footer-cols { margin-bottom: 0; }
+  .lp-footer-top > .lp-footer-word { grid-area: 2 / 1; }
   .lp-footer-bottom { flex-direction: column; align-items: flex-start; margin-top: 2rem; }
   .lp-footer-about { font-size: 0.9rem; }
-  .lp-footer-social { margin-right: 0; }
   .lp-footer .lp-footer-social a { width: 36px; height: 36px; border-radius: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .lp-footer a { transition: none; } }

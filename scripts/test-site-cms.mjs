@@ -169,6 +169,10 @@ try {
     const cards = [...(await page(url)).html.matchAll(/<(li|figure) class="ws-card ws-(?:logo-card|quote)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
     check(cards.length === count && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), `every example card on ${url} says it is an example`, cards.length);
   }
+  {
+    const lede = async (url) => (await page(url)).html.match(/<p class="ws-lede">([\s\S]*?)<\/p>/)?.[1];
+    check((await lede("/clients")) === "The kinds of teams Mayfly is for." && (await lede("/testimonials")) === "How teams could use Mayfly.", "above examples, the introductions don't claim real clients or reviews");
+  }
   check(home.html.includes("Become a client or partner") && home.html.includes("Write the first review"), "the home page invites the first client and review");
   check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
   const visible = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
@@ -260,6 +264,7 @@ try {
   r = await api("POST", "/api/site/admin/items/clients", { name: "Acme", kind: "client", logo: file, url: "https://acme.example", published: true }, admin);
   check(r.status === 200, "a client is added with its logo");
   check((await page("/clients")).html.includes(`/site-media/${file}`), "the logo shows on the Clients page");
+  check((await page("/clients")).html.includes("The teams and organisations we work with."), "a real client brings back the page's own introduction");
   r = await api("DELETE", `/api/site/admin/media/${file}`, undefined, admin);
   check(r.status === 409 && /Clients/.test(r.json.error), "a picture in use can't be deleted", r.json);
   r = await api("POST", "/api/site/admin/items/clients", { name: "Bad", logo: "../../etc/passwd", published: true }, admin);

@@ -15,6 +15,7 @@ import { loadState } from "@/lib/store";
 import {
   canEditCollection,
   defaultLegal,
+  defaultPages,
   formatDay,
   pageFields,
   parseVideo,
@@ -824,8 +825,16 @@ function monogram(name: string) {
   return (words.slice(0, 2).map((word) => [...word][0]).join("") || "?").toUpperCase();
 }
 
+/**
+ * While a page shows only made-up examples, its starting introduction ("The teams we work with") isn't true yet, so
+ * another line takes its place. An introduction written in Admin is kept as it is.
+ */
+function examplesIntro(key: "clients" | "testimonials", page: Record<string, unknown>, intro: string) {
+  return text(page.intro) === text(defaultPages()[key].intro) ? { ...page, intro } : page;
+}
+
 export function ClientsPage({ site }: { site: PublicSite }) {
-  const page = site.pages.clients;
+  const page = site.clients.length ? site.pages.clients : examplesIntro("clients", site.pages.clients, "The kinds of teams Mayfly is for.");
   const groups = Object.keys(KIND_TITLES)
     .map((kind) => ({ kind, items: site.clients.filter((c) => (text(c.kind) || "client") === kind) }))
     .filter((group) => group.items.length);
@@ -915,7 +924,9 @@ export function QuoteCard({ item }: { item: Item }) {
 }
 
 export function TestimonialsPage({ site }: { site: PublicSite }) {
-  const page = site.pages.testimonials;
+  const page = site.testimonials.length
+    ? site.pages.testimonials
+    : examplesIntro("testimonials", site.pages.testimonials, "How teams could use Mayfly.");
   // Samples never count toward the average.
   const rated = site.testimonials.filter((t) => typeof t.rating === "number" && t.sample !== true);
   const average = rated.length ? rated.reduce((sum, t) => sum + Number(t.rating), 0) / rated.length : 0;
