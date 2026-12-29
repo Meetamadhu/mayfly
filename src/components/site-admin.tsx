@@ -10,8 +10,7 @@ import {
   LEGAL_FIELDS,
   LEGAL_KEYS,
   LEGAL_LABELS,
-  PAGE_EXTRA,
-  PAGE_FIELDS,
+  pageFields,
   PAGE_LABELS,
   PAGE_PATHS,
   PAGE_ROLES,
@@ -86,7 +85,7 @@ const BOARD_HELP: Partial<Record<string, string>> = {
   about: "The company introduction, story, mission, values, services, and commitment, then the people and the timeline.",
   services: "The introduction, then each service or product, its picture and the price visitors read. The amounts people are charged are set in Billing.",
   blog: "The introduction, then each article, announcement or company news post. Add a cover picture or a video on the post.",
-  careers: "The introduction and each opening. Add a job under Job openings, not in the heading. The banner picture shows beside Working with us. People apply on the job page; their applications are under Job applications.",
+  careers: "The page starts with your open roles: add each one under Job openings. How we hire and Working with us come after them. The banner picture shows beside Working with us. People apply on the job page; their applications are under Job applications.",
   contact: "The introduction, email addresses, phone, hours and address on Contact us.",
   clients: "The introduction, then each client or partner, with a logo.",
   testimonials: "The introduction, then each review, rating and photo.",
@@ -758,7 +757,7 @@ function PageBoard({ board, view, onView, onOpen }: SectionProps & { board: Boar
   const page = board.page;
   const canEditPage = Boolean(page && mayRole(view.editor, PAGE_ROLES[page]));
   const upload = useUpload(onView);
-  const fields = page ? [...PAGE_FIELDS.filter((field) => page !== "home" || field.key !== "banner"), ...(PAGE_EXTRA[page] ?? [])] : [];
+  const fields = page ? pageFields(page).filter((field) => page !== "home" || field.key !== "banner") : [];
   const collections = (board.collections ?? [])
     .map((key) => COLLECTIONS.find((spec) => spec.key === key))
     .filter((spec): spec is CollectionSpec => Boolean(spec && mayRole(view.editor, spec.roles)));

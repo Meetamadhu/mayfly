@@ -559,6 +559,12 @@ export function checkFields(fields: FieldSpec[], raw: unknown, mediaFiles?: Set<
   return { ok: true as const, value };
 }
 
+/** The fields an editor fills in for a page. Careers starts with its jobs, so it has no heading or introduction. */
+export function pageFields(key: PageKey): FieldSpec[] {
+  const common = key === "careers" ? PAGE_FIELDS.filter((field) => field.key !== "title" && field.key !== "intro") : PAGE_FIELDS;
+  return [...common, ...(PAGE_EXTRA[key] ?? [])];
+}
+
 // ---------- Starting content ----------
 
 /**

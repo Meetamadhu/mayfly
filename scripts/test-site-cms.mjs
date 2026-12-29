@@ -299,6 +299,9 @@ try {
   check((await page("/careers")).html.includes("Frontend engineer"), "and Careers lists it");
   p = await page("/careers");
   check(p.html.includes("2 to 4 years") && p.html.includes("Paid monthly"), "with its experience and pay");
+  check(!p.html.includes("ws-hero") && p.html.includes("Open roles"), "Careers starts with its open roles, with no title block");
+  r = await api("PUT", "/api/site/admin/pages/careers", { culture: "We pair often.", hiring: "" }, admin);
+  check(r.status === 200, "and can be saved without a heading", r.json);
   check(p.html.includes(`href="/careers/${job.slug}#apply"`), "and an Apply now button that leads to the form");
   const apply = (body, ip) => api("POST", "/api/site/apply", { jobId: job.id, ...body }, ip ? { "x-forwarded-for": ip } : {});
   r = await apply({ name: "Ira", email: "ira@example.com", resume: { name: "cv.pdf", data: Buffer.from("MZ not a pdf").toString("base64") } });
