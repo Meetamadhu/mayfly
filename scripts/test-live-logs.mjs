@@ -239,7 +239,11 @@ try {
   console.error(log.slice(-3000));
   process.exitCode = 1;
 } finally {
-  mayfly.kill();
-  await sleep(200);
+  // Wait for the server to be gone: while it closes it can still write to data/, and then the folder can't be removed.
+  if (mayfly.exitCode == null && mayfly.signalCode == null) {
+    const gone = new Promise((resolve) => mayfly.once("exit", resolve));
+    mayfly.kill();
+    await Promise.race([gone, sleep(10_000)]);
+  }
   await rm(path.join(root, "data"), { recursive: true, force: true });
 }
