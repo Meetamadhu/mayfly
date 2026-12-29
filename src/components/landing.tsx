@@ -1575,12 +1575,13 @@ export function LandingFooter(props: { signedIn?: boolean }) {
     <footer className="lp-footer">
       <div className="lp-footer-wrap">
         <nav className="lp-footer-cols" aria-label="Footer">
-          {columns.map((column) => (
-            <div key={column.title} className="lp-footer-col">
-              <FooterGroup column={column} />
-              {/* Legal sits under Product, the first column, on every screen size. */}
-              {column.title === "Product" ? <FooterGroup column={FOOTER_LEGAL} /> : null}
-            </div>
+          {/* Wide screens: six columns in one row. Narrower ones: Legal sits under Product. */}
+          <div className="lp-footer-pair">
+            <FooterGroup column={columns[0]} />
+            <FooterGroup column={FOOTER_LEGAL} />
+          </div>
+          {columns.slice(1).map((column) => (
+            <FooterGroup key={column.title} column={column} />
           ))}
         </nav>
         <div className="lp-footer-bottom">
