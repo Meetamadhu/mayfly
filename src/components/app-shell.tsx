@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { MayflyMark } from "@/components/admin-header";
+import { useSiteLabels } from "@/components/site-labels";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -82,7 +83,8 @@ function AdminTabs({ active, initialTab = "previews" }: { active: AppPage; initi
     setTab(adminTabFrom(window.location.search, window.location.hash));
   }, []);
   const current = currentAdminTab(active, tab) ?? "previews";
-  const pageTitle = active === "admin" && tab === "people" ? "People & money" : TITLES[active];
+  const labels = useSiteLabels();
+  const pageTitle = active === "admin" && tab === "people" ? "People & money" : active === "clients" || active === "testimonials" ? labels[active] : TITLES[active];
   return (
     <>
       {/* Phones: the page's name above its tabs (the page's own h1 stays for screen readers). */}
@@ -627,7 +629,8 @@ export function AppShell({
   useEffect(() => {
     setAdminPageTab(adminTabFrom(window.location.search, window.location.hash));
   }, []);
-  const pageTitle = active === "admin" && adminPageTab === "people" ? "People & money" : TITLES[active];
+  const labels = useSiteLabels();
+  const pageTitle = active === "admin" && adminPageTab === "people" ? "People & money" : active === "clients" || active === "testimonials" ? labels[active] : TITLES[active];
   const websitePage = WEBSITE_PAGES.includes(active);
   // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
   const [appMode, setAppMode] = useState(false);

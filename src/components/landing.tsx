@@ -6,6 +6,7 @@ import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, INSTAGRAM_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { IntroPreviewCards } from "@/components/app-onboarding";
+import { useSiteLabels } from "@/components/site-labels";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
 import { mediaUrl } from "@/lib/rich-text";
@@ -1248,6 +1249,7 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     links: [
       { href: "/about", label: "About us" },
       { href: "/blog", label: "Blog" },
+      // These two say "Who it's for" and "Use cases" until there are real entries (site-labels.tsx).
       { href: "/clients", label: "Clients and partners" },
       { href: "/testimonials", label: "Testimonials" },
       { href: "/careers", label: "Careers" },
@@ -1426,12 +1428,13 @@ export function LandingFooter(props: { signedIn?: boolean }) {
 }
 
 function FooterGroup({ column }: { column: (typeof FOOTER_COLUMNS)[number] }) {
+  const labels = useSiteLabels();
   return (
     <div className="lp-footer-group">
       <h2>{column.title}</h2>
       {column.links.map((link) => (
         <a key={link.href} href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener" } : {})}>
-          {link.label}
+          {link.href === "/clients" ? labels.clients : link.href === "/testimonials" ? labels.testimonials : link.label}
         </a>
       ))}
     </div>

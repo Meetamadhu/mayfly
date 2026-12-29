@@ -164,6 +164,8 @@ try {
     const menu = home.html.match(/<div class="lp-res-menu">[\s\S]*?<\/div>/)?.[0] ?? "";
     check(JSON.stringify([...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1])) === JSON.stringify(["/blog", "/contact", "/careers"]), "the header's Company menu links to the blog, Contact us and careers", menu.slice(0, 300));
   }
+  const footerLabel = (html, href) => html.match(new RegExp(`<div class="lp-footer-group">(?:(?!</div>)[\\s\\S])*?<a href="${href}">([^<]*)</a>`))?.[1];
+  check(footerLabel(home.html, "/clients") === "Who it&#x27;s for" && footerLabel(home.html, "/testimonials") === "Use cases", "with no real entries, the footer links are named after the use cases", [footerLabel(home.html, "/clients"), footerLabel(home.html, "/testimonials")]);
   // Until there is a real client or review, both pages show use cases: nobody invented, nobody quoted.
   for (const [url, count, title] of [["/clients", 4, "Who Mayfly is for"], ["/testimonials", 6, "What you can do with Mayfly"]]) {
     const { html } = await page(url);
@@ -264,6 +266,8 @@ try {
   r = await api("POST", "/api/site/admin/items/clients", { name: "Acme", kind: "client", logo: file, url: "https://acme.example", published: true }, admin);
   check(r.status === 200, "a client is added with its logo");
   check((await page("/clients")).html.includes(`/site-media/${file}`), "the logo shows on the Clients page");
+  const withClient = (await page("/")).html;
+  check(footerLabel(withClient, "/clients") === "Clients and partners" && footerLabel(withClient, "/testimonials") === "Use cases", "the first real client brings back that footer link's own name");
   check((await page("/clients")).html.includes("The teams and organisations we work with."), "a real client brings back the page's own introduction");
   check(/ws-logo-card">[\s\S]*?<h3>Acme<\/h3>/.test((await page("/")).html), "the first real client brings the clients section back to the home page");
   r = await api("DELETE", `/api/site/admin/media/${file}`, undefined, admin);
