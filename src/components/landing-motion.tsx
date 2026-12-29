@@ -11,7 +11,6 @@ const REVEALS = [
   ".lp-section > h2",
   ".lp-states",
   ".lp-life",
-  ".lp-try",
   ".lp-start",
   ".lp-proof-head",
   ".lp-service-cards",

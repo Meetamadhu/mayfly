@@ -10,7 +10,8 @@ import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/si
 import { mediaUrl } from "@/lib/rich-text";
 import { PLAN_IDS, PLANS } from "@/lib/plans";
 import { PlanCardDetails } from "@/components/plan-card";
-import { PreviewDemo, liveDemoHref } from "@/components/preview-demo";
+import { DEMO_PUBLIC_REPOSITORY } from "@/lib/public-view";
+import type { Overview } from "@/lib/types";
 import { HomeEstimate } from "@/components/home-estimate";
 import { useLandingMotion } from "@/components/landing-motion";
 
@@ -188,6 +189,18 @@ const ACCESS: { kind: "read" | "write" | "never"; title: string; items: string[]
   { kind: "never", title: "Never does", items: ["Push or change your code", "Merge or close pull requests", "Change repository settings"] },
 ];
 
+/**
+ * Where a visitor can open a preview that really runs: NEXT_PUBLIC_LIVE_DEMO_URL, or else the server's demo preview
+ * (DEMO_PREVIEW) under its public name. Null when there is neither, or when it would ask for a password.
+ */
+function liveDemoHref(overview: Partial<Overview> | null): string | null {
+  if (process.env.NEXT_PUBLIC_LIVE_DEMO_URL) return process.env.NEXT_PUBLIC_LIVE_DEMO_URL;
+  const config = overview?.config;
+  if (!config?.demo || config.privatePreviews || config.deployer === "fake") return null;
+  const env = overview?.environments?.find((item) => `${item.repository}#${item.prNumber}` === config.demo && item.status === "ready");
+  return env ? `/p/${DEMO_PUBLIC_REPOSITORY}/${env.prNumber}/` : null;
+}
+
 type Live = { up: number; awake: number } | null;
 
 /** "3 previews up: 1 awake, 2 asleep", or "all asleep, costing nothing" when none is awake. */
@@ -360,8 +373,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 <a className="lp-btn lp-btn-lg" href={startHref}>
                   Start free
                 </a>
-                <a className="lp-btn-ghost lp-btn-lg" href="#demo">
-                  Try the demo
+                <a className="lp-btn-ghost lp-btn-lg" href="#how">
+                  See how it works
                 </a>
               </div>
               <button ref={watchRef} type="button" className="lp-video-link lp-hero-watch" onClick={() => setVideoOpen(true)}>
@@ -436,7 +449,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               </span>
             </p>
           </figure>
-          <PreviewDemo liveHref={demoHref} />
           <div className="lp-start" id="start">
             <h3>After you press Start free</h3>
             <ol>
@@ -891,10 +903,11 @@ function QuoteSlide({ item, copy = false }: { item: HomeQuote; copy?: boolean })
 
 type MenuLink = { href: string; label: string; text: string };
 
-/** The header reads Product, Pricing, Docs, Company. The logo goes home. */
+/** The header reads Home, Product, Pricing, Docs, Company. */
+const HOME_LINK = { href: "/", label: "Home" };
+
 const PRODUCT_LINKS: MenuLink[] = [
   { href: "/#how", label: "How it works", text: "From pull request to preview" },
-  { href: "/#demo", label: "Try the demo", text: "Wake a preview in your browser" },
   { href: "/services", label: "Features and setup", text: "What Mayfly offers, with setup help" },
   { href: "/app", label: "Mobile app", text: "Check previews from your phone" },
   { href: "/faq", label: "FAQs", text: "Answers to common questions" },
@@ -914,9 +927,9 @@ const COMPANY_LINKS: MenuLink[] = [
   { href: "/careers", label: "Careers", text: "Working at Mayfly" },
 ];
 
-/** Phone menu: the same pages as the header, in short groups. Home stays here, where the logo can be just its mark. */
+/** Phone menu: the same pages as the header, in short groups. */
 const MOBILE_GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
-  { title: "Product", links: [{ href: "/", label: "Home" }, ...PRODUCT_LINKS, ...NAV_LINKS] },
+  { title: "Product", links: [HOME_LINK, ...PRODUCT_LINKS, ...NAV_LINKS] },
   {
     title: "Company",
     links: COMPANY_LINKS.map(({ href, label }) => ({ href, label })),
@@ -1245,6 +1258,9 @@ export function NavLinks({
 }) {
   return (
     <nav className="lp-menu" aria-label="Site">
+      <a href={HOME_LINK.href} aria-current={pagePath === "/" ? "page" : undefined}>
+        {HOME_LINK.label}
+      </a>
       <NavDropdown label="Product" items={PRODUCT_LINKS} pagePath={pagePath} />
       {NAV_LINKS.map((link) => {
         const here = pagePath ?? "";

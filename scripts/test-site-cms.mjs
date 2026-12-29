@@ -163,10 +163,9 @@ try {
     check(!home.html.includes("Most popular"), "no plan is called the most popular");
     const menus = [...home.html.matchAll(/<div class="lp-res-menu">[\s\S]*?<\/div>/g)].map((m) => m[0]);
     const menuLinks = (menu = "") => JSON.stringify([...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
-    check(menuLinks(menus[0]) === JSON.stringify(["/#how", "/#demo", "/services", "/app", "/faq"]), "the header's Product menu links to how it works, the demo, features, the app and FAQs", menus[0]?.slice(0, 300));
+    check(menuLinks(menus[0]) === JSON.stringify(["/#how", "/services", "/app", "/faq"]), "the header's Product menu links to how it works, features, the app and FAQs", menus[0]?.slice(0, 300));
     check(menuLinks(menus[1]) === JSON.stringify(["/about", "/blog", "/contact", "/careers"]), "the header's Company menu links to About us, the blog, Contact us and careers", menus[1]?.slice(0, 300));
     check((home.html.match(/<div class="lp-footer-group">/g) ?? []).length === 4, "the footer has four groups of links");
-    check(home.html.includes('id="demo"') && home.html.includes("A simulation in your browser"), "the home page has a demo that says it is a simulation");
     const estimate = home.html.match(/id="estimate"[\s\S]*?<ul class="pr-grid"/)?.[0] ?? "";
     check(estimate.includes('type="range"') && estimate.includes('href="/pricing#calculator"') && !estimate.includes("11,520"), "the estimate can be adjusted, links to the calculator and has no always-on price");
     check((await page("/media/mayfly-intro.en.vtt")).html.startsWith("WEBVTT"), "the video's captions load");

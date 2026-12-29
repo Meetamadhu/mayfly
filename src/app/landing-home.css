@@ -117,7 +117,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
-  & :where(.lp-stacks, .lp-show-card, .lp-access, .lp-service-cards, .lp-try, .lp-start, .lp-cost, .pr-card, .lp-includes-wrap) h3,
+  & :where(.lp-stacks, .lp-show-card, .lp-access, .lp-service-cards, .lp-start, .lp-cost, .pr-card, .lp-includes-wrap) h3,
   & :where(.lp-life) figcaption {
     margin: 0 0 8px;
     color: var(--lh-ink);
@@ -126,7 +126,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     line-height: 1.25;
     letter-spacing: -0.02em;
   }
-  & :where(.lp-proof-lede, .lp-stacks > p, .lp-show-card figcaption p:last-child, .lp-service-cards p, .lp-states p, .lp-try p, .lp-start p, .pr-blurb, .lp-getapp-copy > p:not(.lp-kicker), .lp-final p, .lp-faq-list details > :not(summary)) {
+  & :where(.lp-proof-lede, .lp-stacks > p, .lp-show-card figcaption p:last-child, .lp-service-cards p, .lp-states p, .lp-start p, .pr-blurb, .lp-getapp-copy > p:not(.lp-kicker), .lp-final p, .lp-faq-list details > :not(summary)) {
     max-width: 65ch;
     margin: 0;
     color: var(--lh-muted);
@@ -135,7 +135,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
   }
 
   /* One card shape. Static cards don't react to the pointer. */
-  & :where(.lp-stacks, .lp-show-card, .lp-access, .lp-service-cards > li, .lp-states > li, .lp-life, .lp-try, .lp-start, .lp-cost, .pr-card, .lp-includes-wrap, .lp-clients .ws-card, .lp-faq-list) {
+  & :where(.lp-stacks, .lp-show-card, .lp-access, .lp-service-cards > li, .lp-states > li, .lp-life, .lp-start, .lp-cost, .pr-card, .lp-includes-wrap, .lp-clients .ws-card, .lp-faq-list) {
     box-sizing: border-box;
     margin: 0;
     padding: var(--lh-pad);
@@ -148,7 +148,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     transition: none;
   }
 
-  /* Buttons: primary (.lp-btn), secondary (.lp-btn-ghost) and quiet (.lp-video-link, .lp-try-pin-btn). */
+  /* Buttons: primary (.lp-btn), secondary (.lp-btn-ghost) and quiet (.lp-video-link). */
   & :is(.lp-btn, .lp-btn-ghost) {
     display: inline-flex;
     align-items: center;
@@ -177,7 +177,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
   & .lp-btn:hover { border-color: var(--lh-mint-hover); background: var(--lh-mint-hover); color: var(--lh-on-mint); }
   & .lp-btn-ghost { border-color: var(--lh-edge); background: transparent; color: var(--lh-ink); }
   & .lp-btn-ghost:hover { border-color: var(--lh-ink); background: color-mix(in srgb, var(--lh-ink) 6%, transparent); color: var(--lh-ink); text-decoration: none; }
-  & :is(.lp-video-link, .lp-try-pin-btn) {
+  & .lp-video-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -196,7 +196,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     text-decoration: none;
     cursor: pointer;
   }
-  & :is(.lp-video-link, .lp-try-pin-btn):hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  & .lp-video-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 
   & :is(.lp-proof-more, .lp-early-link, .lp-faq-more a, .lp-access-links a),
   & > :is(.lp-clients, .lp-quotes) > a {
@@ -628,7 +628,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
   & .lp-band-how .lp-states > li::before,
   & .lp-band-how .lp-states > li::after { display: none; }
   & .lp-band-how .lp-states h3 { margin: 0; font-size: var(--lh-sm); line-height: 1; }
-  & .lp-band-how :is(.lp-life, .lp-try, .lp-start) { margin-top: 16px; }
+  & .lp-band-how :is(.lp-life, .lp-start) { margin-top: 16px; }
   & .lp-band-how .lp-life figcaption { margin-bottom: 24px; }
   & .lp-band-how .lp-line { gap: 2px; height: 16px; }
   & .lp-band-how .lp-line > span { border-radius: 0; animation: none; }
@@ -664,52 +664,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
   & .lp-band-how .lp-key i { width: 20px; height: 8px; border-radius: var(--lh-r-full); }
   & .lp-band-how .lp-key i[data-life="asleep"] { height: 4px; }
   & .lp-band-how .lp-key i[data-life="removed"] { width: 4px; height: 16px; }
-
-  /* Try a preview (src/components/preview-demo.tsx): the cost beside a drawn browser window with its controls. */
-  & .lp-try {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    grid-template-rows: 1fr 1fr;
-    gap: 16px 40px;
-    scroll-margin-top: 6rem;
-  }
-  & .lp-try-meter {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin: 24px 0 0;
-    padding: 16px 0;
-    border-block: 1px solid var(--lh-line);
-  }
-  & .lp-try-meter dt { color: var(--lh-muted); font-size: var(--lh-sm); }
-  & .lp-try-meter dd { margin: 4px 0 0; color: var(--lh-ink); font-size: var(--lh-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
-  & .lp-try[data-state="awake"] .lp-try-meter > div:last-child dd { color: var(--st-awake); }
-  & .lp-try-copy { grid-area: 1 / 1; align-self: end; }
-  & .lp-try-foot { grid-area: 2 / 1; align-self: start; }
-  & .lp-try-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--lh-line); background: var(--lh-card); }
-  & .lp-try-actions .lp-btn[aria-disabled] { cursor: progress; }
-  & .lp-try .lp-try-note { font-size: var(--lh-sm); }
-  & .lp-try-foot > a { margin-top: 12px; }
-  & .lp-try-window { grid-area: 1 / 2 / 3 / 3; overflow: hidden; border: 1px solid var(--lh-line); border-radius: var(--lh-r-lg); background: var(--lh-bg); }
-  & .lp-try-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--lh-line); background: var(--lh-card); }
-  & .lp-try-url { min-width: 0; color: var(--lh-muted); font-size: var(--lh-sm); font-weight: 600; }
-  /* Tall enough for every state, so the page doesn't jump. */
-  & .lp-try-screen { display: grid; place-items: center; box-sizing: border-box; min-height: 19rem; padding: 16px 24px; }
-  & .lp-try-wait { display: grid; justify-items: center; gap: 8px; max-width: 20rem; text-align: center; }
-  & .lp-try-wait b { font-size: var(--lh-lg); }
-  & .lp-try-spin { width: 24px; height: 24px; border: 3px solid var(--lh-line); border-top-color: var(--st-building-mark); border-radius: var(--lh-r-full); animation: lp-try-spin 0.8s linear infinite; }
-  & .lp-try-app { display: grid; gap: 8px; width: min(100%, 22rem); font-size: var(--lh-md); }
-  & .lp-try-app-title { margin-bottom: 4px; font-size: var(--lh-lg); }
-  & .lp-try-line { display: flex; justify-content: space-between; gap: 16px; color: var(--lh-muted); }
-  & .lp-try-line[data-total] { padding-top: 8px; border-top: 1px solid var(--lh-line); color: var(--lh-ink); font-weight: 700; }
-  & .lp-try-pay { position: relative; margin-top: 8px; padding: 8px; border-radius: var(--lh-r-sm); background: var(--lh-ink); color: var(--lh-card); font-weight: 650; text-align: center; }
-  & .lp-try-pin { position: absolute; top: -10px; right: -8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--lh-r-full) var(--lh-r-full) var(--lh-r-full) 0; background: var(--lh-mint); color: var(--lh-on-mint); font-size: var(--lh-xs); font-style: normal; font-weight: 700; }
-  & .lp-try .lp-try-comment { padding: 8px 12px; border-left: 3px solid var(--lh-mark); background: var(--lh-card); color: var(--lh-ink); font-size: var(--lh-sm); }
-  & .lp-try-comment[data-off] { visibility: hidden; }
-  & .lp-try-pin-btn { justify-self: start; min-height: 36px; padding: 0; font-size: var(--lh-sm); text-decoration: underline; text-underline-offset: 0.2em; }
-  @media (prefers-reduced-motion: reduce) {
-    & .lp-try-spin { animation: none; }
-  }
 
   /* After "Start free": three steps under the timeline. */
   & .lp-start { scroll-margin-top: 6rem; }
@@ -1063,13 +1017,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & .lp-includes,
     & .lp-clients .ws-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .lp-band-how .lp-moments li:last-child { text-align: left; }
-    & .lp-try { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 24px; }
-    & .lp-try-meter { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px; padding: 12px 0; }
-    & .lp-try-meter > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    & .lp-try-meter dd { margin: 0; font-size: var(--lh-md); }
-    & .lp-try-actions { gap: 8px; padding: 12px; }
-    & .lp-try-actions button { flex: 1 1 auto; padding-inline: 12px; }
-    & .lp-try-screen { padding: 16px; }
     & .lp-cost { column-gap: 24px; align-items: start; }
     /* Each GitHub panel is a row: the drawing beside its caption. */
     & .lp-show-card { grid-row: auto; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: none; }
@@ -1108,7 +1055,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & .lp-hero-grid .lp-hero-watch { justify-content: center; }
     & .lp-band-how .lp-states,
     & .lp-band-how .lp-moments,
-    & .lp-try,
     & .lp-cost,
     & .lp-start ol,
     & .lp-show-card,
@@ -1122,15 +1068,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & .lp-band-how .lp-states > li { gap: 8px; }
     & .lp-band-how .lp-moments { gap: 12px; }
     & .lp-band-how .lp-moments li { grid-template-columns: 5.5rem minmax(0, 1fr); gap: 8px; }
-    & .lp-try { grid-template-rows: none; }
-    /* Always two rows, so changing labels don't move the page. */
-    & .lp-try-actions { flex-direction: column; box-sizing: border-box; min-height: 121px; }
-    & .lp-try-actions button { flex: none; }
-    & .lp-try > * { grid-area: auto; }
-    & .lp-try-meter { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 0; }
-    & .lp-try-meter > div { display: block; }
-    & .lp-try-meter dd { margin-top: 4px; }
-    & .lp-try-screen { min-height: 21rem; }
     & .lp-service-cards > li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "text" "price" "action"; }
     & .lp-service-cards a { justify-self: start; margin-top: 8px; }
     & .lp-show-art { padding: 16px 12px; border-right: 0; border-bottom: 1px solid var(--lh-line); }
@@ -1164,7 +1101,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
   }
   @media (max-width: 380px) {
     & .lp-mock-author small { display: none; }
-    & .lp-try-screen { min-height: 22rem; }
   }
 
   /* Reduced motion: every review stands still in a grid. */
@@ -1187,10 +1123,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
   @media print {
     & [data-fx-wait] { opacity: 1; }
   }
-}
-
-@keyframes lp-try-spin {
-  to { transform: rotate(360deg); }
 }
 
 @keyframes lp-ticker {
