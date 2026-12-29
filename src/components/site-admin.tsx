@@ -964,6 +964,18 @@ function ApplicationsSection({ view, onView }: SectionProps) {
   const [job, setJob] = useState("");
   const jobs = [...new Map(apps.map((a) => [a.jobId, a.jobTitle])).entries()];
   const shown = job ? apps.filter((a) => a.jobId === job) : apps;
+  const [sending, setSending] = useState("");
+
+  async function confirmAgain(app: JobApplication) {
+    setSending(app.id);
+    try {
+      const { json } = await call("POST", `/api/site/admin/applications/${app.id}/confirmation`, {});
+      if (json.ok) onView(json as View);
+      else window.alert(json.error ?? "Not sent.");
+    } finally {
+      setSending("");
+    }
+  }
 
   async function setStatus(app: JobApplication, status: string) {
     const { json } = await call("PATCH", `/api/site/admin/applications/${app.id}`, { status });
@@ -1025,6 +1037,16 @@ function ApplicationsSection({ view, onView }: SectionProps) {
                 {app.resume ? <a href={`/api/site/admin/applications/${app.id}/cv`}>Download CV ({Math.max(1, Math.round(app.resume.size / 1024))} KB)</a> : null}
               </p>
               {app.note ? <p className="wa-app-note">{app.note}</p> : null}
+              <p className="wa-help wa-app-mail" data-failed={app.confirmation?.error ? "1" : undefined} role="status">
+                {!app.confirmation
+                  ? "Confirmation email: no record."
+                  : app.confirmation.error
+                    ? `Confirmation email not sent: ${app.confirmation.error}`
+                    : `Confirmation email handed to your mail service on ${new Date(app.confirmation.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. If it didn't arrive, check spam.`}{" "}
+                <button type="button" disabled={sending !== ""} onClick={() => void confirmAgain(app)}>
+                  {sending === app.id ? "Sending…" : app.confirmation && !app.confirmation.error ? "Send again" : "Send now"}
+                </button>
+              </p>
               <button type="button" className="wa-delete" onClick={() => void remove(app)}>
                 Delete
               </button>
