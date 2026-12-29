@@ -71,7 +71,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     outline-offset: 3px;
   }
 
-  /* Hero: copy on the left, the video deck on the right. */
+  /* Hero: copy on the left, the product picture on the right. */
   & .lp-hero-band {
     position: relative;
     display: block;
@@ -93,16 +93,8 @@ html:root body .lp.lp-home.lp-home.lp-home {
     margin: 0 auto;
     padding: calc(3.2rem + 50px) 0 calc(3.4rem + 50px);
   }
-  & .lp-hero-grid .lp-hero2 {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    text-align: left;
-  }
+  /* The parts are laid out by .lp-hero-grid itself: in reading order in one column, in two columns when wide. */
+  & .lp-hero-grid .lp-hero2 { display: contents; text-align: left; }
   & .lp-hero-grid .lp-badge {
     position: static;
     display: inline-flex;
@@ -182,26 +174,46 @@ html:root body .lp.lp-home.lp-home.lp-home {
     box-shadow: var(--lh-shadow);
     transform: none;
   }
-  & .lp-hero-grid .lp-product,
-  & .lp-hero-grid .lp-hero-video { grid-area: 1 / 1; }
   & .lp-hero-grid .lp-product { margin: 0; }
   & .lp-hero-grid .lp-shot,
   & .lp-hero-grid .lp-hero-video {
     border-radius: 16px;
     overflow: hidden;
   }
-  & .lp-hero-grid .lp-product-wrap:not([data-video="done"]) .lp-product { display: none; }
-  /* Taller than the 16:9 video, close to the height of the picture that follows it. The background matches the
+  /* Taller than the 16:9 video, close to the height of the picture it stands in for. The background matches the
      video's own dark edges. */
   & .lp-hero-grid .lp-hero-video {
+    position: relative;
     aspect-ratio: 3 / 2;
     background: #050f10;
   }
   & .lp-hero-grid .lp-hero-video video {
     position: absolute;
     inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
     background: #050f10;
   }
+  & .lp-hero-grid .lp-hero-video video:focus-visible { outline: 3px solid var(--lh-mint); outline-offset: -3px; }
+  & .lp-hero-grid .lp-hero-video-close {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 1;
+    min-height: 40px;
+    padding: 0.35rem 0.8rem;
+    border: 0;
+    border-radius: 8px;
+    background: #3ddbb0;
+    color: #0b1633;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  & .lp-hero-grid .lp-hero-video-close:focus-visible { outline-color: #ffffff; }
   /* The slides keep about 8% empty at each side, so trimming 5% enlarges them without cutting anything off. */
   & .lp-hero-grid .lp-hero-video video:not(:fullscreen) { object-view-box: inset(0 5%); }
 
@@ -863,6 +875,8 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & > .lp-proof > ul { margin-top: 1.25rem; }
     & .lp-hero-grid .lp-hero2 h1,
     & .lp-hero-grid h1 { max-width: none; }
+    & .lp-hero-grid { row-gap: 1.5rem; }
+    & .lp-hero-grid :is(.lp-hero-actions, .lp-hero-facts) { margin-top: 0; }
     & .lp-band-how .lp-states,
     & .lp-band-plans .pr-grid,
     & .lp-includes,
@@ -871,39 +885,41 @@ html:root body .lp.lp-home.lp-home.lp-home {
   }
 
   @media (max-width: 760px) {
-    & .lp-hero-grid .lp-hero2 { display: contents; }
-    & .lp-hero-grid .lp-hero-lead { order: 1; }
-    & .lp-hero-grid .lp-product-wrap { order: 2; margin-top: 0.4rem; }
+    & .lp-hero-grid .lp-product-wrap { margin-top: 0.4rem; }
     & .lp-hero-grid .lp-hero-actions {
-      order: 3;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       width: 100%;
-      margin-top: 1.5rem;
     }
-    & .lp-hero-grid .lp-hero-watch { order: 1; }
+    & .lp-hero-grid .lp-hero-watch { justify-content: flex-start; }
     & .lp-hero-grid .lp-hero-actions > .lp-cta {
-      order: 2;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       width: 100%;
     }
-    & .lp-hero-grid .lp-hero-facts { order: 4; margin-top: 1.5rem; }
   }
 
-  /* Desktop beside the video: the headline grows with its column, so each sentence keeps to two lines. */
+  /* Wide: the text parts stack in the left column, centred beside the picture. The empty first and last rows take
+     up the picture's extra height. */
+  @media (min-width: 981px) {
+    & .lp-hero-grid { grid-template-rows: 1fr auto auto auto 1fr; row-gap: 0; }
+    & .lp-hero-grid .lp-hero-lead { grid-area: 2 / 1; }
+    & .lp-hero-grid .lp-hero-actions { grid-area: 3 / 1; }
+    & .lp-hero-grid .lp-hero-facts { grid-area: 4 / 1; }
+    & .lp-hero-grid .lp-product-wrap { grid-area: 1 / 2 / -1 / 3; }
+  }
+
+  /* Desktop beside the picture: the headline grows with its column, so each sentence keeps to two lines. */
   @media (min-width: 981px) {
     & .lp-hero-grid .lp-hero2 h1,
     & .lp-hero-grid h1 { font-size: clamp(42px, calc(5vw - 6px), 56px); }
   }
 
   @media (max-width: 700px) {
-    /* Phones: a shorter page. Tighter gaps, and the plans come straight after the GitHub pictures. */
-    & { display: flex; flex-direction: column; }
-    & > :is(.lp-services, .lp-band-how, .lp-band-getapp, .lp-clients, .lp-quotes, .lp-faq, .lp-final, footer) { order: 1; }
+    /* Phones: a shorter page, with tighter gaps. Don't reorder sections here: focus would jump back up the page. */
     & > :is(.lp-proof, .lp-show, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) { padding-top: 2.5rem; padding-bottom: 2.5rem; }
-    & > :is(.lp-show, .lp-band-plans, .lp-band-how, .lp-band-getapp, .lp-faq) { padding-top: 0.5rem; }
+    & > :is(.lp-show, .lp-band-plans, .lp-band-getapp, .lp-faq) { padding-top: 0.5rem; }
     & .lp-hero-grid { width: calc(100% - 2rem); row-gap: 1.5rem; padding-top: 2.25rem; padding-bottom: 2.75rem; }
     & .lp-hero-grid .lp-badge { margin-bottom: 1.25rem; }
     /* "A preview for every" stays on one line; very narrow phones shrink it just enough to fit. */
@@ -912,8 +928,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & .lp-hero-grid .lp-hero2 h1:has(.lp-title-lead) { container-type: inline-size; }
     & .lp-hero-grid h1:has(.lp-title-lead) .lp-title-line { font-size: min(1em, 10.8cqi); }
     & .lp-hero-grid h1 .lp-title-lead { display: block; white-space: nowrap; }
-    & .lp-hero-grid .lp-hero-actions { margin-top: 0; }
-    & .lp-hero-grid .lp-hero-facts { margin-top: 0; }
     & > .lp-final { padding-block: 2.5rem; margin-bottom: 2.5rem; }
     & > .lp-show,
     & > .lp-proof > ul,
@@ -1017,7 +1031,7 @@ html:root body .lp.lp-home.lp-home.lp-home[data-motion] {
 
   /* Hero: the content drifts away more slowly than the page. */
   @media (min-width: 981px) {
-    & .lp-hero-grid .lp-hero2 {
+    & .lp-hero-grid :is(.lp-hero-lead, .lp-hero-actions, .lp-hero-facts) {
       transform: translateY(calc(var(--fx-out, 0) * 140px));
       opacity: calc(1 - var(--fx-out, 0) * 1.1);
     }

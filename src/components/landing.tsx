@@ -9,7 +9,6 @@ import { IntroPreviewCards } from "@/components/app-onboarding";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
 import { mediaUrl } from "@/lib/rich-text";
-import { EXAMPLE_CLIENTS, EXAMPLE_REVIEWS } from "@/lib/site-examples";
 import { HOURLY_RATES, PLAN_IDS, PLANS, estimateBill, formatRupees } from "@/lib/plans";
 import { PlanCardDetails } from "@/components/plan-card";
 import { Words, useLandingMotion } from "@/components/landing-motion";
@@ -258,6 +257,13 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   }, []);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const watchRef = useRef<HTMLButtonElement>(null);
+
+  // Links to /#video open the video, but it waits for Play.
+  useEffect(() => {
+    if (window.location.hash === "#video") setVideoOpen(true);
+  }, []);
   useLandingMotion(rootRef);
 
   return (
@@ -299,15 +305,31 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 )}
               </h1>
             </div>
+            {/* The reading order is the phone's order: headline, product, buttons. Wide screens place the picture
+                beside the text (landing-home.css), so keyboard focus never jumps back up the page. */}
+            <div className="lp-shot-wrap lp-product-wrap" id="video">
+              {videoOpen ? (
+                <HeroVideo
+                  onClose={() => {
+                    // Back to the button that opened it, unless the keyboard has since moved on.
+                    const inVideo = document.getElementById("video")?.contains(document.activeElement);
+                    setVideoOpen(false);
+                    if (inVideo) watchRef.current?.focus({ preventScroll: true });
+                  }}
+                />
+              ) : (
+                <ProductPicture />
+              )}
+            </div>
             <div className="lp-hero-actions">
-              <a className="lp-video-link lp-hero-watch" href="#video">
+              <button ref={watchRef} type="button" className="lp-video-link lp-hero-watch" onClick={() => setVideoOpen(true)}>
                 <span className="lp-video-link-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
                     <path d="M8 5.5v13l10.5-6.5z" />
                   </svg>
                 </span>
                 Watch Mayfly in 3 minutes
-              </a>
+              </button>
               <div className="lp-cta">
                 <a className="lp-btn lp-btn-lg" href={startHref}>
                   Start free
@@ -323,10 +345,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               ))}
             </ul>
           </section>
-          <div className="lp-shot-wrap lp-product-wrap">
-            <ProductPicture />
-            <HeroVideo />
-          </div>
         </div>
       </div>
 
@@ -586,7 +604,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               const plan = PLANS[id];
               return (
                 <li key={plan.id} className="pr-card" data-plan={plan.id} data-featured={plan.id === "payg" ? "1" : undefined}>
-                  <PlanCardDetails plan={plan} heading="h3" badge={plan.id === "payg" ? "Most popular" : null} />
+                  <PlanCardDetails plan={plan} heading="h3" />
                   <div className="pr-card-foot">
                     {plan.id === "sandbox" ? (
                       <a className="lp-btn-ghost lp-plan-cta pr-pick" href={startHref}>
@@ -681,10 +699,6 @@ const SHOW_REPOS = [
 
 const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
 
-function ExampleTag() {
-  return <p className="lp-example">Example</p>;
-}
-
 function monogram(name: string) {
   const words = name.split(/\s+/).filter((word) => /^[\p{L}\p{N}]/u.test(word));
   return (words.slice(0, 2).map((word) => [...word][0]).join("") || "?").toUpperCase();
@@ -733,31 +747,10 @@ const APP_ROWS = [
   { name: "Dark theme", state: "asleep" },
 ];
 
-/** Real clients and partners when they exist; otherwise labelled examples, and an invitation to be the first. */
+/** Real clients and partners. The section stays off the home page until there is at least one. */
 function HomeClients({ site }: { site: PublicSite }) {
   const clients = site.clients.filter((c) => c.sample !== true).slice(0, 4);
-  if (!clients.length) {
-    return (
-      <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
-        <h2 id="lp-clients-title"><Words text="Clients and partners" /></h2>
-        <p className="lp-early-note">Mayfly is in early access. These companies are examples, and yours could be the first real one here.</p>
-        {/* Focusable, so the swipeable row on phones also scrolls from the keyboard. */}
-        <ul className="ws-grid ws-logos" tabIndex={0} aria-label="Example companies">
-          {EXAMPLE_CLIENTS.map((item) => (
-            <li key={item.name} className="ws-card ws-logo-card">
-              <ExampleTag />
-              <span className="ws-logo ws-logo-initial" aria-hidden="true">
-                {monogram(item.name)}
-              </span>
-              <h3>{item.name}</h3>
-              <p>{item.blurb}</p>
-            </li>
-          ))}
-        </ul>
-        <a className="lp-early-link" href="/contact">Become a client or partner</a>
-      </section>
-    );
-  }
+  if (!clients.length) return null;
   return (
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       <p className="lp-kicker">Clients and partners</p>
@@ -786,12 +779,12 @@ function HomeClients({ site }: { site: PublicSite }) {
 type HomeQuote = { id: string; name: string; role: string; quote: string; photo?: string; tone: number };
 
 /**
- * Real featured reviews when they exist; otherwise labelled examples, and an invitation to write the first one.
+ * Real featured reviews. The section stays off the home page until there is at least one.
  * Three or more reviews drift sideways, in two rows going opposite ways from six up. One or two stand still.
  */
 function HomeQuotes({ site }: { site: PublicSite }) {
   const [paused, setPaused] = useState(false);
-  const real: HomeQuote[] = site.testimonials
+  const quotes: HomeQuote[] = site.testimonials
     .filter((t) => t.featured === true && t.sample !== true)
     .slice(0, 8)
     .map((t, tone) => ({
@@ -802,8 +795,7 @@ function HomeQuotes({ site }: { site: PublicSite }) {
       photo: typeof t.photo === "string" && t.photo ? mediaUrl(t.photo) : undefined,
       tone: tone % 4,
     }));
-  const example = !real.length;
-  const quotes: HomeQuote[] = example ? EXAMPLE_REVIEWS.map((item, i) => ({ ...item, id: item.name, tone: i % 4 })) : real;
+  if (!quotes.length) return null;
   const moving = quotes.length >= 3;
   const half = Math.ceil(quotes.length / 2);
   const rows = quotes.length >= 6 ? [quotes.slice(0, half), quotes.slice(half)] : [quotes];
@@ -812,28 +804,23 @@ function HomeQuotes({ site }: { site: PublicSite }) {
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
       <p className="lp-kicker">Testimonials</p>
       <h2 id="lp-quotes-title">
-        <Words text={example ? "Stories from people like you." : "Real stories from people like you."} />
+        <Words text="Real stories from people like you." />
       </h2>
-      {example ? <p className="lp-early-note">These reviews are examples until our first customers write theirs.</p> : null}
       <div className="lp-ticker" data-moving={moving ? "1" : undefined} data-paused={paused ? "1" : undefined}>
         {rows.map((row, r) => (
           <div key={r} className="lp-ticker-row" data-reverse={r === 1 ? "1" : undefined}>
             {/* The second, hidden copy of the row makes the loop seamless. */}
             <ul className="lp-ticker-track" style={{ ["--lp-ticker-time" as string]: `${row.length * 10}s` }}>
               {row.map((item) => (
-                <QuoteSlide key={item.id} item={item} example={example} />
+                <QuoteSlide key={item.id} item={item} />
               ))}
-              {moving ? row.map((item) => <QuoteSlide key={`copy-${item.id}`} item={item} example={example} copy />) : null}
+              {moving ? row.map((item) => <QuoteSlide key={`copy-${item.id}`} item={item} copy />) : null}
             </ul>
           </div>
         ))}
       </div>
       <div className="lp-quotes-foot">
-        {example ? (
-          <a className="lp-early-link" href="/contact">Using Mayfly? Write the first review</a>
-        ) : (
-          <a className="lp-early-link" href="/testimonials">Read more reviews</a>
-        )}
+        <a className="lp-early-link" href="/testimonials">Read more reviews</a>
         {moving ? (
           <button
             type="button"
@@ -852,7 +839,7 @@ function HomeQuotes({ site }: { site: PublicSite }) {
   );
 }
 
-function QuoteSlide({ item, example, copy = false }: { item: HomeQuote; example: boolean; copy?: boolean }) {
+function QuoteSlide({ item, copy = false }: { item: HomeQuote; copy?: boolean }) {
   return (
     <li aria-hidden={copy ? "true" : undefined}>
       <figure className="lp-quote-card">
@@ -870,7 +857,6 @@ function QuoteSlide({ item, example, copy = false }: { item: HomeQuote; example:
             <strong>{item.name}</strong>
             {item.role ? <small>{item.role}</small> : null}
           </span>
-          {example ? <ExampleTag /> : null}
         </figcaption>
       </figure>
     </li>
@@ -1313,203 +1299,47 @@ const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
 export const FooterSignedInContext = createContext(false);
 
-/** Remembers, until this tab is closed, that the intro has played. */
-const INTRO_SEEN_KEY = "mayfly-intro-played";
-
-/** True when the visitor comes back to Home from another page in the same tab. Opening or refreshing Home is a new load. */
-function introSeen() {
-  try {
-    const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    return entry?.type !== "reload" && window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markIntroSeen() {
-  try {
-    window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-  } catch {}
-}
-
 /**
- * The intro plays by itself once when the home page is opened or refreshed. When it ends, the product picture takes
- * its place, and the video only plays again from the "Watch Mayfly in 3 minutes" link. Coming back to Home from
- * another page starts on the picture, without downloading the video. Browsers may block sound until someone unmutes.
- * Reduced motion waits for Play. Old links to /#video still play it.
+ * The 3-minute video, in the product picture's place after someone presses "Watch Mayfly in 3 minutes". Nothing is
+ * downloaded before that. It starts with sound; where the browser refuses (or on a /#video link, where nobody has
+ * pressed anything) it waits for its own Play button. Ending or closing it brings the picture back.
  */
-function HeroVideo() {
-  const wrapRef = useRef<HTMLDivElement>(null);
+function HeroVideo({ onClose }: { onClose: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const finished = useRef(false);
-  const playing = useRef(false);
-  /** Paused because it scrolled out of view, not by the visitor. Only then does it resume by itself. */
-  const scrolledAway = useRef(false);
-  const [active, setActive] = useState(false);
-  const [muted, setMuted] = useState(true);
-  const [needsPlay, setNeedsPlay] = useState(false);
-
-  function showPicture() {
-    finished.current = true;
-    playing.current = false;
-    markIntroSeen();
-    const video = videoRef.current;
-    if (video) {
-      video.loop = false;
-      video.pause();
-    }
-    wrapRef.current?.parentElement?.setAttribute("data-video", "done");
-    setActive(false);
-    setMuted(false);
-    setNeedsPlay(false);
-  }
-
-  /** "Watch Mayfly in 3 minutes": back to the video, from the start, with sound. */
-  function replay() {
-    const video = videoRef.current;
-    if (!video) return;
-    finished.current = false;
-    wrapRef.current?.parentElement?.removeAttribute("data-video");
-    try {
-      video.currentTime = 0;
-    } catch {}
-    void playVideo(true);
-  }
-
-  async function playVideo(fromGesture: boolean) {
-    const video = videoRef.current;
-    if (!video || finished.current || video.ended) return;
-    if (playing.current && !video.paused && !fromGesture) return;
-    playing.current = true;
-    setActive(true);
-    setNeedsPlay(false);
-    video.loop = false;
-    // Browsers only autoplay when the video starts muted. A click can start with sound.
-    video.muted = !fromGesture;
-    try {
-      await video.play();
-    } catch {
-      video.muted = true;
-      try {
-        await video.play();
-      } catch {
-        playing.current = false;
-        setActive(false);
-        setNeedsPlay(true);
-        return;
-      }
-    }
-    if (!fromGesture && video.muted) {
-      video.muted = false;
-      if (video.paused) {
-        video.muted = true;
-        try {
-          await video.play();
-        } catch {
-          playing.current = false;
-          setActive(false);
-          setNeedsPlay(true);
-          return;
-        }
-      }
-    }
-    setMuted(video.muted);
-  }
 
   useEffect(() => {
-    const wrap = wrapRef.current;
     const video = videoRef.current;
-    const observed = wrap?.parentElement ?? wrap;
-    if (!wrap || !video || !observed) return;
-    video.loop = false;
-    video.muted = true;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const asked = window.location.hash === "#video";
-    if (asked) wrap.scrollIntoView({ block: "center" });
-    if (introSeen() && !asked) {
-      showPicture();
-    } else if (reduce && !asked) {
-      setNeedsPlay(true);
-    } else {
-      void playVideo(false);
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (finished.current || video.ended) return;
-        const visible = entries.some((entry) => entry.isIntersecting);
-        if (!visible) {
-          if (!video.paused) {
-            scrolledAway.current = true;
-            video.pause();
-          }
-          return;
-        }
-        if (scrolledAway.current) {
-          scrolledAway.current = false;
-          void video.play().catch(() => {});
-        }
-      },
-      { threshold: [0] },
-    );
-    observer.observe(observed);
-    // The "Watch Mayfly in 3 minutes" link beside the picture plays the video.
-    function onWatchLink(event: MouseEvent) {
-      if (!(event.target instanceof Element) || !event.target.closest('a[href="#video"]')) return;
-      event.preventDefault();
-      replay();
-      observed?.scrollIntoView({ block: "center" });
-    }
-    document.addEventListener("click", onWatchLink);
-    return () => {
-      document.removeEventListener("click", onWatchLink);
-      observer.disconnect();
-      video.pause();
-    };
+    if (!video) return;
+    video.focus({ preventScroll: true });
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    video.parentElement?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    if (navigator.userActivation?.isActive !== false) void video.play().catch(() => {});
+    return () => video.pause();
   }, []);
 
   return (
-    <div className="lp-hero-video" id="video" ref={wrapRef} data-active={active ? "1" : undefined}>
+    <div
+      className="lp-hero-video"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !document.fullscreenElement) onClose();
+      }}
+    >
       <video
         ref={videoRef}
         src="/media/mayfly-intro.mp4"
         poster="/media/mayfly-intro-poster.jpg"
         preload="none"
-        muted
         playsInline
-        controls={active}
-        loop={false}
-        onEnded={showPicture}
-        onPlaying={markIntroSeen}
+        controls
+        tabIndex={0}
+        onEnded={() => {
+          if (!document.fullscreenElement) onClose();
+        }}
         aria-label="Mayfly in 3 minutes, a narrated video"
       />
-      {needsPlay ? (
-        <button type="button" className="lp-video-play" onClick={() => void playVideo(true)}>
-          <span className="lp-video-play-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-              <path d="M8 5.5v13l10.5-6.5z" />
-            </svg>
-          </span>
-          <span className="lp-video-play-text">
-            Play video
-            <small>3:02 · with sound</small>
-          </span>
-        </button>
-      ) : null}
-      {muted && active ? (
-        <button
-          type="button"
-          className="lp-hero-unmute"
-          onClick={() => {
-            const video = videoRef.current;
-            if (!video) return;
-            video.muted = false;
-            setMuted(false);
-            void video.play().catch(() => {});
-          }}
-        >
-          Unmute
-        </button>
-      ) : null}
+      <button type="button" className="lp-hero-video-close" onClick={onClose}>
+        Close video
+      </button>
     </div>
   );
 }
