@@ -9,6 +9,7 @@ import { SignupTracker } from "@/components/signup-tracker";
 import { gaConfigScript } from "@/lib/analytics-events";
 import { gaMeasurementId, googleSiteVerification } from "@/lib/site-analytics";
 import { siteForPages } from "@/lib/site-bridge";
+import { RealEntriesProvider } from "@/components/site-labels";
 import { emptySiteSections } from "@/lib/site-content";
 import { SHARE_IMAGE } from "@/lib/social";
 import "./globals.css";
@@ -76,7 +77,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // which a nonce needs.
   const nonce = (await headers()).get("x-mayfly-nonce") ?? undefined;
   // With no blog posts, the Blog link is left out of the header and footer (globals.css, "data-site-empty").
-  const empty = emptySiteSections(await siteForPages()).join(" ");
+  const site = await siteForPages();
+  const empty = emptySiteSections(site).join(" ");
   const gaId = gaMeasurementId();
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`} data-site-empty={empty || undefined} suppressHydrationWarning>
@@ -96,7 +98,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Script>
           </>
         ) : null}
-        {children}
+        <RealEntriesProvider clients={site.clients.length > 0} testimonials={site.testimonials.length > 0}>
+          {children}
+        </RealEntriesProvider>
         <SignupTracker />
         <WelcomeDialog />
       </body>
