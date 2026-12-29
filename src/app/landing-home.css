@@ -599,6 +599,8 @@ html:root body .lp.lp-home.lp-home.lp-home {
     gap: 4px 16px;
     height: auto;
     min-height: 0;
+    /* Said again here: an older rule leaves room on the left for a tick these cards don't have. */
+    padding: var(--lh-pad);
   }
   & .lp-service-cards h3 { grid-area: title; margin: 0; }
   & .lp-service-cards p { grid-area: text; }

@@ -7717,6 +7717,9 @@ html[data-theme="dark"] .pv-toolbar2 .pv-tab[aria-selected="true"] { border-colo
   .pv-awake-word { display: inline; }
   .pv-cell-action { grid-area: action; display: flex !important; align-items: center; justify-content: space-between; text-align: left; }
   .pv-cell-action .pv-act { border: 0; background: none; color: var(--brand-text); padding-left: 0; font-weight: 650; }
+  /* The dark theme fills this button; here it is a text link, as on light. */
+  html[data-theme="dark"] .pv-cell-action .pv-act-open,
+  html[data-theme="dark"] .pv-cell-action .pv-act-open:hover { background: none; color: var(--brand-text); }
   .pv-cell-action .pv-act-open::after, .pv-cell-action .pv-act-wake::after { content: "\00a0preview"; }
   .pv-detail-row { border: 0; }
   .pv-state { padding: 2.25rem 1rem; }
@@ -9548,6 +9551,7 @@ html:not([data-theme="dark"]) .lp-shot-url { color: #4f5e72; }
 
 /* Home page: a real screenshot of the Previews page, light or dark to match the site. */
 .lp-shot-real { margin: 0; }
+.lp-shot-picture { display: contents; }
 .lp-shot-img { display: block; width: 100%; height: auto; }
 .lp-shot-img-dark { display: none; }
 html[data-theme="dark"] .lp-shot-img-light { display: none; }

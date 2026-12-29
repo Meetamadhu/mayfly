@@ -159,7 +159,7 @@ try {
     // Nothing invented on the home page: no example companies or reviews until there are real ones.
     check(!/ws-logo-card|lp-quote-card|lp-example/.test(home.html), "the home page shows no clients or reviews while there are no real ones");
     check(!["Cedar Labs", "Harbor Retail", "Northwind Apps", "Northline Studio", "Asha Raman"].some((name) => home.html.includes(name)), "no made-up company or reviewer is named on the home page");
-    check(home.html.includes("/screens/board-light.webp") && !/<video|mayfly-intro\.mp4/.test(home.html), "the home page opens on the product picture, with no video until someone asks for it");
+    check(home.html.includes("/screens/board-client-light.webp") && home.html.includes("/screens/board-client-phone-light.webp") && !/<video|mayfly-intro\.mp4/.test(home.html), "the home page opens on the product picture, with no video until someone asks for it");
     check(!home.html.includes("Most popular"), "no plan is called the most popular");
     const menus = [...home.html.matchAll(/<div class="lp-res-menu">[\s\S]*?<\/div>/g)].map((m) => m[0]);
     const menuLinks = (menu = "") => JSON.stringify([...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
