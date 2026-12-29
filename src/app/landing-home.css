@@ -191,15 +191,19 @@ html:root body .lp.lp-home.lp-home.lp-home {
     overflow: hidden;
   }
   & .lp-hero-grid .lp-product-wrap:not([data-video="done"]) .lp-product { display: none; }
+  /* Taller than the 16:9 video, close to the height of the picture that follows it. The background matches the
+     video's own dark edges. */
   & .lp-hero-grid .lp-hero-video {
-    aspect-ratio: 16 / 9;
-    background: #0b1633;
+    aspect-ratio: 3 / 2;
+    background: #050f10;
   }
   & .lp-hero-grid .lp-hero-video video {
     position: absolute;
     inset: 0;
-    background: #0b1633;
+    background: #050f10;
   }
+  /* The slides keep about 8% empty at each side, so trimming 5% enlarges them without cutting anything off. */
+  & .lp-hero-grid .lp-hero-video video:not(:fullscreen) { object-view-box: inset(0 5%); }
 
   & .lp-btn,
   & .lp-btn-ghost {
