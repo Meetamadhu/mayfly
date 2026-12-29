@@ -127,6 +127,18 @@ async function main() {
     assert.deepEqual(c.contactRecipients({ FEEDBACK_EMAIL_TO: "b@c.de" }), [], "feedback's address isn't used for contact messages");
   });
 
+  check("the job application email: subject, body, Reply-To, and where it goes", () => {
+    const application = { id: "a", jobId: "j", jobTitle: "Full-stack developer", name: "Ira", email: "ira@example.com", phone: "+91 98765 43210", link: "", note: "", resume: { file: "f.pdf", name: "Ira.pdf", size: 9 }, createdAt: "2026-12-29T05:00:00.000Z", status: "new" as const };
+    const mail = c.applicationEmail(application);
+    assert.equal(mail.subject, "Job application: Ira for Full-stack developer");
+    assert.equal(mail.replyTo, "ira@example.com");
+    for (const part of ["Email: ira@example.com", "Phone: +91 98765 43210", "Resume: attached"]) assert.ok(mail.text.includes(part), part);
+    assert.equal(c.applicationEmail({ ...application, email: "a@b.co,c@d.co" }).replyTo, undefined);
+    assert.deepEqual(c.applicationRecipients({}), ["hr@mayflypreviews.cv"], "the HR address unless another is set");
+    assert.deepEqual(c.applicationRecipients({ APPLICATION_EMAIL_TO: "jobs@b.co" }), ["jobs@b.co"]);
+    assert.deepEqual(c.applicationRecipients({ APPLICATION_EMAIL_TO: "" }), [], "set but empty sends none");
+  });
+
   check("the rate limit allows the set number per window, then frees up", () => {
     const allow = c.createLimiter(3, 1000);
     assert.deepEqual([allow("ip", 0), allow("ip", 1), allow("ip", 2), allow("ip", 3)], [true, true, true, false]);

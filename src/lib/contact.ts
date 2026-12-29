@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { JobApplication } from "./site-content";
 
 /**
  * Messages sent from the Contact us page (/contact). They are kept with the rest of Mayfly's state and read by
@@ -192,6 +193,36 @@ export function contactEmail(message: ContactMessage): { subject: string; text: 
     subject: `Mayfly contact: message from ${message.name}`,
     text,
     ...(MAIL_ADDRESS.test(message.email) ? { replyTo: message.email } : {}),
+  };
+}
+
+/** Where job applications go unless APPLICATION_EMAIL_TO says otherwise. */
+const HR_ADDRESS = "hr@mayflypreviews.cv";
+
+/** APPLICATION_EMAIL_TO: where each job application is emailed. Not set means the HR address; set but empty means nowhere. */
+export function applicationRecipients(env: Record<string, string | undefined> = process.env): string[] {
+  return addressList(env["APPLICATION_EMAIL_TO"] ?? HR_ADDRESS);
+}
+
+/** The plain-text email for one job application. Replying reaches the applicant, at the address they typed. */
+export function applicationEmail(application: JobApplication): { subject: string; text: string; replyTo?: string } {
+  const text = [
+    `Job: ${application.jobTitle}`,
+    `Name: ${application.name}`,
+    `Email: ${application.email}`,
+    ...(application.phone ? [`Phone: ${application.phone}`] : []),
+    ...(application.link ? [`Link: ${application.link}`] : []),
+    `Resume: ${application.resume ? "attached" : "not given"}`,
+    ...(application.note ? ["", application.note] : []),
+    "",
+    `Time: ${new Date(application.createdAt).toUTCString()}`,
+    "",
+    "Sent from the Careers page. Reply to this email to answer them. It's also in Admin, under Website, Job applications.",
+  ].join("\n");
+  return {
+    subject: `Job application: ${application.name} for ${application.jobTitle}`,
+    text,
+    ...(MAIL_ADDRESS.test(application.email) ? { replyTo: application.email } : {}),
   };
 }
 

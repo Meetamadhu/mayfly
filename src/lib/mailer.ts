@@ -43,6 +43,13 @@ export interface Mail {
   text: string;
   html?: string;
   replyTo?: string;
+  attachments?: MailAttachment[];
+}
+
+export interface MailAttachment {
+  name: string;
+  contentType: string;
+  content: Buffer;
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -63,6 +70,14 @@ export function addressOf(value: string) {
   return (match ? match[1] : value).trim();
 }
 
+/** An attachment's name in a header: plain letters for old mail apps, and the real name (RFC 5987) for the rest. */
+function fileNameParams(name: string) {
+  const clean = oneLine(name).replace(/[\u0000-\u001f\u007f"\\/]/g, "_").slice(0, 120) || "attachment";
+  const plain = clean.replace(/[^\x20-\x7e]/g, "_");
+  const encoded = encodeURIComponent(clean.toWellFormed()).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return plain === clean ? `filename="${plain}"` : `filename="${plain}";\r\n filename*=UTF-8''${encoded}`;
+}
+
 /** The message as it goes over the wire: CRLF lines, dots at the start of a line doubled. */
 export function buildMessage(mail: Mail, now = new Date(), boundary = `mayfly-${randomUUID()}`) {
   const headers = [
@@ -74,10 +89,11 @@ export function buildMessage(mail: Mail, now = new Date(), boundary = `mayfly-${
     `Message-ID: <${randomUUID()}@mayfly>`,
     "MIME-Version: 1.0",
   ];
-  const wrap = (text: string) => Buffer.from(text, "utf8").toString("base64").replace(/(.{76})/g, "$1\r\n");
+  const wrap = (content: string | Buffer) => Buffer.from(content as string).toString("base64").replace(/(.{76})/g, "$1\r\n");
+  let type: string[];
   let body: string[];
   if (mail.html) {
-    headers.push(`Content-Type: multipart/alternative; boundary="${boundary}"`);
+    type = [`Content-Type: multipart/alternative; boundary="${boundary}"`];
     body = [
       `--${boundary}`,
       'Content-Type: text/plain; charset="utf-8"',
@@ -92,9 +108,30 @@ export function buildMessage(mail: Mail, now = new Date(), boundary = `mayfly-${
       `--${boundary}--`,
     ];
   } else {
-    headers.push('Content-Type: text/plain; charset="utf-8"', "Content-Transfer-Encoding: base64");
+    type = ['Content-Type: text/plain; charset="utf-8"', "Content-Transfer-Encoding: base64"];
     body = [wrap(mail.text)];
   }
+  if (mail.attachments?.length) {
+    // The text becomes the first part, and each file follows as a part of its own.
+    const outer = `${boundary}-files`;
+    body = [
+      `--${outer}`,
+      ...type,
+      "",
+      ...body,
+      ...mail.attachments.flatMap((file) => [
+        `--${outer}`,
+        `Content-Type: ${oneLine(file.contentType)}`,
+        `Content-Disposition: attachment; ${fileNameParams(file.name)}`,
+        "Content-Transfer-Encoding: base64",
+        "",
+        wrap(file.content),
+      ]),
+      `--${outer}--`,
+    ];
+    type = [`Content-Type: multipart/mixed; boundary="${outer}"`];
+  }
+  headers.push(...type);
   const raw = [...headers, "", ...body].join("\r\n");
   return raw.replace(/^\./gm, "..");
 }
@@ -190,7 +227,7 @@ export async function sendMail(target: SmtpTarget, mail: Mail, options: { client
     const connected = target.secure
       ? tls.connect({ host: target.host, port: target.port, servername: target.host }, () => resolve(connected))
       : net.connect({ host: target.host, port: target.port }, () => resolve(connected));
-    connected.setTimeout(30_000, () => connected.destroy(new Error("Couldn't reach the mail server in time.")));
+    connected.setTimeout(mail.attachments?.length ? 90_000 : 30_000, () => connected.destroy(new Error("Couldn't reach the mail server in time.")));
     connected.once("error", (error) => reject(new Error(`Couldn't reach the mail server: ${(error as NodeJS.ErrnoException).code ?? error.message}`)));
   });
   const talk = new Conversation(socket);
@@ -228,7 +265,8 @@ export async function sendMail(target: SmtpTarget, mail: Mail, options: { client
     for (const to of mail.to) await talk.command(`RCPT TO:<${addressOf(to)}>`, [250, 251]);
     await talk.command("DATA", [354]);
     socket.write(`${buildMessage(mail, options.now)}\r\n.\r\n`);
-    talk.expect(await talk.read(), [250], "the message");
+    // A file takes longer to send and to be scanned than a few lines of text.
+    talk.expect(await talk.read(mail.attachments?.length ? 90_000 : undefined), [250], "the message");
     socket.write("QUIT\r\n");
     // The mail is accepted; wait a moment for the goodbye so the server sees a tidy end, but don't fail on it.
     await talk.read(2_000).catch(() => undefined);

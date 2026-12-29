@@ -235,6 +235,14 @@ Admins read them on **Messages** (`/messages`, in the admin menu), reply by emai
 newest 200 are kept. The form takes JSON only, so other websites can't post into it, and it allows 3 messages per
 address in 10 minutes and 30 an hour overall.
 
+## Job applications
+
+The Careers page's **Apply now** form asks for a name, an email address, an optional phone number and a resume (PDF, up
+to 3 MB). Applications are kept in Admin → Website → Job applications. When `SMTP_URL` and `REPORT_EMAIL_FROM` are set,
+each one is also emailed with the resume attached to `hr@mayflypreviews.cv`, or to `APPLICATION_EMAIL_TO` if that is set
+(leave it empty to send none); replying reaches the applicant. If an email can't be sent, the server log says why and
+the application is still in Admin.
+
 ## Welcome checklist for new clients
 
 A client who owns their account sees a **Getting started** checklist at the top of Previews: connect a repository,

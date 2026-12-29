@@ -1040,7 +1040,7 @@ export function defaultLegal(): Record<LegalKey, Record<string, unknown>> {
 
 /** Starting text for "How we hire" on the Careers page: "Name: what happens". Edited in Admin → Website → Careers. */
 const HIRING_STEPS = [
-  "Apply online: Send your details and CV with the form on this page.",
+  "Apply online: Fill in a short form and upload your resume.",
   "A short call: We talk about the role, your work and your questions.",
   "A practical task: You work on a small task like the ones in the job.",
 ];
