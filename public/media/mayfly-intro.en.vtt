@@ -1,0 +1,149 @@
+WEBVTT
+
+00:00.400 --> 00:03.200
+Every pull request deserves
+its own environment.
+
+00:03.750 --> 00:08.200
+This is Mayfly. Preview smarter,
+ship faster, and spend less.
+
+00:08.750 --> 00:10.500
+Here's the 3-minute version.
+
+00:13.250 --> 00:16.800
+Most teams share one staging server
+across many branches.
+
+00:17.350 --> 00:20.050
+Deploys overwrite each other,
+reviewers queue up,
+
+00:20.050 --> 00:23.800
+and the server runs around the clock,
+even when nobody's looking.
+
+00:25.250 --> 00:27.950
+So here's what Mayfly does
+on every pull request:
+
+00:27.950 --> 00:31.350
+an isolated build, a shareable link,
+automatic sleep,
+
+00:31.350 --> 00:34.500
+on-demand wake, and a clean teardown
+when it's done.
+
+00:37.400 --> 00:42.500
+Each open pull request runs in its own
+container, so branches never overwrite each other.
+
+00:43.050 --> 00:46.500
+One repo, many previews, zero collisions.
+
+00:48.250 --> 00:51.800
+When a preview sits idle,
+it goes to sleep and stops billing.
+
+00:52.350 --> 00:55.000
+The next visit wakes it up
+in a few seconds.
+
+00:55.600 --> 00:58.800
+Nobody waits, and nobody pays
+for idle time.
+
+01:00.250 --> 01:02.600
+Everything is managed from one console.
+
+01:03.200 --> 01:08.400
+You see every preview, its state, and
+what it costs, so nothing runs unnoticed.
+
+01:08.950 --> 01:10.700
+No surprises on the bill.
+
+01:49.350 --> 01:52.500
+Take 10 previews that are only awake
+about a fifth of the time.
+
+01:53.000 --> 01:56.100
+Kept on all month, that's ₹36,000.
+
+01:56.600 --> 01:59.100
+With Mayfly, ₹7,200.
+
+01:59.550 --> 02:01.100
+Roughly 80% less.
+
+02:01.250 --> 02:03.300
+It's built for any team
+shipping on GitHub:
+
+02:03.300 --> 02:08.800
+agencies, SaaS startups, DevOps teams,
+QA, and enterprise engineering groups.
+
+02:09.300 --> 02:13.200
+Agencies can send clients an isolated
+review link for every feature.
+
+02:13.400 --> 02:17.000
+Others do previews too, but Vercel
+needs projects hosted there,
+
+02:17.000 --> 02:20.800
+Render needs a paid plan,
+and Northflank bills in dollars.
+
+02:21.350 --> 02:24.600
+Mayfly runs your own Dockerfile
+and bills in rupees.
+
+02:25.250 --> 02:27.950
+Pricing: free for
+30 awake hours a month,
+
+02:27.950 --> 02:31.500
+then ₹5 per awake hour,
+billed by the second.
+
+02:32.000 --> 02:33.600
+Enterprise is custom.
+
+02:34.200 --> 02:36.100
+These are demo prices for now.
+
+02:37.400 --> 02:40.900
+To grow, we start with direct outreach
+to engineering teams,
+
+02:40.900 --> 02:44.100
+developer communities,
+and a Product Hunt launch.
+
+02:44.700 --> 02:48.000
+Phase 1 is built,
+and pilot customers are next.
+
+02:49.250 --> 02:50.400
+Build.
+
+02:50.550 --> 02:51.900
+Preview.
+
+02:52.050 --> 02:53.300
+Sleep.
+
+02:53.450 --> 02:54.800
+Repeat.
+
+02:54.950 --> 02:56.200
+That's Mayfly.
+
+02:56.750 --> 03:00.000
+Preview smarter, ship faster, spend less.
+
+03:00.650 --> 03:01.900
+Thank you.

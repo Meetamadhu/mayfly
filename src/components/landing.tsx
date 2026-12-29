@@ -2,19 +2,17 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
-import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, INSTAGRAM_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useSiteLabels } from "@/components/site-labels";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
 import { mediaUrl } from "@/lib/rich-text";
-import { HOURLY_RATES, PLAN_IDS, PLANS, estimateBill, formatRupees } from "@/lib/plans";
+import { PLAN_IDS, PLANS } from "@/lib/plans";
 import { PlanCardDetails } from "@/components/plan-card";
-import { Words, useLandingMotion } from "@/components/landing-motion";
-
-/** The example on the home page: 40 pull requests a month, Standard, 3 awake hours each, open 4 days. */
-const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, daysOpen: 4 };
+import { PreviewDemo, liveDemoHref } from "@/components/preview-demo";
+import { HomeEstimate } from "@/components/home-estimate";
+import { useLandingMotion } from "@/components/landing-motion";
 
 /**
  * The public home page from the design: a top bar, the headline, a picture of the Previews page in a browser
@@ -22,26 +20,20 @@ const EXAMPLE = { pullRequests: 40, size: "standard" as const, hoursAwake: 3, da
  * and the questions people ask first.
  */
 
-const STATES: { tone: string; glyph: string; title: string; text: string }[] = [
-  { tone: "building", glyph: "building", title: "Building", text: "A pull request opens. Mayfly builds it and posts one link on the PR." },
-  { tone: "awake", glyph: "awake", title: "Awake", text: "Reviewers click the link and see the change running in seconds." },
-  { tone: "asleep", glyph: "asleep", title: "Asleep", text: "When nobody has visited for a while, the preview stops. Nothing runs, nothing bills." },
-  { tone: "removed", glyph: "failed", title: "Removed", text: "Merge or close the PR and the preview is deleted for you." },
+const STATES: { tone: string; title: string; text: string }[] = [
+  { tone: "building", title: "Building", text: "A pull request opens. Mayfly builds it and posts one link on the PR." },
+  { tone: "awake", title: "Awake", text: "Reviewers click the link and see the change running in seconds." },
+  { tone: "asleep", title: "Asleep", text: "When nobody has visited for a while, the preview stops. Nothing runs, nothing bills." },
+  { tone: "removed", title: "Removed", text: "Merge or close the PR and the preview is deleted for you." },
 ];
 
-const LIFE: { state: "build" | "awake" | "asleep"; share: number }[] = [
-  { state: "build", share: 3 },
+const LIFE: { state: "building" | "awake" | "asleep"; share: number }[] = [
+  { state: "building", share: 3 },
   { state: "awake", share: 12 },
   { state: "asleep", share: 52 },
   { state: "awake", share: 9 },
   { state: "asleep", share: 24 },
 ];
-
-/** Grid columns for the timeline labels: each label starts at its tick, the last one ends at the right edge. */
-function momentColumns() {
-  const starts = MOMENTS.slice(0, -1).map((moment) => moment.at);
-  return starts.map((at, i) => `minmax(0, ${(starts[i + 1] ?? 100) - at}fr)`).join(" ");
-}
 
 const MOMENTS: { at: number; when: string; what: string }[] = [
   { at: 0, when: "Mon 10:02", what: "Pull request #42 opens and is built in 14\u00a0s" },
@@ -221,6 +213,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   const serviceCards = content.services.filter((item) => item.published !== false).slice(0, 3);
   const customTitle = typeof home.title === "string" && home.title !== DEFAULT_HOME_TITLE ? home.title : null;
   const [live, setLive] = useState<Live>(null);
+  const [demoHref, setDemoHref] = useState(() => liveDemoHref(null));
   const [signedIn, setSignedIn] = useState(false);
   // A signed-in user (not an admin) gets "Your previews" in place of Sign in / Sign up.
   const [userSignedIn, setUserSignedIn] = useState(false);
@@ -239,6 +232,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       .then((body) => {
         if (cancelled || !body?.summary) return;
         setLive({ up: Number(body.summary.live) || 0, awake: Number(body.summary.awake) || 0 });
+        setDemoHref(liveDemoHref(body));
       })
       .catch(() => {});
     fetch("/api/admin/session", { credentials: "include", cache: "no-store" })
@@ -352,6 +346,14 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               )}
             </div>
             <div className="lp-hero-actions">
+              <div className="lp-cta">
+                <a className="lp-btn lp-btn-lg" href={startHref}>
+                  Start free
+                </a>
+                <a className="lp-btn-ghost lp-btn-lg" href="#demo">
+                  Try the demo
+                </a>
+              </div>
               <button ref={watchRef} type="button" className="lp-video-link lp-hero-watch" onClick={() => setVideoOpen(true)}>
                 <span className="lp-video-link-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
@@ -360,14 +362,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 </span>
                 Watch Mayfly in 3 minutes
               </button>
-              <div className="lp-cta">
-                <a className="lp-btn lp-btn-lg" href={startHref}>
-                  Start free
-                </a>
-                <a className="lp-btn-ghost lp-btn-lg" href="#how">
-                  See how it works
-                </a>
-              </div>
             </div>
             <ul className="lp-hero-facts">
               {usps.map((usp) => (
@@ -380,19 +374,14 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
 
       <div className="lp-band lp-band-how">
         <section className="lp-section" id="how" aria-labelledby="lp-how-title">
-          <p className="lp-kicker">Four states, four colours</p>
-          <h2 id="lp-how-title"><Words text="How it works" /></h2>
+          <p className="lp-kicker">From pull request to merge</p>
+          <h2 id="lp-how-title">How it works</h2>
           <ol className="lp-states">
             {STATES.map((state) => (
-              <li key={state.title} data-tone={state.tone}>
-                <span className="lp-step-num" aria-hidden="true">
-                  {STATES.indexOf(state) + 1}
-                </span>
-                <span className="lp-state-pill" data-tone={state.tone} aria-hidden="true">{state.title}</span>
-                <span className="act-icon" data-tone={state.glyph === "failed" ? "failed" : state.glyph} aria-hidden="true">
-                  <StateGlyph tone={state.glyph} />
-                </span>
-                <h3>{state.title}</h3>
+              <li key={state.title}>
+                <h3>
+                  <span className="lp-state-pill" data-tone={state.tone}>{state.title}</span>
+                </h3>
                 <p>{state.text}</p>
               </li>
             ))}
@@ -407,17 +396,16 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             >
               {LIFE.map((part, index) => (
                 <span key={index} data-life={part.state} style={{ flexGrow: part.share }}>
-                  <span className="visually-hidden">{part.state === "build" ? "Building" : part.state === "awake" ? "Awake" : "Asleep"}</span>
+                  <span className="visually-hidden">{part.state === "building" ? "Building" : part.state === "awake" ? "Awake" : "Asleep"}</span>
                 </span>
               ))}
               {MOMENTS.map((moment) => (
                 <i key={moment.what} className="lp-tick" style={{ left: `${moment.at}%` }} />
               ))}
             </div>
-            <ol className="lp-moments" style={{ ["--lp-moment-cols" as string]: momentColumns() }}>
-              {MOMENTS.map((moment, index) => (
-                // The last label shares the last column with the one before it, aligned to the right edge.
-                <li key={moment.what} style={{ ["--lp-moment-col" as string]: Math.min(index + 1, MOMENTS.length - 1) }}>
+            <ol className="lp-moments">
+              {MOMENTS.map((moment) => (
+                <li key={moment.what}>
                   <span className="lp-when">{moment.when}</span>
                   <span>{moment.what}</span>
                 </li>
@@ -425,7 +413,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             </ol>
             <p className="lp-key">
               <span>
-                <i data-life="build" aria-hidden="true" /> Building
+                <i data-life="building" aria-hidden="true" /> Building
               </span>
               <span>
                 <i data-life="awake" aria-hidden="true" /> Awake
@@ -438,6 +426,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               </span>
             </p>
           </figure>
+          <PreviewDemo liveHref={demoHref} />
           <div className="lp-start" id="start">
             <h3>After you press Start free</h3>
             <ol>
@@ -464,7 +453,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       <section className="lp-proof" aria-labelledby="lp-proof-title">
         <div className="lp-proof-head">
           <p className="lp-kicker">What we offer</p>
-          <h2 id="lp-proof-title"><Words text="What Mayfly does" /></h2>
+          <h2 id="lp-proof-title">What Mayfly does</h2>
           <p className="lp-proof-lede">{vision}</p>
           <a className="lp-proof-more" href="/about">
             More about Mayfly <span aria-hidden="true">→</span>
@@ -481,7 +470,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                   <h3>{String(item.name ?? "")}</h3>
                   <p>{String(item.summary ?? "")}</p>
                   {price ? <p className="lp-service-price">{price}</p> : null}
-                  <a href={label === "Start free" ? startHref : href} aria-label={`${label}: ${String(item.name ?? "")}`}>
+                  <a className="lp-btn-ghost" href={label === "Start free" ? startHref : href} aria-label={`${label}: ${String(item.name ?? "")}`}>
                     {label}
                   </a>
                 </li>
@@ -629,32 +618,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       <div className="lp-band lp-band-plans">
         <section className="lp-section" id="plans" aria-labelledby="lp-plans-title">
           <p className="lp-kicker">Plans</p>
-          <h2 id="lp-plans-title"><Words text="Pay for the hours someone is looking." /></h2>
-          <div className="lp-est-grid" id="estimate">
-            <div className="lp-est-col">
-            <h3 className="lp-includes-title">Example estimate — illustrative, not a quote</h3>
-            <div className="lp-est-card">
-              <div className="lp-est-row">
-                <span>Mayfly · Pay as you go</span>
-                <strong>{formatRupees(estimateBill(EXAMPLE).mayfly)} a month</strong>
-              </div>
-              <span className="lp-est-bar" aria-hidden="true">
-                <span style={{ width: `${Math.max(2, (estimateBill(EXAMPLE).mayfly / estimateBill(EXAMPLE).alwaysOn) * 100)}%` }} />
-              </span>
-              <div className="lp-est-row">
-                <span>Previews that never sleep</span>
-                <strong>{formatRupees(estimateBill(EXAMPLE).alwaysOn)} a month</strong>
-              </div>
-              <span className="lp-est-bar" data-kind="always" aria-hidden="true">
-                <span style={{ width: "100%" }} />
-              </span>
-              <p className="lp-est-foot">
-                Assumes {EXAMPLE.pullRequests} pull requests a month, {EXAMPLE.hoursAwake} awake hours each and {EXAMPLE.daysOpen} days open, on the Standard size at{" "}
-                {formatRupees(HOURLY_RATES.standard)} an awake hour. The Small size is {formatRupees(HOURLY_RATES.small)} an awake hour. Your numbers will differ.
-              </p>
-            </div>
-            </div>
-          </div>
+          <h2 id="lp-plans-title">Pay for the hours someone is looking.</h2>
+          <HomeEstimate />
           <ul className="pr-grid">
             {PLAN_IDS.map((id) => {
               const plan = PLANS[id];
@@ -701,7 +666,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
       <section className="lp-section lp-faq" id="faq" aria-labelledby="lp-faq-title">
         <div className="lp-faq-intro">
           <p className="lp-kicker">FAQ</p>
-          <h2 id="lp-faq-title"><Words text="Questions people ask first" /></h2>
+          <h2 id="lp-faq-title">Questions people ask first</h2>
           <p className="lp-faq-more">
             <a href="/faq">See all questions</a>
           </p>
@@ -720,7 +685,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         <div className="lp-final-copy">
           <div className="lp-final-head">
             <div className="lp-final-text">
-              <h2 id="lp-final-title"><Words text="Try Mayfly on one project. No card needed." /></h2>
+              <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
               <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
             </div>
             <div className="lp-final-actions">
@@ -730,8 +695,8 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               <a className="lp-btn-ghost lp-btn-lg" href="/contact?topic=demo">
                 Book a demo
               </a>
-              {process.env.NEXT_PUBLIC_LIVE_DEMO_URL ? (
-                <a className="lp-btn-ghost lp-btn-lg" href={process.env.NEXT_PUBLIC_LIVE_DEMO_URL}>
+              {demoHref ? (
+                <a className="lp-btn-ghost lp-btn-lg" href={demoHref}>
                   Open the live demo
                 </a>
               ) : null}
@@ -768,9 +733,9 @@ function HomeApp() {
         <div className="lp-getapp">
           <div className="lp-getapp-copy">
             <p className="lp-kicker">App</p>
-            <h2 id="lp-getapp-title"><Words text="Mayfly on your phone" /></h2>
+            <h2 id="lp-getapp-title">Mayfly on your phone</h2>
             <p>Open a preview, see which are awake or asleep, and keep one up for a demo, wherever you are.</p>
-            <a className="lp-btn lp-btn-lg lp-getapp-btn" href="/app">
+            <a className="lp-btn lp-btn-lg" href="/app">
               Get the app
             </a>
             <p className="lp-getapp-note">Android download, about 1 MB, and the steps for iPhone.</p>
@@ -807,7 +772,7 @@ function HomeClients({ site }: { site: PublicSite }) {
   return (
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       <p className="lp-kicker">Clients and partners</p>
-      <h2 id="lp-clients-title"><Words text="Teams we work with" /></h2>
+      <h2 id="lp-clients-title">Teams we work with</h2>
       <ul className="ws-grid ws-logos" tabIndex={clients.length > 1 ? 0 : undefined} aria-label="Clients and partners">
         {clients.map((client) => (
           <li key={client.id} className="ws-card ws-logo-card">
@@ -856,9 +821,7 @@ function HomeQuotes({ site }: { site: PublicSite }) {
   return (
     <section className="lp-section lp-quotes" aria-labelledby="lp-quotes-title">
       <p className="lp-kicker">Testimonials</p>
-      <h2 id="lp-quotes-title">
-        <Words text="Real stories from people like you." />
-      </h2>
+      <h2 id="lp-quotes-title">Real stories from people like you.</h2>
       <div className="lp-ticker" data-moving={moving ? "1" : undefined} data-paused={paused ? "1" : undefined}>
         {rows.map((row, r) => (
           <div key={r} className="lp-ticker-row" data-reverse={r === 1 ? "1" : undefined}>
@@ -916,26 +879,34 @@ function QuoteSlide({ item, copy = false }: { item: HomeQuote; copy?: boolean })
   );
 }
 
-/** Primary header links. About us opens a menu of every company page. */
-export const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About us" },
-  { href: "/services", label: "Services" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/docs", label: "Docs" },
-  { href: "/faq", label: "FAQs" },
+type MenuLink = { href: string; label: string; text: string };
+
+/** The header reads Product, Pricing, Docs, Company. The logo goes home. */
+const PRODUCT_LINKS: MenuLink[] = [
+  { href: "/#how", label: "How it works", text: "From pull request to preview" },
+  { href: "/#demo", label: "Try the demo", text: "Wake a preview in your browser" },
+  { href: "/services", label: "Features and setup", text: "What Mayfly offers, with setup help" },
+  { href: "/app", label: "Mobile app", text: "Check previews from your phone" },
+  { href: "/faq", label: "FAQs", text: "Answers to common questions" },
 ];
 
-/** The other company pages: in the header's Company menu, and in the Company group of the phone menu. */
-const COMPANY_LINKS = [
+/** The plain header links between the two menus. */
+export const NAV_LINKS = [
+  { href: "/pricing", label: "Pricing" },
+  { href: "/docs", label: "Docs" },
+];
+
+/** The company pages: in the header's Company menu, and in the Company group of the phone menu. */
+const COMPANY_LINKS: MenuLink[] = [
+  { href: "/about", label: "About us", text: "Why Mayfly exists" },
   { href: "/blog", label: "Blog", text: "Product news and updates" },
   { href: "/contact", label: "Contact us", text: "Write to the team" },
   { href: "/careers", label: "Careers", text: "Working at Mayfly" },
 ];
 
-/** Phone menu: the same pages as the header, in short groups. */
+/** Phone menu: the same pages as the header, in short groups. Home stays here, where the logo can be just its mark. */
 const MOBILE_GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
-  { title: "Pages", links: NAV_LINKS },
+  { title: "Product", links: [{ href: "/", label: "Home" }, ...PRODUCT_LINKS, ...NAV_LINKS] },
   {
     title: "Company",
     links: COMPANY_LINKS.map(({ href, label }) => ({ href, label })),
@@ -1025,7 +996,7 @@ export function SiteHeader({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  // The phone menu unfolds downwards and its links slide in one after another; closing folds it back up.
+  // The phone menu unfolds downwards; closing folds it back up.
   useLayoutEffect(() => {
     const panel = menuRef.current;
     if (!menuShown || !panel) {
@@ -1047,7 +1018,7 @@ export function SiteHeader({
       menuOpen
         ? [{ height: `${from}px` }, { height: `${full}px` }]
         : [{ height: `${reversing ? from : full}px`, opacity: 1 }, { height: "0px", opacity: 0.3 }],
-      { duration: menuOpen ? 420 : 280, easing: menuOpen ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" },
+      { duration: menuOpen ? 250 : 200, easing: menuOpen ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" },
     );
     foldRef.current = { fold, opening: menuOpen };
     fold.onfinish = () => {
@@ -1058,16 +1029,6 @@ export function SiteHeader({
         setMenuShown(false);
       }
     };
-    if (!menuOpen || reversing) return;
-    const rows = Array.from(panel.querySelectorAll<HTMLElement>("a, .lp-mobile-group")).filter((row) => row.offsetParent);
-    rows.forEach((row, index) => {
-      row.animate([{ opacity: 0, transform: "translate(-18px, 8px)" }, { opacity: 1, transform: "none" }], {
-        duration: 380,
-        delay: 60 + Math.min(index, 12) * 35,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "backwards",
-      });
-    });
   }, [menuOpen, menuShown]);
 
   function chooseTheme(next: "light" | "dark") {
@@ -1161,7 +1122,8 @@ export function SiteHeader({
                 <div key={group.title}>
                   <p className="lp-mobile-group">{group.title}</p>
                   {group.links
-                    .filter((link) => !(menuPages && (link.href === "/docs" || link.href === "/pricing")))
+                    // The app's own list above already has Docs.
+                    .filter((link) => !(menuPages && link.href === "/docs"))
                     .map((link) => {
                       const here = pagePath ?? "";
                       const currentPage = link.href === "/" ? here === "/" : here === link.href || here.startsWith(`${link.href}/`);
@@ -1211,7 +1173,7 @@ function useDropdown() {
 }
 
 /** A header menu of links. It opens on hover with a mouse, and on tap, Enter or keyboard focus otherwise. */
-function NavDropdown({ label, items, pagePath }: { label: string; items: { href: string; label: string; text: string }[]; pagePath?: string }) {
+function NavDropdown({ label, items, pagePath }: { label: string; items: MenuLink[]; pagePath?: string }) {
   const ref = useDropdown();
   const here = (href: string) => Boolean(pagePath) && (pagePath === href || Boolean(pagePath?.startsWith(`${href}/`)));
   // With a mouse the menu is already open on hover, so a click would only shut it again.
@@ -1241,7 +1203,15 @@ function NavDropdown({ label, items, pagePath }: { label: string; items: { href:
       </summary>
       <div className="lp-res-menu">
         {items.map((item) => (
-          <a key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined}>
+          <a
+            key={item.href}
+            href={item.href}
+            aria-current={here(item.href) ? "page" : undefined}
+            onClick={() => {
+              // A link to a part of this same page doesn't reload it, so the menu has to close itself.
+              if (ref.current) ref.current.open = false;
+            }}
+          >
             <strong>{item.label}</strong>
             <span>{item.text}</span>
           </a>
@@ -1265,6 +1235,7 @@ export function NavLinks({
 }) {
   return (
     <nav className="lp-menu" aria-label="Site">
+      <NavDropdown label="Product" items={PRODUCT_LINKS} pagePath={pagePath} />
       {NAV_LINKS.map((link) => {
         const here = pagePath ?? "";
         const isPage = link.href.startsWith("/") && link.href !== "/";
@@ -1291,9 +1262,21 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     title: "Product",
     links: [
       { href: "/#how", label: "How it works" },
-      { href: "/services", label: "Services" },
+      { href: "/services", label: "Features and setup" },
       { href: "/pricing", label: "Pricing" },
-      { href: "/app", label: "App" },
+      { href: "/pricing#calculator", label: "Estimate your bill" },
+      { href: "/app", label: "Mobile app" },
+    ],
+  },
+  {
+    title: "Docs",
+    links: [
+      { href: "/docs", label: "All docs" },
+      { href: "/docs/quickstart", label: "Quickstart" },
+      { href: "/docs/github-access", label: "GitHub access" },
+      { href: "/docs/supported-apps", label: "Supported apps" },
+      { href: "/docs/custom-domains", label: "Custom domains" },
+      { href: "/faq", label: "FAQs" },
     ],
   },
   {
@@ -1309,24 +1292,6 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     ],
   },
   {
-    title: "Guides",
-    links: [
-      { href: "/docs/quickstart", label: "Quickstart" },
-      { href: "/docs/supported-apps", label: "Supported apps" },
-      { href: "/docs/custom-domains", label: "Custom domains" },
-      { href: "/docs/teams", label: "Teams" },
-      { href: "/docs/chat-alerts", label: "Discord and Slack" },
-    ],
-  },
-  {
-    title: "Resources",
-    links: [
-      { href: "/docs", label: "Docs" },
-      { href: "/faq", label: "FAQs" },
-      { href: "/pricing#calculator", label: "Estimate your bill" },
-    ],
-  },
-  {
     title: "Account",
     links: [
       { href: "/signin", label: "Sign in" },
@@ -1335,13 +1300,11 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
   },
 ];
 
-const FOOTER_LEGAL: (typeof FOOTER_COLUMNS)[number] = {
-  title: "Legal",
-  links: [
-    { href: "/privacy", label: "Privacy Policy" },
-    { href: "/terms", label: "Terms of Service" },
-  ],
-};
+/** Beside the copyright, under every group. */
+const FOOTER_LEGAL = [
+  { href: "/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms of Service" },
+];
 
 const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }[] = [
   { href: "/board", label: "Your previews" },
@@ -1390,8 +1353,10 @@ function HeroVideo({ onClose }: { onClose: () => void }) {
           if (!document.fullscreenElement) onClose();
         }}
         aria-label="Mayfly in 3 minutes, a narrated video"
-      />
-      <button type="button" className="lp-hero-video-close" onClick={onClose}>
+      >
+        <track kind="captions" src="/media/mayfly-intro.en.vtt" srcLang="en" label="English" default />
+      </video>
+      <button type="button" className="lp-btn lp-hero-video-close" onClick={onClose}>
         Close video
       </button>
     </div>
@@ -1447,18 +1412,20 @@ export function LandingFooter(props: { signedIn?: boolean }) {
             </svg>
           </div>
           <nav className="lp-footer-cols" aria-label="Footer">
-            {/* Wide screens: six columns in one row. Narrower ones: Legal sits under Product. */}
-            <div className="lp-footer-pair">
-              <FooterGroup column={columns[0]} />
-              <FooterGroup column={FOOTER_LEGAL} />
-            </div>
-            {columns.slice(1).map((column) => (
+            {columns.map((column) => (
               <FooterGroup key={column.title} column={column} />
             ))}
           </nav>
         </div>
         <div className="lp-footer-bottom">
-          <p className="lp-footer-about">© {new Date().getFullYear()} Mayfly. All rights reserved.</p>
+          <div className="lp-footer-legal">
+            <p className="lp-footer-about">© {new Date().getFullYear()} Mayfly. All rights reserved.</p>
+            <nav aria-label="Legal">
+              {FOOTER_LEGAL.map((link) => (
+                <a key={link.href} href={link.href}>{link.label}</a>
+              ))}
+            </nav>
+          </div>
           <nav className="lp-footer-social" aria-label="Social">
             {/* No address set yet (such as the email): leave the icon out rather than show one that goes nowhere. */}
             {SOCIAL.filter((item) => item.href).map((item) => (
@@ -1475,7 +1442,56 @@ export function LandingFooter(props: { signedIn?: boolean }) {
           </nav>
         </div>
       </div>
+      <BackToTop />
     </footer>
+  );
+}
+
+/** A round button in the corner that returns to the top of the page, shown after scrolling down. */
+function BackToTop() {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const button = ref.current;
+    const row = button?.parentElement?.querySelector(".lp-footer-bottom");
+    if (!button || !row) return;
+    const update = () => {
+      setShown(window.scrollY > 500);
+      // Rise above the copyright and icons at the end of the page, so it never covers them. On phones they sit on
+      // the left and leave the corner free.
+      const stacked = window.matchMedia("(max-width: 640px)").matches;
+      const lift = stacked ? 0 : Math.max(0, window.innerHeight - row.getBoundingClientRect().top - 8);
+      button.style.setProperty("--lift", `${Math.round(lift)}px`);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="lp-top"
+      data-shown={shown ? "1" : undefined}
+      aria-label="Back to top"
+      title="Back to top"
+      onClick={() => {
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // The button hides at the top, so keyboard focus goes to the first link up there.
+        document.querySelector<HTMLElement>(".site-header .lp-brand")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+      </svg>
+    </button>
   );
 }
 

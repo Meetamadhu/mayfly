@@ -167,7 +167,7 @@ function Calculator() {
           suffix="hours"
           onChange={setHoursAwake}
         />
-        <Amount id="pc-days" label="Days each pull request stays open" hint="Only used to compare with previews that never sleep." value={daysOpen} min={1} max={30} step={1} suffix="days" onChange={setDaysOpen} />
+        <Amount id="pc-days" label="Days each pull request stays open" hint="Only used to compare with keeping previews awake the whole time." value={daysOpen} min={1} max={30} step={1} suffix="days" onChange={setDaysOpen} />
       </div>
 
       <div className="pc-result" aria-live="polite">
@@ -175,7 +175,7 @@ function Calculator() {
         <strong className="pc-total">{formatRupees(est.mayfly)}</strong>
         <span className="pc-result-sub">a month · {hours(est.awakeHours)} awake</span>
 
-        <div className="pc-compare" role="img" aria-label={`Mayfly ${formatRupees(est.mayfly)} against ${formatRupees(est.alwaysOn)} if previews never slept.`}>
+        <div className="pc-compare" role="img" aria-label={`Mayfly ${formatRupees(est.mayfly)} against ${formatRupees(est.alwaysOn)} if the same previews stayed awake the whole time at the same rate.`}>
           <div className="pc-row">
             <span>Mayfly</span>
             <span className="pc-track">
@@ -184,7 +184,7 @@ function Calculator() {
             <span className="pc-amount-out">{formatRupees(est.mayfly)}</span>
           </div>
           <div className="pc-row">
-            <span>Never sleeping</span>
+            <span>Always awake</span>
             <span className="pc-track">
               <span className="pc-fill" data-kind="always" style={{ width: est.alwaysOn > 0 ? "100%" : "0%" }} />
             </span>
@@ -195,10 +195,10 @@ function Calculator() {
         <p className="pc-saving">
           {est.saving > 0 ? (
             <>
-              You save <strong>{formatRupees(est.saving)}</strong> a month{percent > 0 ? ` (${percent}%)` : ""} because previews sleep when nobody is looking.
+              Sleeping cuts <strong>{percent}%</strong> of the running time. &quot;Always awake&quot; is hypothetical: the same previews kept awake the whole time at Mayfly&apos;s rate. It isn&apos;t another provider&apos;s price.
             </>
           ) : (
-            "No saving with these numbers: each preview is awake the whole time it's open."
+            "No time saved with these numbers: each preview is awake the whole time it's open."
           )}
         </p>
         {est.cappedHours !== null ? (
