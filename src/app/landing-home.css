@@ -129,7 +129,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
   & .lp-hero-grid .lp-hero-lead:has(.lp-title-line) { align-self: stretch; min-width: 0; }
   & .lp-hero-grid .lp-hero2 h1:has(.lp-title-line) { max-width: none; line-height: 1.1; }
   & .lp-hero-grid h1 .lp-title-line { display: block; text-wrap: balance; }
-  & .lp-hero-grid .lp-live-word { color: #0b1633; }
+  & .lp-hero-grid .lp-live-word { color: #0b1633; font-style: italic; padding-right: 0.1em; }
   & .lp-hero-grid .lp-sleep-word { color: var(--lh-muted); }
   & .lp-hero-grid .lp-hero-actions {
     display: flex;
@@ -906,6 +906,12 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & > :is(.lp-show, .lp-band-plans, .lp-band-how, .lp-band-getapp, .lp-faq) { padding-top: 0.5rem; }
     & .lp-hero-grid { width: calc(100% - 2rem); row-gap: 1.5rem; padding-top: 2.25rem; padding-bottom: 2.75rem; }
     & .lp-hero-grid .lp-badge { margin-bottom: 1.25rem; }
+    /* "A preview for every" stays on one line; very narrow phones shrink it just enough to fit. */
+    & .lp-hero-grid .lp-hero2 h1,
+    & .lp-hero-grid h1 { font-size: calc(clamp(34px, calc(20px + 3.2vw), 56px) - 2px); }
+    & .lp-hero-grid .lp-hero2 h1:has(.lp-title-lead) { container-type: inline-size; }
+    & .lp-hero-grid h1:has(.lp-title-lead) .lp-title-line { font-size: min(1em, 10.8cqi); }
+    & .lp-hero-grid h1 .lp-title-lead { display: block; white-space: nowrap; }
     & .lp-hero-grid .lp-hero-actions { margin-top: 0; }
     & .lp-hero-grid .lp-hero-facts { margin-top: 0; }
     & > .lp-final { padding-block: 2.5rem; margin-bottom: 2.5rem; }

@@ -12387,7 +12387,7 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 .lp-footer a:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 4px; }
 .lp-footer-cols { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; align-items: start; gap: 2.5rem 1rem; }
 .lp-footer-pair { display: contents; }
-.lp-footer-group { display: grid; align-content: start; justify-items: start; gap: 1rem; }
+.lp-footer-group { display: grid; align-content: start; justify-items: start; gap: 0.625rem; }
 .lp-footer-group h2 { margin: 0; color: #fff; font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: 0; }
 .lp-footer-group a { font-size: 0.9375rem; font-weight: 500; line-height: 1.3; }
 .lp-footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: 1.5rem; }
@@ -12397,7 +12397,7 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 .lp-footer .lp-footer-social a:hover { background: var(--mint); color: var(--footer-bg); }
 .lp-footer .lp-footer-social a:focus-visible { border-radius: 5px; }
 .lp-footer-social svg { width: 18px; height: 18px; }
-.lp-footer-word { align-self: end; z-index: -1; margin-top: 1.5rem; overflow: hidden; pointer-events: none; user-select: none; }
+.lp-footer-word { align-self: end; justify-self: center; width: calc(100% - 15px); z-index: -1; margin-top: 1.5rem; overflow: hidden; pointer-events: none; user-select: none; }
 .lp-footer-word svg { display: block; width: 100%; height: auto; overflow: hidden; }
 .lp-footer-word text { font-family: inherit; }
 @media (max-width: 980px) {
@@ -12409,7 +12409,7 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
   .lp-footer-pair { gap: 2rem; }
   .lp-footer-group { gap: 0; }
   .lp-footer-group h2 { margin-bottom: 0.5rem; font-size: 1.05rem; }
-  .lp-footer-group a { display: flex; align-items: center; min-width: 44px; min-height: 36px; }
+  .lp-footer-group a { display: flex; align-items: center; min-width: 44px; min-height: 30px; }
   .lp-footer-top > .lp-footer-cols { margin-bottom: 0.5rem; }
   .lp-footer-bottom { flex-direction: column; align-items: flex-start; margin-top: 2rem; }
   .lp-footer-about { font-size: 0.9rem; }

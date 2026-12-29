@@ -287,7 +287,10 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                 {customTitle ?? (
                   <>
                     <span className="lp-title-line">
-                      A <span className="lp-live-word">preview</span> for every pull request.
+                      <span className="lp-title-lead">
+                        A <span className="lp-live-word">preview</span> for every
+                      </span>{" "}
+                      pull request.
                     </span>{" "}
                     <span className="lp-title-line">
                       It <span className="lp-sleep-word">sleeps</span> when nobody&apos;s looking.
