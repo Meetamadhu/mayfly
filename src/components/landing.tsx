@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, INSTAGRAM_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
@@ -285,8 +285,12 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               <h1 id="lp-title">
                 {customTitle ?? (
                   <>
-                    A <span className="lp-live-word">preview</span> for every pull request. It <span className="lp-sleep-word">sleeps</span> when
-                    nobody&apos;s looking.
+                    <span className="lp-title-line">
+                      A <span className="lp-live-word">preview</span> for every pull request.
+                    </span>{" "}
+                    <span className="lp-title-line">
+                      It <span className="lp-sleep-word">sleeps</span> when nobody&apos;s looking.
+                    </span>
                   </>
                 )}
               </h1>
@@ -992,6 +996,10 @@ export function SiteHeader({
   const [fetched, setFetched] = useState({ admin: false, user: false });
   const who = session ?? fetched;
   const [menuOpen, setMenuOpen] = useState(false);
+  // The menu stays in the page while it folds away.
+  const [menuShown, setMenuShown] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const foldRef = useRef<{ fold: Animation; opening: boolean } | null>(null);
 
   useEffect(() => {
     setOwnTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -1027,6 +1035,51 @@ export function SiteHeader({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  // The phone menu unfolds downwards and its links slide in one after another; closing folds it back up.
+  useLayoutEffect(() => {
+    const panel = menuRef.current;
+    if (!menuShown || !panel) {
+      foldRef.current = null;
+      return;
+    }
+    const last = foldRef.current;
+    // Reversing halfway starts from wherever the panel is now.
+    const reversing = last !== null && last.opening !== menuOpen;
+    const from = reversing ? panel.getBoundingClientRect().height : 0;
+    last?.fold.cancel();
+    foldRef.current = null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!menuOpen) setMenuShown(false);
+      return;
+    }
+    const full = panel.getBoundingClientRect().height;
+    const fold = panel.animate(
+      menuOpen
+        ? [{ height: `${from}px` }, { height: `${full}px` }]
+        : [{ height: `${reversing ? from : full}px`, opacity: 1 }, { height: "0px", opacity: 0.3 }],
+      { duration: menuOpen ? 420 : 280, easing: menuOpen ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" },
+    );
+    foldRef.current = { fold, opening: menuOpen };
+    fold.onfinish = () => {
+      if (menuOpen) {
+        fold.cancel();
+        foldRef.current = null;
+      } else {
+        setMenuShown(false);
+      }
+    };
+    if (!menuOpen || reversing) return;
+    const rows = Array.from(panel.querySelectorAll<HTMLElement>("a, .lp-mobile-group")).filter((row) => row.offsetParent);
+    rows.forEach((row, index) => {
+      row.animate([{ opacity: 0, transform: "translate(-18px, 8px)" }, { opacity: 1, transform: "none" }], {
+        duration: 380,
+        delay: 60 + Math.min(index, 12) * 35,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "backwards",
+      });
+    });
+  }, [menuOpen, menuShown]);
+
   function chooseTheme(next: "light" | "dark") {
     if (onTheme) {
       onTheme(next);
@@ -1051,10 +1104,6 @@ export function SiteHeader({
             <MayflyMark className="lp-brand-mark" />
             <span>mayfly</span>
           </a>
-          {/* Phones: the theme switch sits beside the logo (the one with the other buttons is hidden there). */}
-          <div className="lp-nav-theme-mobile">
-            <ThemeToggle theme={theme} onChange={chooseTheme} />
-          </div>
         </div>
         <NavLinks current={current} offHome={offHome} onContactPage={onContactPage} pagePath={pagePath} />
         <div className="lp-nav-actions">
@@ -1079,58 +1128,61 @@ export function SiteHeader({
             aria-label={menuOpen ? "Close menu" : "Menu"}
             aria-expanded={menuOpen}
             aria-controls="lp-mobile-menu"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => {
+              setMenuShown(true);
+              setMenuOpen((open) => !open);
+            }}
           >
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h16" />
             </svg>
           </button>
         </div>
       </div>
-      {menuOpen ? (
-        <div id="lp-mobile-menu" className="lp-mobile-menu">
-          {menuPages}
-          <nav aria-label="Menu">
-            {MOBILE_GROUPS.map((group) => (
-              <div key={group.title}>
-                <p className="lp-mobile-group">{group.title}</p>
-                {group.links
-                  .filter((link) => !(menuPages && (link.href === "/docs" || link.href === "/pricing")))
-                  .map((link) => {
-                    const here = pagePath ?? "";
-                    const currentPage = link.href === "/" ? here === "/" : here === link.href || here.startsWith(`${link.href}/`);
-                    return (
-                      <a
-                        key={link.href}
-                        href={sectionHref(link.href)}
-                        aria-current={currentPage ? "page" : undefined}
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        {link.label}
-                      </a>
-                    );
-                  })}
-              </div>
-            ))}
-            {menuPages && (who.admin || who.user) ? null : (
-              <div>
-                <p className="lp-mobile-group">Account</p>
-                {who.admin ? (
-                  <a href="/admin">Admin</a>
-                ) : who.user ? (
-                  <a href="/board">Your previews</a>
-                ) : (
-                  <>
-                    <a href="/signin">Sign in</a>
-                    <a href="/signin?tab=signup">Sign up</a>
-                  </>
-                )}
-              </div>
-            )}
-          </nav>
-          <div className="lp-mobile-menu-row">
-            <span className="lp-mobile-menu-label">Theme</span>
-            <ThemeToggle theme={theme} onChange={chooseTheme} />
+      {menuShown ? (
+        <div ref={menuRef} className="lp-mobile-fold" inert={!menuOpen}>
+          <div id="lp-mobile-menu" className="lp-mobile-menu">
+            {menuPages}
+            <nav aria-label="Menu">
+              {MOBILE_GROUPS.map((group) => (
+                <div key={group.title}>
+                  <p className="lp-mobile-group">{group.title}</p>
+                  {group.links
+                    .filter((link) => !(menuPages && (link.href === "/docs" || link.href === "/pricing")))
+                    .map((link) => {
+                      const here = pagePath ?? "";
+                      const currentPage = link.href === "/" ? here === "/" : here === link.href || here.startsWith(`${link.href}/`);
+                      return (
+                        <a
+                          key={link.href}
+                          href={sectionHref(link.href)}
+                          aria-current={currentPage ? "page" : undefined}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          {link.label}
+                        </a>
+                      );
+                    })}
+                </div>
+              ))}
+              {menuPages && (who.admin || who.user) ? null : (
+                <div>
+                  <p className="lp-mobile-group">Account</p>
+                  {who.admin ? (
+                    <a href="/admin">Admin</a>
+                  ) : who.user ? (
+                    <a href="/board">Your previews</a>
+                  ) : (
+                    <>
+                      <a href="/signin">Sign in</a>
+                      <a href="/signin?tab=signup">Sign up</a>
+                    </>
+                  )}
+                </div>
+              )}
+            </nav>
           </div>
         </div>
       ) : null}
@@ -1350,7 +1402,7 @@ function markIntroSeen() {
 
 /**
  * The intro plays by itself once when the home page is opened or refreshed. When it ends, the product picture takes
- * its place with a play button, and the video only plays again when that button is pressed. Coming back to Home from
+ * its place, and the video only plays again from the "Watch Mayfly in 3 minutes" link. Coming back to Home from
  * another page starts on the picture, without downloading the video. Browsers may block sound until someone unmutes.
  * Reduced motion waits for Play. Old links to /#video still play it.
  */
@@ -1364,13 +1416,11 @@ function HeroVideo() {
   const [active, setActive] = useState(false);
   const [muted, setMuted] = useState(true);
   const [needsPlay, setNeedsPlay] = useState(false);
-  const [done, setDone] = useState(false);
 
   function showPicture() {
     finished.current = true;
     playing.current = false;
     markIntroSeen();
-    setDone(true);
     const video = videoRef.current;
     if (video) {
       video.loop = false;
@@ -1382,13 +1432,12 @@ function HeroVideo() {
     setNeedsPlay(false);
   }
 
-  /** "Watch the video" on the picture: back to the video, from the start, with sound. */
+  /** "Watch Mayfly in 3 minutes": back to the video, from the start, with sound. */
   function replay() {
     const video = videoRef.current;
     if (!video) return;
     finished.current = false;
     wrapRef.current?.parentElement?.removeAttribute("data-video");
-    setDone(false);
     try {
       video.currentTime = 0;
     } catch {}
@@ -1471,7 +1520,7 @@ function HeroVideo() {
       { threshold: [0] },
     );
     observer.observe(observed);
-    // The "Watch Mayfly in 3 minutes" link beside the picture (tablets) is a play button too.
+    // The "Watch Mayfly in 3 minutes" link beside the picture plays the video.
     function onWatchLink(event: MouseEvent) {
       if (!(event.target instanceof Element) || !event.target.closest('a[href="#video"]')) return;
       event.preventDefault();
@@ -1487,7 +1536,6 @@ function HeroVideo() {
   }, []);
 
   return (
-    <>
     <div className="lp-hero-video" id="video" ref={wrapRef} data-active={active ? "1" : undefined}>
       <video
         ref={videoRef}
@@ -1531,17 +1579,6 @@ function HeroVideo() {
         </button>
       ) : null}
     </div>
-    {done ? (
-      <button type="button" className="lp-hero-replay" onClick={replay}>
-        <span className="lp-hero-replay-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-            <path d="M8 5.5v13l10.5-6.5z" />
-          </svg>
-        </span>
-        Play video <small>3:02</small>
-      </button>
-    ) : null}
-    </>
   );
 }
 
@@ -1601,14 +1638,16 @@ export function LandingFooter(props: { signedIn?: boolean }) {
             ))}
           </nav>
         </div>
-        {/* Decoration: the name across the full width, fading into the background and cut off at the bottom. */}
+        {/* Decoration: the name across the full width, shading from mint into navy and fading into the background and cut off at the bottom. */}
         <div className="lp-footer-word" ref={wordRef} aria-hidden="true">
           <svg viewBox="50 0 3150 830" focusable="false">
             <defs>
               <linearGradient id="lp-footer-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="830">
                 <stop offset="0" stopColor="#c4f5e6" />
-                <stop offset="0.35" stopColor="#3ddbb0" stopOpacity="0.85" />
-                <stop offset="1" stopColor="#3ddbb0" stopOpacity="0.06" />
+                <stop offset="0.34" stopColor="#3ddbb0" stopOpacity="0.9" />
+                <stop offset="0.62" stopColor="#2a4fae" />
+                <stop offset="0.82" stopColor="#1a3072" />
+                <stop offset="1" stopColor="#0b1633" />
               </linearGradient>
             </defs>
             <text x="0" y="740" fontSize="1000" fontWeight="600" textLength="3200" lengthAdjust="spacingAndGlyphs" fill="url(#lp-footer-fade)">

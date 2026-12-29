@@ -115,12 +115,16 @@ html:root body .lp.lp-home.lp-home.lp-home {
     max-width: 14ch;
     margin: 0;
     color: var(--lh-ink);
-    font-size: clamp(1.9rem, 3.6vw, 45px);
+    font-size: calc(clamp(1.9rem, 3.6vw, 45px) - 3px);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
+  /* Each sentence of the default heading takes one line, sized down to fit the column (a sentence is about 15em wide). */
+  & .lp-hero-grid .lp-hero-lead:has(.lp-title-line) { align-self: stretch; min-width: 0; }
+  & .lp-hero-grid .lp-hero2 h1:has(.lp-title-line) { container-type: inline-size; max-width: none; font-size: 32px; line-height: 1.25; }
+  & .lp-hero-grid h1 .lp-title-line { display: block; white-space: nowrap; font-size: min(1em, 6.5cqi); }
   & .lp-hero-grid .lp-live-word { color: #0b1633; }
   & .lp-hero-grid .lp-sleep-word { color: var(--lh-muted); }
   & .lp-hero-grid .lp-hero-actions {
@@ -191,10 +195,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
     position: absolute;
     inset: 0;
     background: #0b1633;
-  }
-  & .lp-hero-replay {
-    background: rgba(11, 22, 51, 0.82);
-    color: #ffffff;
   }
 
   & .lp-btn,
@@ -855,6 +855,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & > .lp-proof > ul { margin-top: 1.25rem; }
     & .lp-hero-grid .lp-hero2 h1,
     & .lp-hero-grid h1 { max-width: none; }
+    & .lp-hero-grid .lp-hero2 h1:has(.lp-title-line) { font-size: 25px; }
     & .lp-band-how .lp-states,
     & .lp-band-plans .pr-grid,
     & .lp-includes,

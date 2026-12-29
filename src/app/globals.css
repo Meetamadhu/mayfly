@@ -8020,8 +8020,6 @@ html .lp-nav .theme-toggle button[aria-pressed="true"] { background: #3ddbb0; co
 .lp-mobile-menu nav { display: grid; }
 .lp-mobile-menu nav a { display: flex; align-items: center; min-height: 48px; padding: 0 0.25rem; border-bottom: 1px solid #1c2a44; color: #e6edf7; font-weight: 600; text-decoration: none; }
 .lp-mobile-menu nav a:hover { color: #3ddbb0; }
-.lp-mobile-menu-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.lp-nav .lp-mobile-menu .theme-toggle { display: flex !important; }
 @media (min-width: 1100px) { .lp-mobile-menu { display: none; } }
 
 
@@ -8967,15 +8965,7 @@ a.pv-state-btn { text-decoration: none; display: inline-flex; align-items: cente
 .lp-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 .lp-final .lp-btn-ghost { border-color: rgba(255, 255, 255, 0.22); background: transparent; color: #fff; }
 .lp-final .lp-btn-ghost:hover { border-color: rgba(255, 255, 255, 0.5); }
-/* Phones: theme switch beside the logo, not inside the menu. */
 .lp-nav-start { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-.lp-nav-theme-mobile { display: none; }
-@media (max-width: 760px) {
-  .lp-nav-theme-mobile { display: flex; }
-  .site-header .lp-nav-theme-mobile .theme-toggle { display: flex !important; height: 48px; align-items: center; }
-  .site-header .lp-nav-theme-mobile .theme-toggle button { min-width: 44px; min-height: 44px; padding: 0 0.5rem; }
-  .site-header .lp-mobile-menu-row { display: none; }
-}
 
 /* Preview viewer: a navy top bar in both themes, like the docs bar and the app sidebar. Its own colours are
    swapped for navy ones here, so the heading, buttons and Home link read light on dark. */
@@ -10459,14 +10449,6 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
 .lp-video-dialog video { width: 100%; height: 100%; border-radius: 10px; background: #000; }
 .lp-band-how .lp-who-note { margin-top: 1.75rem; }
 
-/* Phones: the theme switch moves from beside the logo into the menu, so the header has room. */
-@media (max-width: 760px) {
-  .site-header .lp-nav-theme-mobile { display: none; }
-  .site-header .lp-mobile-menu-row { display: flex; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-  .site-header .lp-mobile-menu-row .theme-toggle { display: flex !important; }
-  .site-header .lp-mobile-menu-row .theme-toggle button { min-width: 44px; min-height: 44px; }
-}
-.lp-mobile-menu-label { color: #c0cbe0; font-weight: 600; }
 .lp-mobile-group { margin: 0.85rem 0 0; padding: 0.35rem 0.25rem 0; color: #8aa0c0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .lp-mobile-menu nav > div:first-child .lp-mobile-group { margin-top: 0; }
 .lp-mobile-menu nav a[aria-current="page"] { color: #3ddbb0; }
@@ -10486,7 +10468,11 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
 .lp-nav .theme-toggle[data-single] button { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border-radius: 999px; color: #e2eaf6; }
 .lp-nav .theme-toggle[data-single] button:hover { background: #16233f; color: #3ddbb0; }
 .lp-nav .theme-toggle[data-single] button:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 2px; }
-.lp-nav .lp-mobile-menu .theme-toggle[data-single] { width: 44px; height: 44px; }
+/* Phones: the same theme button stays in the header, beside the menu button and the same size as it. */
+@media (max-width: 760px) {
+  .site-header .lp-nav-actions .theme-toggle[data-single] { display: flex; flex: none; width: 44px; height: 44px; }
+  .site-header .lp-account-dd { display: none; }
+}
 
 /* Sign in and Sign up in one dropdown. */
 .lp-account-dd { position: relative; }
@@ -12070,19 +12056,6 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 /* The currency note's Contact us link on the dark Pricing header was dark green on navy (contrast 2.45). */
 .pr-ws-hero .lp-currency-note a { color: #3ddbb0; }
 
-/* Home intro (Dec 2026): it plays once when the page opens, then the picture shows with this button to play it again. */
-.lp .lp-hero-grid .lp-hero-replay { grid-area: 1 / 1; }
-.lp-hero-replay {
-  position: relative; z-index: 3; align-self: end; justify-self: start; margin: 0.7rem;
-  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 1rem 0.4rem 0.4rem;
-  border: 0; border-radius: 999px; background: rgba(7, 26, 22, 0.9); color: #fff; line-height: 1.2;
-  font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 24px rgba(7, 26, 22, 0.3);
-}
-.lp-hero-replay small { color: #b9cbc5; font-weight: 600; }
-.lp-hero-replay-icon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding-left: 2px; border-radius: 999px; background: #3ddbb0; color: #06281f; }
-.lp-hero-replay:hover .lp-hero-replay-icon { transform: scale(1.06); }
-.lp-hero-replay:focus-visible { outline: 3px solid #3ddbb0; outline-offset: 2px; }
-
 /* Your account (Dec 2026): delete-your-account card, kept quiet until opened. */
 .ac-self-delete h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
 .ac-self-delete .np-secondary.ac-self-delete-open { color: var(--danger); }
@@ -12452,3 +12425,22 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 .dc .dc-figure-frame img { display: block; width: 100%; height: auto; cursor: zoom-in; }
 .dc .dc-figure-frame[data-zoomed] { max-height: 75vh; overflow: auto; overscroll-behavior: contain; }
 .dc .dc-figure-frame[data-zoomed] img { width: max(180%, 1400px); max-width: none; cursor: zoom-out; }
+
+/* ═════════ Phone menu motion ═════════
+   The three lines of the menu button turn into a cross, and the panel unfolds below the bar. The panel scrolls
+   by itself when it is taller than the screen, so its last links stay within reach. */
+.lp-menu-btn { transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.15s ease; }
+.lp-menu-btn:active { transform: scale(0.92); }
+.lp-menu-btn[aria-expanded="true"] { border-color: #3ddbb0; background: rgba(61, 219, 176, 0.1); color: #3ddbb0; }
+.lp-menu-btn path { transform-box: fill-box; transform-origin: center; transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.5, 1), opacity 0.2s ease; }
+.lp-menu-btn[aria-expanded="true"] path:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+.lp-menu-btn[aria-expanded="true"] path:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.lp-menu-btn[aria-expanded="true"] path:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+.lp-mobile-fold { max-height: calc(100dvh - 81px); overflow: hidden auto; overscroll-behavior: contain; }
+@media (max-width: 560px) { .lp-mobile-fold { max-height: calc(100dvh - 64px); } }
+@media (min-width: 1100px) { .lp-mobile-fold { display: none; } }
+.lp-mobile-menu nav a { transition: color 0.2s ease, padding-left 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.lp-mobile-menu nav a:is(:hover, :active, :focus-visible) { padding-left: 0.75rem; color: #3ddbb0; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-menu-btn, .lp-menu-btn path, .lp-mobile-menu nav a { transition: none; }
+}
