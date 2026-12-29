@@ -9,7 +9,7 @@ import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
 import { USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { mediaUrl } from "@/lib/rich-text";
 import { SHARE_IMAGE } from "@/lib/social";
-import { EXAMPLE_CLIENTS, EXAMPLE_REVIEWS } from "@/lib/site-examples";
+import { ROLE_USES, TEAM_USES, type UseCase } from "@/lib/use-cases";
 import { loadSite } from "@/lib/site-store";
 import { loadState } from "@/lib/store";
 import {
@@ -144,12 +144,12 @@ async function Empty({ collection, children }: { collection?: CollectionKey; chi
   );
 }
 
-/** Above the labelled examples on Clients and Testimonials: says they are examples, with the publish hint for editors. */
-async function ExamplesNote({ collection, children }: { collection: CollectionKey; children: ReactNode }) {
+/** Above the use cases on Clients and Testimonials: says there are no entries yet, with the publish hint for editors. */
+async function UseCasesNote({ collection, children }: { collection: CollectionKey; children: ReactNode }) {
   const place = PUBLISH[collection];
   const hint = Boolean(place && (await canPublish(collection)));
   return (
-    <div className="ws-examples-note">
+    <div className="ws-uses-note">
       <p>{children}</p>
       {hint && place ? (
         <p>
@@ -825,22 +825,57 @@ function monogram(name: string) {
   return (words.slice(0, 2).map((word) => [...word][0]).join("") || "?").toUpperCase();
 }
 
+/** What Clients and Testimonials say about themselves while they show use cases instead of real entries. */
+const USE_CASE_PAGES = {
+  clients: {
+    title: "Who Mayfly is for",
+    intro: "The kinds of teams that can use it, and what for.",
+    description: "How startups, agencies, product teams and side projects can use Mayfly.",
+  },
+  testimonials: {
+    title: "What you can do with Mayfly",
+    intro: "How each person on a team can use a preview.",
+    description: "How developers, designers, testers, product managers and clients can use Mayfly's previews.",
+  },
+};
+
 /**
- * While a page shows only made-up examples, its starting introduction ("The teams we work with") isn't true yet, so
- * another line takes its place. An introduction written in Admin is kept as it is.
+ * The page's own words, except that starting text about clients or reviews ("What our customers say") isn't true
+ * until there is one, so the use case wording takes its place. Anything written in Admin is kept as it is.
  */
-function examplesIntro(key: "clients" | "testimonials", page: Record<string, unknown>, intro: string) {
-  return text(page.intro) === text(defaultPages()[key].intro) ? { ...page, intro } : page;
+function pageWords(site: PublicSite, key: PageKey): Record<string, unknown> {
+  const page = site.pages[key];
+  if ((key !== "clients" && key !== "testimonials") || site[key].length) return page;
+  const start = defaultPages()[key];
+  const words = Object.entries(USE_CASE_PAGES[key]).filter(([field]) => text(page[field]) === text(start[field]));
+  return { ...page, ...Object.fromEntries(words) };
+}
+
+function UseCases({ items }: { items: UseCase[] }) {
+  return (
+    <ul className="ws-grid ws-uses">
+      {items.map((item) => (
+        <li key={item.title} className="ws-card ws-use">
+          <h2>{item.title}</h2>
+          <p>{item.text}</p>
+          <a href={item.href}>
+            {item.feature}
+            <span className="visually-hidden"> ({item.title})</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function ClientsPage({ site }: { site: PublicSite }) {
-  const page = site.clients.length ? site.pages.clients : examplesIntro("clients", site.pages.clients, "The kinds of teams Mayfly is for.");
+  const page = pageWords(site, "clients");
   const groups = Object.keys(KIND_TITLES)
     .map((kind) => ({ kind, items: site.clients.filter((c) => (text(c.kind) || "client") === kind) }))
     .filter((group) => group.items.length);
   return (
     <SiteFrame page="clients">
-      <PageHero page={page} kicker="Clients and partners" />
+      <PageHero page={page} kicker={site.clients.length ? "Clients and partners" : "Use cases"} />
       <div className="ws-body">
         {groups.length ? (
           groups.map((group) => (
@@ -879,23 +914,11 @@ export function ClientsPage({ site }: { site: PublicSite }) {
             </section>
           ))
         ) : (
-          <section className="ws-section" aria-label="Example companies">
-            <ExamplesNote collection="clients">
-              We&apos;re adding the teams we work with. These companies are examples, and yours could be the first real one here. Interested in
-              working together? <a href="/contact">Become a client or partner</a>
-            </ExamplesNote>
-            <ul className="ws-grid ws-logos">
-              {EXAMPLE_CLIENTS.map((item) => (
-                <li key={item.name} className="ws-card ws-logo-card">
-                  <p className="lp-example">Example</p>
-                  <span className="ws-logo ws-logo-initial" aria-hidden="true">
-                    {monogram(item.name)}
-                  </span>
-                  <h3>{item.name}</h3>
-                  <p>{item.blurb}</p>
-                </li>
-              ))}
-            </ul>
+          <section className="ws-section" aria-label="Use cases by team">
+            <UseCasesNote collection="clients">
+              Mayfly is in early access. Clients and partners will be listed here as they join. <a href="/contact">Become the first</a>
+            </UseCasesNote>
+            <UseCases items={TEAM_USES} />
           </section>
         )}
         <Cta title="Partner with us" text="Agencies, cloud providers and dev-tool makers: let's talk about working together." />
@@ -924,16 +947,14 @@ export function QuoteCard({ item }: { item: Item }) {
 }
 
 export function TestimonialsPage({ site }: { site: PublicSite }) {
-  const page = site.testimonials.length
-    ? site.pages.testimonials
-    : examplesIntro("testimonials", site.pages.testimonials, "How teams could use Mayfly.");
+  const page = pageWords(site, "testimonials");
   // Samples never count toward the average.
   const rated = site.testimonials.filter((t) => typeof t.rating === "number" && t.sample !== true);
   const average = rated.length ? rated.reduce((sum, t) => sum + Number(t.rating), 0) / rated.length : 0;
   const stories = site.testimonials.filter((t) => text(t.story));
   return (
     <SiteFrame page="testimonials">
-      <PageHero page={page} kicker="Testimonials">
+      <PageHero page={page} kicker={site.testimonials.length ? "Testimonials" : "Use cases"}>
         {rated.length ? (
           <p className="ws-average">
             <strong>{average.toFixed(1)}</strong> out of 5 from {rated.length} {rated.length === 1 ? "review" : "reviews"}
@@ -948,25 +969,11 @@ export function TestimonialsPage({ site }: { site: PublicSite }) {
             ))}
           </div>
         ) : (
-          <section className="ws-section" aria-label="Example reviews">
-            <ExamplesNote collection="testimonials">
-              Customer stories are on their way. These reviews are examples until our first customers write theirs. Using Mayfly?{" "}
-              <a href="/contact">Write the first review</a>
-            </ExamplesNote>
-            <div className="ws-grid ws-quotes">
-              {EXAMPLE_REVIEWS.map((item) => (
-                <figure key={item.name} className="ws-card ws-quote">
-                  <p className="lp-example">Example</p>
-                  <blockquote>“{item.quote}”</blockquote>
-                  <figcaption>
-                    <span>
-                      <strong>{item.name}</strong>
-                      <small>{item.role}</small>
-                    </span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+          <section className="ws-section" aria-label="Use cases by role">
+            <UseCasesNote collection="testimonials">
+              Mayfly is in early access, so there are no customer reviews yet. Using it already? <a href="/contact">Write the first review</a>
+            </UseCasesNote>
+            <UseCases items={ROLE_USES} />
           </section>
         )}
         {stories.length ? (
@@ -1088,7 +1095,7 @@ export function LegalPage({ site, which }: { site: PublicSite; which: LegalKey }
 
 /** `tabTitle` names the page in the browser tab and in search when its heading is a sentence. */
 export function pageMeta(site: PublicSite, key: PageKey, fallbackTitle: string, tabTitle?: string) {
-  const page = site.pages[key];
+  const page = pageWords(site, key);
   const title = `${tabTitle || text(page.title) || fallbackTitle} · Mayfly`;
   // An introduction the page no longer shows shouldn't turn up in search results either.
   const intro = pageFields(key).some((field) => field.key === "intro") ? text(page.intro) : "";
