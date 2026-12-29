@@ -13,9 +13,9 @@ const COUNT_FROM = 1600;
 const REPLY_TIME = "2 working days";
 
 /** Optional: the chosen topic is added as the message's first line, so the team sees it on the Messages page. */
-const TOPICS = ["Team pilot", "Setup help", "Pricing", "Something broke", "Other"];
+const TOPICS = ["Book a demo", "Sales", "Team pilot", "Setup help", "Pricing", "Something broke", "Other"];
 /** Links can open the form with a topic chosen: /contact?topic=setup. */
-const TOPIC_LINKS: Record<string, string> = { setup: "Setup help" };
+const TOPIC_LINKS: Record<string, string> = { setup: "Setup help", sales: "Sales", demo: "Book a demo" };
 
 /**
  * The Contact us form: name, email and message, sent to this Mayfly server for its admins to read on the Messages
@@ -25,7 +25,7 @@ export function ContactForm({ topicLink }: { topicLink?: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [topic, setTopic] = useState<string | null>((topicLink && TOPIC_LINKS[topicLink]) || null);
+  const [topic, setTopic] = useState<string | null>((topicLink && Object.hasOwn(TOPIC_LINKS, topicLink) && TOPIC_LINKS[topicLink]) || null);
   // Hidden from people; bots that fill in every field fill this in too.
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);

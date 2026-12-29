@@ -9804,8 +9804,9 @@ html[data-theme="dark"] .bl-mode[data-mode="live"] { color: #a7f3d0; }
 .bl-gate { align-items: flex-start; gap: 0.75rem; max-width: 36rem; padding: 1.35rem 1.4rem; }
 .bl-gate h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
 .bl-gate p { margin: 0; color: var(--muted); line-height: 1.5; }
-.bl-gate-go { background: #f5892a; border-color: #f5892a; color: #2b1300; font-weight: 700; }
-.bl-gate-go:hover { background: #ffa04a; border-color: #ffa04a; color: #2b1300; }
+.bl-gate-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.bl-gate .bl-gate-go { background: #3ddbb0; border-color: #3ddbb0; color: #04130f; font-weight: 700; }
+.bl-gate .bl-gate-go:hover { background: #5fe6c2; border-color: #5fe6c2; color: #04130f; }
 .bl-card { border-radius: 16px; padding: 1.15rem 1.25rem; }
 .bl-head h2 { font-size: 1.08rem; letter-spacing: -0.02em; }
 .bl-stmt { gap: 0.7rem; }
@@ -10471,20 +10472,15 @@ html:not([data-theme="dark"]) .lp { --muted: #475569; }
 /* Phones: the same theme button stays in the header, beside the menu button and the same size as it. */
 @media (max-width: 760px) {
   .site-header .lp-nav-actions .theme-toggle[data-single] { display: flex; flex: none; width: 44px; height: 44px; }
-  .site-header .lp-account-dd { display: none; }
 }
 
-/* Sign in and Sign up in one dropdown. */
-.lp-account-dd { position: relative; }
-.lp-account-dd > summary { gap: 0.35rem; list-style: none; cursor: pointer; }
-.lp-account-dd > summary::-webkit-details-marker { display: none; }
-.lp-account-dd > summary svg { transition: transform 0.15s ease; }
-.lp-account-dd[open] > summary svg { transform: rotate(180deg); }
-.lp-account-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; display: grid; min-width: 15rem; padding: 0.4rem; border: 1px solid #2a3b5e; border-radius: 12px; background: #0b1322; box-shadow: 0 18px 40px -12px rgba(2, 6, 24, 0.6); }
-.lp-account-menu a { display: grid; gap: 0.1rem; padding: 0.6rem 0.75rem; border-radius: 8px; color: #e2eaf6; text-decoration: none; }
-.lp-account-menu a span { color: #94a3b8; font-size: 0.82rem; }
-.lp-account-menu a:hover, .lp-account-menu a:focus-visible { background: #16233f; outline: none; }
-.lp-account-menu a:last-child strong { color: #3ddbb0; }
+/* Signed out: Start free and Sign in lead the phone menu. */
+.lp-mobile-menu nav.lp-mobile-account { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.5rem 0 0.25rem; }
+.lp-mobile-menu .lp-mobile-account a { justify-content: center; padding: 0 1rem; border: 1px solid #3a4d73; border-radius: 999px; color: #ffffff; }
+.lp-mobile-menu .lp-mobile-account a:is(:hover, :active, :focus-visible) { padding-left: 1rem; border-color: #3ddbb0; }
+.lp-mobile-menu .lp-mobile-account a.lp-mobile-start { border-color: #3ddbb0; background: #3ddbb0; color: #04130f; font-weight: 700; }
+.lp-mobile-menu .lp-mobile-account a.lp-mobile-start:is(:hover, :active) { border-color: #5fe6c2; background: #5fe6c2; }
+.lp-mobile-menu .lp-mobile-account a:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 /* Header: company pages under one Company menu. */
 .lp-res-dd { position: relative; height: 100%; }
@@ -12362,8 +12358,8 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
 .wa-app-mail button:disabled { opacity: 0.55; cursor: default; }
 
 /* ═════════ Site footer (Dec 2026) ═════════
-   Navy in both themes. Evenly spread link columns, then the copyright beside the social icons, then the
-   name across the full width, fading into the background at the bottom edge. */
+   Navy in both themes. Evenly spread link columns with the name across the full width behind them, then the
+   copyright beside the social icons. */
 .lp-footer {
   --mint: #3ddbb0;
   --footer-bg: #0b1633;
@@ -12374,23 +12370,34 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   color: #e6edf8;
 }
 html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
-.lp-footer-wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding-top: 3.25rem; }
+.lp-footer-wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding-bottom: 2rem; }
+/* The links and the name share one cell, so the taller of the two sets its height. */
+.lp-footer-top { display: grid; grid-template-columns: minmax(0, 1fr); isolation: isolate; }
+.lp-footer-top > * { grid-area: 1 / 1; }
+/* A drop shadow lifts the white links off the name behind them. */
+.lp-footer-top > .lp-footer-cols {
+  align-self: center;
+  margin: 3.5rem 0 2rem;
+  color: #fff;
+  text-shadow: 1px 2px 1px #02050f, 0 3px 6px #000, 0 6px 14px rgba(0, 0, 0, 0.85), 0 0 20px rgba(2, 6, 18, 0.9);
+}
 .lp-footer a { color: inherit; text-decoration: none; transition: color 0.2s, background-color 0.2s; }
 .lp-footer a:hover { color: var(--mint); }
+.lp-footer .lp-footer-cols a:hover { color: #8ff0cf; }
 .lp-footer a:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 4px; }
 .lp-footer-cols { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; align-items: start; gap: 2.5rem 1rem; }
 .lp-footer-pair { display: contents; }
 .lp-footer-group { display: grid; align-content: start; justify-items: start; gap: 1rem; }
-.lp-footer-group h2 { margin: 0; color: #fff; font-size: 1.25rem; font-weight: 400; line-height: 1.2; letter-spacing: 0; }
-.lp-footer-group a { font-size: 0.875rem; font-weight: 400; line-height: 1.3; }
-.lp-footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: 2.75rem; }
+.lp-footer-group h2 { margin: 0; color: #fff; font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: 0; }
+.lp-footer-group a { font-size: 0.9375rem; font-weight: 500; line-height: 1.3; }
+.lp-footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: 1.5rem; }
 .lp-footer-about { margin: 0; font-size: 1rem; line-height: 1.3; }
 .lp-footer-social { display: flex; flex: none; flex-wrap: wrap; gap: 0.5rem; margin-right: 100px; }
 .lp-footer .lp-footer-social a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; background: #fff; color: var(--footer-bg); }
 .lp-footer .lp-footer-social a:hover { background: var(--mint); color: var(--footer-bg); }
 .lp-footer .lp-footer-social a:focus-visible { border-radius: 5px; }
 .lp-footer-social svg { width: 18px; height: 18px; }
-.lp-footer-word { margin-top: 1.75rem; overflow: hidden; pointer-events: none; user-select: none; }
+.lp-footer-word { align-self: end; z-index: -1; margin-top: 1.5rem; overflow: hidden; pointer-events: none; user-select: none; }
 .lp-footer-word svg { display: block; width: 100%; height: auto; overflow: hidden; }
 .lp-footer-word text { font-family: inherit; }
 @media (max-width: 980px) {
@@ -12403,7 +12410,8 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
   .lp-footer-group { gap: 0; }
   .lp-footer-group h2 { margin-bottom: 0.5rem; font-size: 1.05rem; }
   .lp-footer-group a { display: flex; align-items: center; min-width: 44px; min-height: 36px; }
-  .lp-footer-bottom { flex-direction: column; align-items: flex-start; margin-top: 2.5rem; }
+  .lp-footer-top > .lp-footer-cols { margin-bottom: 0.5rem; }
+  .lp-footer-bottom { flex-direction: column; align-items: flex-start; margin-top: 2rem; }
   .lp-footer-about { font-size: 0.9rem; }
   .lp-footer-social { margin-right: 0; }
   .lp-footer .lp-footer-social a { width: 36px; height: 36px; border-radius: 6px; }
@@ -12443,4 +12451,22 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 .lp-mobile-menu nav a:is(:hover, :active, :focus-visible) { padding-left: 0.75rem; color: #3ddbb0; }
 @media (prefers-reduced-motion: reduce) {
   .lp-menu-btn, .lp-menu-btn path, .lp-mobile-menu nav a { transition: none; }
+}
+
+/* ═════════ Website review, round 5 (Dec 2026) ═════════ */
+/* Clients and Testimonials before there are real entries. */
+.ws-examples-note { display: grid; gap: 0.5rem; margin-bottom: 0.5rem; color: var(--muted); line-height: 1.55; }
+.ws-examples-note p { margin: 0; }
+.ws-examples-note a { color: var(--brand-text); font-weight: 650; text-underline-offset: 3px; }
+/* Sign up: the Terms and Privacy links under the button. */
+.si-legal { text-align: center; line-height: 1.5; }
+.si-legal a { color: var(--brand-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+/* One column for the website: the logo, the content of every page and the footer start on the same line as Home. */
+@media (min-width: 701px) {
+  :root { --site-col: min(1160px, calc(100% - 2.5rem)); }
+  .lp-nav-inner,
+  .app-frame[data-site]:not([data-bare]) > .site-header .lp-nav-inner,
+  .lp-footer-wrap { width: var(--site-col); }
+  html:not([data-app="1"]) .board-app[data-site] .board-content:has(> :is(.pr-page, .ct-page, .ws-page, .lp-app-page, .dc-in-shell)) { width: var(--site-col); max-width: none; }
+  .board-content > :is(.pr-page, .ct-page, .ws-page, .lp-app-page) { width: 100%; max-width: none; }
 }

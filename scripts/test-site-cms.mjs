@@ -165,6 +165,10 @@ try {
     const menu = home.html.match(/<div class="lp-res-menu">[\s\S]*?<\/div>/)?.[0] ?? "";
     check(JSON.stringify([...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1])) === JSON.stringify(["/blog", "/contact", "/careers"]), "the header's Company menu links to the blog, Contact us and careers", menu.slice(0, 300));
   }
+  for (const [url, count] of [["/clients", 4], ["/testimonials", 8]]) {
+    const cards = [...(await page(url)).html.matchAll(/<(li|figure) class="ws-card ws-(?:logo-card|quote)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
+    check(cards.length === count && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), `every example card on ${url} says it is an example`, cards.length);
+  }
   check(home.html.includes("Become a client or partner") && home.html.includes("Write the first review"), "the home page invites the first client and review");
   check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
   const visible = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");

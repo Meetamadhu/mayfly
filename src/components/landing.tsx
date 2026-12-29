@@ -9,6 +9,7 @@ import { IntroPreviewCards } from "@/components/app-onboarding";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
 import { mediaUrl } from "@/lib/rich-text";
+import { EXAMPLE_CLIENTS, EXAMPLE_REVIEWS } from "@/lib/site-examples";
 import { HOURLY_RATES, PLAN_IDS, PLANS, estimateBill, formatRupees } from "@/lib/plans";
 import { PlanCardDetails } from "@/components/plan-card";
 import { Words, useLandingMotion } from "@/components/landing-motion";
@@ -589,12 +590,12 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                         Start free
                       </a>
                     ) : plan.id === "enterprise" ? (
-                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href="/contact">
+                      <a className="lp-btn-ghost lp-plan-cta pr-pick" href="/contact?topic=sales">
                         Contact sales
                       </a>
                     ) : (
-                      <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?tab=signup"}>
-                        {signedIn || userSignedIn ? "Choose this plan" : "Sign up"}
+                      <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?tab=signup&next=/pricing"}>
+                        Choose {plan.name}
                       </a>
                     )}
                   </div>
@@ -649,7 +650,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
               <a className="lp-btn lp-btn-lg" href={startHref}>
                 Start free
               </a>
-              <a className="lp-btn-ghost lp-btn-lg" href="/contact">
+              <a className="lp-btn-ghost lp-btn-lg" href="/contact?topic=demo">
                 Book a demo
               </a>
               {process.env.NEXT_PUBLIC_LIVE_DEMO_URL ? (
@@ -676,60 +677,6 @@ const SHOW_REPOS = [
 ];
 
 const DEFAULT_HOME_TITLE = String(defaultPages().home.title);
-
-/**
- * Made-up reviews and companies that show how the home page looks until real ones are added. They must always carry
- * the ExampleTag, so nobody takes them for real customers. The first real entry replaces its whole section.
- */
-const EXAMPLE_REVIEWS = [
-  {
-    name: "Asha Raman",
-    role: "Engineering lead, Cedar Labs",
-    quote: "Our reviewers open the preview link straight from the pull request. We stopped scheduling walkthrough calls just to show a change.",
-  },
-  {
-    name: "Rohan Mehta",
-    role: "Product designer, Northline Studio",
-    quote: "I can check spacing and copy on a real page before anything is merged, and pin feedback right where it belongs.",
-  },
-  {
-    name: "Meera Iyer",
-    role: "QA engineer, Harbor Retail",
-    quote: "Testing each change on its own preview means we find bugs before they ever reach our shared staging server.",
-  },
-  {
-    name: "Vikram Shah",
-    role: "Founder, Northwind Apps",
-    quote: "Paying only for the hours a preview is awake keeps our bill small, even when we have a lot of work open at once.",
-  },
-  {
-    name: "Kavya Nair",
-    role: "Product manager, Cedar Labs",
-    quote: "I open the link, try the new flow and leave my notes. I no longer wait for someone to share their screen with me.",
-  },
-  {
-    name: "Daniel Brooks",
-    role: "Platform engineer, Harbor Retail",
-    quote: "It uses the Dockerfiles we already had, and merged previews clean themselves up. That is one less chore for us.",
-  },
-  {
-    name: "Sana Qureshi",
-    role: "Frontend developer, Northwind Apps",
-    quote: "We had no Dockerfile for our side project. Mayfly wrote one, and the next pull request came with a working link.",
-  },
-  {
-    name: "Arjun Pillai",
-    role: "Account lead, Northline Studio",
-    quote: "A share link lets our client see the change before it goes live, so sign-off happens on the real thing.",
-  },
-];
-
-const EXAMPLE_CLIENTS = [
-  { name: "Cedar Labs", blurb: "A product team that reviews every pull request on its own preview." },
-  { name: "Harbor Retail", blurb: "Testers check each change before it reaches staging." },
-  { name: "Northwind Apps", blurb: "A small team that pays only for the hours its previews are awake." },
-  { name: "Northline Studio", blurb: "A design agency that shares preview links for sign-off." },
-];
 
 function ExampleTag() {
   return <p className="lp-example">Example</p>;
@@ -791,7 +738,8 @@ function HomeClients({ site }: { site: PublicSite }) {
       <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
         <h2 id="lp-clients-title"><Words text="Clients and partners" /></h2>
         <p className="lp-early-note">Mayfly is in early access. These companies are examples, and yours could be the first real one here.</p>
-        <ul className="ws-grid ws-logos">
+        {/* Focusable, so the swipeable row on phones also scrolls from the keyboard. */}
+        <ul className="ws-grid ws-logos" tabIndex={0} aria-label="Example companies">
           {EXAMPLE_CLIENTS.map((item) => (
             <li key={item.name} className="ws-card ws-logo-card">
               <ExampleTag />
@@ -811,7 +759,7 @@ function HomeClients({ site }: { site: PublicSite }) {
     <section className="lp-section lp-clients" aria-labelledby="lp-clients-title">
       <p className="lp-kicker">Clients and partners</p>
       <h2 id="lp-clients-title"><Words text="Teams we work with" /></h2>
-      <ul className="ws-grid ws-logos">
+      <ul className="ws-grid ws-logos" tabIndex={clients.length > 1 ? 0 : undefined} aria-label="Clients and partners">
         {clients.map((client) => (
           <li key={client.id} className="ws-card ws-logo-card">
             {typeof client.logo === "string" && client.logo ? (
@@ -1119,8 +1067,15 @@ export function SiteHeader({
               Your previews
             </a>
           ) : (
-            // Sign in and Sign up in one dropdown, so the header has room.
-            <AccountDropdown />
+            // Signed out: Sign in as a plain link and a green Start free button, so new visitors find sign up at once.
+            <>
+              <a className="lp-login" href="/signin">
+                Sign in
+              </a>
+              <a className="lp-signin" href="/signin?tab=signup">
+                Start free
+              </a>
+            </>
           )}
           <button
             type="button"
@@ -1144,6 +1099,20 @@ export function SiteHeader({
       {menuShown ? (
         <div ref={menuRef} className="lp-mobile-fold" inert={!menuOpen}>
           <div id="lp-mobile-menu" className="lp-mobile-menu">
+            {menuPages && (who.admin || who.user) ? null : (
+              <nav className="lp-mobile-account" aria-label="Account">
+                {who.admin ? (
+                  <a className="lp-mobile-start" href="/admin">Admin</a>
+                ) : who.user ? (
+                  <a className="lp-mobile-start" href="/board">Your previews</a>
+                ) : (
+                  <>
+                    <a className="lp-mobile-start" href="/signin?tab=signup">Start free</a>
+                    <a href="/signin">Sign in</a>
+                  </>
+                )}
+              </nav>
+            )}
             {menuPages}
             <nav aria-label="Menu">
               {MOBILE_GROUPS.map((group) => (
@@ -1167,21 +1136,6 @@ export function SiteHeader({
                     })}
                 </div>
               ))}
-              {menuPages && (who.admin || who.user) ? null : (
-                <div>
-                  <p className="lp-mobile-group">Account</p>
-                  {who.admin ? (
-                    <a href="/admin">Admin</a>
-                  ) : who.user ? (
-                    <a href="/board">Your previews</a>
-                  ) : (
-                    <>
-                      <a href="/signin">Sign in</a>
-                      <a href="/signin?tab=signup">Sign up</a>
-                    </>
-                  )}
-                </div>
-              )}
             </nav>
           </div>
         </div>
@@ -1212,31 +1166,6 @@ function useDropdown() {
     };
   }, []);
   return ref;
-}
-
-/** Signed out: one "Sign in" button that opens Sign in and Sign up. Closes on Escape, outside click or Tab away. */
-function AccountDropdown() {
-  const ref = useDropdown();
-  return (
-    <details ref={ref} className="lp-account-dd">
-      <summary className="lp-signin">
-        Sign in
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </summary>
-      <div className="lp-account-menu">
-        <a href="/signin">
-          <strong>Sign in</strong>
-          <span>Welcome back</span>
-        </a>
-        <a href="/signin?tab=signup">
-          <strong>Sign up</strong>
-          <span>Free for one project, no card</span>
-        </a>
-      </div>
-    </details>
-  );
 }
 
 /** A header menu of links. It opens on hover with a mouse, and on tap, Enter or keyboard focus otherwise. */
@@ -1611,16 +1540,36 @@ export function LandingFooter(props: { signedIn?: boolean }) {
   return (
     <footer className="lp-footer">
       <div className="lp-footer-wrap">
-        <nav className="lp-footer-cols" aria-label="Footer">
-          {/* Wide screens: six columns in one row. Narrower ones: Legal sits under Product. */}
-          <div className="lp-footer-pair">
-            <FooterGroup column={columns[0]} />
-            <FooterGroup column={FOOTER_LEGAL} />
+        <div className="lp-footer-top">
+          {/* Decoration: the name behind the links, shading from mint into navy and fading into the background.
+              The bright stops are see-through so the links over them stay readable. */}
+          <div className="lp-footer-word" ref={wordRef} aria-hidden="true">
+            <svg viewBox="50 0 3150 830" focusable="false">
+              <defs>
+                <linearGradient id="lp-footer-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="830">
+                  <stop offset="0" stopColor="#c4f5e6" stopOpacity="0.1" />
+                  <stop offset="0.34" stopColor="#3ddbb0" stopOpacity="0.2" />
+                  <stop offset="0.62" stopColor="#2a4fae" stopOpacity="0.6" />
+                  <stop offset="0.82" stopColor="#1a3072" stopOpacity="0.7" />
+                  <stop offset="1" stopColor="#0b1633" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <text x="0" y="740" fontSize="1000" fontWeight="600" textLength="3200" lengthAdjust="spacingAndGlyphs" fill="url(#lp-footer-fade)">
+                mayfly
+              </text>
+            </svg>
           </div>
-          {columns.slice(1).map((column) => (
-            <FooterGroup key={column.title} column={column} />
-          ))}
-        </nav>
+          <nav className="lp-footer-cols" aria-label="Footer">
+            {/* Wide screens: six columns in one row. Narrower ones: Legal sits under Product. */}
+            <div className="lp-footer-pair">
+              <FooterGroup column={columns[0]} />
+              <FooterGroup column={FOOTER_LEGAL} />
+            </div>
+            {columns.slice(1).map((column) => (
+              <FooterGroup key={column.title} column={column} />
+            ))}
+          </nav>
+        </div>
         <div className="lp-footer-bottom">
           <p className="lp-footer-about">© {new Date().getFullYear()} Mayfly. All rights reserved.</p>
           <nav className="lp-footer-social" aria-label="Social">
@@ -1637,23 +1586,6 @@ export function LandingFooter(props: { signedIn?: boolean }) {
               </a>
             ))}
           </nav>
-        </div>
-        {/* Decoration: the name across the full width, shading from mint into navy and fading into the background and cut off at the bottom. */}
-        <div className="lp-footer-word" ref={wordRef} aria-hidden="true">
-          <svg viewBox="50 0 3150 830" focusable="false">
-            <defs>
-              <linearGradient id="lp-footer-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="830">
-                <stop offset="0" stopColor="#c4f5e6" />
-                <stop offset="0.34" stopColor="#3ddbb0" stopOpacity="0.9" />
-                <stop offset="0.62" stopColor="#2a4fae" />
-                <stop offset="0.82" stopColor="#1a3072" />
-                <stop offset="1" stopColor="#0b1633" />
-              </linearGradient>
-            </defs>
-            <text x="0" y="740" fontSize="1000" fontWeight="600" textLength="3200" lengthAdjust="spacingAndGlyphs" fill="url(#lp-footer-fade)">
-              mayfly
-            </text>
-          </svg>
         </div>
       </div>
     </footer>

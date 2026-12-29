@@ -57,7 +57,6 @@ const REVEALS: [string, Kind][] = [
   [".lp-show-card:last-child, .lp-service-cards > li", "right"],
   [".lp-life, .lp-est-col, .lp-includes-wrap, .lp-getapp, .lp-ticker, .lp-faq-list", "zoom"],
   [".lp-getapp-copy > :not(h2, .lp-kicker), .lp-faq-list details", "rise"],
-  [".lp-clients .ws-card", "zoom"],
   [".lp-final", "burst"],
   [".lp-final-text p, .lp-final-actions", "rise"],
 ];
@@ -155,7 +154,9 @@ function startMotion(root: HTMLElement) {
     { rootMargin: "0px 0px -8% 0px" },
   );
 
-  for (const [selector, kind] of REVEALS) {
+  // On phones the client cards sit in a swipeable row, so the row comes in as one piece.
+  const clients: [string, Kind] = [window.matchMedia("(max-width: 700px)").matches ? ".lp-clients .ws-logos" : ".lp-clients .ws-card", "zoom"];
+  for (const [selector, kind] of [...REVEALS, clients]) {
     for (const el of all(selector)) {
       // Whatever is already on screen, or above it, stays as it is.
       if (!el.offsetParent || el.getBoundingClientRect().top < window.innerHeight) continue;

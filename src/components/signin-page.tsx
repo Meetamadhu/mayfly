@@ -443,6 +443,12 @@ export function SignInPage() {
                         <button type="submit" className="np-primary" disabled={busy || passwordOff}>
                           {busy ? (isNew ? "Creating…" : "Signing in…") : isNew ? "Create account" : "Sign in"}
                         </button>
+                        {isNew ? (
+                          <p className="si-note si-legal">
+                            By creating an account, you agree to our <a href="/terms">Terms of Service</a> and{" "}
+                            <a href="/privacy">Privacy Policy</a>.
+                          </p>
+                        ) : null}
                         {passwordOff ? <p className="si-note">Sign-in isn&apos;t set up on this server yet.</p> : null}
                         {/* Only with email set up; the Sign in and Sign up tabs above switch between the two forms. */}
                         {!isNew && !passwordOff && methods?.email ? (

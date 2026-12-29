@@ -213,9 +213,14 @@ export function BillingPage() {
         <section className="board-rail-card bl-card bl-gate" aria-labelledby="bl-gate-title">
           <h2 id="bl-gate-title">Sign in to see your billing</h2>
           <p>Credit, the low-credit warning, your plan and receipts are on this page once you sign in.</p>
-          <a className="btn bl-gate-go" href="/signin?next=/billing">
-            Sign in
-          </a>
+          <div className="bl-gate-actions">
+            <a className="btn bl-gate-go" href="/signin?next=/billing">
+              Sign in
+            </a>
+            <a className="btn secondary" href="/signin?tab=signup&next=/billing">
+              Create account
+            </a>
+          </div>
         </section>
       ) : null}
       {error ? (

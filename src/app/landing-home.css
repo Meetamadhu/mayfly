@@ -7,6 +7,8 @@ html:root body .lp.lp-home.lp-home.lp-home {
   --lh-muted: #475569;
   --lh-line: #d5e0ea;
   --lh-mint: #3ddbb0;
+  /* Green for text: the dark green other pages use for links, readable on the pale backgrounds. */
+  --lh-mint-text: #0e5f52;
   --lh-on-mint: #0b1633;
   --lh-shadow: 0 18px 40px -28px rgba(11, 22, 51, 0.35);
   --lh-width: 1160px;
@@ -28,6 +30,7 @@ html:root[data-theme="dark"] body .lp.lp-home.lp-home.lp-home {
   --lh-muted: #9aabc4;
   --lh-line: #1c2c4a;
   --lh-mint: #3ddbb0;
+  --lh-mint-text: #3ddbb0;
   --lh-on-mint: #0b1633;
   --lh-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
   --brand-text: #3ddbb0;
@@ -41,7 +44,7 @@ html:root body .app-frame:has(.lp.lp-home) .board-content:has(> .lp.lp-home) { p
 html:root body .lp.lp-home.lp-home.lp-home {
   & .lp-kicker {
     margin: 0 0 0.7rem;
-    color: var(--lh-mint);
+    color: var(--lh-mint-text);
     font-family: var(--font-mono), monospace;
     font-size: 0.75rem;
     font-weight: 500;
@@ -54,10 +57,11 @@ html:root body .lp.lp-home.lp-home.lp-home {
   & :is(h2, .lp-services-head h2, .lp-faq-intro h2, .lp-proof > h2) {
     margin: 0 0 0.85rem;
     color: var(--lh-ink);
-    font-size: clamp(1.2rem, 1.85vw, 1.5rem);
+    font-size: clamp(26px, calc(22px + 0.8vw), 32px);
     font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.035em;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
 
   & a:focus-visible,
@@ -82,9 +86,9 @@ html:root body .lp.lp-home.lp-home.lp-home {
   & .lp-hero-band::before { display: none; }
   & .lp-hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
     align-items: center;
-    gap: 2.5rem 3rem;
+    gap: 2.5rem;
     width: min(var(--lh-width), calc(100% - 2.5rem));
     margin: 0 auto;
     padding: calc(3.2rem + 50px) 0 calc(3.4rem + 50px);
@@ -115,16 +119,16 @@ html:root body .lp.lp-home.lp-home.lp-home {
     max-width: 14ch;
     margin: 0;
     color: var(--lh-ink);
-    font-size: calc(clamp(1.9rem, 3.6vw, 45px) - 3px);
+    font-size: clamp(34px, calc(20px + 3.2vw), 56px);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
-  /* Each sentence of the default heading takes one line, sized down to fit the column (a sentence is about 15em wide). */
+  /* Each sentence of the default heading starts on a new line and wraps evenly. */
   & .lp-hero-grid .lp-hero-lead:has(.lp-title-line) { align-self: stretch; min-width: 0; }
-  & .lp-hero-grid .lp-hero2 h1:has(.lp-title-line) { container-type: inline-size; max-width: none; font-size: 32px; line-height: 1.25; }
-  & .lp-hero-grid h1 .lp-title-line { display: block; white-space: nowrap; font-size: min(1em, 6.5cqi); }
+  & .lp-hero-grid .lp-hero2 h1:has(.lp-title-line) { max-width: none; line-height: 1.1; }
+  & .lp-hero-grid h1 .lp-title-line { display: block; text-wrap: balance; }
   & .lp-hero-grid .lp-live-word { color: #0b1633; }
   & .lp-hero-grid .lp-sleep-word { color: var(--lh-muted); }
   & .lp-hero-grid .lp-hero-actions {
@@ -145,7 +149,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     display: inline-flex;
     align-items: center;
     margin: 0;
-    color: var(--lh-mint);
+    color: var(--lh-mint-text);
     text-decoration: none;
     font-weight: 650;
   }
@@ -164,7 +168,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     font-size: 0.9rem;
     white-space: normal;
   }
-  & .lp-hero-grid .lp-hero-facts li::before { border-color: var(--lh-mint); }
+  & .lp-hero-grid .lp-hero-facts li::before { border-color: var(--lh-mint-text); }
 
   & .lp-hero-grid .lp-product-wrap {
     position: relative;
@@ -248,7 +252,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     align-items: start;
   }
   & > .lp-proof > .lp-kicker { grid-area: kicker; }
-  & > .lp-proof > h2 { grid-area: title; }
+  & > .lp-proof > h2 { grid-area: title; top: 0; }
   & > .lp-proof > .lp-proof-lede {
     grid-area: lede;
     max-width: 34rem;
@@ -282,7 +286,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
   & :is(.lp-proof-more, .lp-early-link),
   & > :is(.lp-clients, .lp-quotes) > a,
   & .lp-faq-more a {
-    color: var(--lh-mint);
+    color: var(--lh-mint-text);
     font-weight: 650;
     text-decoration: none;
   }
@@ -841,7 +845,7 @@ html:root body .lp.lp-home.lp-home.lp-home {
     width: 100%;
   }
   & > .lp-final .lp-final-text { text-align: left; }
-  & > .lp-final h2 { margin: 0 0 0.35rem; color: var(--lh-ink); font-size: clamp(1.1rem, 1.7vw, 1.3rem); }
+  & > .lp-final h2 { margin: 0 0 0.5rem; color: var(--lh-ink); }
   & > .lp-final p { margin: 0; color: var(--lh-muted); }
   & > .lp-final .lp-final-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }
 
@@ -855,7 +859,6 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & > .lp-proof > ul { margin-top: 1.25rem; }
     & .lp-hero-grid .lp-hero2 h1,
     & .lp-hero-grid h1 { max-width: none; }
-    & .lp-hero-grid .lp-hero2 h1:has(.lp-title-line) { font-size: 25px; }
     & .lp-band-how .lp-states,
     & .lp-band-plans .pr-grid,
     & .lp-includes,
@@ -885,22 +888,45 @@ html:root body .lp.lp-home.lp-home.lp-home {
     & .lp-hero-grid .lp-hero-facts { order: 4; margin-top: 1.5rem; }
   }
 
+  /* Desktop beside the video: the headline grows with its column, so each sentence keeps to two lines. */
   @media (min-width: 981px) {
-    & :is(h2, .lp-services-head h2, .lp-faq-intro h2, .lp-proof > h2) {
-      font-size: calc(clamp(1.2rem, 1.85vw, 1.5rem) - 3px);
-    }
-    & > .lp-final h2 { font-size: calc(clamp(1.1rem, 1.7vw, 1.3rem) - 3px); }
+    & .lp-hero-grid .lp-hero2 h1,
+    & .lp-hero-grid h1 { font-size: clamp(42px, calc(5vw - 6px), 56px); }
   }
 
   @media (max-width: 700px) {
-    & > :is(.lp-proof, .lp-show, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) { padding-top: calc(3rem + 50px); padding-bottom: calc(3rem + 50px); }
-    & .lp-hero-grid { width: calc(100% - 2rem); padding-top: calc(2rem + 50px); }
+    /* Phones: a shorter page. Tighter gaps, and the plans come straight after the GitHub pictures. */
+    & { display: flex; flex-direction: column; }
+    & > :is(.lp-services, .lp-band-how, .lp-band-getapp, .lp-clients, .lp-quotes, .lp-faq, .lp-final, footer) { order: 1; }
+    & > :is(.lp-proof, .lp-show, .lp-services, .lp-band, .lp-clients, .lp-quotes, .lp-faq) { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+    & > :is(.lp-show, .lp-band-plans, .lp-band-how, .lp-band-getapp, .lp-faq) { padding-top: 0.5rem; }
+    & .lp-hero-grid { width: calc(100% - 2rem); row-gap: 1.5rem; padding-top: 2.25rem; padding-bottom: 2.75rem; }
+    & .lp-hero-grid .lp-badge { margin-bottom: 1.25rem; }
+    & .lp-hero-grid .lp-hero-actions { margin-top: 0; }
+    & .lp-hero-grid .lp-hero-facts { margin-top: 0; }
+    & > .lp-final { padding-block: 2.5rem; margin-bottom: 2.5rem; }
     & > .lp-show,
     & > .lp-proof > ul,
     & .lp-band-how .lp-states,
     & .lp-band-plans .pr-grid,
     & .lp-includes,
     & .lp-clients .ws-logos { grid-template-columns: minmax(0, 1fr); }
+    /* Clients: one row to swipe, running to the screen's edges, with the next card peeking in. */
+    & .lp-clients .ws-logos:has(> li + li) {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 78%;
+      align-self: stretch;
+      margin-inline: calc(-1 * var(--lh-gutter));
+      padding: 0.25rem var(--lh-gutter) 0.75rem;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--lh-gutter);
+      scrollbar-width: thin;
+    }
+    & .lp-clients .ws-logos > li { scroll-snap-align: start; }
+    & .lp-clients .ws-logos:focus-visible { outline: 3px solid var(--lh-mint-text); outline-offset: -3px; }
     & .lp-ticker { --lp-ticker-gap: 16px; --lp-ticker-card: 300px; }
     & .lp-quote-card { gap: 2rem; min-height: 180px; padding: 20px; }
     & .lp-quote-card blockquote { font-size: 0.95rem; }
@@ -962,14 +988,14 @@ html:root[data-theme="dark"] body .lp.lp-home.lp-home.lp-home {
   & .lp-state-pill[data-tone="awake"] { background: #3ddbb0; color: #0b1633; }
   & .lp-state-pill[data-tone="asleep"] { background: #3a2e14; color: #f0c46b; }
   & .lp-state-pill[data-tone="removed"] { background: #3a1d1c; color: #ffb4ab; }
-  & .lp-hero-grid .lp-hero-watch { color: #3ddbb0; }
 }
 
 /* ═════════ Scroll motion (src/components/landing-motion.tsx) ═════════
    data-motion is only set in the browser when motion is welcome. --fx-in, --fx-pass and --fx-out run from 0 to 1. */
 html:root body .lp.lp-home.lp-home.lp-home {
   --fx-accent: #0f9c78;
-  & .lp-w { display: inline-block; }
+  /* Older rules style every span in some sections; heading words keep the heading's own look. */
+  & h2 .lp-w { display: inline-block; color: inherit; font: inherit; letter-spacing: inherit; }
 }
 
 html:root[data-theme="dark"] body .lp.lp-home.lp-home.lp-home {

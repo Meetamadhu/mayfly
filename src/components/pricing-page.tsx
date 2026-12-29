@@ -510,12 +510,12 @@ export function PricingPage({ payments: initialPayments, specs }: { payments: Pa
                   ) : signedIn ? (
                     <p className="help">Chosen on each client account.</p>
                   ) : plan.id === "enterprise" ? (
-                    <a className="np-secondary pr-pick" href="/contact">
+                    <a className="np-secondary pr-pick" href="/contact?topic=sales">
                       Contact sales
                     </a>
                   ) : plan.id === "payg" ? (
-                    <a className="np-primary pr-pick" href="/signin?tab=signup">
-                      Sign up
+                    <a className="np-primary pr-pick" href="/signin?tab=signup&next=/pricing">
+                      Choose {plan.name}
                     </a>
                   ) : (
                     <a className="np-secondary pr-pick" href="/signin?tab=signup">

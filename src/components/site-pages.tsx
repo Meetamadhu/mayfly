@@ -9,6 +9,7 @@ import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
 import { USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { mediaUrl } from "@/lib/rich-text";
 import { SHARE_IMAGE } from "@/lib/social";
+import { EXAMPLE_CLIENTS, EXAMPLE_REVIEWS } from "@/lib/site-examples";
 import { loadSite } from "@/lib/site-store";
 import { loadState } from "@/lib/store";
 import {
@@ -132,6 +133,22 @@ async function Empty({ collection, children }: { collection?: CollectionKey; chi
   const hint = Boolean(place && collection && (await canPublish(collection)));
   return (
     <div className="ws-empty">
+      <p>{children}</p>
+      {hint && place ? (
+        <p>
+          <a href={`/admin/website#${place.hash}`}>Publish this in Admin → Website</a>, on {place.where}. Turn on Show on the website.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Above the labelled examples on Clients and Testimonials: says they are examples, with the publish hint for editors. */
+async function ExamplesNote({ collection, children }: { collection: CollectionKey; children: ReactNode }) {
+  const place = PUBLISH[collection];
+  const hint = Boolean(place && (await canPublish(collection)));
+  return (
+    <div className="ws-examples-note">
       <p>{children}</p>
       {hint && place ? (
         <p>
@@ -853,7 +870,24 @@ export function ClientsPage({ site }: { site: PublicSite }) {
             </section>
           ))
         ) : (
-          <Empty collection="clients">We&apos;re adding the teams we work with. Interested in working together?</Empty>
+          <section className="ws-section" aria-label="Example companies">
+            <ExamplesNote collection="clients">
+              We&apos;re adding the teams we work with. These companies are examples, and yours could be the first real one here. Interested in
+              working together? <a href="/contact">Become a client or partner</a>
+            </ExamplesNote>
+            <ul className="ws-grid ws-logos">
+              {EXAMPLE_CLIENTS.map((item) => (
+                <li key={item.name} className="ws-card ws-logo-card">
+                  <p className="lp-example">Example</p>
+                  <span className="ws-logo ws-logo-initial" aria-hidden="true">
+                    {monogram(item.name)}
+                  </span>
+                  <h3>{item.name}</h3>
+                  <p>{item.blurb}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <Cta title="Partner with us" text="Agencies, cloud providers and dev-tool makers: let's talk about working together." />
       </div>
@@ -903,7 +937,26 @@ export function TestimonialsPage({ site }: { site: PublicSite }) {
             ))}
           </div>
         ) : (
-          <Empty collection="testimonials">Customer stories are on their way. Using Mayfly? We&apos;d love to hear how it&apos;s going.</Empty>
+          <section className="ws-section" aria-label="Example reviews">
+            <ExamplesNote collection="testimonials">
+              Customer stories are on their way. These reviews are examples until our first customers write theirs. Using Mayfly?{" "}
+              <a href="/contact">Write the first review</a>
+            </ExamplesNote>
+            <div className="ws-grid ws-quotes">
+              {EXAMPLE_REVIEWS.map((item) => (
+                <figure key={item.name} className="ws-card ws-quote">
+                  <p className="lp-example">Example</p>
+                  <blockquote>“{item.quote}”</blockquote>
+                  <figcaption>
+                    <span>
+                      <strong>{item.name}</strong>
+                      <small>{item.role}</small>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
         )}
         {stories.length ? (
           <section className="ws-section" aria-labelledby="ws-stories">

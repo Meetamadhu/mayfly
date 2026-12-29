@@ -13,11 +13,11 @@ export default function NotFound() {
         title="Page not found"
         actions={
           <>
-            <Link className="np-primary" href="/board">
-              Go to Previews
+            <Link className="np-primary" href="/">
+              Go to Home
             </Link>
-            <Link className="np-secondary" href="/">
-              Mayfly home
+            <Link className="np-secondary" href="/board">
+              Go to Previews
             </Link>
           </>
         }
