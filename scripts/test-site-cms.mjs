@@ -310,11 +310,15 @@ try {
   check(r.status === 400 && r.json.field === "resume", "an application needs a CV or a profile link", r.json);
   r = await apply({ name: "Ira", email: "ira@example.com", phone: "+91 98765 43210", note: "Hi!", resume: { name: "Ira CV.pdf", data: PDF.toString("base64") } });
   check(r.status === 200, "an application with a PDF CV is accepted", r.json);
-  for (let i = 0; i < 50 && mails.length === 0; i += 1) await sleep(100);
-  check(mails.length === 1 && /^To: hr@example\.com$/m.test(mails[0]) && /^Reply-To: ira@example\.com$/m.test(mails[0]) && /^Subject: Job application: Ira for Frontend engineer$/m.test(mails[0]), "and emailed to the hiring address, with replies going to the applicant", mails[0]?.slice(0, 500));
-  check(/filename="Ira CV\.pdf"/.test(mails[0]) && mails[0].replace(/\r\n/g, "").includes(PDF.toString("base64")), "with the resume attached");
+  for (let i = 0; i < 50 && mails.length < 2; i += 1) await sleep(100);
+  const toHr = mails.find((m) => /^To: hr@example\.com$/m.test(m)) ?? "";
+  check(mails.length === 2 && /^Reply-To: ira@example\.com$/m.test(toHr) && /^Subject: Job application: Ira for Frontend engineer$/m.test(toHr), "and emailed to the hiring address, with replies going to the applicant", mails.map((m) => m.slice(0, 300)));
+  check(/filename="Ira CV\.pdf"/.test(toHr) && toHr.replace(/\r\n/g, "").includes(PDF.toString("base64")), "with the resume attached");
+  const toApplicant = mails.find((m) => /^To: ira@example\.com$/m.test(m)) ?? "";
+  check(/^Subject: We've received your application: Frontend engineer$/m.test(toApplicant) && /^Reply-To: hr@example\.com$/m.test(toApplicant) && !toApplicant.includes("filename="), "and the applicant gets a confirmation, with replies going to the hiring address", toApplicant.slice(0, 500));
   r = await apply({ name: "Bot", email: "bot@example.com", link: "https://bot.example", website: "spam" });
   check(r.status === 200, "the bot trap answers as if it worked");
+  check(!mails.some((mail) => mail.includes("bot@example.com")), "and sends no email");
   r = await apply({ name: "Ira 2", email: "ira2@example.com", link: "https://ira.example" });
   check(r.status === 200, "a second application from the same address is fine");
   r = await apply({ name: "Ira 3", email: "ira3@example.com", link: "https://ira.example" });
