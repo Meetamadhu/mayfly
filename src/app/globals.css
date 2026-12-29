@@ -12389,8 +12389,8 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
 .wa-app-mail button:disabled { opacity: 0.55; cursor: default; }
 
 /* ═════════ Site footer (Dec 2026) ═════════
-   Navy in both themes. Brand and links on top, the small print, then the name in large letters in the middle, half asleep
-   and sinking below the edge. The part of it under the pointer wakes up in mint. */
+   Navy in both themes. Brand and links on top, the small print, then the name in large letters in the brand mint,
+   sinking below the edge. The part of it under the pointer lights up. */
 .lp-footer {
   --mint: #3ddbb0;
   position: relative;
@@ -12433,7 +12433,7 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   letter-spacing: -0.045em;
   white-space: nowrap;
   color: transparent;
-  background: linear-gradient(#8fa6c9 18%, #40587f 60%, #1f3350 100%);
+  background: linear-gradient(#8ff0cf 14%, #3ddbb0 40%, #1aa57f 68%, #0e5f52 100%);
   -webkit-background-clip: text;
   background-clip: text;
 }
@@ -12441,7 +12441,7 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   content: attr(data-word);
   position: absolute;
   inset: 0;
-  color: var(--mint);
+  color: #f0fffa;
   opacity: 0;
   transition: opacity 0.4s;
   -webkit-mask-image: radial-gradient(circle 0.55em at var(--x, 50%) var(--y, 50%), #000, transparent);
