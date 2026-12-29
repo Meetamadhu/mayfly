@@ -316,7 +316,10 @@ export const PAGE_EXTRA: Partial<Record<PageKey, FieldSpec[]>> = {
     { key: "future", label: "Future goals and commitment", kind: "rich", max: 4000, rows: 6 },
     { key: "video", label: "Video (YouTube or Vimeo link)", kind: "video" },
   ],
-  careers: [{ key: "culture", label: "Working with us", kind: "rich", max: 6000, rows: 6 }],
+  careers: [
+    { key: "culture", label: "Working with us", kind: "rich", max: 6000, rows: 6 },
+    { key: "hiring", label: "How we hire (one step per line)", kind: "lines", max: 5, maxEach: 200, help: "Write each step as Name: what happens. Leave empty to hide this section." },
+  ],
   contact: [
     { key: "salesEmail", label: "Enquiries email", kind: "email" },
     { key: "supportEmail", label: "Customer support email", kind: "email" },
@@ -610,6 +613,7 @@ export function defaultPages(): Record<PageKey, Record<string, unknown>> {
       title: "Help teams see their work before it ships",
       intro: "See the current job openings and internships at Mayfly, and apply online.",
       description: "Job openings and internships at Mayfly.",
+      hiring: [...HIRING_STEPS],
     },
     contact: {
       title: "Contact us",
@@ -1034,6 +1038,13 @@ export function defaultLegal(): Record<LegalKey, Record<string, unknown>> {
   };
 }
 
+/** Starting text for "How we hire" on the Careers page: "Name: what happens". Edited in Admin → Website → Careers. */
+const HIRING_STEPS = [
+  "Apply online: Send your details and CV with the form on this page.",
+  "A short call: We talk about the role, your work and your questions.",
+  "A practical task: You work on a small task like the ones in the job.",
+];
+
 export function defaultSite(): SiteContent {
   return {
     pages: defaultPages(),
@@ -1050,7 +1061,7 @@ export function defaultSite(): SiteContent {
     applications: [],
     staff: [],
     log: [],
-    samples: ["clients", "posts", "jobs", "setup-cta", "setup-price"],
+    samples: ["clients", "posts", "jobs", "setup-cta", "setup-price", "hiring-steps"],
   };
 }
 
@@ -1271,6 +1282,11 @@ export function asSite(raw: unknown): SiteContent {
   if (!samples.includes("setup-price")) {
     site.services = site.services.map((service) => (service.id === "svc-setup" && !service.priceNote ? { ...service, priceNote: SETUP_PRICE_NOTE } : service));
     samples.push("setup-price");
+  }
+  // The Careers page had no hiring steps at first. Added once, so an editor can still remove them.
+  if (!samples.includes("hiring-steps")) {
+    if (!site.pages.careers.hiring) site.pages.careers = { ...site.pages.careers, hiring: [...HIRING_STEPS] };
+    samples.push("hiring-steps");
   }
   site.samples = samples;
   // Older saved copy still quoted Standard as the starting price. Keep a custom note if an editor changed it.
