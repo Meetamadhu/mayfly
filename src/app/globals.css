@@ -12458,3 +12458,10 @@ html:not([data-theme="dark"]) .lp.ws-in-shell[data-page="careers"] .ws-hero .ws-
 .lp .cr-steps > li { padding: 1.5rem; border-radius: 24px; }
 .cr-step-number { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 0.9rem; border-radius: 50%; background: #e3f6ee; color: #0e5f52; font-weight: 700; }
 html[data-theme="dark"] .cr-step-number { background: #13314a; color: #8ff0cf; }
+
+/* Job applications: what happened to the confirmation email. */
+.wa-app-mail { margin: 0; overflow-wrap: anywhere; }
+.wa-app-mail[data-failed] { color: #b42318; }
+html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
+.wa-app-mail button { padding: 0.25rem 0.3rem; border: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wa-app-mail button:disabled { opacity: 0.55; cursor: default; }

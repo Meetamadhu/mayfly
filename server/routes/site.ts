@@ -60,6 +60,7 @@ import { asyncHandler, sendJson } from "../lib/respond";
  *
  * Public:
  *   GET  /site-media/:file                              an uploaded picture
+ *   POST /api/site/admin/applications/:id/confirmation  send the applicant's confirmation email again
  *   POST /api/site/apply                                a job application (JSON, rate limited, PDF CV or a link), also
  *                                                       emailed to APPLICATION_EMAIL_TO when mail is set up
  * Editors (the Mayfly admin, or a signed-in account the admin gave a website role):
@@ -593,8 +594,7 @@ siteRouter.post(
       draft.applications = list.slice(0, MAX_APPLICATIONS);
     });
     for (const old of dropped) if (old.resume) await deleteResume(old.resume.file);
-    emailApplication(application, resume);
-    confirmApplication(application);
+    void emailApplication(application, resume).then(() => confirmApplication(application));
     sendJson(res, { ok: true });
   }),
 );
@@ -603,33 +603,76 @@ siteRouter.post(
  * Emails a saved application, with its resume, to the hiring address. The applicant doesn't wait for it: the
  * application is already in Admin, so a mail problem is only logged (without the applicant's details).
  */
-function emailApplication(application: JobApplication, resume: Buffer | null) {
+async function emailApplication(application: JobApplication, resume: Buffer | null) {
   const to = applicationRecipients();
-  if (to.length === 0) return;
   const mail = mailSettings();
-  if (!mail.ok) return;
-  sendMail(mail.settings.target, {
-    from: mail.settings.from,
-    to,
-    ...applicationEmail(application),
-    ...(resume && application.resume ? { attachments: [{ name: application.resume.name, contentType: "application/pdf", content: resume }] } : {}),
-  }).catch((error: unknown) => {
+  if (to.length === 0 || !mail.ok) return;
+  try {
+    await sendMail(mail.settings.target, {
+      from: mail.settings.from,
+      to,
+      ...applicationEmail(application),
+      ...(resume && application.resume ? { attachments: [{ name: application.resume.name, contentType: "application/pdf", content: resume }] } : {}),
+    });
+  } catch (error) {
     console.error(`Job application email wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
-  });
+  }
 }
 
-/** Emails the applicant that their application arrived. Replying reaches the hiring address. Also only logged if it fails. */
-function confirmApplication(application: JobApplication) {
-  const mail = mailSettings();
-  if (!mail.ok || !isMailAddress(application.email) || !confirmPerEmail(application.email.toLowerCase())) return;
-  sendMail(mail.settings.target, {
-    from: mail.settings.from,
-    to: [application.email],
-    ...applicantEmail(application, applicationRecipients()[0]),
-  }).catch((error: unknown) => {
-    console.error(`Job application confirmation wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
-  });
+/**
+ * Emails the applicant that their application arrived; replying reaches the hiring address. Sent after the hiring
+ * email, not beside it, because some mail services refuse two connections at once. What happened is kept with the
+ * application, so Admin shows it. Never throws.
+ */
+async function confirmApplication(application: JobApplication) {
+  const problem = await sendConfirmation(application);
+  if (problem) console.error(`Job application confirmation wasn't sent: ${problem}`);
+  const confirmation = { at: new Date().toISOString(), ...(problem ? { error: problem.slice(0, 300) } : {}) };
+  try {
+    await changeSite("", "", (draft) => {
+      const saved = draft.applications.find((a) => a.id === application.id);
+      if (saved) saved.confirmation = confirmation;
+    });
+  } catch (error) {
+    console.error(`Couldn't save what happened to a confirmation email: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
+
+/** Sends the confirmation. Returns why it wasn't sent, or null once the mail service has taken it. */
+async function sendConfirmation(application: JobApplication): Promise<string | null> {
+  const mail = mailSettings();
+  if (!mail.ok) return mail.problem;
+  if (!isMailAddress(application.email)) return "The email address can't be used.";
+  if (!confirmPerEmail(application.email.toLowerCase())) return "This address already got 3 confirmations today.";
+  try {
+    await sendMail(mail.settings.target, {
+      from: mail.settings.from,
+      to: [application.email],
+      ...applicantEmail(application, applicationRecipients()[0]),
+    });
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+siteRouter.post(
+  "/api/site/admin/applications/:id/confirmation",
+  content,
+  asyncHandler(async (req, res) => {
+    const editor = await editorFor(req, res);
+    if (!editor) return;
+    if (!canSeeApplications(editor)) return denied(res);
+    const id = param(req.params.id);
+    const application = (await loadSite()).applications.find((a) => a.id === id);
+    if (!application) {
+      sendJson(res, { ok: false, code: "not_found", error: "That application isn't there any more." }, 404);
+      return;
+    }
+    await confirmApplication(application);
+    sendJson(res, await editorView(editor));
+  }),
+);
 
 siteRouter.patch(
   "/api/site/admin/applications/:id",

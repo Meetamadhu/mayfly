@@ -51,6 +51,7 @@ await writeFile(
 
 /** A tiny mail server that keeps every message, so the job application emails go nowhere else. */
 const mails = [];
+let refuse = "";
 const mailServer = net.createServer((socket) => {
   socket.setEncoding("utf8");
   socket.on("error", () => {});
@@ -72,7 +73,8 @@ const mailServer = net.createServer((socket) => {
       } else if (line === "DATA") {
         data = [];
         socket.write("354 go ahead\r\n");
-      } else if (line === "QUIT") socket.end("221 bye\r\n");
+      } else if (refuse && line.startsWith("RCPT") && line.includes(refuse)) socket.write("554 Message rejected: Email address is not verified.\r\n");
+      else if (line === "QUIT") socket.end("221 bye\r\n");
       else socket.write("250 ok\r\n");
     }
   });
@@ -340,6 +342,15 @@ try {
   const apps = hireView.json.site.applications;
   check(apps.length === 3 && !apps.some((a) => a.name === "Bot") && apps.some((a) => a.resume), "the hiring manager sees the applications, without the bot's", apps.map((a) => a.name));
   const withCv = apps.find((a) => a.resume);
+  check(withCv.confirmation?.at && !withCv.confirmation.error, "and that the confirmation email was taken by the mail service", withCv.confirmation);
+  refuse = "ira@example.com";
+  r = await api("POST", `/api/site/admin/applications/${withCv.id}/confirmation`, {}, as("u-hire"));
+  check(r.status === 200 && /554 Message rejected/.test(r.json.site.applications.find((a) => a.id === withCv.id).confirmation.error), "a refused confirmation shows the mail service's reason", r.json);
+  refuse = "";
+  const before = mails.length;
+  r = await api("POST", `/api/site/admin/applications/${withCv.id}/confirmation`, {}, as("u-hire"));
+  check(r.status === 200 && !r.json.site.applications.find((a) => a.id === withCv.id).confirmation.error && mails.length === before + 1, "and it can be sent again");
+  check((await api("POST", `/api/site/admin/applications/${withCv.id}/confirmation`, {}, as("u-writer"))).status === 403, "but not by a writer");
   const cv = await fetch(`${BASE}/api/site/admin/applications/${withCv.id}/cv`, { headers: { cookie: sessionCookie("u-hire") } });
   check(cv.status === 200 && /attachment/.test(cv.headers.get("content-disposition") ?? "") && (await cv.arrayBuffer()).byteLength === PDF.length, "and downloads the CV as an attachment");
   check((await fetch(`${BASE}/api/site/admin/applications/${withCv.id}/cv`, { headers: { cookie: sessionCookie("u-writer") } })).status === 403, "a writer can't download CVs");

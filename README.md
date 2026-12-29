@@ -245,6 +245,8 @@ the application is still in Admin.
 
 The applicant also gets a confirmation that their application arrived (at most 3 a day to one address). Replying to it
 reaches the hiring address.
+Admin shows under each application whether the mail service took the confirmation, or why it refused it, with a button to
+send it again.
 
 ## Welcome checklist for new clients
 

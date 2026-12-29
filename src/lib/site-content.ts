@@ -366,6 +366,8 @@ export type JobApplication = {
   resume?: { file: string; name: string; size: number };
   createdAt: string;
   status: ApplicationStatus;
+  /** What happened to the confirmation email. No error means the mail service took it, not that it was delivered. */
+  confirmation?: { at: string; error?: string };
 };
 
 export type StaffMember = { userId: string; role: SiteRole; addedAt: string };
@@ -1161,6 +1163,9 @@ function asApplications(raw: unknown): JobApplication[] {
     const createdAt = iso(a.createdAt);
     if (!createdAt) continue;
     const resume = a.resume && typeof a.resume === "object" ? (a.resume as Record<string, unknown>) : null;
+    const confirmation = a.confirmation && typeof a.confirmation === "object" ? (a.confirmation as Record<string, unknown>) : null;
+    const confirmedAt = iso(confirmation?.at);
+    const confirmError = cleanText(confirmation?.error, 300);
     list.push({
       id: a.id,
       jobId: a.jobId,
@@ -1175,6 +1180,7 @@ function asApplications(raw: unknown): JobApplication[] {
         : {}),
       createdAt,
       status: APPLICATION_STATUSES.some((s) => s.value === a.status) ? (a.status as ApplicationStatus) : "new",
+      ...(confirmedAt ? { confirmation: { at: confirmedAt, ...(confirmError ? { error: confirmError } : {}) } } : {}),
     });
     if (list.length >= MAX_APPLICATIONS) break;
   }
