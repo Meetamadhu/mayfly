@@ -185,6 +185,9 @@ try {
     check(home.html.includes("After you press Start free"), "the home page shows the steps after Start free");
     check(home.html.includes("Get the app") && !home.html.includes("Download APK"), "the app button is named after the page it opens");
     check(/Sign up for(<!-- -->| )+Pay as you go/.test(home.html), "the paid plan's button says it opens sign-up");
+    check(!home.html.includes('id="lp-services-title"') && home.html.includes("Setup help for teams"), "the services sit inside What Mayfly does, not in a second intro section");
+    const stacks = home.html.match(/id="stacks"[\s\S]*?<\/ul>/)?.[0] ?? "";
+    check(["Next.js", "Django", "Go", "Spring Boot"].every((name) => stacks.includes(`<li>${name}</li>`)) && home.html.includes('href="/docs/supported-apps"'), "the home page lists the supported stacks and links to the details");
     const access = await page("/docs/github-access");
     check(access.status === 200 && access.html.includes("Disconnect a repository"), "the docs say how to disconnect a repository");
   }

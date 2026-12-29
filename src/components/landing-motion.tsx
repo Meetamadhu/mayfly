@@ -49,13 +49,13 @@ const FRAMES: Record<Exclude<Kind, "words" | "burst">, Keyframe[]> = {
 };
 
 const REVEALS: [string, Kind][] = [
-  [".lp-proof > .lp-kicker, .lp-services-head .lp-kicker, .lp-band .lp-kicker, .lp-clients > .lp-kicker, .lp-quotes > .lp-kicker, .lp-faq-intro .lp-kicker", "wipe"],
+  [".lp-proof .lp-kicker, .lp-band .lp-kicker, .lp-clients > .lp-kicker, .lp-quotes > .lp-kicker, .lp-faq-intro .lp-kicker", "wipe"],
   ["section h2", "words"],
   [".lp-proof-lede, .lp-proof-more, .lp-early-note, .lp-clients > a, .lp-quotes-foot, .lp-faq-more", "rise"],
-  [".lp-proof li, .lp-states > li, .pr-card, .lp-includes li", "rise"],
+  [".lp-states > li, .pr-card, .lp-includes li", "rise"],
   [".lp-show-card:first-child", "left"],
   [".lp-show-card:last-child, .lp-service-cards > li", "right"],
-  [".lp-life, .lp-start, .lp-access, .lp-est-col, .lp-includes-wrap, .lp-getapp, .lp-ticker, .lp-faq-list", "zoom"],
+  [".lp-life, .lp-start, .lp-stacks, .lp-access, .lp-est-col, .lp-includes-wrap, .lp-getapp, .lp-ticker, .lp-faq-list", "zoom"],
   [".lp-getapp-copy > :not(h2, .lp-kicker), .lp-faq-list details", "rise"],
   [".lp-final", "burst"],
   [".lp-final-text p, .lp-final-actions", "rise"],
@@ -186,7 +186,7 @@ function startMotion(root: HTMLElement) {
   const hero = one(".lp-hero-band");
   if (hero) track(hero, (top, height) => set(hero, "--fx-out", clamp(-top / height)));
 
-  for (const selector of [".lp-service-previews", ".lp-est-col", ".lp-life"]) {
+  for (const selector of [".lp-est-col", ".lp-life"]) {
     const el = one(selector);
     if (el) track(el, (top, _height, view) => set(el, "--fx-in", enter(top, view, selector === ".lp-life" ? 0.3 : 0.4)));
   }

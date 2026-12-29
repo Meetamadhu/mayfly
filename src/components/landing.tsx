@@ -5,7 +5,6 @@ import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, INSTAGRAM_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { IntroPreviewCards } from "@/components/app-onboarding";
 import { useSiteLabels } from "@/components/site-labels";
 import { RichText } from "@/components/rich-text";
 import { defaultPages, defaultSite, publicSite, type PublicSite } from "@/lib/site-content";
@@ -148,14 +147,22 @@ function ProductPicture() {
   );
 }
 
-/**
- * True things about Mayfly in place of logos or quotes (there are none yet, and none are invented). A beta quote or
- * a measured number can join this row once Madhu has one.
- */
-const PROOF: { title: string; text: string }[] = [
-  { title: "Built for GitHub", text: "Installs as a GitHub App and posts the preview link on each pull request, in one comment kept up to date." },
-  { title: "Your Dockerfile, or ours", text: "Uses the Dockerfile in your repository, and writes one for common web apps that don\u2019t have one." },
-  { title: "Asleep costs nothing", text: "Billed by the second while a preview is awake. A sleeping preview is \u20b90." },
+/** What Mayfly writes a Dockerfile for. Keep in step with auto-dockerfile.ts and /docs/supported-apps. */
+const STACKS = [
+  "Next.js",
+  "React",
+  "Vue",
+  "Angular",
+  "Vite",
+  "Node.js",
+  "Express",
+  "NestJS",
+  "Django",
+  "Flask",
+  "FastAPI",
+  "Go",
+  "Spring Boot",
+  "Plain HTML",
 ];
 
 /**
@@ -453,22 +460,47 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
         </section>
       </div>
 
-      {/* What Mayfly does, with the company's aim as its lead line (this used to be a separate "The company" band). */}
+      {/* What Mayfly does: the company's aim, the services (edited in Admin → Website) and the stacks it can build. */}
       <section className="lp-proof" aria-labelledby="lp-proof-title">
-        <p className="lp-kicker">The company</p>
-        <h2 id="lp-proof-title"><Words text="What Mayfly does" /></h2>
-        <p className="lp-proof-lede">{vision}</p>
-        <ul>
-          {PROOF.map((item) => (
-            <li key={item.title}>
-              <b>{item.title}</b>
-              <span>{item.text}</span>
-            </li>
-          ))}
-        </ul>
-        <a className="lp-proof-more" href="/about">
-          More about Mayfly <span aria-hidden="true">→</span>
-        </a>
+        <div className="lp-proof-head">
+          <p className="lp-kicker">What we offer</p>
+          <h2 id="lp-proof-title"><Words text="What Mayfly does" /></h2>
+          <p className="lp-proof-lede">{vision}</p>
+          <a className="lp-proof-more" href="/about">
+            More about Mayfly <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        {serviceCards.length ? (
+          <ul className="lp-service-cards">
+            {serviceCards.map((item) => {
+              const href = typeof item.ctaHref === "string" && item.ctaHref ? item.ctaHref : `/services#${String(item.slug ?? "")}`;
+              const label = typeof item.ctaLabel === "string" && item.ctaLabel ? item.ctaLabel : "Learn more";
+              const price = typeof item.priceNote === "string" ? item.priceNote : "";
+              return (
+                <li key={item.id}>
+                  <h3>{String(item.name ?? "")}</h3>
+                  <p>{String(item.summary ?? "")}</p>
+                  {price ? <p className="lp-service-price">{price}</p> : null}
+                  <a href={label === "Start free" ? startHref : href} aria-label={`${label}: ${String(item.name ?? "")}`}>
+                    {label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        <div className="lp-stacks" id="stacks">
+          <h3>Works with your stack</h3>
+          <p>Mayfly uses the Dockerfile in your repository. If there isn&apos;t one, it writes one for these:</p>
+          <ul>
+            {STACKS.map((stack) => (
+              <li key={stack}>{stack}</li>
+            ))}
+          </ul>
+          <a className="lp-proof-more" href="/docs/supported-apps">
+            See what each app needs <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </section>
 
       <section className="lp-show" aria-label="How Mayfly connects to GitHub">
@@ -591,43 +623,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             <a href="/docs/github-access">GitHub access and how to disconnect</a>
             <a href="/privacy">Privacy Policy</a>
           </p>
-        </div>
-      </section>
-
-      <section className="lp-section lp-services" aria-labelledby="lp-services-title">
-        <div className="lp-services-head">
-          <div>
-            <p className="lp-kicker">What we offer</p>
-            <h2 id="lp-services-title"><Words text="Services" /></h2>
-          </div>
-        </div>
-        <div className="lp-services-body">
-          <figure className="lp-service-previews">
-            <div className="onb-stage">
-              <IntroPreviewCards />
-            </div>
-          </figure>
-          <div className="lp-services-copy">
-            {serviceCards.length ? (
-              <ul className="lp-service-cards">
-                {serviceCards.map((item) => {
-                  const href = typeof item.ctaHref === "string" && item.ctaHref ? item.ctaHref : `/services#${String(item.slug ?? "")}`;
-                  const label = typeof item.ctaLabel === "string" && item.ctaLabel ? item.ctaLabel : "Learn more";
-                  const price = typeof item.priceNote === "string" ? item.priceNote : "";
-                  return (
-                    <li key={item.id}>
-                      <h3>{String(item.name ?? "")}</h3>
-                      <p>{String(item.summary ?? "")}</p>
-                      {price ? <p className="lp-service-price">{price}</p> : null}
-                      <a href={label === "Start free" ? startHref : href} aria-label={`${label}: ${String(item.name ?? "")}`}>
-                        {label}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-          </div>
         </div>
       </section>
 
