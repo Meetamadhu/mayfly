@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import { StateGlyph } from "@/components/previews-view";
 import { CONTACT_EMAIL, CONTACT_WHATSAPP, INSTAGRAM_URL, LINKEDIN_URL, X_URL } from "@/lib/social";
@@ -1127,7 +1127,6 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
       { href: "/clients", label: "Clients and partners" },
       { href: "/testimonials", label: "Testimonials" },
       { href: "/careers", label: "Careers" },
-      { href: "/faq", label: "FAQs" },
       { href: "/contact", label: "Contact us" },
     ],
   },
@@ -1135,14 +1134,8 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     title: "Resources",
     links: [
       { href: "/docs", label: "Docs" },
+      { href: "/faq", label: "FAQs" },
       { href: "/pricing#calculator", label: "Estimate your bill" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { href: "/privacy", label: "Privacy Policy" },
-      { href: "/terms", label: "Terms of Service" },
     ],
   },
   {
@@ -1386,63 +1379,66 @@ export function LandingFooter(props: { signedIn?: boolean }) {
     : FOOTER_COLUMNS;
   return (
     <footer className="lp-footer">
-      <div className="lp-footer-inner lp-footer-grid">
-        <div className="lp-footer-about">
-          <a className="lp-footer-brand" href="/" aria-label="Mayfly home">
-            <MayflyMark className="lp-footer-brand-mark" />
-            <span>mayfly</span>
-          </a>
-          <p>A preview for every pull request. It sleeps when nobody&apos;s looking.</p>
-        </div>
-        <nav className="lp-footer-cols" aria-label="Footer">
-          {columns.map((column) => (
-            <div key={column.title} data-footer-col={column.title.toLowerCase()}>
-              <h2>{column.title}</h2>
-              {column.links.map((link) => (
-                <Fragment key={link.href}>
-                  <a href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener" } : {})}>
+      <div className="lp-footer-wrap">
+        <div className="lp-footer-top">
+          <div className="lp-footer-about">
+            <a className="lp-footer-brand" href="/" aria-label="Mayfly home">
+              <MayflyMark className="lp-footer-brand-mark" />
+              <span>mayfly</span>
+            </a>
+            <p className="lp-footer-line">
+              A preview for every pull request. <span>It sleeps when nobody&apos;s looking.</span>
+            </p>
+            <nav className="lp-footer-social" aria-label="Social">
+              {/* No address set yet (such as the email): leave the icon out rather than show one that goes nowhere. */}
+              {SOCIAL.filter((item) => item.href).map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  {...(item.sameTab ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                  aria-label={item.label}
+                  title={item.label}
+                >
+                  <SocialIcon id={item.id} />
+                </a>
+              ))}
+            </nav>
+          </div>
+          <nav className="lp-footer-cols" aria-label="Footer">
+            {columns.map((column) => (
+              <div key={column.title}>
+                <h2>{column.title}</h2>
+                {column.links.map((link) => (
+                  <a key={link.href} href={link.href} {...(link.newTab ? { target: "_blank", rel: "noopener" } : {})}>
                     {link.label}
                   </a>
-                  {column.title === "Product" && link.href === "/app" ? (
-                    <div className="lp-footer-legal-mobile">
-                      <h2>Legal</h2>
-                      <a href="/privacy">Privacy Policy</a>
-                      <a href="/terms">Terms of Service</a>
-                    </div>
-                  ) : null}
-                </Fragment>
-              ))}
-            </div>
-          ))}
-        </nav>
-      </div>
-      <div className="lp-footer-bottom">
-        <span className="ws-footer-legal">
+                ))}
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="lp-footer-bottom">
           <span>© {new Date().getFullYear()} Mayfly</span>
-          <a href="/privacy">Privacy Policy</a>
-          <a href="/terms">Terms of Service</a>
-        </span>
-        <nav className="lp-footer-social" aria-label="Social">
-          {SOCIAL.map((item) =>
-            item.href ? (
-              <a
-                key={item.id}
-                href={item.href}
-                {...(item.sameTab ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-                aria-label={item.label}
-                title={item.label}
-              >
-                <SocialIcon id={item.id} />
-              </a>
-            ) : (
-              // No address set yet (such as the email): leave the icon out rather than show one that goes nowhere.
-              null
-            ),
-          )}
-        </nav>
+          <nav className="lp-footer-legal" aria-label="Legal">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Service</a>
+          </nav>
+        </div>
+        {/* Decoration: the name, asleep. The part under the pointer lights up (globals.css). */}
+        <div className="lp-footer-word" aria-hidden="true" onPointerMove={wakeWord}>
+          <span data-word="mayfly">mayfly</span>
+        </div>
       </div>
     </footer>
   );
+}
+
+/** Tells the footer's big name where the pointer is, so only that part of it lights up. */
+function wakeWord(event: PointerEvent<HTMLDivElement>) {
+  const word = event.currentTarget.firstElementChild as HTMLElement;
+  const box = word.getBoundingClientRect();
+  word.style.setProperty("--x", `${event.clientX - box.left}px`);
+  word.style.setProperty("--y", `${event.clientY - box.top}px`);
 }
 
 /**
