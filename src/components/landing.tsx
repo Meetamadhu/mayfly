@@ -114,12 +114,12 @@ const ACTION = { awake: "Open", asleep: "Wake", building: "Logs" } as const;
  */
 
 /**
- * The product, shown under the headline: the real Previews page (a screenshot with sample pull requests on Mayfly's
- * own sample repos, light and dark to match the site's theme).
+ * The product, shown under the headline: the real Previews page as a client sees it, with sample pull requests,
+ * light and dark to match the site's theme. Phones get a closer picture of the phone layout, so it can be read.
  */
 function ProductPicture() {
   const alt =
-    "Mayfly's Previews page: five pull requests across three repositories, three awake and two asleep, each with its status, last visit, cost and an Open or Wake button.";
+    "A client's Previews page with sample pull requests: how many previews are awake and asleep, the amount saved this month, and each preview with its status, awake time, last visit and a button to open or wake it.";
   return (
     <figure className="lp-product" aria-label="What Mayfly looks like: the Previews page">
       <div className="lp-shot lp-shot-real">
@@ -130,10 +130,20 @@ function ProductPicture() {
             <i />
           </span>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="lp-shot-img lp-shot-img-light" src="/screens/board-light.webp" width={1920} height={1140} alt={alt} fetchPriority="high" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="lp-shot-img lp-shot-img-dark" src="/screens/board-dark.webp" width={1920} height={1140} alt={alt} loading="lazy" />
+        {(["light", "dark"] as const).map((theme) => (
+          <picture key={theme} className="lp-shot-picture">
+            <source media="(max-width: 640px)" srcSet={`/screens/board-client-phone-${theme}.webp`} width={780} height={1052} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className={`lp-shot-img lp-shot-img-${theme}`}
+              src={`/screens/board-client-${theme}.webp`}
+              width={2064}
+              height={1316}
+              alt={alt}
+              {...(theme === "light" ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
+            />
+          </picture>
+        ))}
       </div>
     </figure>
   );
@@ -686,7 +696,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           <div className="lp-final-head">
             <div className="lp-final-text">
               <h2 id="lp-final-title">Try Mayfly on one project. No card needed.</h2>
-              <p>Connect a GitHub repository and your next pull request gets its own preview link.</p>
+              <p>Connect a GitHub repository. Once we approve it, your next pull request gets its own preview link.</p>
             </div>
             <div className="lp-final-actions">
               <a className="lp-btn lp-btn-lg" href={startHref}>
@@ -1447,7 +1457,7 @@ export function LandingFooter(props: { signedIn?: boolean }) {
   );
 }
 
-/** A round button in the corner that returns to the top of the page, shown after scrolling down. */
+/** A round button in the corner that returns to the top of the page, shown after scrolling down (on phones, only while scrolling back up). */
 function BackToTop() {
   const ref = useRef<HTMLButtonElement>(null);
   const [shown, setShown] = useState(false);
@@ -1456,11 +1466,19 @@ function BackToTop() {
     const button = ref.current;
     const row = button?.parentElement?.querySelector(".lp-footer-bottom");
     if (!button || !row) return;
+    const phone = window.matchMedia("(max-width: 640px)");
+    let last = window.scrollY;
     const update = () => {
-      setShown(window.scrollY > 500);
+      const y = window.scrollY;
+      const stacked = phone.matches;
+      // On phones the button would sit on the text being read, so it only shows while scrolling back up. Small
+      // moves are ignored, so a resting thumb doesn't make it flicker.
+      if (y <= 500) setShown(false);
+      else if (!stacked) setShown(true);
+      else if (Math.abs(y - last) > 8) setShown(y < last);
+      if (Math.abs(y - last) > 8) last = y;
       // Rise above the copyright and icons at the end of the page, so it never covers them. On phones they sit on
       // the left and leave the corner free.
-      const stacked = window.matchMedia("(max-width: 640px)").matches;
       const lift = stacked ? 0 : Math.max(0, window.innerHeight - row.getBoundingClientRect().top - 8);
       button.style.setProperty("--lift", `${Math.round(lift)}px`);
     };

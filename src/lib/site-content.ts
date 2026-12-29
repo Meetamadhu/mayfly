@@ -683,7 +683,7 @@ export function defaultFaqs(): Item[] {
     }),
     seed("faq-try", {
       question: "Where can I try it?",
-      answer: "[Create an account](/signin?tab=signup) and connect a GitHub repository: your next pull request gets its own preview link. The Sandbox plan is free for one project, with no card needed.",
+      answer: "[Create an account](/signin?tab=signup) and connect a GitHub repository. Once we approve it, your next pull request gets its own preview link. The Sandbox plan is free for one project, with no card needed.",
       category: "Getting started",
       home: true,
     }),
