@@ -133,8 +133,8 @@ try {
     ["/services", "Pull request previews"],
     ["/blog", "What an awake hour costs"],
     ["/careers", "No openings right now"],
-    ["/clients", "Interested in working together"],
-    ["/testimonials", "Customer stories are on their way"],
+    ["/clients", "Mayfly is in early access"],
+    ["/testimonials", "no customer reviews yet"],
     ["/faq", "Which pull requests get a preview?"],
     ["/privacy", "Privacy Policy"],
     ["/terms", "Terms of Service"],
@@ -164,13 +164,15 @@ try {
     const menu = home.html.match(/<div class="lp-res-menu">[\s\S]*?<\/div>/)?.[0] ?? "";
     check(JSON.stringify([...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1])) === JSON.stringify(["/blog", "/contact", "/careers"]), "the header's Company menu links to the blog, Contact us and careers", menu.slice(0, 300));
   }
-  for (const [url, count] of [["/clients", 4], ["/testimonials", 8]]) {
-    const cards = [...(await page(url)).html.matchAll(/<(li|figure) class="ws-card ws-(?:logo-card|quote)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
-    check(cards.length === count && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), `every example card on ${url} says it is an example`, cards.length);
-  }
-  {
-    const lede = async (url) => (await page(url)).html.match(/<p class="ws-lede">([\s\S]*?)<\/p>/)?.[1];
-    check((await lede("/clients")) === "The kinds of teams Mayfly is for." && (await lede("/testimonials")) === "How teams could use Mayfly.", "above examples, the introductions don't claim real clients or reviews");
+  // Until there is a real client or review, both pages show use cases: nobody invented, nobody quoted.
+  for (const [url, count, title] of [["/clients", 4, "Who Mayfly is for"], ["/testimonials", 6, "What you can do with Mayfly"]]) {
+    const { html } = await page(url);
+    check((html.match(/class="ws-card ws-use"/g) ?? []).length === count, `${url} shows ${count} use cases`);
+    check(html.includes(`<h1 id="ws-title">${title}</h1>`) && html.includes(`<title>${title}`), `${url} doesn't claim clients or reviews in its heading or tab title`);
+    check(!/<blockquote|ws-logo-card|Cedar Labs|Harbor Retail|Northwind Apps|Northline Studio|Asha Raman|\bExample\b/.test(html), `${url} names and quotes nobody made up`);
+    for (const [, href] of (html.match(/<ul class="ws-grid ws-uses">[\s\S]*?<\/ul>/)?.[0] ?? "").matchAll(/href="(\/[^"#]*)/g)) {
+      check((await page(href)).status === 200, `${url} links to ${href}, which loads`);
+    }
   }
   check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
   const visible = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
