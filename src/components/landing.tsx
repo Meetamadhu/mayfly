@@ -1406,7 +1406,7 @@ export function LandingFooter(props: { signedIn?: boolean }) {
       },
       { threshold: 0.2 },
     );
-    footer.querySelectorAll(".lp-footer-top, .lp-footer-word").forEach((part) => observer.observe(part));
+    footer.querySelectorAll(".lp-footer-top, .lp-footer-sign, .lp-footer-word").forEach((part) => observer.observe(part));
     return () => observer.disconnect();
   }, []);
   const columns = signedIn
@@ -1415,7 +1415,11 @@ export function LandingFooter(props: { signedIn?: boolean }) {
   return (
     <footer className="lp-footer" ref={footerRef}>
       <div className="lp-footer-wrap">
-        <div className="lp-footer-top">
+        <div className="lp-footer-top" onPointerMove={wakeWord}>
+          {/* Decoration: the name rises behind the links. The part under the pointer turns mint (globals.css). */}
+          <div className="lp-footer-word" aria-hidden="true">
+            <span data-word="mayfly">mayfly</span>
+          </div>
           <div className="lp-footer-about">
             <a className="lp-footer-brand" href="/" aria-label="Mayfly home">
               <MayflyMark className="lp-footer-brand-mark" />
@@ -1424,20 +1428,6 @@ export function LandingFooter(props: { signedIn?: boolean }) {
             <p className="lp-footer-line">
               A preview for every pull request. <span>It sleeps when nobody&apos;s looking.</span>
             </p>
-            <nav className="lp-footer-social" aria-label="Social">
-              {/* No address set yet (such as the email): leave the icon out rather than show one that goes nowhere. */}
-              {SOCIAL.filter((item) => item.href).map((item) => (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  {...(item.sameTab ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-                  aria-label={item.label}
-                  title={item.label}
-                >
-                  <SocialIcon id={item.id} />
-                </a>
-              ))}
-            </nav>
           </div>
           <nav className="lp-footer-cols" aria-label="Footer">
             {columns.map((column) => (
@@ -1454,14 +1444,27 @@ export function LandingFooter(props: { signedIn?: boolean }) {
         </div>
         <div className="lp-footer-bottom">
           <span>© {new Date().getFullYear()} Mayfly</span>
+          <div className="lp-footer-sign">
+            <MayflyMark className="lp-footer-sign-mark" />
+            <nav className="lp-footer-social" aria-label="Social">
+              {/* No address set yet (such as the email): leave the icon out rather than show one that goes nowhere. */}
+              {SOCIAL.filter((item) => item.href).map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  {...(item.sameTab ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                  aria-label={item.label}
+                  title={item.label}
+                >
+                  <SocialIcon id={item.id} />
+                </a>
+              ))}
+            </nav>
+          </div>
           <nav className="lp-footer-legal" aria-label="Legal">
             <a href="/privacy">Privacy Policy</a>
             <a href="/terms">Terms of Service</a>
           </nav>
-        </div>
-        {/* Decoration: the name, asleep. The part under the pointer lights up (globals.css). */}
-        <div className="lp-footer-word" aria-hidden="true" onPointerMove={wakeWord}>
-          <span data-word="mayfly">mayfly</span>
         </div>
       </div>
     </footer>
@@ -1470,7 +1473,8 @@ export function LandingFooter(props: { signedIn?: boolean }) {
 
 /** Tells the footer's big name where the pointer is, so only that part of it lights up. */
 function wakeWord(event: PointerEvent<HTMLDivElement>) {
-  const word = event.currentTarget.firstElementChild as HTMLElement;
+  const word = event.currentTarget.querySelector<HTMLElement>(".lp-footer-word > span");
+  if (!word) return;
   const box = word.getBoundingClientRect();
   word.style.setProperty("--x", `${((event.clientX - box.left) * word.offsetWidth) / box.width}px`);
   word.style.setProperty("--y", `${event.clientY - box.top}px`);
