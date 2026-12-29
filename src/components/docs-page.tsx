@@ -57,6 +57,7 @@ function Block({ block, id }: { block: DocBlock; id?: string }) {
       </aside>
     );
   if ("code" in block) return <CodeBlock code={block.code} />;
+  if ("image" in block) return <ImageBlock image={block.image} />;
   if ("ul" in block)
     return (
       <ul className="dc-ul">
@@ -121,6 +122,27 @@ function Block({ block, id }: { block: DocBlock; id?: string }) {
         </a>
       ))}
     </div>
+  );
+}
+
+/** A picture that fits the column. Zooming in enlarges it inside a scrollable frame. */
+function ImageBlock({ image }: { image: { src: string; alt: string; width: number; height: number } }) {
+  const [zoomed, setZoomed] = useState(false);
+  return (
+    <figure className="dc-figure">
+      <div className="dc-figure-bar">
+        <button type="button" onClick={() => setZoomed((value) => !value)}>
+          {zoomed ? "Zoom out" : "Zoom in"}
+        </button>
+        <a href={image.src} target="_blank" rel="noopener">
+          Open full size
+        </a>
+      </div>
+      <div className="dc-figure-frame" data-zoomed={zoomed ? "1" : undefined} tabIndex={zoomed ? 0 : undefined}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" onClick={() => setZoomed((value) => !value)} />
+      </div>
+    </figure>
   );
 }
 

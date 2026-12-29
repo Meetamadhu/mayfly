@@ -29,7 +29,7 @@ export default async function HomePage() {
     ...site,
     pages: { ...site.pages, home: site.pages.home },
     faqs: site.faqs.filter((faq) => faq.home === true),
-    testimonials: site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 3),
+    testimonials: site.testimonials.filter((t) => t.featured === true && t.sample !== true).slice(0, 8),
     clients: site.clients.filter((c) => c.sample !== true).slice(0, 12),
     posts: [],
     jobs: [],

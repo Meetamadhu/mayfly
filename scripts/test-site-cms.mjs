@@ -157,8 +157,9 @@ try {
   check(!/out of 5 from/.test(testimonials.html), "no average rating without real reviews");
   {
     // Made-up companies and reviews may only appear with the example tag on every card.
-    const cards = [...home.html.matchAll(/<(li|figure) class="ws-card (?:ws-logo-card|ws-quote)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
-    check(cards.length === 6 && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), "all six example cards on the home page say they are examples", cards.length);
+    const cards = [...home.html.matchAll(/<(li|figure) class="(?:ws-card ws-logo-card|lp-quote-card)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
+    // 4 companies, and 8 reviews drawn twice so their scrolling rows loop.
+    check(cards.length === 20 && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), "every example card on the home page says it is an example", cards.length);
     check(home.html.includes("These companies are examples") && home.html.includes("These reviews are examples"), "both sections say in words that they show examples");
     check(!home.html.includes("Most popular"), "no plan is called the most popular");
     const menu = home.html.match(/<div class="lp-res-menu">[\s\S]*?<\/div>/)?.[0] ?? "";

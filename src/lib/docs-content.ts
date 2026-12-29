@@ -12,6 +12,7 @@ export type DocBlock =
   | { code: string }
   | { note: string }
   | { table: { head: string[]; rows: string[][] } }
+  | { image: { src: string; alt: string; width: number; height: number } }
   | { cards: { title: string; text: string; href: string }[] };
 
 export type DocPage = {
@@ -46,6 +47,18 @@ export const DOC_PAGES: DocPage[] = [
           "Idle previews sleep. The next visit shows a short **Waking up** page and then the app.",
           "When the pull request closes or merges, the preview and its image are deleted.",
         ],
+      },
+      { h2: "Complete flow chart" },
+      {
+        p: "How Mayfly works from start to finish: connecting a repository, building a preview, visiting and waking it, clean-up, and Pay as you go credit. Zoom in to read the smaller labels.",
+      },
+      {
+        image: {
+          src: "/screens/mayfly-flow-chart.png",
+          alt: "Flow chart of how Mayfly works, in five stages: connect a repository, turn a pull request into a live preview, visit, sleep and wake, clean up and remove, and pay with Pay as you go credit.",
+          width: 3163,
+          height: 4096,
+        },
       },
       { h2: "Next steps" },
       {
@@ -754,6 +767,7 @@ export function docText(page: DocPage) {
     else if ("ul" in block) parts.push(...block.ul);
     else if ("ol" in block) parts.push(...block.ol);
     else if ("table" in block) parts.push(...block.table.head, ...block.table.rows.flat());
+    else if ("image" in block) parts.push(block.image.alt);
     else if ("cards" in block) parts.push(...block.cards.map((c) => `${c.title} ${c.text}`));
   }
   return parts.join(" ").replace(/[*`[\]]/g, "").replace(/\(\/[^)]*\)/g, "");
