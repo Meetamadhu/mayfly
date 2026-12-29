@@ -156,11 +156,10 @@ try {
   const testimonials = await page("/testimonials");
   check(!/out of 5 from/.test(testimonials.html), "no average rating without real reviews");
   {
-    // Made-up companies and reviews may only appear with the example tag on every card.
-    const cards = [...home.html.matchAll(/<(li|figure) class="(?:ws-card ws-logo-card|lp-quote-card)">[\s\S]*?<\/\1>/g)].map((m) => m[0]);
-    // 4 companies, and 8 reviews drawn twice so their scrolling rows loop.
-    check(cards.length === 20 && cards.every((card) => card.includes('<p class="lp-example">Example</p>')), "every example card on the home page says it is an example", cards.length);
-    check(home.html.includes("These companies are examples") && home.html.includes("These reviews are examples"), "both sections say in words that they show examples");
+    // Nothing invented on the home page: no example companies or reviews until there are real ones.
+    check(!/ws-logo-card|lp-quote-card|lp-example/.test(home.html), "the home page shows no clients or reviews while there are no real ones");
+    check(!["Cedar Labs", "Harbor Retail", "Northwind Apps", "Northline Studio", "Asha Raman"].some((name) => home.html.includes(name)), "no made-up company or reviewer is named on the home page");
+    check(home.html.includes("/screens/board-light.webp") && !/<video|mayfly-intro\.mp4/.test(home.html), "the home page opens on the product picture, with no video until someone asks for it");
     check(!home.html.includes("Most popular"), "no plan is called the most popular");
     const menu = home.html.match(/<div class="lp-res-menu">[\s\S]*?<\/div>/)?.[0] ?? "";
     check(JSON.stringify([...menu.matchAll(/href="([^"]+)"/g)].map((m) => m[1])) === JSON.stringify(["/blog", "/contact", "/careers"]), "the header's Company menu links to the blog, Contact us and careers", menu.slice(0, 300));
@@ -173,7 +172,6 @@ try {
     const lede = async (url) => (await page(url)).html.match(/<p class="ws-lede">([\s\S]*?)<\/p>/)?.[1];
     check((await lede("/clients")) === "The kinds of teams Mayfly is for." && (await lede("/testimonials")) === "How teams could use Mayfly.", "above examples, the introductions don't claim real clients or reviews");
   }
-  check(home.html.includes("Become a client or partner") && home.html.includes("Write the first review"), "the home page invites the first client and review");
   check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
   const visible = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
   for (const url of ["/", "/about", "/services", "/pricing", "/blog", "/careers", "/clients", "/testimonials", "/faq", "/contact", "/app"]) {
@@ -265,6 +263,7 @@ try {
   check(r.status === 200, "a client is added with its logo");
   check((await page("/clients")).html.includes(`/site-media/${file}`), "the logo shows on the Clients page");
   check((await page("/clients")).html.includes("The teams and organisations we work with."), "a real client brings back the page's own introduction");
+  check(/ws-logo-card">[\s\S]*?<h3>Acme<\/h3>/.test((await page("/")).html), "the first real client brings the clients section back to the home page");
   r = await api("DELETE", `/api/site/admin/media/${file}`, undefined, admin);
   check(r.status === 409 && /Clients/.test(r.json.error), "a picture in use can't be deleted", r.json);
   r = await api("POST", "/api/site/admin/items/clients", { name: "Bad", logo: "../../etc/passwd", published: true }, admin);

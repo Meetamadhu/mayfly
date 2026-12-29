@@ -1,6 +1,7 @@
 /**
- * Made-up reviews and companies that show how the home page, Clients and Testimonials look until real ones are added. They must always carry
+ * Made-up reviews and companies that show how the Clients and Testimonials pages look until real ones are added. They must always carry
  * the ExampleTag, so nobody takes them for real customers. The first real entry replaces its whole section.
+ * They stay off the home page, which leaves both sections out until there is something real to show.
  */
 export const EXAMPLE_REVIEWS = [
   {
