@@ -316,12 +316,33 @@ function fromForm(fields: FieldSpec[], value: Record<string, unknown>) {
   return out;
 }
 
+/** Tick boxes and choices (Type) have no empty state and decide what is live, so "Clear all fields" leaves them. */
+const clearable = (field: FieldSpec) => field.kind !== "flag" && field.kind !== "choice";
+
 function EditForm({ fields, initial, media, onUpload, onSave, saveLabel = "Save", extra, onCancel, onDelete }: FormProps) {
   const [value, setValue] = useState(() => toForm(fields, initial));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const dirty = useRef(false);
+  /** What the boxes held before "Clear all fields", until the next edit or save, so clearing can be undone. */
+  const [cleared, setCleared] = useState<{ value: Record<string, unknown>; dirty: boolean } | null>(null);
+  const hasText = fields.some((field) => clearable(field) && Boolean(value[field.key]));
+
+  /** Empties the boxes on screen only. The website keeps its text until Save. */
+  function clearAll() {
+    setCleared({ value, dirty: dirty.current });
+    dirty.current = true;
+    setSaved(false);
+    setError(null);
+    setValue((prev) => ({ ...prev, ...Object.fromEntries(fields.filter(clearable).map((field) => [field.key, ""])) }));
+  }
+  function undoClear() {
+    if (!cleared) return;
+    dirty.current = cleared.dirty;
+    setValue(cleared.value);
+    setCleared(null);
+  }
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -344,6 +365,7 @@ function EditForm({ fields, initial, media, onUpload, onSave, saveLabel = "Save"
       return;
     }
     dirty.current = false;
+    setCleared(null);
     setSaved(true);
   }
 
@@ -360,6 +382,7 @@ function EditForm({ fields, initial, media, onUpload, onSave, saveLabel = "Save"
           onChange={(next) => {
             dirty.current = true;
             setSaved(false);
+            setCleared(null);
             setValue((prev) => ({ ...prev, [field.key]: next }));
           }}
         />
@@ -379,9 +402,17 @@ function EditForm({ fields, initial, media, onUpload, onSave, saveLabel = "Save"
             {saved ? "Back to the list" : "Cancel"}
           </button>
         ) : null}
+        <button type="button" className="lp-btn-ghost" onClick={cleared ? undoClear : clearAll} disabled={busy || (!cleared && !hasText)}>
+          {cleared ? "Undo clear" : "Clear all fields"}
+        </button>
         {saved ? (
           <span className="wa-saved" role="status">
             Saved
+          </span>
+        ) : null}
+        {cleared ? (
+          <span className="wa-help" role="status">
+            Cleared here only. The website doesn&apos;t change until you save.
           </span>
         ) : null}
         {onDelete ? (
