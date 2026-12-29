@@ -69,6 +69,12 @@ async function main() {
     assert.ok(pub.posts.length > 0 && pub.posts.every((t) => t.sample !== true), "sample posts stay off the public site too");
   });
 
+  check("the older free line on the home page gains the price, and an edited one is kept", () => {
+    const usps = (list: string[]) => c.asSite({ pages: { home: { usps: list } } }).pages.home.usps;
+    assert.deepEqual(usps(["Free for one project, no card", "Ours"]), ["Free for one project, no card, then from ₹1.50 per awake hour", "Ours"]);
+    assert.deepEqual(usps(["Free to try"]), ["Free to try"]);
+  });
+
   check("older Services text loses its repeated list, and Setup help gets a button once", () => {
     const oldBody =
       "Mayfly builds each pull request with your Dockerfile, or writes one for common apps, and runs it as a preview. Reviewers, designers and testers open the link and click through the change.\n\n- Previews sleep when nobody visits and wake on the next visit\n- Feedback pins let reviewers comment on the page itself\n- Previews are removed when the pull request is merged or closed";

@@ -55,7 +55,7 @@ const REVEALS: [string, Kind][] = [
   [".lp-proof li, .lp-states > li, .pr-card, .lp-includes li", "rise"],
   [".lp-show-card:first-child", "left"],
   [".lp-show-card:last-child, .lp-service-cards > li", "right"],
-  [".lp-life, .lp-est-col, .lp-includes-wrap, .lp-getapp, .lp-ticker, .lp-faq-list", "zoom"],
+  [".lp-life, .lp-start, .lp-access, .lp-est-col, .lp-includes-wrap, .lp-getapp, .lp-ticker, .lp-faq-list", "zoom"],
   [".lp-getapp-copy > :not(h2, .lp-kicker), .lp-faq-list details", "rise"],
   [".lp-final", "burst"],
   [".lp-final-text p, .lp-final-actions", "rise"],
