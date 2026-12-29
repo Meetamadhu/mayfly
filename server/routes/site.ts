@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import express, { Router, type Request, type RequestHandler, type Response } from "express";
 import { cleanEmail, cookieFrom, isPaused, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { originMatchesHost } from "@/lib/admin";
-import { applicationEmail, applicationRecipients, createLimiter } from "@/lib/contact";
+import { applicantEmail } from "@/lib/applicant-email";
+import { applicationEmail, applicationRecipients, createLimiter, isMailAddress } from "@/lib/contact";
 import { mailSettings, sendMail } from "@/lib/mailer";
 import {
   canEditCollection,
@@ -523,6 +524,8 @@ const applyJson = jsonBody(`${Math.ceil((MAX_RESUME_BYTES * 4) / 3 / 1024) + 64}
 // 3 applications per address an hour, and 40 an hour from everyone together.
 const applyPerAddress = createLimiter(3, 60 * 60 * 1000);
 const applyOverall = createLimiter(40, 60 * 60 * 1000);
+// 3 confirmations a day to one email address, so the form can't be used to fill a stranger's inbox.
+const confirmPerEmail = createLimiter(3, 24 * 60 * 60 * 1000);
 
 siteRouter.post(
   "/api/site/apply",
@@ -591,6 +594,7 @@ siteRouter.post(
     });
     for (const old of dropped) if (old.resume) await deleteResume(old.resume.file);
     emailApplication(application, resume);
+    confirmApplication(application);
     sendJson(res, { ok: true });
   }),
 );
@@ -611,6 +615,19 @@ function emailApplication(application: JobApplication, resume: Buffer | null) {
     ...(resume && application.resume ? { attachments: [{ name: application.resume.name, contentType: "application/pdf", content: resume }] } : {}),
   }).catch((error: unknown) => {
     console.error(`Job application email wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
+
+/** Emails the applicant that their application arrived. Replying reaches the hiring address. Also only logged if it fails. */
+function confirmApplication(application: JobApplication) {
+  const mail = mailSettings();
+  if (!mail.ok || !isMailAddress(application.email) || !confirmPerEmail(application.email.toLowerCase())) return;
+  sendMail(mail.settings.target, {
+    from: mail.settings.from,
+    to: [application.email],
+    ...applicantEmail(application, applicationRecipients()[0]),
+  }).catch((error: unknown) => {
+    console.error(`Job application confirmation wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
   });
 }
 

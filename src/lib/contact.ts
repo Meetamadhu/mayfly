@@ -226,6 +226,11 @@ export function applicationEmail(application: JobApplication): { subject: string
   };
 }
 
+/** Whether an address someone typed is safe to send to: one plain address, with nothing that could add another. */
+export function isMailAddress(value: string) {
+  return MAIL_ADDRESS.test(value);
+}
+
 /** A sliding-window limit: at most `max` hits per `windowMs` for each key. */
 /**
  * Counts only failures (such as wrong passwords) per key: blocked() is true once `max` failures fall inside the

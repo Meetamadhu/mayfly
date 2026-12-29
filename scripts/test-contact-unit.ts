@@ -3,6 +3,7 @@
  * Run with: npx tsx scripts/test-contact-unit.ts
  */
 import assert from "node:assert/strict";
+import { applicantEmail } from "../src/lib/applicant-email";
 
 async function main() {
   const c = await import("../src/lib/contact");
@@ -137,6 +138,18 @@ async function main() {
     assert.deepEqual(c.applicationRecipients({}), ["hr@mayflypreviews.cv"], "the HR address unless another is set");
     assert.deepEqual(c.applicationRecipients({ APPLICATION_EMAIL_TO: "jobs@b.co" }), ["jobs@b.co"]);
     assert.deepEqual(c.applicationRecipients({ APPLICATION_EMAIL_TO: "" }), [], "set but empty sends none");
+  });
+
+  check("the applicant's confirmation: what it says, and that it can't carry someone else's text", () => {
+    const mail = applicantEmail({ name: "Zoë Rao", jobTitle: "R&D <lead>", resume: { file: "f.pdf", name: "x.pdf", size: 1 } }, "hr@b.co");
+    assert.equal(mail.subject, "We've received your application: R&D <lead>");
+    assert.equal(mail.replyTo, "hr@b.co");
+    assert.ok(mail.text.startsWith("Hi Zoë,") && mail.text.includes("and your resume"));
+    assert.ok(mail.html.includes("R&#38;D &#60;lead&#62;") && !mail.html.includes("<lead>"));
+    const spam = applicantEmail({ name: "https://evil.example/win", jobTitle: "Dev" });
+    assert.ok(spam.text.startsWith("Hello,") && !spam.text.includes("evil") && !spam.html.includes("evil"));
+    assert.ok(!spam.text.includes("reply to this email") && !("replyTo" in spam), "no reply offer without a hiring address");
+    assert.ok(c.isMailAddress("a@b.co") && !c.isMailAddress("a@b.co,c@d.co"));
   });
 
   check("the rate limit allows the set number per window, then frees up", () => {

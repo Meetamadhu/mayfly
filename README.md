@@ -243,6 +243,9 @@ each one is also emailed with the resume attached to `hr@mayflypreviews.cv`, or 
 (leave it empty to send none); replying reaches the applicant. If an email can't be sent, the server log says why and
 the application is still in Admin.
 
+The applicant also gets a confirmation that their application arrived (at most 3 a day to one address). Replying to it
+reaches the hiring address.
+
 ## Welcome checklist for new clients
 
 A client who owns their account sees a **Getting started** checklist at the top of Previews: connect a repository,
