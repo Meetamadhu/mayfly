@@ -19,10 +19,9 @@ import {
   LEGAL_LABELS,
   MAX_APPLICATIONS,
   MAX_MEDIA,
-  PAGE_EXTRA,
-  PAGE_FIELDS,
   PAGE_KEYS,
   PAGE_LABELS,
+  pageFields,
   APPLICATION_STATUSES,
   ROLE_LABELS,
   safeHref,
@@ -209,7 +208,7 @@ siteRouter.put(
     }
     if (!canEditPage(editor, key)) return denied(res);
     const site = await loadSite();
-    const checked = checkFields([...PAGE_FIELDS, ...(PAGE_EXTRA[key] ?? [])], req.body, new Set(site.media.map((m) => m.file)));
+    const checked = checkFields(pageFields(key), req.body, new Set(site.media.map((m) => m.file)));
     if (!checked.ok) {
       sendJson(res, { ok: false, code: "invalid", field: checked.field, error: checked.error }, 400);
       return;

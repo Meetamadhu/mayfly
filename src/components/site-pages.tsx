@@ -15,6 +15,7 @@ import {
   canEditCollection,
   defaultLegal,
   formatDay,
+  pageFields,
   parseVideo,
   postDate,
   videoEmbedUrl,
@@ -674,39 +675,19 @@ export function CareersPage({ site }: { site: PublicSite }) {
   // Open roles first, then the ones that stopped taking applications.
   const jobs = [...site.jobs].sort((a, b) => Number(b.open === true) - Number(a.open === true));
   const culture = text(page.culture);
-  // The title has no picture behind it, so the page's banner is shown whole, next to "Working with us".
+  // The page starts with its jobs and has no title block, so the banner is shown whole, next to "Working with us".
   const picture = text(page.banner);
-  const openCount = jobs.filter((job) => job.open === true).length;
   const steps = (Array.isArray(page.hiring) ? (page.hiring as string[]) : []).map((line) => {
     const [, name, what] = /^([^:]{1,60}):\s+(.+)$/.exec(line) ?? [];
     return name ? { name, what } : { name: line, what: "" };
   });
   return (
     <SiteFrame page="careers">
-      <PageHero
-        page={{ ...page, banner: undefined }}
-        kicker={
-          <>
-            <CareerIcon name="briefcase" />
-            Careers and internships
-          </>
-        }
-      >
-        {openCount ? (
-          <div className="ws-hero-actions">
-            <a className="lp-btn lp-btn-lg cr-open" href="#openings">
-              {openCount === 1 ? "See the open role" : `See ${openCount} open roles`}
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 5v14M6 13l6 6 6-6" />
-              </svg>
-            </a>
-          </div>
-        ) : null}
-      </PageHero>
       <div className="ws-body">
-        <section id="openings" className="cr-openings" aria-labelledby="ws-openings">
-          <h2 id="ws-openings" className="wa-sr">
-            Current openings
+        <h1 className="wa-sr">Careers</h1>
+        <section aria-labelledby="ws-openings">
+          <h2 id="ws-openings" className={jobs.length ? "cr-section-title" : "wa-sr"}>
+            Open roles
           </h2>
           {jobs.length ? (
             <ul className="cr-list">
@@ -763,7 +744,7 @@ export function CareersPage({ site }: { site: PublicSite }) {
         )}
         {steps.length ? (
           <section aria-labelledby="ws-hiring">
-            <h2 id="ws-hiring" className="cr-steps-title">
+            <h2 id="ws-hiring" className="cr-section-title">
               How we hire
             </h2>
             <ol className="cr-steps">
@@ -1045,7 +1026,9 @@ export function LegalPage({ site, which }: { site: PublicSite; which: LegalKey }
 export function pageMeta(site: PublicSite, key: PageKey, fallbackTitle: string, tabTitle?: string) {
   const page = site.pages[key];
   const title = `${tabTitle || text(page.title) || fallbackTitle} · Mayfly`;
-  const description = text(page.description) || text(page.intro) || undefined;
+  // An introduction the page no longer shows shouldn't turn up in search results either.
+  const intro = pageFields(key).some((field) => field.key === "intro") ? text(page.intro) : "";
+  const description = text(page.description) || intro || undefined;
   return {
     title,
     description,
