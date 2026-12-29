@@ -12450,3 +12450,4 @@ html:not([data-theme="dark"]) .lp.ws-in-shell[data-page="careers"] .ws-hero .ws-
 .cr-culture .ws-rich > h2:first-child { margin-top: 0; }
 .cr-culture .ws-rich h2 + ul { margin-top: 0.5rem; }
 .cr-culture .ws-rich li::marker { color: var(--brand-text); }
+.wa-actions button:disabled { opacity: 0.55; cursor: default; }
