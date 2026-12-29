@@ -12389,7 +12389,7 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
 .wa-app-mail button:disabled { opacity: 0.55; cursor: default; }
 
 /* ═════════ Site footer (Dec 2026) ═════════
-   Navy in both themes. Brand and links on top, the small print, then the name across the full width, half asleep
+   Navy in both themes. Brand and links on top, the small print, then the name in large letters in the middle, half asleep
    and sinking below the edge. The part of it under the pointer wakes up in mint. */
 .lp-footer {
   --mint: #3ddbb0;
@@ -12397,7 +12397,7 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   margin-top: 4rem;
   overflow: hidden;
   border-top: 1px solid #1a2740;
-  background: radial-gradient(60% 21rem at 50% 100%, rgba(61, 219, 176, 0.16), transparent 100%) #070e1c;
+  background: radial-gradient(45% 14rem at 50% 100%, rgba(61, 219, 176, 0.16), transparent 100%) #070e1c;
   color: #a9b6cb;
 }
 .lp-footer-wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; }
@@ -12426,8 +12426,8 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   display: block;
   height: 1.02em;
   width: 3.15em;
-  margin: -0.12em 0 0 -0.0625em; /* the m's own side gap, so the letters start and end on the column */
-  font-size: 32.8cqi;
+  margin: 0 auto;
+  font-size: 16.4cqi; /* the name is half the column wide */
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.045em;

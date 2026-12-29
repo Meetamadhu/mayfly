@@ -1116,6 +1116,8 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
       { href: "/#how", label: "How it works" },
       { href: "/services", label: "Services" },
       { href: "/pricing", label: "Pricing" },
+      { href: "/docs/custom-domains", label: "Custom domains" },
+      { href: "/docs/teams", label: "Teams" },
       { href: "/app", label: "App" },
     ],
   },
@@ -1134,6 +1136,9 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     title: "Resources",
     links: [
       { href: "/docs", label: "Docs" },
+      { href: "/docs/quickstart", label: "Quickstart" },
+      { href: "/docs/supported-apps", label: "Supported apps" },
+      { href: "/docs/chat-alerts", label: "Discord and Slack" },
       { href: "/faq", label: "FAQs" },
       { href: "/pricing#calculator", label: "Estimate your bill" },
     ],
@@ -1150,6 +1155,8 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
 const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }[] = [
   { href: "/board", label: "Your previews" },
   { href: "/billing", label: "Billing" },
+  { href: "/team", label: "Team" },
+  { href: "/account", label: "Profile" },
 ];
 
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
