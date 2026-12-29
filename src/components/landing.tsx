@@ -1131,6 +1131,16 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
     ],
   },
   {
+    title: "Guides",
+    links: [
+      { href: "/docs/quickstart", label: "Quickstart" },
+      { href: "/docs/supported-apps", label: "Supported apps" },
+      { href: "/docs/custom-domains", label: "Custom domains" },
+      { href: "/docs/teams", label: "Teams" },
+      { href: "/docs/chat-alerts", label: "Discord and Slack" },
+    ],
+  },
+  {
     title: "Resources",
     links: [
       { href: "/docs", label: "Docs" },
@@ -1150,6 +1160,8 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string; new
 const SIGNED_IN_ACCOUNT_LINKS: { href: string; label: string; newTab?: boolean }[] = [
   { href: "/board", label: "Your previews" },
   { href: "/billing", label: "Billing" },
+  { href: "/team", label: "Team" },
+  { href: "/account", label: "Profile" },
 ];
 
 /** Set by the app shell, which already knows whether someone is signed in, so its pages' footers match the top bar. */
@@ -1374,11 +1386,34 @@ function HeroVideo() {
 export function LandingFooter(props: { signedIn?: boolean }) {
   const shellSignedIn = useContext(FooterSignedInContext);
   const signedIn = Boolean(props.signedIn) || shellSignedIn;
+  const footerRef = useRef<HTMLElement>(null);
+  // The links, then the big name, rise into place the first time each is scrolled to (globals.css, data-rise).
+  // Parts already on screen when the page opens, and pages without scripts, just show them.
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const part = entry.target as HTMLElement;
+          if (entry.isIntersecting) {
+            if (part.dataset.rise) part.dataset.rise = "up";
+            observer.unobserve(part);
+          } else {
+            part.dataset.rise = "wait";
+          }
+        }
+      },
+      { threshold: 0.2 },
+    );
+    footer.querySelectorAll(".lp-footer-top, .lp-footer-word").forEach((part) => observer.observe(part));
+    return () => observer.disconnect();
+  }, []);
   const columns = signedIn
     ? FOOTER_COLUMNS.map((column) => (column.title === "Account" ? { ...column, links: SIGNED_IN_ACCOUNT_LINKS } : column))
     : FOOTER_COLUMNS;
   return (
-    <footer className="lp-footer">
+    <footer className="lp-footer" ref={footerRef}>
       <div className="lp-footer-wrap">
         <div className="lp-footer-top">
           <div className="lp-footer-about">
