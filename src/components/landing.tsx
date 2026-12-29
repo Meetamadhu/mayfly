@@ -1472,7 +1472,7 @@ export function LandingFooter(props: { signedIn?: boolean }) {
 function wakeWord(event: PointerEvent<HTMLDivElement>) {
   const word = event.currentTarget.firstElementChild as HTMLElement;
   const box = word.getBoundingClientRect();
-  word.style.setProperty("--x", `${event.clientX - box.left}px`);
+  word.style.setProperty("--x", `${((event.clientX - box.left) * word.offsetWidth) / box.width}px`);
   word.style.setProperty("--y", `${event.clientY - box.top}px`);
 }
 

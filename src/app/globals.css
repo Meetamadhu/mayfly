@@ -12425,12 +12425,14 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   position: relative;
   display: block;
   height: 1.02em;
-  width: 3.15em;
+  width: 4em;
+  scale: 1.35 1; /* wider letters at the same height */
+  filter: blur(0.011em);
   margin: 0 auto;
   font-size: min(16.4cqi, 11.5rem);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: 0.12em;
   white-space: nowrap;
   color: transparent;
   background: linear-gradient(#8ff0cf 14%, #3ddbb0 40%, #1aa57f 68%, #0e5f52 100%);
