@@ -676,6 +676,11 @@ export function CareersPage({ site }: { site: PublicSite }) {
   const culture = text(page.culture);
   // The title has no picture behind it, so the page's banner is shown whole, next to "Working with us".
   const picture = text(page.banner);
+  const openCount = jobs.filter((job) => job.open === true).length;
+  const steps = (Array.isArray(page.hiring) ? (page.hiring as string[]) : []).map((line) => {
+    const [, name, what] = /^([^:]{1,60}):\s+(.+)$/.exec(line) ?? [];
+    return name ? { name, what } : { name: line, what: "" };
+  });
   return (
     <SiteFrame page="careers">
       <PageHero
@@ -686,9 +691,20 @@ export function CareersPage({ site }: { site: PublicSite }) {
             Careers and internships
           </>
         }
-      />
+      >
+        {openCount ? (
+          <div className="ws-hero-actions">
+            <a className="lp-btn lp-btn-lg cr-open" href="#openings">
+              {openCount === 1 ? "See the open role" : `See ${openCount} open roles`}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
+            </a>
+          </div>
+        ) : null}
+      </PageHero>
       <div className="ws-body">
-        <section aria-labelledby="ws-openings">
+        <section id="openings" className="cr-openings" aria-labelledby="ws-openings">
           <h2 id="ws-openings" className="wa-sr">
             Current openings
           </h2>
@@ -745,6 +761,24 @@ export function CareersPage({ site }: { site: PublicSite }) {
         ) : (
           <Picture className="cr-picture" file={picture} alt="" />
         )}
+        {steps.length ? (
+          <section aria-labelledby="ws-hiring">
+            <h2 id="ws-hiring" className="cr-steps-title">
+              How we hire
+            </h2>
+            <ol className="cr-steps">
+              {steps.map((step, index) => (
+                <li key={index} className="ws-card">
+                  <span className="cr-step-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3>{step.name}</h3>
+                  {step.what ? <p>{step.what}</p> : null}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
       </div>
     </SiteFrame>
   );

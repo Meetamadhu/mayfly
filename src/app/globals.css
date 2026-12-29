@@ -12451,3 +12451,12 @@ html:not([data-theme="dark"]) .lp.ws-in-shell[data-page="careers"] .ws-hero .ws-
 .cr-culture .ws-rich h2 + ul { margin-top: 0.5rem; }
 .cr-culture .ws-rich li::marker { color: var(--brand-text); }
 .wa-actions button:disabled { opacity: 0.55; cursor: default; }
+
+/* Careers: the button to the open roles, and How we hire. */
+.lp .cr-open { gap: 0.5rem; border-radius: 999px; }
+.cr-openings { scroll-margin-top: calc(var(--site-header-h, 81px) + 1.25rem); }
+.cr-steps-title { margin: 0 0 1.1rem; font-size: 1.5rem; letter-spacing: -0.02em; }
+.cr-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+.lp .cr-steps > li { padding: 1.5rem; border-radius: 24px; }
+.cr-step-number { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 0.9rem; border-radius: 50%; background: #e3f6ee; color: #0e5f52; font-weight: 700; }
+html[data-theme="dark"] .cr-step-number { background: #13314a; color: #8ff0cf; }

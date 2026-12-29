@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import express, { Router, type Request, type RequestHandler, type Response } from "express";
 import { cleanEmail, cookieFrom, isPaused, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { originMatchesHost } from "@/lib/admin";
-import { createLimiter } from "@/lib/contact";
+import { applicationEmail, applicationRecipients, createLimiter } from "@/lib/contact";
+import { mailSettings, sendMail } from "@/lib/mailer";
 import {
   canEditCollection,
   canEditLegal,
@@ -59,7 +60,8 @@ import { asyncHandler, sendJson } from "../lib/respond";
  *
  * Public:
  *   GET  /site-media/:file                              an uploaded picture
- *   POST /api/site/apply                                a job application (JSON, rate limited, optional PDF CV)
+ *   POST /api/site/apply                                a job application (JSON, rate limited, PDF CV or a link), also
+ *                                                       emailed to APPLICATION_EMAIL_TO when mail is set up
  * Editors (the Mayfly admin, or a signed-in account the admin gave a website role):
  *   GET    /api/site/admin                              everything the editor may see
  *   PUT    /api/site/admin/pages/:page                  a page's heading, intro, banner and extra fields
@@ -557,13 +559,13 @@ siteRouter.post(
     let resumeName = "";
     const cv = body.resume && typeof body.resume === "object" ? (body.resume as Record<string, unknown>) : null;
     if (cv && typeof cv.data === "string" && cv.data) {
-      if (!/^[A-Za-z0-9+/=]+$/.test(cv.data)) return fail("resume", "Attach your CV as a PDF.");
+      if (!/^[A-Za-z0-9+/=]+$/.test(cv.data)) return fail("resume", "Attach your resume as a PDF.");
       resume = Buffer.from(cv.data, "base64");
-      if (resume.length > MAX_RESUME_BYTES) return fail("resume", `Your CV can be up to ${MAX_RESUME_BYTES / 1024 / 1024} MB.`);
-      if (!isPdf(resume)) return fail("resume", "Attach your CV as a PDF.");
+      if (resume.length > MAX_RESUME_BYTES) return fail("resume", `Your resume can be up to ${MAX_RESUME_BYTES / 1024 / 1024} MB.`);
+      if (!isPdf(resume)) return fail("resume", "Attach your resume as a PDF.");
       resumeName = cleanText(String(cv.name ?? "CV.pdf").replace(/[\\/]/g, " "), 120) || "CV.pdf";
     }
-    if (!resume && !link) return fail("resume", "Attach your CV as a PDF, or give a link to your LinkedIn or portfolio.");
+    if (!resume && !link) return fail("resume", "Attach your resume as a PDF, or give a link to your LinkedIn or portfolio.");
     if (!applyPerAddress(req.ip ?? "unknown") || !applyOverall("all")) {
       sendJson(res, { ok: false, code: "rate_limited", error: "Too many applications were sent just now. Please try again later." }, 429);
       return;
@@ -589,9 +591,29 @@ siteRouter.post(
       draft.applications = list.slice(0, MAX_APPLICATIONS);
     });
     for (const old of dropped) if (old.resume) await deleteResume(old.resume.file);
+    emailApplication(application, resume);
     sendJson(res, { ok: true });
   }),
 );
+
+/**
+ * Emails a saved application, with its resume, to the hiring address. The applicant doesn't wait for it: the
+ * application is already in Admin, so a mail problem is only logged (without the applicant's details).
+ */
+function emailApplication(application: JobApplication, resume: Buffer | null) {
+  const to = applicationRecipients();
+  if (to.length === 0) return;
+  const mail = mailSettings();
+  if (!mail.ok) return;
+  sendMail(mail.settings.target, {
+    from: mail.settings.from,
+    to,
+    ...applicationEmail(application),
+    ...(resume && application.resume ? { attachments: [{ name: application.resume.name, contentType: "application/pdf", content: resume }] } : {}),
+  }).catch((error: unknown) => {
+    console.error(`Job application email wasn't sent: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
 
 siteRouter.patch(
   "/api/site/admin/applications/:id",

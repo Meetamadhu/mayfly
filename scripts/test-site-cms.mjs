@@ -9,6 +9,7 @@
  */
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
+import net from "node:net";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -48,13 +49,44 @@ await writeFile(
   }),
 );
 
+/** A tiny mail server that keeps every message, so the job application emails go nowhere else. */
+const mails = [];
+const mailServer = net.createServer((socket) => {
+  socket.setEncoding("utf8");
+  socket.on("error", () => {});
+  socket.write("220 catcher ready\r\n");
+  let buffer = "";
+  let data = null;
+  socket.on("data", (chunk) => {
+    buffer += chunk;
+    let at;
+    while ((at = buffer.indexOf("\r\n")) >= 0) {
+      const line = buffer.slice(0, at);
+      buffer = buffer.slice(at + 2);
+      if (data) {
+        if (line === ".") {
+          mails.push(data.join("\r\n"));
+          data = null;
+          socket.write("250 queued\r\n");
+        } else data.push(line.startsWith("..") ? line.slice(1) : line);
+      } else if (line === "DATA") {
+        data = [];
+        socket.write("354 go ahead\r\n");
+      } else if (line === "QUIT") socket.end("221 bye\r\n");
+      else socket.write("250 ok\r\n");
+    }
+  });
+});
+await new Promise((resolve) => mailServer.listen(0, "127.0.0.1", resolve));
+mailServer.unref();
+
 let log = "";
 let mayfly = null;
 async function startMayfly() {
   log = "";
   mayfly = spawn(process.execPath, ["dist/server.js"], {
     cwd: root,
-    env: { ...process.env, PORT: String(PORT), MONGODB_URI: " ", PREVIEW_RUNTIME: "process", PREVIEW_BASE_URL: BASE, DEMO_PREVIEW: "", PREVIEW_REPOS: "", MAYFLY_ADMIN_TOKEN: ADMIN, MAYFLY_SESSION_SECRET: SESSION_SECRET, GITHUB_TOKEN: "", GITHUB_WEBHOOK_SECRET: "" },
+    env: { ...process.env, PORT: String(PORT), MONGODB_URI: " ", PREVIEW_RUNTIME: "process", PREVIEW_BASE_URL: BASE, DEMO_PREVIEW: "", PREVIEW_REPOS: "", MAYFLY_ADMIN_TOKEN: ADMIN, MAYFLY_SESSION_SECRET: SESSION_SECRET, GITHUB_TOKEN: "", GITHUB_WEBHOOK_SECRET: "", SMTP_URL: `smtp://127.0.0.1:${mailServer.address().port}`, REPORT_EMAIL_FROM: "Mayfly <mayfly@example.com>", APPLICATION_EMAIL_TO: "hr@example.com" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   mayfly.stdout.on("data", (c) => (log += c));
@@ -275,6 +307,9 @@ try {
   check(r.status === 400 && r.json.field === "resume", "an application needs a CV or a profile link", r.json);
   r = await apply({ name: "Ira", email: "ira@example.com", phone: "+91 98765 43210", note: "Hi!", resume: { name: "Ira CV.pdf", data: PDF.toString("base64") } });
   check(r.status === 200, "an application with a PDF CV is accepted", r.json);
+  for (let i = 0; i < 50 && mails.length === 0; i += 1) await sleep(100);
+  check(mails.length === 1 && /^To: hr@example\.com$/m.test(mails[0]) && /^Reply-To: ira@example\.com$/m.test(mails[0]) && /^Subject: Job application: Ira for Frontend engineer$/m.test(mails[0]), "and emailed to the hiring address, with replies going to the applicant", mails[0]?.slice(0, 500));
+  check(/filename="Ira CV\.pdf"/.test(mails[0]) && mails[0].replace(/\r\n/g, "").includes(PDF.toString("base64")), "with the resume attached");
   r = await apply({ name: "Bot", email: "bot@example.com", link: "https://bot.example", website: "spam" });
   check(r.status === 200, "the bot trap answers as if it worked");
   r = await apply({ name: "Ira 2", email: "ira2@example.com", link: "https://ira.example" });

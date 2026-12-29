@@ -4,9 +4,9 @@ import { useState, type FormEvent } from "react";
 
 const MAX_CV = 3 * 1024 * 1024;
 
-/** A job's application form: sent to /api/site/apply and read by the hiring team in Admin → Website. */
+/** A job's application form: sent to /api/site/apply, read by the hiring team in Admin → Website, and emailed to the HR address. */
 export function ApplyForm({ jobId }: { jobId: string }) {
-  const [fields, setFields] = useState({ name: "", email: "", phone: "", link: "", note: "", website: "" });
+  const [fields, setFields] = useState({ name: "", email: "", phone: "", website: "" });
   const [cv, setCv] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ field: string | null; text: string } | null>(null);
@@ -17,19 +17,28 @@ export function ApplyForm({ jobId }: { jobId: string }) {
   async function send(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (cv && cv.size > MAX_CV) {
-      setError({ field: "resume", text: "Your CV can be up to 3 MB." });
+    if (!fields.name.trim()) {
+      setError({ field: "name", text: "Enter your name." });
+      return;
+    }
+    if (!fields.email.trim()) {
+      setError({ field: "email", text: "Enter your email address." });
+      return;
+    }
+    if (!cv) {
+      setError({ field: "resume", text: "Upload your resume as a PDF." });
+      return;
+    }
+    if (cv.size > MAX_CV) {
+      setError({ field: "resume", text: "Your resume can be up to 3 MB." });
       return;
     }
     setBusy(true);
     try {
-      let resume: { name: string; data: string } | undefined;
-      if (cv) {
-        const bytes = new Uint8Array(await cv.arrayBuffer());
-        let binary = "";
-        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        resume = { name: cv.name, data: btoa(binary) };
-      }
+      const bytes = new Uint8Array(await cv.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const resume = { name: cv.name, data: btoa(binary) };
       const response = await fetch("/api/site/apply", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -71,31 +80,17 @@ export function ApplyForm({ jobId }: { jobId: string }) {
           <input required type="email" autoComplete="email" maxLength={200} value={fields.email} onChange={set("email")} {...invalid("email")} />
         </label>
       </div>
-      <div className="ws-form-row">
-        <label>
-          <span>
-            Phone <small>(optional)</small>
-          </span>
-          <input type="tel" autoComplete="tel" maxLength={24} value={fields.phone} onChange={set("phone")} {...invalid("phone")} />
-        </label>
-        <label>
-          <span>
-            LinkedIn or portfolio <small>(optional)</small>
-          </span>
-          <input type="url" inputMode="url" placeholder="https://" maxLength={500} value={fields.link} onChange={set("link")} {...invalid("link")} />
-        </label>
-      </div>
       <label>
         <span>
-          CV <small>(PDF, up to 3 MB)</small>
+          Phone <small>(optional)</small>
         </span>
-        <input type="file" accept="application/pdf,.pdf" onChange={(event) => setCv(event.target.files?.[0] ?? null)} {...invalid("resume")} />
+        <input type="tel" autoComplete="tel" maxLength={24} value={fields.phone} onChange={set("phone")} {...invalid("phone")} />
       </label>
       <label>
         <span>
-          Why this role? <small>(optional)</small>
+          Upload your resume <small>(PDF, up to 3 MB)</small>
         </span>
-        <textarea rows={5} maxLength={3000} value={fields.note} onChange={set("note")} {...invalid("note")} />
+        <input required type="file" accept="application/pdf,.pdf" onChange={(event) => setCv(event.target.files?.[0] ?? null)} {...invalid("resume")} />
       </label>
       <label className="ct-trap" aria-hidden="true">
         Website

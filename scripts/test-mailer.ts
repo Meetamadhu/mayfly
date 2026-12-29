@@ -104,6 +104,18 @@ async function main() {
   assert.match(replying, /^Reply-To: ann@example\.com Bcc: attacker@evil\.test$/m);
   assert.ok(!/^Bcc:/m.test(replying), "a Reply-To can't add headers");
 
+  // A file: the text first, then the attachment, byte for byte, with a name that can't add headers.
+  const bytes = Buffer.from([0x25, 0x50, 0x44, 0x46, 0, 255, 10, 13, 46, 13, 10]);
+  const withFile = buildMessage({ from: "a@b.c", to: ["x@y.z"], subject: "s", text: "hello", attachments: [{ name: 'R\u00e9sum\u00e9".pdf\r\nBcc: attacker@evil.test', contentType: "application/pdf", content: bytes }] }, undefined, "B");
+  assert.match(withFile, /^Content-Type: multipart\/mixed; boundary="B-files"$/m);
+  assert.match(withFile, /^Content-Disposition: attachment; filename="R_sum__\.pdf Bcc: attacker@evil\.test";\r\n filename\*=UTF-8''R%C3%A9sum%C3%A9_\.pdf/m);
+  assert.ok(!/^Bcc:/m.test(withFile), "a file name can't add headers");
+  assert.equal(bodies(withFile)[0], "hello");
+  const filePart = withFile.split("--B-files")[2].split("\r\n\r\n")[1].replace(/\r\n/g, "");
+  assert.deepEqual(Buffer.from(filePart, "base64"), bytes);
+  const both = buildMessage({ from: "a@b.c", to: ["x@y.z"], subject: "s", text: "t", html: "<p>h</p>", attachments: [{ name: "a.pdf", contentType: "application/pdf", content: bytes }] }, undefined, "B");
+  assert.match(both, /--B-files\r\nContent-Type: multipart\/alternative; boundary="B"\r\n\r\n--B\r\n/);
+
   // A whole conversation with a login.
   const server = await fakeServer();
   try {

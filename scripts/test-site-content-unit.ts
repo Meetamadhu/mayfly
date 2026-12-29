@@ -112,7 +112,7 @@ async function main() {
   check("sample clients are added once to content saved before they existed", () => {
     const old = c.asSite({ clients: [] });
     assert.ok(old.clients.length > 0 && old.clients.every((t) => t.sample === true), "old content with no clients gets the samples");
-    assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more", "setup-cta", "setup-price"]);
+    assert.deepEqual(old.samples, ["clients", "posts", "posts-images", "jobs", "faqs-more", "setup-cta", "setup-price", "hiring-steps"]);
     assert.ok(old.posts.length === 6 && old.posts.every((t) => t.sample !== true), "old content with no posts gets the six articles");
     assert.ok(old.posts.some((t) => t.id === "post-asleep"), "and the illustrated articles");
     assert.ok(old.jobs.length > 0 && old.jobs.every((t) => t.sample === true && t.open === false), "and closed sample jobs");
@@ -180,6 +180,15 @@ async function main() {
     assert.deepEqual(kinds("### Steps\n1. One\n2. Two"), ["h3", "ol"]);
     assert.deepEqual(kinds("You'll need:\n- React\n- Node.js"), ["p", "ul"]);
     assert.deepEqual(kinds("One line\n- a dash\nand more text"), ["p"]);
+  });
+
+  check("hiring steps are added once to an older Careers page, and stay removed", () => {
+    const start = c.defaultSite().pages.careers.hiring as string[];
+    assert.equal(start.length, 3);
+    const careers = { title: "Join us" };
+    assert.deepEqual(c.asSite({ pages: { careers } }).pages.careers.hiring, start);
+    assert.equal(c.asSite({ pages: { careers }, samples: ["hiring-steps"] }).pages.careers.hiring, undefined);
+    assert.deepEqual(c.asSite({ pages: { careers: { ...careers, hiring: ["Call: We talk."] } } }).pages.careers.hiring, ["Call: We talk."]);
   });
 
   console.log(`\n${passed} passed`);
