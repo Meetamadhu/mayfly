@@ -176,6 +176,18 @@ try {
       check((await page(href)).status === 200, `${url} links to ${href}, which loads`);
     }
   }
+  {
+    const at = (text) => home.html.indexOf(text);
+    check(at('id="how"') > 0 && at('id="how"') < at('id="lp-proof-title"'), "How it works comes straight after the top of the home page");
+    check(home.html.includes("your team gets a link to try the change"), "the top of the home page says in plain words what Mayfly does");
+    check(home.html.includes("then from ₹1.50 per awake hour"), "the top of the home page says what it costs after the free project");
+    check(home.html.includes("What Mayfly can do in your repositories") && home.html.includes('href="/docs/github-access"'), "the home page lists the GitHub access and links to how to disconnect");
+    check(home.html.includes("After you press Start free"), "the home page shows the steps after Start free");
+    check(home.html.includes("Get the app") && !home.html.includes("Download APK"), "the app button is named after the page it opens");
+    check(/Sign up for(<!-- -->| )+Pay as you go/.test(home.html), "the paid plan's button says it opens sign-up");
+    const access = await page("/docs/github-access");
+    check(access.status === 200 && access.html.includes("Disconnect a repository"), "the docs say how to disconnect a repository");
+  }
   check(home.html.includes("30 awake hours a month"), "the Sandbox card on the home page states its monthly limit");
   const visible = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
   for (const url of ["/", "/about", "/services", "/pricing", "/blog", "/careers", "/clients", "/testimonials", "/faq", "/contact", "/app"]) {

@@ -153,9 +153,30 @@ function ProductPicture() {
  * a measured number can join this row once Madhu has one.
  */
 const PROOF: { title: string; text: string }[] = [
-  { title: "Built for GitHub", text: "Installs as a GitHub App and posts one comment on each pull request, kept up to date." },
+  { title: "Built for GitHub", text: "Installs as a GitHub App and posts the preview link on each pull request, in one comment kept up to date." },
   { title: "Your Dockerfile, or ours", text: "Uses the Dockerfile in your repository, and writes one for common web apps that don\u2019t have one." },
   { title: "Asleep costs nothing", text: "Billed by the second while a preview is awake. A sleeping preview is \u20b90." },
+];
+
+/**
+ * What happens after "Start free". A client asks for a repository on /repositories and the Mayfly team approves it,
+ * so the second step says so. Change it when clients can connect repositories themselves.
+ */
+const START_STEPS: { title: string; text: string }[] = [
+  { title: "Create an account", text: "Use GitHub, Google, or your email and a password. No card needed." },
+  { title: "Connect your GitHub repository", text: "Enter its name and ask to connect it. The Mayfly team approves each one." },
+  { title: "Open a pull request", text: "Mayfly builds it and posts the preview link on the pull request." },
+];
+
+/**
+ * What Mayfly does with a connected repository. Every line matches the code: builder.ts clones, pr-head.ts reads pull
+ * requests, and http.ts holds the only writes to GitHub (comments and commit statuses). The app's permissions are in
+ * deploy/aws/README.md. Keep this, /docs/github-access and the code in step.
+ */
+const ACCESS: { kind: "read" | "write" | "never"; title: string; items: string[] }[] = [
+  { kind: "read", title: "Reads", items: ["The code in repositories you connect, to build previews", "Their pull requests, with commits and comments"] },
+  { kind: "write", title: "Adds", items: ["Comments on pull requests: the preview link, feedback and expiry notes", "A Mayfly status check on the commit"] },
+  { kind: "never", title: "Never does", items: ["Push or change your code", "Merge or close pull requests", "Change repository settings"] },
 ];
 
 type Live = { up: number; awake: number } | null;
@@ -187,7 +208,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
   const content = site ?? publicSite(defaultSite());
   const home = content.pages.home;
   const homeFaqs = content.faqs.filter((faq) => faq.home === true);
-  const usps = Array.isArray(home.usps) && home.usps.length ? (home.usps as string[]) : ["Free for one project, no card", "For teams on GitHub", "Uses your Dockerfile, or writes one"];
+  const usps = Array.isArray(home.usps) && home.usps.length ? (home.usps as string[]) : ["Free for one project, no card, then from ₹1.50 per awake hour", "For teams on GitHub", "Uses your Dockerfile, or writes one"];
   const aboutVision = typeof content.pages.about.vision === "string" ? content.pages.about.vision.trim() : "";
   const vision = (typeof home.vision === "string" && home.vision.trim()) || aboutVision || "Let everyone on a team see a change working before it ships, without paying for servers that sit idle.";
   const serviceCards = content.services.filter((item) => item.published !== false).slice(0, 3);
@@ -305,6 +326,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                   </>
                 )}
               </h1>
+              <p className="lp-hero-plain">Open a pull request, and your team gets a link to try the change before it goes live.</p>
             </div>
             {/* The reading order is the phone's order: headline, product, buttons. Wide screens place the picture
                 beside the text (landing-home.css), so keyboard focus never jumps back up the page. */}
@@ -347,6 +369,88 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
             </ul>
           </section>
         </div>
+      </div>
+
+      <div className="lp-band lp-band-how">
+        <section className="lp-section" id="how" aria-labelledby="lp-how-title">
+          <p className="lp-kicker">Four states, four colours</p>
+          <h2 id="lp-how-title"><Words text="How it works" /></h2>
+          <ol className="lp-states">
+            {STATES.map((state) => (
+              <li key={state.title} data-tone={state.tone}>
+                <span className="lp-step-num" aria-hidden="true">
+                  {STATES.indexOf(state) + 1}
+                </span>
+                <span className="lp-state-pill" data-tone={state.tone} aria-hidden="true">{state.title}</span>
+                <span className="act-icon" data-tone={state.glyph === "failed" ? "failed" : state.glyph} aria-hidden="true">
+                  <StateGlyph tone={state.glyph} />
+                </span>
+                <h3>{state.title}</h3>
+                <p>{state.text}</p>
+              </li>
+            ))}
+          </ol>
+
+          <figure className="lp-life">
+            <figcaption>The life of one preview</figcaption>
+            <div
+              className="lp-line"
+              role="img"
+              aria-label="A preview builds in seconds, is awake while people look at it, sleeps for most of its life, and is removed when the pull request is merged."
+            >
+              {LIFE.map((part, index) => (
+                <span key={index} data-life={part.state} style={{ flexGrow: part.share }}>
+                  <span className="visually-hidden">{part.state === "build" ? "Building" : part.state === "awake" ? "Awake" : "Asleep"}</span>
+                </span>
+              ))}
+              {MOMENTS.map((moment) => (
+                <i key={moment.what} className="lp-tick" style={{ left: `${moment.at}%` }} />
+              ))}
+            </div>
+            <ol className="lp-moments" style={{ ["--lp-moment-cols" as string]: momentColumns() }}>
+              {MOMENTS.map((moment, index) => (
+                // The last label shares the last column with the one before it, aligned to the right edge.
+                <li key={moment.what} style={{ ["--lp-moment-col" as string]: Math.min(index + 1, MOMENTS.length - 1) }}>
+                  <span className="lp-when">{moment.when}</span>
+                  <span>{moment.what}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="lp-key">
+              <span>
+                <i data-life="build" aria-hidden="true" /> Building
+              </span>
+              <span>
+                <i data-life="awake" aria-hidden="true" /> Awake
+              </span>
+              <span>
+                <i data-life="asleep" aria-hidden="true" /> Asleep
+              </span>
+              <span>
+                <i data-life="removed" aria-hidden="true" /> Removed
+              </span>
+            </p>
+          </figure>
+          <div className="lp-start" id="start">
+            <h3>After you press Start free</h3>
+            <ol>
+              {START_STEPS.map((step, index) => (
+                <li key={step.title}>
+                  <span className="lp-start-num" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <div>
+                    <b>{step.title}</b>
+                    <p>{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          {/* Old links to /#who and /#use-cases land here: who it is for, in one line. */}
+          <span id="who" className="lp-anchor" aria-hidden="true" />
+          <span id="use-cases" className="lp-anchor" aria-hidden="true" />
+        </section>
       </div>
 
       {/* What Mayfly does, with the company's aim as its lead line (this used to be a separate "The company" band). */}
@@ -463,9 +567,31 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           <figcaption>
             <p className="lp-kicker">On the pull request</p>
             <h3>One comment, and a preview link</h3>
-            <p>Mayfly posts one comment on each pull request and keeps the preview link up to date.</p>
+            <p>Mayfly posts the preview link in one comment on the pull request, and updates it with each new commit.</p>
           </figcaption>
         </figure>
+        <div className="lp-access">
+          <h3>What Mayfly can do in your repositories</h3>
+          <div className="lp-access-cols">
+            {ACCESS.map((group) => (
+              <div key={group.title} data-kind={group.kind}>
+                <h4>{group.title}</h4>
+                <ul>
+                  {group.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="lp-access-foot">
+            Signing in with GitHub shares your profile and email address. It doesn&apos;t give Mayfly your code.
+          </p>
+          <p className="lp-access-links">
+            <a href="/docs/github-access">GitHub access and how to disconnect</a>
+            <a href="/privacy">Privacy Policy</a>
+          </p>
+        </div>
       </section>
 
       <section className="lp-section lp-services" aria-labelledby="lp-services-title">
@@ -504,72 +630,6 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
           </div>
         </div>
       </section>
-
-      <div className="lp-band lp-band-how">
-        <section className="lp-section" id="how" aria-labelledby="lp-how-title">
-          <p className="lp-kicker">Four states, four colours</p>
-          <h2 id="lp-how-title"><Words text="How it works" /></h2>
-          <ol className="lp-states">
-            {STATES.map((state) => (
-              <li key={state.title} data-tone={state.tone}>
-                <span className="lp-step-num" aria-hidden="true">
-                  {STATES.indexOf(state) + 1}
-                </span>
-                <span className="lp-state-pill" data-tone={state.tone} aria-hidden="true">{state.title}</span>
-                <span className="act-icon" data-tone={state.glyph === "failed" ? "failed" : state.glyph} aria-hidden="true">
-                  <StateGlyph tone={state.glyph} />
-                </span>
-                <h3>{state.title}</h3>
-                <p>{state.text}</p>
-              </li>
-            ))}
-          </ol>
-
-          <figure className="lp-life">
-            <figcaption>The life of one preview</figcaption>
-            <div
-              className="lp-line"
-              role="img"
-              aria-label="A preview builds in seconds, is awake while people look at it, sleeps for most of its life, and is removed when the pull request is merged."
-            >
-              {LIFE.map((part, index) => (
-                <span key={index} data-life={part.state} style={{ flexGrow: part.share }}>
-                  <span className="visually-hidden">{part.state === "build" ? "Building" : part.state === "awake" ? "Awake" : "Asleep"}</span>
-                </span>
-              ))}
-              {MOMENTS.map((moment) => (
-                <i key={moment.what} className="lp-tick" style={{ left: `${moment.at}%` }} />
-              ))}
-            </div>
-            <ol className="lp-moments" style={{ ["--lp-moment-cols" as string]: momentColumns() }}>
-              {MOMENTS.map((moment, index) => (
-                // The last label shares the last column with the one before it, aligned to the right edge.
-                <li key={moment.what} style={{ ["--lp-moment-col" as string]: Math.min(index + 1, MOMENTS.length - 1) }}>
-                  <span className="lp-when">{moment.when}</span>
-                  <span>{moment.what}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="lp-key">
-              <span>
-                <i data-life="build" aria-hidden="true" /> Building
-              </span>
-              <span>
-                <i data-life="awake" aria-hidden="true" /> Awake
-              </span>
-              <span>
-                <i data-life="asleep" aria-hidden="true" /> Asleep
-              </span>
-              <span>
-                <i data-life="removed" aria-hidden="true" /> Removed
-              </span>
-            </p>
-          </figure>
-          {/* Old links to /#who and /#use-cases land here: who it is for, in one line. */}
-          <span id="who" className="lp-anchor" aria-hidden="true" />
-          <span id="use-cases" className="lp-anchor" aria-hidden="true" />
-        </section>
-      </div>
 
       <div className="lp-band lp-band-plans">
         <section className="lp-section" id="plans" aria-labelledby="lp-plans-title">
@@ -617,7 +677,7 @@ export function Landing({ site, inShell = false }: { site?: PublicSite; inShell?
                       </a>
                     ) : (
                       <a className="lp-btn lp-plan-cta pr-pick" href={signedIn || userSignedIn ? "/pricing" : "/signin?tab=signup&next=/pricing"}>
-                        Choose {plan.name}
+                        {signedIn || userSignedIn ? "Choose" : "Sign up for"} {plan.name}
                       </a>
                     )}
                   </div>
@@ -716,12 +776,9 @@ function HomeApp() {
             <h2 id="lp-getapp-title"><Words text="Mayfly on your phone" /></h2>
             <p>Open a preview, see which are awake or asleep, and keep one up for a demo, wherever you are.</p>
             <a className="lp-btn lp-btn-lg lp-getapp-btn" href="/app">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
-              </svg>
-              Download APK
+              Get the app
             </a>
-            <p className="lp-getapp-note">For Android, about 1 MB. On iPhone, add Mayfly to your home screen.</p>
+            <p className="lp-getapp-note">Android download, about 1 MB, and the steps for iPhone.</p>
           </div>
           <div className="lp-getapp-phone" aria-hidden="true">
             <div className="lp-getapp-screen">

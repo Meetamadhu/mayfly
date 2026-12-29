@@ -90,7 +90,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       { h2: "3. Connect your repository" },
       {
-        p: "Your repositories are connected to your account by the Mayfly team. [Contact us](/contact) with the repository name (`owner/name`), and we'll connect it and set its preview settings with you: the folder the app is in and the size. You add its variables, secrets and test database yourself on [Repositories](/repositories).",
+        p: "On [Repositories](/repositories), enter the repository under **Add a repository** and press **Ask to connect**. The Mayfly team approves each one, and sets the folder the app is in and the preview size with you. A private repository also needs the Mayfly GitHub app installed on it; we'll tell you if that's needed. You add its variables, secrets and test database yourself on the same page. See [GitHub access](/docs/github-access) for what Mayfly can read and change.",
       },
       { h2: "4. Open a pull request" },
       {
@@ -101,6 +101,35 @@ export const DOC_PAGES: DocPage[] = [
       {
         p: "Previews are private: you and your team open them while signed in. For anyone else, send the preview's **share link** (the **Feedback** link in the pull request comment, or **Copy share link** on the preview's review page). They can open the preview and leave comments pinned to a spot on the page (see [Feedback on a preview](/docs/feedback)). To give colleagues all your previews, invite them to your team (see [Teams](/docs/teams)).",
       },
+    ],
+  },
+  {
+    slug: "github-access",
+    section: "Get started",
+    title: "GitHub access",
+    summary: "What Mayfly reads and adds in your repositories, and how to disconnect one.",
+    blocks: [
+      { h2: "Signing in with GitHub" },
+      { p: "Signing in shares your GitHub profile and email address. It doesn't give Mayfly your code. You can also sign in with Google, or an email and password." },
+      { h2: "In a connected repository" },
+      { table: { head: ["What", "Access", "Why"], rows: [
+        ["Code", "Read", "To clone the pull request's commit and build it."],
+        ["Pull requests", "Read, and add comments", "To know when to build, and to post the preview link, reviewers' feedback and a note before a preview expires."],
+        ["Commit statuses", "Read, and add", "To show the **Mayfly — Preview** check on the pull request."],
+        ["Repository details", "Read", "GitHub gives this to every app."],
+      ] } },
+      { p: "Mayfly doesn't push or change code, merge or close pull requests, or change repository settings. When you install the GitHub app, GitHub lists its permissions before you agree, and you pick the repositories." },
+      { h2: "Disconnect a repository" },
+      { p: "Close the repository's open pull requests first if you want their previews removed straight away. Otherwise a preview stays until its lifetime ends. Delete any variables you saved for it on [Repositories](/repositories) too." },
+      {
+        ol: [
+          "On GitHub, open **Settings → Applications → Installed GitHub Apps**. For an organization, open its **Settings → GitHub Apps**.",
+          "Press **Configure** next to the Mayfly app.",
+          "Under **Repository access**, remove the repository and save. To disconnect everything, press **Uninstall**.",
+        ],
+      },
+      { p: "If the Mayfly app isn't in that list, the repository was connected without it. [Contact us](/contact) and we'll disconnect it." },
+      { p: "To stop signing in with GitHub, open **Settings → Applications → Authorized OAuth Apps** on GitHub and revoke Mayfly." },
     ],
   },
   {

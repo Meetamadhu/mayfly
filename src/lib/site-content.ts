@@ -569,6 +569,9 @@ export function pageFields(key: PageKey): FieldSpec[] {
 
 // ---------- Starting content ----------
 
+/** The first "Why choose us" line, before it also said what comes after the free project. */
+const OLD_FREE_USP = "Free for one project, no card";
+
 /**
  * What a new site starts with: Mayfly's own words from the home page and docs, so nothing about clients, people or
  * results is made up. Lists of clients, testimonials, team and achievements start empty for the admin to fill in.
@@ -579,7 +582,7 @@ export function defaultPages(): Record<PageKey, Record<string, unknown>> {
       title: "A preview for every pull request. It sleeps when nobody's looking.",
       intro: "Mayfly builds a preview of each pull request, puts it to sleep when nobody visits, and wakes it on the next visit. You pay only for the hours a preview is awake.",
       description: "Pull request previews that sleep when idle, wake on visit, and clean up when the PR closes.",
-      usps: ["Free for one project, no card", "For teams on GitHub", "Uses your Dockerfile, or writes one"],
+      usps: [`${OLD_FREE_USP}, then from ₹1.50 per awake hour`, "For teams on GitHub", "Uses your Dockerfile, or writes one"],
       vision: "Let everyone on a team see a change working before it ships, without paying for servers that sit idle.",
     },
     about: {
@@ -1305,6 +1308,11 @@ export function asSite(raw: unknown): SiteContent {
   site.services = site.services.map((service) =>
     service.priceNote === "From ₹3 an awake hour" ? { ...service, priceNote: "From ₹1.50 an awake hour" } : service,
   );
+  // Older saved copy said what is free but not the price after it. An edited line is kept.
+  if (Array.isArray(site.pages.home.usps)) {
+    const priced = (base.pages.home.usps as string[])[0];
+    site.pages.home = { ...site.pages.home, usps: (site.pages.home.usps as string[]).map((usp) => (usp === OLD_FREE_USP ? priced : usp)) };
+  }
   // Older saved copy repeated the tick list in the text. Edited text is kept.
   site.services = site.services.map((service) => (service.body === OLD_PREVIEWS_BODY ? { ...service, body: PREVIEWS_BODY } : service));
   // Older saved copy didn't say what is free, and its setup button opened the contact form with no topic chosen.
