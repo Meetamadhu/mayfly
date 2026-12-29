@@ -12415,7 +12415,7 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
 .lp-footer-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #26354f; border-radius: 50%; }
 .lp-footer-social a:hover { border-color: var(--mint); }
 .lp-footer-social a:focus-visible { border-radius: 50%; }
-.lp-footer-cols { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 2rem 1.5rem; }
+.lp-footer-cols { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 2rem 1.5rem; }
 .lp-footer-cols > div { display: grid; align-content: start; justify-items: start; gap: 0.7rem; }
 .lp-footer-cols h2 { margin: 0 0 0.3rem; color: #fff; font-size: 0.95rem; font-weight: 650; }
 .lp-footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.5rem; padding: 1.35rem 0; border-top: 1px solid #1a2740; font-size: 0.88rem; }
@@ -12427,7 +12427,7 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   height: 1.02em;
   width: 3.15em;
   margin: 0 auto;
-  font-size: 16.4cqi; /* the name is half the column wide */
+  font-size: min(16.4cqi, 11.5rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.045em;
@@ -12447,6 +12447,15 @@ html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
   -webkit-mask-image: radial-gradient(circle 0.55em at var(--x, 50%) var(--y, 50%), #000, transparent);
   mask-image: radial-gradient(circle 0.55em at var(--x, 50%) var(--y, 50%), #000, transparent);
 }
+/* Desktop: the footer runs the width of the screen, with the same gap between the brand and every link column. */
+@media (min-width: 981px) {
+  .lp-footer-wrap { width: calc(100% - 2 * clamp(1.5rem, 4vw, 5rem)); }
+  .lp-footer-top { display: flex; justify-content: space-between; gap: 2rem; }
+  .lp-footer-about { flex: 0 1 auto; }
+  .lp-footer-cols { display: contents; }
+  .lp-footer-cols a { white-space: nowrap; }
+}
+@media (min-width: 981px) and (max-width: 1279px) { .lp-footer-about { flex-basis: 15rem; } }
 @media (hover: hover) { .lp-footer-word:hover > span::after { opacity: 1; } }
 @media (max-width: 980px) {
   .lp-footer-top { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding: 3rem 0 2.5rem; }
