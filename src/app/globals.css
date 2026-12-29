@@ -5956,30 +5956,6 @@ html[data-theme="dark"] .ra-label[data-kind="update"] { color: #7dd3fc; }
 .lp-app-people li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (max-width: 900px) { .lp-app-get { order: -1; } }
 
-/* Home: footer */
-.lp-footer { margin-top: 4rem; background: #0b1322; color: #a9b6cb; }
-.lp-footer-inner { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr); gap: 2.5rem; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0 2.25rem; }
-.lp-footer .lp-brand { color: #fff; font-size: 1.9rem; }
-.lp-footer-mark { width: 2.9rem; height: 2.9rem; --ink: #fff; --mint: #3ddbb0; }
-.lp-footer-brand p { max-width: 24rem; margin: 1rem 0 0; line-height: 1.6; }
-.lp-footer-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
-.lp-footer-cols > div { display: grid; align-content: start; gap: 0.6rem; }
-.lp-footer-cols h2 { margin: 0 0 0.25rem; color: #fff; font-size: 0.95rem; font-weight: 650; }
-.lp-footer-cols a { color: #a9b6cb; text-decoration: none; }
-.lp-footer-cols a:hover { color: #3ddbb0; }
-.lp-footer a:focus-visible { outline: 2px solid #3ddbb0; outline-offset: 3px; border-radius: 4px; }
-.lp-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1.5rem; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 1.25rem 0 2rem; border-top: 1px solid #1e293b; font-size: 0.85rem; }
-.lp-footer-social { display: inline-flex; gap: 0.35rem; }
-.lp-footer-social a { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border-radius: 999px; color: #a9b6cb; text-decoration: none; }
-.lp-footer-social a:hover { color: #3ddbb0; background: #152033; }
-.lp-footer-social .lp-social-soon { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; color: #a9b6cb; opacity: 0.55; }
-@media (max-width: 760px) {
-  .lp-footer-inner { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2.5rem; }
-}
-@media (max-width: 420px) {
-  .lp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 /* ═════════════════════════ PR comments (bot design) ═════════════════════════ */
 .prc-picker {
   grid-template-columns: auto minmax(0, 22rem); align-items: center; gap: 0.75rem; max-width: none;
@@ -8203,10 +8179,8 @@ html .lp .lp-faq details:hover { border-color: var(--lp-card-line-hover); }
 html .lp .lp-faq details[open] { border-color: rgba(61, 219, 176, 0.45); background-color: rgba(61, 219, 176, 0.05); }
 .lp .lp-faq details > p { margin: 10px 0 0; }
 
-/* Closing call to action and footer. */
+/* Closing call to action. */
 .lp .lp-final { position: relative; background-image: radial-gradient(45% 90% at 50% 100%, rgba(61, 219, 176, 0.2), transparent 70%), radial-gradient(30% 60% at 85% 0%, rgba(245, 137, 42, 0.08), transparent 70%); }
-.lp .lp-footer a { transition: color 0.2s; }
-.lp .lp-footer-cols a:hover, .lp .lp-footer-social a:hover { color: #3ddbb0; }
 
 /* Reduced motion: no smooth scrolling, animations, transitions or hover lifts. */
 @media (prefers-reduced-motion: reduce) {
@@ -8247,7 +8221,6 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 /* Site footer under a dashboard page (checkout), beside the sidebar. */
 .board-footer { margin-top: auto; }
 .board-footer .lp-footer { margin-top: 2rem; }
-.board-footer .lp-footer-inner { width: min(1120px, calc(100% - 3rem)); }
 /* Desktop: the sidebar column stays navy all the way down on long pages (the sidebar itself sticks at screen height). */
 @media (min-width: 901px) {
   .board-app:has(.board-footer) { background: linear-gradient(90deg, var(--sidebar) 15.5rem, var(--bg) 15.5rem); }
@@ -8267,32 +8240,13 @@ html[data-theme="dark"] .lp .lp-roles p { color: #c0cbe0; }
 .bl-all { display: inline-block; margin-top: 0.75rem; }
 .pay-history-link { margin: 1rem 0 0; }
 
-/* ═════════ Footer, trimmed (Dec 2026): the top bar's links on the left, social icons on the right ═════════ */
-.lp-footer .lp-footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1.75rem 0; }
-.lp-footer-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
-.lp-footer-links a { color: #c0cbe0; font-weight: 550; text-decoration: none; transition: color 0.2s; }
-.lp-footer-links a:hover { color: #3ddbb0; }
-@media (max-width: 600px) {
-  .lp-footer .lp-footer-row { flex-direction: column; justify-content: center; text-align: center; padding: 1.5rem 0 1.75rem; }
-  .lp-footer-links { justify-content: center; gap: 0.5rem 1.25rem; }
-}
-@media (prefers-reduced-motion: reduce) { .lp-footer-links a { transition: none; } }
 /* Phone app mode: the site footer clears the fixed bottom tabs (the page above no longer needs that room). */
 html[data-app="1"] .board-app:has(.board-footer) .board-content { padding-bottom: 1.5rem; }
-html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); background: #0b1322; }
+html[data-app="1"] .board-footer { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); background: #070e1c; }
 /* The sidebar column under a short sidebar uses the sidebar's own navy, not the root --sidebar green. */
 @media (min-width: 901px) {
   html:not([data-theme="dark"]) .board-app:has(.board-footer) { background: linear-gradient(90deg, #0b1633 15.5rem, var(--bg) 15.5rem); }
   html[data-theme="dark"] .board-app:has(.board-footer) { background: linear-gradient(90deg, #070d1d 15.5rem, var(--bg) 15.5rem); }
-}
-
-/* Footer logo (Dec 2026): the Mayfly mark and name on the left, the links after it, the icons on the right. */
-.lp-footer .lp-footer-brand { --ink: #e8eef8; display: inline-flex; align-items: center; gap: 0.5rem; color: #e8eef8; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; }
-.lp-footer .lp-footer-brand-mark { width: 2.1rem; height: 2.1rem; }
-.lp-footer .lp-footer-brand:hover { color: #fff; }
-.lp-footer .lp-footer-links { margin-right: auto; }
-@media (max-width: 600px) {
-  .lp-footer .lp-footer-links { margin-right: 0; }
 }
 
 /* Contact us inside the app shell (Dec 2026): the page sits beside the sidebar, so it drops the full-screen height and background. */
@@ -8578,10 +8532,6 @@ html[data-theme="dark"] .bl-warncard { background: #0b1a3d; }
 .board-rail-card.bl-warncard[data-alert="1"], html[data-theme="dark"] .board-rail-card.bl-warncard[data-alert="1"] { border-color: #ef4444; }
 .board-rail-card.bl-credit, html[data-theme="dark"] .board-rail-card.bl-credit { border: 2px solid #facc15; }
 
-/* Site footer inside the app: fixed width that lines up with the page content above (max 1180px). */
-.board-footer .lp-footer-inner { width: min(1180px, calc(100% - 2rem)); box-sizing: border-box; }
-@media (max-width: 900px) { .board-footer .lp-footer-inner { width: min(100% - 1.25rem, 1180px); } }
-html[data-app="1"] .board-footer .lp-footer-inner { width: calc(100% - 1.5rem); }
 
 /* Signed out for inactivity: a calm note on the sign-in pages. */
 .si-idle { margin: 0.75rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--brand-line, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--mint, #3ddbb0) 10%, var(--paper)); color: var(--ink); font-size: 0.9rem; }
@@ -9110,23 +9060,6 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
   .lp .lp-final .lp-final-actions { justify-content: center; }
   .lp-final-saved { width: min(100%, 22rem); text-align: left; }
 }
-/* Footer: brand and tagline, then Product, Company, Resources, Legal and Account. */
-.lp-footer .lp-footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; padding: 3rem 0 2rem; }
-.lp-footer-about { display: grid; justify-items: start; gap: 0.85rem; }
-.lp-footer-about p { max-width: 22rem; margin: 0; color: #a9b6cb; line-height: 1.6; }
-.lp-footer .lp-footer-cols a { width: fit-content; }
-.lp-footer .lp-footer-bottom { color: #8796ab; }
-.lp-footer-legal-mobile { display: none; }
-@media (max-width: 760px) {
-  .lp-footer .lp-footer-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2.5rem; }
-  .lp-footer-cols > [data-footer-col="legal"] { display: none; }
-  .lp-footer-legal-mobile { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
-  .lp-footer-legal-mobile h2 { margin: 0 0 0.25rem; }
-}
-@media (max-width: 420px) {
-  .lp-footer .lp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 /* Message pages (404, error, no live preview) inside the app shell: site header above, site footer below. */
 .site-message { display: grid; justify-items: start; gap: 0.75rem; width: min(34rem, 100%); margin: clamp(1.5rem, 8vh, 5rem) auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-sizing: border-box; }
 .site-message-mark { width: 40px; height: 40px; }
@@ -9576,8 +9509,6 @@ html:not([data-theme="dark"]) .lp-shot-url { color: #4f5e72; }
   button.board-avatar, .board-help, .pv-menu-btn { min-width: 44px; min-height: 44px; }
   .theme-toggle button, .board-appearance .theme-toggle button { min-width: 44px; min-height: 44px; }
   .setup-hide { min-width: 44px; text-align: center; }
-  .lp-footer-cols a { display: flex; align-items: center; min-height: 44px; min-width: 44px; }
-  .lp-footer-social a { width: 44px; height: 44px; }
   .pv-btn, .pv-pop-btn, .pv-act, .setup-open { min-height: 44px; }
   .pv-toolbar2 .pv-tab { min-height: 44px; }
   .board-search input, .board-topbar input[type="search"] { min-height: 44px; }
@@ -9754,7 +9685,6 @@ html:not([data-theme="dark"]) .dc :is(a, button, input):focus-visible { outline-
 .app-frame > .board-app { flex: 1 0 auto; min-height: 0; }
 .app-frame > .board-footer { margin-top: 2.5rem; }
 .app-frame > .board-footer .lp-footer { margin-top: 0; }
-.app-frame > .board-footer .lp-footer-inner { width: min(1120px, calc(100% - 2rem)); }
 /* The account menu in the header: its avatar sits where Sign in / Sign up would be. */
 .site-header .account-menu, .site-header .board-account { margin: 0; }
 /* The logo now lives in the header, so the sidebar starts with its first heading. */
@@ -10198,12 +10128,6 @@ html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 
 /* ── Website pages (About us, Services, Blog, Careers, Clients, Testimonials, FAQs, Privacy, Terms), drawn from
    Admin → Website. Prefix ws-. ── */
-.lp-footer-cols { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .lp-footer-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .lp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ws-footer-legal { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; }
-.ws-footer-legal a { color: #a9b6cb; text-decoration: none; }
-.ws-footer-legal a:hover { color: #3ddbb0; }
 @media (min-width: 1100px) and (max-width: 1299px) { .site-header .lp-menu a { padding: 0 0.6rem; font-size: 0.88rem; } }
 .ws-announce { margin: 0; padding: 0.55rem 1rem; background: var(--brand); color: var(--on-brand); text-align: center; font-weight: 600; font-size: 0.92rem; }
 .ws-announce a { color: inherit; }
@@ -11435,7 +11359,6 @@ html:not([data-theme="dark"]) .lp :is(.lp-proof li, .lp-states > li, .lp-service
   .lp > .lp-final { padding-top: 3.25rem; padding-bottom: 3.25rem; }
   .lp .lp-plans .lp-plan-cta,
   .lp .lp-plans-cta { min-height: 44px; }
-  .lp-footer-social a { width: 44px; height: 44px; }
   .dc-tabs { padding: 0.4rem; border-radius: 16px; }
   .dc-tabs .dc-tab-sections a { min-height: 40px; padding: 0.4rem 0.8rem; font-size: 0.88rem; border-radius: 12px; }
   .dc-tab-pages { flex-wrap: nowrap; overflow-x: auto; margin-top: 0.55rem; scrollbar-width: none; }
@@ -11673,7 +11596,6 @@ html .lp .lp-faq details {
 .lp .lp-final-actions { justify-content: flex-start; }
 .lp .lp-final .lp-btn { background-color: #ffffff; border-color: #ffffff; color: #0b1633; box-shadow: none; }
 .lp .lp-final .lp-btn:hover { background-color: #e8eef6; }
-.lp .lp-footer { background-color: #070e1c; color: #d5deea; border-top: 1px solid var(--lp-line); }
 @media (min-width: 981px) {
   html .lp[data-shell] .lp-states { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -12465,3 +12387,76 @@ html[data-theme="dark"] .cr-step-number { background: #13314a; color: #8ff0cf; }
 html[data-theme="dark"] .wa-app-mail[data-failed] { color: #ff9d92; }
 .wa-app-mail button { padding: 0.25rem 0.3rem; border: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wa-app-mail button:disabled { opacity: 0.55; cursor: default; }
+
+/* ═════════ Site footer (Dec 2026) ═════════
+   Navy in both themes. Brand and links on top, the small print, then the name across the full width, half asleep
+   and sinking below the edge. The part of it under the pointer wakes up in mint. */
+.lp-footer {
+  --mint: #3ddbb0;
+  position: relative;
+  margin-top: 4rem;
+  overflow: hidden;
+  border-top: 1px solid #1a2740;
+  background: radial-gradient(60% 21rem at 50% 100%, rgba(61, 219, 176, 0.16), transparent 100%) #070e1c;
+  color: #a9b6cb;
+}
+.lp-footer-wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; }
+.lp-footer a { color: inherit; text-decoration: none; transition: color 0.2s, border-color 0.2s; }
+.lp-footer a:hover { color: var(--mint); }
+.lp-footer a:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 4px; }
+.lp-footer-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 3rem; padding: 3.5rem 0 2.5rem; }
+.lp-footer-about { display: grid; justify-items: start; align-content: start; gap: 1.25rem; }
+.lp-footer .lp-footer-brand { --ink: #e8eef8; display: inline-flex; align-items: center; gap: 0.5rem; color: #e8eef8; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+.lp-footer .lp-footer-brand:hover { color: #fff; }
+.lp-footer-brand-mark { width: 2.1rem; height: 2.1rem; }
+.lp-footer-line { margin: 0; color: #fff; font-size: 1.45rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; }
+.lp-footer-line span { display: block; color: #7f8fa8; }
+.lp-footer-social { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.25rem; }
+.lp-footer-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #26354f; border-radius: 50%; }
+.lp-footer-social a:hover { border-color: var(--mint); }
+.lp-footer-social a:focus-visible { border-radius: 50%; }
+.lp-footer-cols { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 2rem 1.5rem; }
+.lp-footer-cols > div { display: grid; align-content: start; justify-items: start; gap: 0.7rem; }
+.lp-footer-cols h2 { margin: 0 0 0.3rem; color: #fff; font-size: 0.95rem; font-weight: 650; }
+.lp-footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.5rem; padding: 1.35rem 0; border-top: 1px solid #1a2740; font-size: 0.88rem; }
+.lp-footer-legal { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+.lp-footer-word { container-type: inline-size; cursor: default; user-select: none; }
+.lp-footer-word > span {
+  position: relative;
+  display: block;
+  height: 1.02em;
+  width: 3.15em;
+  margin: -0.12em 0 0 -0.0625em; /* the m's own side gap, so the letters start and end on the column */
+  font-size: 32.8cqi;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(#8fa6c9 18%, #40587f 60%, #1f3350 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.lp-footer-word > span::after {
+  content: attr(data-word);
+  position: absolute;
+  inset: 0;
+  color: var(--mint);
+  opacity: 0;
+  transition: opacity 0.4s;
+  -webkit-mask-image: radial-gradient(circle 0.55em at var(--x, 50%) var(--y, 50%), #000, transparent);
+  mask-image: radial-gradient(circle 0.55em at var(--x, 50%) var(--y, 50%), #000, transparent);
+}
+@media (hover: hover) { .lp-footer-word:hover > span::after { opacity: 1; } }
+@media (max-width: 980px) {
+  .lp-footer-top { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding: 3rem 0 2.5rem; }
+}
+@media (max-width: 760px) {
+  .lp-footer-top { padding-bottom: 1.75rem; }
+  .lp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+  .lp-footer-cols > div { gap: 0; }
+  .lp-footer-cols a, .lp-footer-legal a { display: flex; align-items: center; min-width: 44px; min-height: 44px; }
+  .lp-footer-bottom { padding: 0.75rem 0; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-footer a, .lp-footer-word > span::after { transition: none; } }
+@media (forced-colors: active) { .lp-footer-word { display: none; } }
