@@ -127,6 +127,13 @@ export function BillingPage() {
     void reload();
   }, []);
 
+  // Links from Your account (#payments, #invoice-details) arrive before these sections exist.
+  const loaded = data !== null;
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (loaded && (target === "payments" || target === "invoice-details")) document.getElementById(target)?.scrollIntoView({ block: "start" });
+  }, [loaded]);
+
   async function saveLimit() {
     setLimitBusy(true);
     setNotice(null);

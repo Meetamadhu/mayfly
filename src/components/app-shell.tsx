@@ -67,8 +67,9 @@ function currentAdminTab(active: AppPage, adminPageTab: AdminTab): AdminTab | nu
   return ADMIN_TABS.find((item) => item.pages.includes(active))?.id ?? null;
 }
 
-/** Which Admin tab an address belongs to: ?tab=…, or an old link to a section (#accounts, #setup-check). */
-export function adminTabFrom(search: string, hash: string): AdminTab {
+/** Which Admin tab an address belongs to: ?tab=…, a client's page, or an old link to a section (#accounts, #setup-check). */
+export function adminTabFrom(search: string, hash: string, path = ""): AdminTab {
+  if (path.startsWith("/admin/accounts/")) return "people";
   const tab = new URLSearchParams(search).get("tab");
   if (tab === "people" || tab === "settings") return tab;
   if (/^#(revenue|accounts|account-activity|invoices)/.test(hash)) return "people";
@@ -80,7 +81,7 @@ export function adminTabFrom(search: string, hash: string): AdminTab {
 function AdminTabs({ active, initialTab = "previews" }: { active: AppPage; initialTab?: AdminTab }) {
   const [tab, setTab] = useState<AdminTab>(initialTab);
   useEffect(() => {
-    setTab(adminTabFrom(window.location.search, window.location.hash));
+    setTab(adminTabFrom(window.location.search, window.location.hash, window.location.pathname));
   }, []);
   const current = currentAdminTab(active, tab) ?? "previews";
   const labels = useSiteLabels();
@@ -627,7 +628,7 @@ export function AppShell({
   // On the Admin page, which of its tabs is open (?tab=), so the sidebar marks the right link.
   const [adminPageTab, setAdminPageTab] = useState<AdminTab>(adminTab ?? "previews");
   useEffect(() => {
-    setAdminPageTab(adminTabFrom(window.location.search, window.location.hash));
+    setAdminPageTab(adminTabFrom(window.location.search, window.location.hash, window.location.pathname));
   }, []);
   const labels = useSiteLabels();
   const pageTitle = active === "admin" && adminPageTab === "people" ? "People & money" : active === "clients" || active === "testimonials" ? labels[active] : TITLES[active];

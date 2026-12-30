@@ -34,6 +34,7 @@ import { usageCsv, usageRows } from "@/lib/usage-export";
 import { logAccount, rupees } from "@/lib/account-log";
 import { requireAdmin } from "../middleware/require-admin";
 import { ledgerForRequest } from "../lib/account";
+import { adminExtras, billingExtras, personDetails } from "../lib/account-overview";
 import { viewingAs } from "../middleware/view-as";
 import { asyncHandler, sendJson } from "../lib/respond";
 import { cookieFrom, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
@@ -51,6 +52,9 @@ import { promoAttemptsLeft, notePromoMiss } from "../lib/promo-attempts";
  *   PATCH /api/billing               { warnBelow?, monthLimit? } low-credit warning and monthly spending limit (0 = off)
  *   POST /api/billing/orders         credit top-up { amount } or plan start { purpose:"plan", plan:"payg" }
  *   POST /api/billing/verify         Checkout's { razorpay_order_id, razorpay_payment_id, razorpay_signature }
+ *   GET  /api/account/overview       the signed-in person's account details, with credit and recent payments
+ *   GET  /api/admin/accounts/:id     one client's details, credit, usage, payments, team and activity (admin)
+ *   GET  /api/admin/accounts/:id/usage.csv  that client's usage as a CSV file (admin)
  *   GET  /api/billing/alert          low or used-up credit to show as a banner in the app (null when fine)
  *   GET  /api/billing/receipt/:id    the receipt for a paid order, as a printable page (?download=1 saves it)
  *   POST /api/webhooks/razorpay      order.paid / payment.captured / refund.processed, signed with RAZORPAY_WEBHOOK_SECRET
@@ -114,7 +118,7 @@ function sendReceipt(req: express.Request, res: express.Response, state: State, 
   res.send(html);
 }
 
-function view(state: State, id: LedgerId) {
+function view(state: State, id: LedgerId, orderLimit = 40) {
   const settings = razorpaySettings();
   const ledger = ledgerOf(state, id);
   const billing = ledger.billing;
@@ -147,7 +151,7 @@ function view(state: State, id: LedgerId) {
     defaultWarnBelow: DEFAULT_WARN_BELOW,
     orders: (billing?.orders ?? [])
       .filter((o) => o.status === "paid")
-      .slice(0, 40)
+      .slice(0, orderLimit)
       .map((o) => ({
         id: o.id,
         amount: o.amount,
@@ -230,6 +234,83 @@ billingRouter.get(
       });
     }
     sendJson(res, { ...view(state, who.id), ...(who.teamAdmin ? { teamAdmin: true } : {}) });
+  }),
+);
+
+/** The Billing figures for an overview page, with the newest `orderLimit` payments. */
+function overviewBilling(state: State, id: string, orderLimit: number) {
+  const { topUps: _topUps, min: _min, max: _max, defaultWarnBelow: _default, ...billing } = view(state, id, Infinity);
+  const orders = [...billing.orders].sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? "")).slice(0, orderLimit);
+  return {
+    ...billing,
+    payments: { enabled: billing.payments.enabled, mode: billing.payments.mode },
+    orders,
+    ...billingExtras(state, id, isDemo),
+  };
+}
+
+/** The signed-in person's own account. Team members get their details only: billing stays with the owner and team admins. */
+billingRouter.get(
+  "/api/account/overview",
+  asyncHandler(async (req, res) => {
+    const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
+    const before = await loadState();
+    if (!userId || !before.users?.some((item) => item.id === userId)) {
+      sendJson(res, { ok: false, code: "unauthorized", error: "Sign in to see your account." }, 401);
+      return;
+    }
+    const state = teamRoleOf(before.users, userId) === "member" ? before : await numberedState();
+    const user = state.users?.find((item) => item.id === userId);
+    if (!user) {
+      sendJson(res, { ok: false, code: "unauthorized", error: "Sign in to see your account." }, 401);
+      return;
+    }
+    const person = personDetails(state, user);
+    sendJson(res, {
+      ok: true,
+      person,
+      billing: person.role === "member" ? null : overviewBilling(state, accountIdOf(state.users, user.id), 5),
+    });
+  }),
+);
+
+/** Admin: one client on one page. For someone on a team, the billing shown is the team's. */
+billingRouter.get(
+  "/api/admin/accounts/:id",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const state = await numberedState();
+    const user = state.users?.find((item) => item.id === req.params.id);
+    if (!user) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id. It may have been deleted." }, 404);
+      return;
+    }
+    sendJson(res, {
+      ok: true,
+      person: personDetails(state, user),
+      billing: overviewBilling(state, accountIdOf(state.users, user.id), Infinity),
+      ...adminExtras(state, user),
+    });
+  }),
+);
+
+/** Admin: one client's last 31 days of usage as a CSV file. */
+billingRouter.get(
+  "/api/admin/accounts/:id/usage.csv",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const state = await loadState();
+    const user = state.users?.find((item) => item.id === req.params.id);
+    if (!user) {
+      sendJson(res, { ok: false, code: "no_user", error: "No account with that id." }, 404);
+      return;
+    }
+    const id = accountIdOf(state.users, user.id);
+    res.status(200);
+    res.setHeader("content-type", "text/csv; charset=utf-8");
+    res.setHeader("cache-control", "private, no-store");
+    res.setHeader("content-disposition", `attachment; filename="mayfly-usage-${id}-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send(usageCsv(usageRows(state, id)));
   }),
 );
 

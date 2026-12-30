@@ -12416,3 +12416,59 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
   html:not([data-app="1"]) .board-app[data-site] .board-content:has(> :is(.pr-page, .ct-page, .ws-page, .lp-app-page, .dc-in-shell)) { width: var(--site-col); max-width: none; }
   .board-content > :is(.pr-page, .ct-page, .ws-page, .lp-app-page) { width: 100%; max-width: none; }
 }
+
+/* Account overview: the top of Your account, and one client's page in Admin. */
+.ao-page { display: grid; gap: 1rem; min-width: 0; }
+.ao-page > p, .ao-page > .board-welcome { margin: 0; }
+.ao-page .board-welcome .lede { max-width: none; }
+.ao-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+.ao-grid > .ao-card { margin: 0; min-width: 0; }
+.ao-grid > .ao-card[data-wide="1"] { grid-column: 1 / -1; }
+.ao-grid > .bl-credit { flex-direction: column; align-items: flex-start; justify-content: space-between; }
+.ao-grid > .bl-credit .bl-nums { margin-bottom: 0; }
+.ao-grid > .bl-credit .bl-nums + p { margin-top: 0.75rem; }
+.ao-card .bl-head { flex-wrap: wrap; align-items: center; }
+.ao-facts { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.ao-page a:not([class]), .ao-back { color: var(--brand-text); }
+#payments, #invoice-details { scroll-margin-top: 6.5rem; }
+.ao-facts dd { overflow-wrap: anywhere; }
+.ao-address { white-space: pre-line; }
+.ao-card .ao-big { font-size: 1.75rem; font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; }
+.ao-card .help { margin: 0; }
+.ao-meter { margin: 0.25rem 0; }
+.ao-meter[data-full="1"] > span { background: #dc2626; }
+.ao-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 0.25rem; }
+.ao-actions :is(.np-primary, .np-secondary), .ao-problem .np-secondary { min-height: 2.5rem; margin: 0; padding: 0 1rem; text-decoration: none; font-size: 0.92rem; }
+.ao-card .bl-payments li { padding-bottom: 0; }
+.ao-card .bl-payments span, .ao-card .bl-payments a { overflow-wrap: anywhere; }
+.ao-card .bl-payments a { font-weight: 650; }
+.ao-card .bl-payments .ao-entry { font-size: 0.95rem; font-weight: 600; }
+.ao-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.ao-table th, .ao-table td { padding: 0.55rem 0.5rem; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; background: none; }
+.ao-table thead th { border-top: 0; color: var(--muted); font-size: 0.8rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.ao-table th:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.ao-table :is(th, td):last-child { padding-right: 0; }
+.ao-back { justify-self: start; font-weight: 600; font-size: 0.92rem; }
+.ao-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
+.ao-head h1, .ao-problem h1 { margin: 0 0 0.5rem; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.ao-head .ao-actions { margin: 0; padding: 0; }
+.ao-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ao-chip { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.ao-problem { display: grid; gap: 0.75rem; justify-items: start; }
+.ao-problem p, .ao-problem h1 { margin: 0; }
+.ao-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: stretch; margin-top: 2rem; }
+.ao-settings[hidden] { display: none; }
+.ao-section { grid-column: 1 / -1; margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; }
+.ao-settings > .si-card { width: auto; min-width: 0; margin: 0; padding: 1.25rem; border-radius: 10px; box-shadow: none; }
+.ao-settings > .si-card h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.ao-settings .si-form input { width: 100%; }
+.ac-panel .ac-open { color: var(--brand-text, inherit); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.ac-panel .ac-open:hover { text-decoration-color: currentColor; }
+@media (max-width: 900px) { .ao-grid, .ao-settings { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .ao-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+  .ao-facts > div[data-long="1"] { grid-column: 1 / -1; }
+  .ao-table { font-size: 0.82rem; }
+  .ao-table th, .ao-table td { padding: 0.5rem 0.3rem; }
+  .ao-table thead th { white-space: normal; }
+}

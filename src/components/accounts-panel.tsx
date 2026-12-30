@@ -158,6 +158,8 @@ export function AccountsPanel() {
 
   useEffect(() => {
     setFilter(filterFromUrl());
+    // ?q= (from "Manage account" on a client's page) opens the list on that client.
+    setQuery((new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 254));
   }, []);
 
   // A link to #accounts (the "See accounts" button) opens before the panels above have loaded and pushed this one
@@ -555,7 +557,8 @@ export function AccountsPanel() {
         ) : null}
       </div>
       <p className="help">
-        Your clients, and the repositories billed to each of them. Clients can sign up themselves, or you can add one
+        Your clients, and the repositories billed to each of them. Click a name to see that client&apos;s full details.
+        Clients can sign up themselves, or you can add one
         here. Repositories nobody owns use the server&apos;s own plan and credit, as before.
       </p>
       {addOpen ? (
@@ -721,7 +724,11 @@ export function AccountsPanel() {
           {shown.map((user) => (
             <li key={user.id} data-fresh={fresh === user.id ? "1" : undefined}>
               <div className="ac-who">
-                <strong>{user.name}</strong>
+                <strong>
+                  <a className="ac-open" href={`/admin/accounts/${encodeURIComponent(user.id)}`} title="See this client's details, credit, usage and payments">
+                    {user.name}
+                  </a>
+                </strong>
                 <span className="ac-meta">
                   {[user.email, user.githubLogin ? `@${user.githubLogin}` : null].filter(Boolean).join(" · ")}
                 </span>

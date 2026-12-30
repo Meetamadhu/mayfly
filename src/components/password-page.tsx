@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { MyAccountOverview } from "@/components/account-overview";
 import { ClientTwoStepCard } from "@/components/client-two-step-card";
 import { DeleteAccountCard, ProfileCard, type AccountSession } from "@/components/account-cards";
 
 type Session = AccountSession;
 
 /**
- * Your account (/account, also /password): name and email, then the password card: a signed-in client changes their password, or sets one if they signed up with GitHub or
+ * Your account (/account, also /password): an overview of the account, credit, plan and recent payments, then name and email and the password card: a signed-in client changes their password, or sets one if they signed up with GitHub or
  * an email link. Someone who forgot theirs asks the admin, who can set a new one in Admin → Accounts. Below it,
  * two-step sign-in (a code from an authenticator app), and last, deleting the account.
  */
@@ -58,16 +59,32 @@ export function PasswordPage() {
   const signedIn = Boolean(session?.signedIn);
   const hasPassword = Boolean(session?.hasPassword);
 
+  const Title = signedIn ? "h2" : "h1";
+
   return (
     <AppShell active="password">
-      <div className="si-page">
+      {signedIn ? (
+        <div className="ao-page">
+          <section className="board-welcome">
+            <div>
+              <h1 className="title-in-header">Your account</h1>
+              <p className="lede">
+                {session?.team?.role === "member" ? "Your account details and sign-in settings." : "Your account details, credit, plan and payments in one place."}
+              </p>
+            </div>
+          </section>
+          <MyAccountOverview name={session?.user?.name} email={session?.user?.email} readOnly={Boolean(session?.viewAs)} />
+        </div>
+      ) : null}
+      <div className={signedIn ? "ao-settings" : "si-page"} hidden={Boolean(session?.viewAs)}>
+        {signedIn ? <h2 className="ao-section">Account settings</h2> : null}
         {signedIn && session && !session.viewAs ? <ProfileCard session={session} onChange={setSession} /> : null}
         <section className="si-card" aria-labelledby="pw-title">
-          <h1 id="pw-title">{hasPassword || !signedIn ? "Change password" : "Set a password"}</h1>
+          <Title id="pw-title">{!signedIn ? "Your account" : hasPassword ? "Change password" : "Set a password"}</Title>
           {!session ? <p className="si-lede">Loading…</p> : null}
           {session && !signedIn ? (
             <p className="si-note">
-              <a href="/signin?next=%2Fpassword">Sign in</a> to change your password. Forgot it? Use Forgot your password on the Sign in page, or ask us to set a new one for
+              <a href="/signin?next=%2Faccount">Sign in</a> to see your account or change your password. Forgot it? Use Forgot your password on the Sign in page, or ask us to set a new one for
               you.
             </p>
           ) : null}

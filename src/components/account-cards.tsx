@@ -78,7 +78,7 @@ export function ProfileCard({ session, onChange }: { session: AccountSession; on
 
   return (
     <section className="si-card" aria-labelledby="pf-title">
-      <h1 id="pf-title">Your account</h1>
+      <h2 id="pf-title">Name and email</h2>
       <p className="si-lede">Your name shows to your team and on invoices. Your email is how you sign in.</p>
       {notice ? (
         <p className="si-sent" role="status">
