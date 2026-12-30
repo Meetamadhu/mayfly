@@ -2,7 +2,7 @@
 
 import { SIZE_INFO, hourlyRate } from "@/lib/sizes";
 import { formatHours } from "@/lib/cost-view";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   BuildLog,
   cardState,
@@ -197,6 +197,7 @@ type RowProps = {
 function RowMenu({ env, signedIn, busy, state, onAdminAction, onShowHistory }: Pick<RowProps, "env" | "signedIn" | "busy" | "onAdminAction" | "onShowHistory"> & { state: CardState }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -211,6 +212,29 @@ function RowMenu({ env, signedIn, busy, state, onAdminAction, onShowHistory }: P
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // The list is placed on the screen, not in the table, whose edges would cut it off: under the button, or above it
+  // when there is no room below. It follows the button when the page or the table scrolls.
+  useLayoutEffect(() => {
+    if (!open) return;
+    function place() {
+      const list = listRef.current;
+      const button = ref.current?.querySelector("button");
+      if (!list || !button) return;
+      const at = button.getBoundingClientRect();
+      const below = at.bottom + 4;
+      const fits = below + list.offsetHeight <= window.innerHeight - 8;
+      list.style.top = `${fits ? below : at.top - 4 - list.offsetHeight}px`;
+      list.style.left = `${Math.max(8, at.right - list.offsetWidth)}px`;
+    }
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
     };
   }, [open]);
 
@@ -236,7 +260,7 @@ function RowMenu({ env, signedIn, busy, state, onAdminAction, onShowHistory }: P
         </svg>
       </button>
       {open ? (
-        <div className="pv-menu-list" role="menu">
+        <div className="pv-menu-list" role="menu" ref={listRef}>
           <button type="button" role="menuitem" onClick={act(() => onShowHistory(env))}>
             History
           </button>
