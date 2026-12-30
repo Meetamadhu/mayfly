@@ -389,7 +389,7 @@ function PanelBody(props: Props & { env: Environment }) {
           </>
         ) : null}
 
-        {signedIn && !demo && (live || (env.feedback?.length ?? 0) > 0) ? <FeedbackSection env={env} now={now} live={live} /> : null}
+        {(signedIn || client) && !demo && (live || (env.feedback?.length ?? 0) > 0) ? <FeedbackSection env={env} now={now} live={live} /> : null}
 
         <section aria-labelledby="pd-history-title">
           <h3 className="pd-heading" id="pd-history-title">
