@@ -132,7 +132,7 @@ const TITLES: Record<AppPage, string> = {
   comments: "PR comments",
   admin: "Admin",
   ops: "Health & ops",
-  messages: "Messages",
+  messages: "Admin messages",
   billing: "Billing",
   payments: "Payments",
   contact: "Contact us",
@@ -913,7 +913,7 @@ export function AppShell({
     return (
       <AdminFrame
         section={section}
-        title={active === "dashboard" ? "Preview board" : active === "settings" || active === "comments" || WORKSPACE_SUBS[active] ? TITLES[active] : undefined}
+        title={active === "dashboard" ? "Preview board" : active === "settings" || active === "comments" || active === "messages" || WORKSPACE_SUBS[active] ? TITLES[active] : undefined}
         sub={WORKSPACE_SUBS[active]}
         pageSearch={search}
         ownNav={ownNav}
