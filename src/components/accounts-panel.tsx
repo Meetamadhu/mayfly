@@ -36,6 +36,7 @@ type RepoRequestRow = {
   account: string;
   building: boolean;
   takenBy: string | null;
+  overLimit?: string | null;
 };
 
 type ServerLedger = { plan: string; credit: number; payments: number; chosen: boolean };
@@ -643,6 +644,8 @@ export function AccountsPanel() {
                   {request.note ? <span className="ac-meta">“{request.note}”</span> : null}
                   {request.takenBy ? (
                     <span className="ac-req-warn">Already belongs to another account. Move it with the form below if it should change hands.</span>
+                  ) : request.overLimit ? (
+                    <span className="ac-req-warn">{request.overLimit}</span>
                   ) : !request.building ? (
                     <span className="ac-req-warn">Not set up to build yet (PREVIEW_REPOS or the GitHub app).</span>
                   ) : null}
@@ -651,7 +654,7 @@ export function AccountsPanel() {
                   <button
                     type="button"
                     className="np-primary"
-                    disabled={Boolean(busy) || Boolean(request.takenBy)}
+                    disabled={Boolean(busy) || Boolean(request.takenBy) || Boolean(request.overLimit)}
                     onClick={() => void answerRequest(request, true)}
                   >
                     {busy === `req:${request.id}` ? "Saving…" : "Approve"}

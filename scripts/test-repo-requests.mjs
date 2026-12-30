@@ -2,7 +2,7 @@
  * Repository requests over HTTP: a client (owner or team admin) asks for a repository; plain members and visitors
  * can't; duplicates, other accounts' repositories and bad names are refused; the admin sees requests with whether
  * they can build, approves (the repository becomes the account's) or declines; cancelling works; every step is
- * logged on the account; another client never sees them.
+ * logged on the account; another client never sees them. The Sandbox allows one repository, waiting requests included.
  * Run: npm run build && node scripts/test-repo-requests.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and port 13043.
  */
@@ -39,10 +39,17 @@ const users = [
   { id: "u-adm", name: "Adm", email: "adm@client.com", createdAt: now, teamOwnerId: "u-asha", teamRole: "admin" },
   { id: "u-mem", name: "Mem", email: "mem@client.com", createdAt: now, teamOwnerId: "u-asha" },
   { id: "u-ravi", name: "Ravi", email: "ravi@other.com", createdAt: now },
+  { id: "u-neha", name: "Neha", email: "neha@free.com", createdAt: now },
 ];
 await rm(path.join(root, "data"), { recursive: true, force: true });
 await mkdir(path.join(root, "data"), { recursive: true });
-await writeFile(path.join(root, "data", "state.json"), JSON.stringify({ environments: [], users, repoOwners: { "ravi/app": "u-ravi" } }));
+await writeFile(path.join(root, "data", "state.json"), JSON.stringify({
+  environments: [],
+  users,
+  repoOwners: { "ravi/app": "u-ravi" },
+  // Asha's team asks for several, so it is on Pay as you go. Ravi and Neha are on the Sandbox new accounts start on.
+  accounts: { "u-asha": { plan: { id: "payg", since: now, demo: false } } },
+}));
 
 let log = "";
 const mayfly = spawn(process.execPath, ["dist/server.js"], {
@@ -144,6 +151,30 @@ try {
     "repo_request_cancelled|Asha|Cancelled the request for acme/blog",
     "repo_request_declined|Mayfly|Mayfly declined the request for acme/docs",
   ]) check(lines.includes(line), `logged: ${line}`, lines);
+
+  // The Sandbox: one repository, counting a waiting request.
+  const neha = sessionCookie("u-neha");
+  check(empty.json.limit === null, "Pay as you go has no repository limit", empty.json);
+  const free = (await api("GET", "/api/repos", undefined, neha)).json;
+  check(free.limit?.plan === "Sandbox" && free.limit.max === 1, "the Sandbox says it includes one repository", free);
+  check((await ask("ravi/other", ravi)).json?.code === "plan_limit", "a Sandbox account with a repository can't ask for another");
+  const one = await ask("neha/app", neha);
+  check(one.status === 201, "a Sandbox account asks for its first repository", one.json);
+  const two = await ask("neha/blog", neha);
+  check(two.status === 409 && two.json.code === "plan_limit" && /Cancel your waiting request/.test(two.json.error), "a second request is refused while the first waits", two.json);
+  check((await ask("neha/app", neha)).json?.code === "duplicate", "asking for the same one still says it's a duplicate");
+  await api("DELETE", `/api/repos/requests/${one.json.request.id}`, undefined, neha);
+  const swapped = await ask("neha/blog", neha);
+  check(swapped.status === 201, "after cancelling, another can be asked for", swapped.json);
+  // As with requests left from before the limit: the account gets a repository while one waits.
+  await api("PUT", "/api/admin/repo-owners", { repository: "neha/site", userId: "u-neha" }, undefined, admin);
+  const left = (await api("GET", "/api/admin/repo-requests", undefined, undefined, admin)).json.requests.find((r) => r.id === swapped.json.request.id);
+  check(/neha\/site/.test(left.overLimit ?? ""), "the admin is warned that approving goes over the limit", left);
+  const refused = await api("POST", `/api/admin/repo-requests/${left.id}`, { approve: true }, undefined, admin);
+  check(refused.status === 409 && refused.json.code === "plan_limit", "and approving it is refused", refused.json);
+  await api("PUT", "/api/admin/repo-owners", { repository: "neha/site", userId: null }, undefined, admin);
+  check((await api("POST", `/api/admin/repo-requests/${left.id}`, { approve: true }, undefined, admin)).status === 200, "within the limit it is approved");
+  check((await ask("neha/more", neha)).json?.code === "plan_limit", "once connected, no more requests on the Sandbox");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-3000));

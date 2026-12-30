@@ -9,7 +9,7 @@ import { RepoDomain } from "@/components/repo-domain";
 
 type Repo = { repository: string; previews: number; building: boolean };
 type Request = { id: string; repository: string; at: string; by: string; note?: string };
-type Listing = { ok: boolean; repositories: Repo[]; requests: Request[]; canRequest: boolean };
+type Listing = { ok: boolean; repositories: Repo[]; requests: Request[]; canRequest: boolean; limit?: { plan: string; max: number } | null };
 
 function day(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -63,7 +63,11 @@ export function ReposPage() {
         body: JSON.stringify({ repository: repository.trim(), note: note.trim() || undefined }),
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; request?: Request } | null;
-      if (!res.ok || !body?.ok) throw new Error(body?.error ?? "That request didn't go through.");
+      if (!res.ok || !body?.ok) {
+        // A teammate may have used the plan's last repository meanwhile: show the page as it is now.
+        if ((body as { code?: string } | null)?.code === "plan_limit") await load();
+        throw new Error(body?.error ?? "That request didn't go through.");
+      }
       setNotice(`Asked for ${body.request?.repository ?? repository.trim()}. The Mayfly team will connect it and you'll see it here.`);
       setRepository("");
       setNote("");
@@ -102,6 +106,10 @@ export function ReposPage() {
 
   const repos = listing?.repositories ?? [];
   const requests = listing?.requests ?? [];
+  const limit = listing?.limit ?? null;
+  const used = new Set([...repos, ...requests].map((item) => item.repository)).size;
+  const full = limit !== null && used >= limit.max;
+  const included = limit ? `${limit.max} ${limit.max === 1 ? "repository" : "repositories"}` : "";
 
   return (
     <AppShell active="repos">
@@ -111,7 +119,7 @@ export function ReposPage() {
           <p className="lede">
             Each pull request on these repositories gets its own preview, billed to your plan. Set each repository&apos;s
             environment variables and secrets under Variables, give each preview its own test database under Database, and open its previews on your
-            own domain under Domain. Ask for another repository below and the Mayfly team will connect it.
+            own domain under Domain.{full ? "" : " Ask for a repository below and the Mayfly team will connect it."}
           </p>
         </div>
       </section>
@@ -128,7 +136,8 @@ export function ReposPage() {
       ) : null}
       {!listing && !error ? <p className="help">Loading…</p> : null}
 
-      {listing ? (
+      {/* While the first request waits, an empty Connected card would only contradict it. */}
+      {listing && (repos.length > 0 || requests.length === 0) ? (
         <section className="board-rail-card tm-card" aria-labelledby="rp-list-title">
           <h2 id="rp-list-title">Connected</h2>
           {repos.length === 0 ? (
@@ -230,7 +239,30 @@ export function ReposPage() {
         </section>
       ) : null}
 
-      {listing?.canRequest ? (
+      {listing?.canRequest && limit && full ? (
+        <section className="board-rail-card tm-card" aria-labelledby="rp-limit-title">
+          <h2 id="rp-limit-title">
+            The {limit.plan} includes {included}
+          </h2>
+          <p className="help">
+            {repos.length >= limit.max ? (
+              <>
+                <a href="/pricing">Move to Pay as you go</a> to add more repositories, or <a href="/contact">contact us</a> to switch to a
+                different one.
+              </>
+            ) : requests.length > limit.max ? (
+              <>
+                You have {requests.length} requests waiting. Cancel the ones you don&apos;t need, or <a href="/pricing">move to Pay as you go</a>{" "}
+                to connect them all.
+              </>
+            ) : (
+              <>
+                Cancel your request above to ask for a different repository, or <a href="/pricing">move to Pay as you go</a> to add more.
+              </>
+            )}
+          </p>
+        </section>
+      ) : listing?.canRequest ? (
         <section className="board-rail-card tm-card" aria-labelledby="rp-ask-title">
           <h2 id="rp-ask-title">Add a repository</h2>
           <form className="tm-invite" onSubmit={(event) => void ask(event)}>
@@ -259,6 +291,7 @@ export function ReposPage() {
               </button>
             </div>
             <p className="help">
+              {limit ? `The ${limit.plan} includes ${included}. ` : ""}
               The Mayfly team approves each repository. Private repositories also need the Mayfly GitHub app installed on them;
               we&apos;ll tell you if that&apos;s needed.
             </p>

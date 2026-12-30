@@ -4,6 +4,8 @@ import { cookieFrom, USER_COOKIE, userIdFromSession, type User } from "@/lib/acc
 import { originMatchesHost } from "@/lib/admin";
 import { repositoryAllowed } from "@/lib/config";
 import { repoKey, reposOf } from "@/lib/ownership";
+import { ledgerOf } from "@/lib/ledger";
+import { currentPlan } from "@/lib/plans";
 import { cleanNote, MAX_PENDING_PER_ACCOUNT, parseRepository, type RepoRequest } from "@/lib/repo-requests";
 import { exclusive, loadState, saveState, type State } from "@/lib/store";
 import { accountIdOf, canManageTeam } from "@/lib/teams";
@@ -14,7 +16,8 @@ import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson } from "../lib/respond";
 
 /**
- * Clients ask for their repositories to be connected; the admin approves or declines.
+ * Clients ask for their repositories to be connected; the admin approves or declines. On a plan with a repository
+ * limit (the Sandbox), connected repositories and waiting requests count towards it together.
  *   GET    /api/repos                         the account's repositories and its pending requests (any team member)
  *   POST   /api/repos/requests                { repository, note? } owner or team admin asks for a repository
  *   DELETE /api/repos/requests/:id            owner or team admin cancels a pending request
@@ -74,6 +77,24 @@ function requestView(request: RepoRequest, state: State) {
   };
 }
 
+const repoCount = (n: number) => `${n} ${n === 1 ? "repository" : "repositories"}`;
+
+/** The account's plan limit on repositories, or null on a plan without one. */
+function repoLimit(state: State, accountId: string) {
+  const plan = currentPlan(ledgerOf(state, accountId).plan);
+  if (plan.maxRepositories === null) return null;
+  const connected = reposOf(state.repoOwners, accountId);
+  const waiting = (state.repoRequests ?? []).filter((item) => item.accountId === accountId && !connected.has(item.repository));
+  return { plan: plan.name, max: plan.maxRepositories, connected, waiting };
+}
+
+/** What the admin is told when approving would put the account over its plan's limit. */
+function overLimitOnApproval(state: State, request: RepoRequest) {
+  const limit = repoLimit(state, request.accountId);
+  if (!limit || limit.connected.has(request.repository) || limit.connected.size < limit.max) return null;
+  return `This account is on the ${limit.plan}, which includes ${repoCount(limit.max)}, and already has ${[...limit.connected].sort().join(", ")}. Decline this request, or approve it once they move to Pay as you go.`;
+}
+
 repoRequestsRouter.get(
   "/api/repos",
   asyncHandler(async (req, res) => {
@@ -86,7 +107,14 @@ repoRequestsRouter.get(
       building: repositoryAllowed(repository),
     }));
     const requests = (state.repoRequests ?? []).filter((item) => item.accountId === accountId).map((item) => requestView(item, state));
-    sendJson(res, { ok: true, repositories, requests, canRequest: canManageTeam(state.users, user.id) });
+    const limit = repoLimit(state, accountId);
+    sendJson(res, {
+      ok: true,
+      repositories,
+      requests,
+      canRequest: canManageTeam(state.users, user.id),
+      limit: limit ? { plan: limit.plan, max: limit.max } : null,
+    });
   }),
 );
 
@@ -119,6 +147,11 @@ repoRequestsRouter.post(
       if (owner) return { error: "That repository is already connected to another account. Contact us if it should be yours.", code: "taken" } as const;
       const pending = (state.repoRequests ?? []).filter((item) => item.accountId === who.accountId);
       if (pending.some((item) => item.repository === repository)) return { error: "You've already asked for that repository.", code: "duplicate" } as const;
+      const limit = repoLimit(state, who.accountId);
+      if (limit && limit.connected.size + limit.waiting.length >= limit.max) {
+        const next = limit.connected.size >= limit.max ? "Move to Pay as you go to add more." : "Cancel your waiting request to ask for another, or move to Pay as you go to add more.";
+        return { error: `The ${limit.plan} includes ${repoCount(limit.max)}. ${next}`, code: "plan_limit" } as const;
+      }
       if (pending.length >= MAX_PENDING_PER_ACCOUNT) return { error: `You can have ${MAX_PENDING_PER_ACCOUNT} requests waiting at once.`, code: "too_many" } as const;
       const request: RepoRequest = {
         id: `rr_${randomBytes(9).toString("hex")}`,
@@ -182,6 +215,7 @@ repoRequestsRouter.get(
         account: account ? (account.email ? `${account.name} (${account.email})` : account.name) : "Removed account",
         building: repositoryAllowed(item.repository),
         takenBy: state.repoOwners?.[item.repository] && state.repoOwners[item.repository] !== item.accountId ? state.repoOwners[item.repository] : null,
+        overLimit: overLimitOnApproval(state, item),
       };
     });
     sendJson(res, { ok: true, requests });
@@ -206,6 +240,8 @@ repoRequestsRouter.post(
       const owner = state.repoOwners?.[found.repository];
       if (approve && owner && owner !== found.accountId) return "taken" as const;
       if (approve && !state.users?.some((user) => user.id === found.accountId)) return "no_account" as const;
+      const over = approve ? overLimitOnApproval(state, found) : null;
+      if (over) return { over };
       state.repoRequests = (state.repoRequests ?? []).filter((item) => item.id !== id);
       if (approve) {
         state.repoOwners = { ...(state.repoOwners ?? {}), [found.repository]: found.accountId };
@@ -226,6 +262,10 @@ repoRequestsRouter.post(
     }
     if (result === "no_account") {
       sendJson(res, { ok: false, code: "no_account", error: "The account that asked no longer exists. Decline the request instead." }, 409);
+      return;
+    }
+    if ("over" in result) {
+      sendJson(res, { ok: false, code: "plan_limit", error: result.over }, 409);
       return;
     }
     console.log(`[repos] an admin ${approve ? "approved" : "declined"} ${result.repository} for account ${result.accountId}`);

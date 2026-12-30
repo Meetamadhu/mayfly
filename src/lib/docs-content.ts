@@ -470,6 +470,7 @@ export const DOC_PAGES: DocPage[] = [
         ["Enterprise", "Custom", "Volume rates, your own servers, help with setup"],
       ] } },
       { p: "Compare them on [Pricing](/pricing). Limits are checked when a new preview would start; running previews are never stopped by a plan change. Over a limit, the pull request gets a note saying why." },
+      { p: "On the Sandbox you can have one repository, counting a request that is waiting for approval. Cancel a waiting request on [Repositories](/repositories) to ask for a different one, or move to Pay as you go to add more." },
       { h2: "Prepaid credit" },
       {
         p: "Pay as you go is paid from credit you add in advance on [Billing](/billing) (₹500, ₹1,000, ₹2,000 or your own amount), through Razorpay: UPI, cards, net banking or wallets. Each awake second comes off the credit at the size's rate. When credit runs out, new previews wait until more is added; running previews carry on.",
