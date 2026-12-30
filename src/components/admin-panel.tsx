@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppShell, adminTabFrom } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
+import { AdminDashboard } from "@/components/admin-dashboard";
+import { adminChanged } from "@/components/admin-frame";
+import { NewPreviewDialog } from "@/components/new-preview-dialog";
+import { PaymentsList } from "@/components/payments-page";
+import { adminTabFrom, type AdminPageTab } from "@/lib/admin-tabs";
+import { STANDARD_RATE } from "@/lib/plans";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
 import { InvoiceSettingsPanel } from "@/components/invoice-settings-panel";
@@ -101,7 +107,9 @@ function inListTab(env: Environment, tab: ListTab) {
   return true;
 }
 
-export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews" | "people" | "settings" }) {
+const TAB_NAMES: Record<AdminPageTab, string> = { dashboard: "Dashboard", previews: "Previews", people: "Accounts", money: "Payments", settings: "Settings" };
+
+export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPageTab }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,10 +125,37 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
   const [keepAwakeHours, setKeepAwakeHours] = useState<1 | 2 | 4 | 8>(1);
   const [activityOpen, setActivityOpen] = useState(false);
   // Which Admin tab is open (from ?tab=, or an old #section link): each shows only its own sections.
-  const [tab, setTab] = useState<ReturnType<typeof adminTabFrom>>(initialTab);
+  const [tab, setTab] = useState<AdminPageTab>(initialTab);
+  const [find, setFind] = useState("");
+  const [newOpen, setNewOpen] = useState(false);
+  const [started, setStarted] = useState(0);
   useEffect(() => {
     setTab(adminTabFrom(window.location.search, window.location.hash));
+    // Links from the dashboard and the search box open the list already narrowed.
+    const params = new URLSearchParams(window.location.search);
+    const show = LIST_TABS.find((item) => item.id === params.get("show"));
+    if (show) setListTab(show.id);
+    setFind((params.get("find") ?? "").slice(0, 200));
   }, []);
+
+  // A link to a section (#promo-codes) arrives before the panels above it have loaded, so follow it while they settle.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id || id === "attention" || id === "accounts") return;
+    const go = () => document.getElementById(id)?.scrollIntoView({ block: "start" });
+    const observer = new ResizeObserver(go);
+    const events = ["wheel", "touchstart", "keydown", "mousedown"];
+    const stop = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      for (const name of events) window.removeEventListener(name, stop);
+    };
+    const timer = window.setTimeout(stop, 2500);
+    for (const name of events) window.addEventListener(name, stop, { passive: true });
+    go();
+    observer.observe(document.body);
+    return stop;
+  }, [tab]);
   const [readMs, setReadMs] = useState(() => Date.now());
   const [listTab, setListTab] = useState<ListTab>("all");
   const [now, setNow] = useState(() => Date.now());
@@ -162,6 +197,15 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(tick);
   }, []);
+
+  // Keep the sidebar's slot count in step with this list.
+  const shape = overview ? overview.environments.map((env) => `${env.status}:${env.sleep}`).join("|") : null;
+  const seenShape = useRef<string | null>(null);
+  useEffect(() => {
+    if (shape === null) return;
+    if (seenShape.current !== null && seenShape.current !== shape) adminChanged();
+    seenShape.current = shape;
+  }, [shape]);
 
   // When this device last marked the activity read (kept in this browser only).
   useEffect(() => {
@@ -360,7 +404,7 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
   const rows = overview?.environments.filter((env) => env.status !== "destroyed") ?? [];
   const activity = overview ? recentItems(overview.environments, demoKey || null) : [];
   const unread = activity.filter((item) => isUnread(item, readMs)).length;
-  const listed = rows.filter((env) => inListTab(env, listTab));
+  const listed = rows.filter((env) => inListTab(env, listTab) && (!find || `${env.repository} #${env.prNumber}` === find));
   const setupIssues = config
     ? (config.webhookVerification === "signed" ? 0 : 1) + (isLocalPreviewBase(config.previewBaseUrl) ? 1 : 0)
     : 0;
@@ -370,12 +414,44 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
     config && isLocalPreviewBase(config.previewBaseUrl) ? "PREVIEW_BASE_URL=https://…" : null,
   ].filter(Boolean) as string[];
 
+  if (tab === "dashboard") {
+    return (
+      <AppShell active="admin" adminTab={tab} githubConnected={Boolean(config?.githubConnected)} onSignOut={signOut}>
+        <AdminDashboard
+          onNewPreview={() => setNewOpen(true)}
+          onStarted={started}
+          previews={overview ? rows : null}
+          demoKey={demoKey}
+          previewsError={loadError}
+          onRefresh={() => void reload().catch((caught) => setLoadError(caught instanceof Error ? caught.message : "Could not load environments."))}
+        />
+        <NewPreviewDialog
+          open={newOpen}
+          repositories={
+            allowed?.length
+              ? allowed
+              : [...new Set((overview?.environments ?? []).filter((env) => `${env.repository}#${env.prNumber}` !== demoKey).map((env) => env.repository))]
+          }
+          costPerHour={overview?.costPerHour ?? STANDARD_RATE}
+          currency={overview?.currency ?? config?.currency ?? "₹"}
+          usualTtlHours={config?.ttlHours ?? 168}
+          onClose={() => setNewOpen(false)}
+          onStarted={() => {
+            setNewOpen(false);
+            setStarted((n) => n + 1);
+            void reload().catch(() => undefined);
+          }}
+        />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell active="admin" adminTab={tab} githubConnected={Boolean(config?.githubConnected)} onSignOut={signOut}>
       <div className="admin-panel admin-in-shell">
       <section className="board-welcome page-head-inline">
         <div>
-          <h1 className="title-in-header">{tab === "people" ? "People & money" : "Admin"}</h1>
+          <h1 className="title-in-header">{TAB_NAMES[tab]}</h1>
         </div>
       </section>
 
@@ -395,6 +471,7 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
             </span>
           ) : null}
         </button>
+        <a className="adm-tool" href="/board">Open the board</a>
       </div>
       <section className="panel" aria-label="Previews">
         <div className="ledger-head">
@@ -412,6 +489,12 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
               </button>
             ))}
           </div>
+        ) : null}
+        {find ? (
+          <p className="md-find">
+            Showing {find}
+            <button type="button" className="adm-btn" onClick={() => { setFind(""); window.history.replaceState(null, "", "/admin?tab=previews"); }}>Show all</button>
+          </p>
         ) : null}
         {rows.length > 0 && listed.length === 0 ? <p className="empty">No previews here right now.</p> : null}
         {loadError ? <p className="error" role="alert">{loadError}</p> : null}
@@ -699,6 +782,7 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
           <a href="/preview-settings">Preview settings</a>
           <a href="/policies">Lifetime rules</a>
           <a href="/pr-comments">PR comments</a>
+          <a href="/cost">Cost and budget</a>
         </nav>
         <section className="panel config-check adm-setup" id="setup-check" aria-label="Setup check">
           <div className="adm-setup-head">
@@ -768,18 +852,28 @@ export function AdminPanel({ initialTab = "previews" }: { initialTab?: "previews
 
         {tab === "people" ? (
           <>
-            <nav className="adm-sublinks" aria-label="People and money">
-              <a href="#revenue">Revenue</a>
+            <nav className="adm-sublinks" aria-label="Accounts">
               <a href="#accounts">Accounts</a>
               <a href="#account-activity">Activity</a>
-              <a href="#promo-codes">Promo codes</a>
-              <a href="#invoices">Invoices</a>
-              <a href="/payments">Payments</a>
+              <a href="/admin?tab=money">Payments</a>
               <a href="/messages">Messages</a>
             </nav>
-            <RevenuePanel />
             <AccountsPanel />
             <AdminActivityPanel />
+          </>
+        ) : null}
+
+        {tab === "money" ? (
+          <>
+            <nav className="adm-sublinks" aria-label="Payments">
+              <a href="#revenue">Revenue</a>
+              <a href="#pm-title">Recent payments</a>
+              <a href="#promo-codes">Promo codes</a>
+              <a href="#invoices">Invoices</a>
+              <a href="/billing">Server billing</a>
+            </nav>
+            <RevenuePanel />
+            <PaymentsList />
             <PromoCodesPanel />
             <InvoiceSettingsPanel />
           </>

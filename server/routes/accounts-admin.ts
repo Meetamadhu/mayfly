@@ -6,7 +6,10 @@ import { PLANS, DEFAULT_PLAN } from "@/lib/plans";
 import { exclusive, loadState, saveState } from "@/lib/store";
 import { cleanEmail, cleanName, hashPassword, issueViewAsToken, passwordProblem, upsertEmailUser, withNewSessionVersion } from "@/lib/accounts";
 import { revenueOf } from "@/lib/revenue";
-import { sleepEnvironment } from "@/lib/lifecycle";
+import { adminDashboardOf, adminNavOf, adminSearchOf } from "@/lib/admin-dashboard";
+import { listBackups } from "@/lib/backup";
+import { twoStepSwitchedOff } from "@/lib/two-step";
+import { getOverview, sleepEnvironment } from "@/lib/lifecycle";
 import { ledgerFor } from "@/lib/ledger";
 import { newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountLogAll, logAccount } from "@/lib/account-log";
@@ -411,6 +414,42 @@ accountsAdminRouter.get(
   asyncHandler(async (req, res) => {
     const state = await loadState();
     sendJson(res, { ok: true, ...revenueOf(state, { includeTest: req.query.test === "1" }) });
+  }),
+);
+
+/**
+ * The admin dashboard. ?part=nav gives only the sidebar's counts, ?part=search what the search box looks through.
+ * ?test=1 counts test payments; with no ?test= they count only while there are no live payments.
+ */
+accountsAdminRouter.get(
+  "/api/admin/dashboard",
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const [state, overview] = await Promise.all([loadState(), getOverview()]);
+    const { demo, maxConcurrent } = getConfig();
+    const base = { slots: maxConcurrent, twoStep: Boolean(state.adminTwoStep) && !twoStepSwitchedOff() };
+    // The same names /api/environments gives the admin, so links from here find the preview on the Previews page.
+    const isDemo = (env: { repository: string; prNumber: number }) => Boolean(demo && env.repository.toLowerCase() === demo.repository && env.prNumber === demo.prNumber);
+    if (req.query.part === "nav") {
+      sendJson(res, { ok: true, ...adminNavOf(state, overview.environments, base) });
+      return;
+    }
+    if (req.query.part === "search") {
+      sendJson(res, { ok: true, items: adminSearchOf(state, overview.environments, isDemo) });
+      return;
+    }
+    const live = revenueOf(state);
+    const includeTest = req.query.test === undefined ? live.payments === 0 && live.testPayments > 0 : req.query.test === "1";
+    const backups = await listBackups().catch(() => []);
+    sendJson(res, {
+      ok: true,
+      ...adminDashboardOf(state, overview.environments, {
+        ...base,
+        includeTest,
+        lastBackup: backups.find((item) => !item.beforeRestore)?.takenAt ?? null,
+        isDemo,
+      }),
+    });
   }),
 );
 

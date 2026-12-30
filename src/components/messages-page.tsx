@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { adminChanged } from "@/components/admin-frame";
 
 type Message = {
   id: string;
@@ -83,6 +84,7 @@ export function MessagesPage() {
       const body = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(body.error ?? "Could not update the message.");
       setMessages((list) => list?.map((item) => (item.id === m.id ? { ...item, read } : item)) ?? list);
+      adminChanged();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not update the message.");
     } finally {
@@ -99,6 +101,7 @@ export function MessagesPage() {
       const body = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(body.error ?? "Could not delete the message.");
       setMessages((list) => list?.filter((item) => item.id !== m.id) ?? list);
+      adminChanged();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not delete the message.");
     } finally {
