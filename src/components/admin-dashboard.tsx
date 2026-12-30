@@ -345,6 +345,35 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
         </div>
       </section>
 
+      <section className="md-card" id="attention">
+        <div className="md-head">
+          <div>
+            <h2>Needs your attention</h2>
+            <p className="md-muted">{waiting ? "Sort these out first" : "Nothing is waiting for you"}</p>
+          </div>
+          <span className="md-pill" data-tone={waiting ? "o" : "m"}>{waiting ? `${count(waiting)} waiting` : "All clear"}</span>
+        </div>
+        {data.requests > 0 ? (
+          <div className="md-ask">
+            <p><b>{data.requests === 1 ? "1 repository request is" : `${data.requests} repository requests are`}</b> waiting for approval.</p>
+            <a className="md-btn" href="/admin?tab=people">Review</a>
+          </div>
+        ) : null}
+        {waiting ? <div className="md-grid md-three">
+          {attention.map((item) => (
+            <article key={item.title} className="md-attn" data-tone={item.tone}>
+              <div className="md-attn-top">
+                <Tile icon={item.icon} />
+                <span className="md-badge">{count(item.n)}</span>
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+              <a className="md-btn" data-tone={item.tone} href={item.href}>{item.label}</a>
+            </article>
+          ))}
+        </div> : null}
+      </section>
+
       <section className="md-grid md-four" aria-label="This month">
         <Stat icon="users" tone="n" pill={{ text: `+${count(data.accounts.added)} this month`, up: data.accounts.added > 0 }} value={count(data.accounts.total)} label="Accounts" what="Active, last 30 days" part={data.accounts.active} whole={data.accounts.total} show={count} bar="n" />
         <Stat icon="branch" tone="m" pill={change(data.previews.month, count, than)} value={count(data.previews.month.now)} label="Previews this month" what="Built without errors" part={data.previews.built} whole={data.previews.month.now} show={count} bar="m" />
@@ -495,35 +524,6 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
           ) : <p className="md-empty">No payments yet.</p>}
         </section>
       </div>
-
-      <section className="md-card" id="attention">
-        <div className="md-head">
-          <div>
-            <h2>Needs your attention</h2>
-            <p className="md-muted">{waiting ? "Sort these out first" : "Nothing is waiting for you"}</p>
-          </div>
-          <span className="md-pill" data-tone={waiting ? "o" : "m"}>{waiting ? `${count(waiting)} waiting` : "All clear"}</span>
-        </div>
-        {data.requests > 0 ? (
-          <div className="md-ask">
-            <p><b>{data.requests === 1 ? "1 repository request is" : `${data.requests} repository requests are`}</b> waiting for approval.</p>
-            <a className="md-btn" href="/admin?tab=people">Review</a>
-          </div>
-        ) : null}
-        <div className="md-grid md-three">
-          {attention.map((item) => (
-            <article key={item.title} className="md-attn" data-tone={item.tone}>
-              <div className="md-attn-top">
-                <Tile icon={item.icon} />
-                <span className="md-badge">{count(item.n)}</span>
-              </div>
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-              <a className="md-btn" data-tone={item.tone} href={item.href}>{item.label}</a>
-            </article>
-          ))}
-        </div>
-      </section>
 
       <dialog ref={dialog} className="md-dialog" aria-labelledby="md-all">
         <div className="md-head">

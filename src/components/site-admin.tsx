@@ -152,10 +152,19 @@ async function call(method: string, url: string, body?: unknown, raw?: { type: s
   return { status: response.status, json };
 }
 
+/** Forms on screen, and whether each holds changes that aren't saved. */
+const openForms = new Set<{ current: boolean }>();
+/** Call before showing something else in place of a form. False means the person chose to stay with their changes. */
+function mayLeaveForm() {
+  return ![...openForms].some((dirty) => dirty.current) || window.confirm("Leave without saving? The changes you made on this page will be lost.");
+}
+
 export function SiteAdmin() {
   const [view, setView] = useState<View | null>(null);
   const [problem, setProblem] = useState<{ status: number; text: string } | null>(null);
   const [section, setSection] = useState<string>("home");
+  const shownSection = useRef(section);
+  shownSection.current = section;
 
   const load = useCallback(async () => {
     const { status, json } = await call("GET", "/api/site/admin");
@@ -180,13 +189,16 @@ export function SiteAdmin() {
     setSection((current) => wanted ?? (sections.some((s) => s.id === current) ? current : sections[0].id));
     const onHash = () => {
       const id = HASH_ALIAS[window.location.hash.slice(1)] ?? window.location.hash.slice(1);
-      if (sections.some((s) => s.id === id)) setSection(id);
+      if (id === shownSection.current || !sections.some((s) => s.id === id)) return;
+      if (mayLeaveForm()) setSection(id);
+      else history.replaceState(null, "", `#${shownSection.current}`);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, [sections]);
 
   function go(id: string) {
+    if (id !== section && !mayLeaveForm()) return;
     setSection(id);
     history.replaceState(null, "", `#${id}`);
   }
@@ -348,7 +360,11 @@ function EditForm({ fields, initial, media, onUpload, onSave, saveLabel = "Save"
       if (dirty.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    openForms.add(dirty);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      openForms.delete(dirty);
+    };
   }, []);
 
   async function submit(event: FormEvent) {
@@ -804,7 +820,9 @@ function LegalSection({ view, onView }: SectionProps) {
       </SectionHead>
       <div className="wa-tabs" role="tablist" aria-label="Legal pages">
         {LEGAL_KEYS.map((key) => (
-          <button key={key} type="button" role="tab" aria-selected={key === page} onClick={() => setPage(key)}>
+          <button key={key} type="button" role="tab" aria-selected={key === page} onClick={() => {
+              if (key !== page && mayLeaveForm()) setPage(key);
+            }}>
             {LEGAL_LABELS[key]} {view.site.legal[key].published ? "· shown" : "· hidden"}
           </button>
         ))}

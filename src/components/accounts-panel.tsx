@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ActionToast } from "@/components/action-toast";
 
 type AccountRow = {
   id: string;
@@ -131,6 +132,10 @@ export function AccountsPanel() {
   const [addOpen, setAddOpen] = useState(false);
   // Result of the Add client / Give to account forms, shown right under the form (the top of the panel can be
   // off screen when there are many accounts), and the account just made, highlighted for a few seconds.
+  const clearMessages = useCallback(() => {
+    setError(null);
+    setNotice(null);
+  }, []);
   const [formNote, setFormNote] = useState<{ form: "create" | "assign"; ok: boolean; text: string } | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
@@ -253,6 +258,10 @@ export function AccountsPanel() {
         const to = users.find((user) => user.id === owner);
         setFormNote({ form: "assign", ok: true, text: `Gave ${repo} to ${to?.name ?? "that account"}.` });
         if (owner) setFresh(owner);
+      } else {
+        const to = users.find((user) => user.id === owner);
+        setNotice(owner ? `${repo} now belongs to ${to?.name ?? "that account"}.` : `${repo} is back on the server's own plan.`);
+        setError(null);
       }
       await load();
     } catch (problem) {
@@ -602,16 +611,13 @@ export function AccountsPanel() {
       ) : (
         <FormNote note={formNote?.form === "create" ? formNote : null} />
       )}
-      {error ? (
+      {/* Before the list has loaded an error belongs in its place; after that, messages follow the admin down the list. */}
+      {error && !listing ? (
         <p className="error" role="alert">
           {error}
         </p>
       ) : null}
-      {notice ? (
-        <p className="notice" role="status">
-          {notice}
-        </p>
-      ) : null}
+      <ActionToast notice={notice} error={listing ? error : null} onClose={clearMessages} />
       {server && serverHasSomething && users.length > 0 ? (
         <div className="ac-server" role="note">
           <p>
