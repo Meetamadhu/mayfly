@@ -69,7 +69,7 @@ export function EmptyPreviews({
       </div>
       {signedIn ? (
         <p className="pv-empty-foot">
-          You can also try a practice pull request on the <a href="/admin">Admin page</a>.
+          You can also try a practice pull request on the <a href="/admin?tab=previews#simulator">Admin page</a>.
           {setupNeeded ? " Finish setup using the checklist above: Docker previews, allowed repositories, and the GitHub webhook." : ""}
         </p>
       ) : (

@@ -14,7 +14,7 @@ type ClientOverview = Overview & {
   separate: { credit: number; payments: number; repositories: string[] } | null;
 };
 
-const LIST = "/admin?tab=people#accounts";
+const LIST = "/admin?tab=people";
 const pageOf = (id: string) => `/admin/accounts/${encodeURIComponent(id)}`;
 
 function dateTime(iso: string) {
@@ -52,7 +52,7 @@ export function AdminAccountPage({ id }: { id: string }) {
   }
 
   const person = data?.person;
-  const manage = person ? `/admin?tab=people&q=${encodeURIComponent(person.email ?? person.name)}#accounts` : LIST;
+  const manage = person ? `/admin?tab=people&q=${encodeURIComponent(person.email ?? person.name)}` : LIST;
 
   return (
     <AppShell active="admin" adminTab="people">

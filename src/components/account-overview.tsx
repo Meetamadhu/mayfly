@@ -308,7 +308,7 @@ export function PaymentsCard({ billing, admin = false }: { billing: OverviewBill
       {admin && paid.refunded ? <p className="help">{formatRupees(paid.refunded)} of this was refunded.</p> : null}
       {admin && !billing.invoices?.ready ? (
         <p className="help">
-          Invoices are off. <a href="/admin?tab=people#invoices">Add your business details</a> to turn them on.
+          Invoices are off. <a href="/admin?tab=money#invoices">Add your business details</a> to turn them on.
         </p>
       ) : null}
       {orders.length === 0 ? (

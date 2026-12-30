@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { MayflyMark } from "@/components/admin-header";
+import { AdminFrame, type AdminSection } from "@/components/admin-frame";
+import { adminTabFrom, type AdminPageTab } from "@/lib/admin-tabs";
 import { useSiteLabels } from "@/components/site-labels";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
 import { CommandPalette, defaultPaletteCommands } from "@/components/command-palette";
@@ -51,41 +53,35 @@ const SITE_PATHS: Partial<Record<AppPage, string>> = { home: "/", services: "/se
 /** Pages that are part of Admin: the sidebar's Admin link is current on all of them, and they show AdminTabs. */
 const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "settings", "comments", "messages"];
 
-type AdminTab = "previews" | "people" | "health" | "settings" | "website";
-/** Also the Admin group of the sidebar, one link per tab (`icon`: which sidebar icon it borrows). */
-const ADMIN_TABS: { id: AdminTab; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
-  { id: "previews", label: "Previews", href: "/admin", pages: [], icon: "admin" },
-  { id: "people", label: "People & money", href: "/admin?tab=people", pages: ["payments", "messages"], icon: "payments" },
+type AdminTab = AdminPageTab;
+/** The Android app keeps the shared shell: its Admin links and tabs. Browsers get AdminFrame. */
+const ADMIN_TABS: { id: AdminTab | "health" | "website"; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
+  { id: "dashboard", label: "Dashboard", href: "/admin", pages: [], icon: "home" },
+  { id: "previews", label: "Previews", href: "/admin?tab=previews", pages: [], icon: "admin" },
+  { id: "people", label: "Accounts", href: "/admin?tab=people", pages: ["messages"], icon: "team" },
+  { id: "money", label: "Payments", href: "/admin?tab=money", pages: ["payments"], icon: "payments" },
   { id: "health", label: "Health", href: "/ops", pages: ["ops"], icon: "ops" },
   { id: "settings", label: "Settings", href: "/admin?tab=settings", pages: ["settings", "policies", "comments"], icon: "settings" },
   { id: "website", label: "Content", href: "/admin/website", pages: ["website"], icon: "website" },
 ];
+const TAB_TITLES: Record<AdminTab, string> = { dashboard: "Dashboard", previews: "Previews", people: "Accounts", money: "Payments", settings: "Settings" };
+
+/** Where each admin page sits in the admin sidebar. */
+const SECTIONS: Partial<Record<AppPage, AdminSection>> = { payments: "payments", messages: "messages", ops: "health", policies: "rules", settings: "settings", comments: "settings", website: "content" };
+const TAB_SECTIONS: Record<AdminTab, AdminSection> = { dashboard: "dashboard", previews: "previews", people: "accounts", money: "payments", settings: "settings" };
+/** Pages the server only sends to a signed-in admin, so the admin frame can show before the session check returns. */
+const GATED: AppPage[] = ["admin", "policies", "settings", "comments"];
 
 /** The Admin tab the page belongs to (the Admin page itself says which by ?tab=). */
-function currentAdminTab(active: AppPage, adminPageTab: AdminTab): AdminTab | null {
+function currentAdminTab(active: AppPage, adminPageTab: AdminTab) {
   if (active === "admin") return adminPageTab;
   return ADMIN_TABS.find((item) => item.pages.includes(active))?.id ?? null;
 }
 
-/** Which Admin tab an address belongs to: ?tab=…, a client's page, or an old link to a section (#accounts, #setup-check). */
-export function adminTabFrom(search: string, hash: string, path = ""): AdminTab {
-  if (path.startsWith("/admin/accounts/")) return "people";
-  const tab = new URLSearchParams(search).get("tab");
-  if (tab === "people" || tab === "settings") return tab;
-  if (/^#(revenue|accounts|account-activity|invoices)/.test(hash)) return "people";
-  if (/^#(setup-check|two-step|backups)/.test(hash)) return "settings";
-  return "previews";
-}
-
-/** The tabs across the top of every admin page: four groups instead of seven sidebar links. */
-function AdminTabs({ active, initialTab = "previews" }: { active: AppPage; initialTab?: AdminTab }) {
-  const [tab, setTab] = useState<AdminTab>(initialTab);
-  useEffect(() => {
-    setTab(adminTabFrom(window.location.search, window.location.hash, window.location.pathname));
-  }, []);
-  const current = currentAdminTab(active, tab) ?? "previews";
-  const labels = useSiteLabels();
-  const pageTitle = active === "admin" && tab === "people" ? "People & money" : active === "clients" || active === "testimonials" ? labels[active] : TITLES[active];
+/** The tabs across the top of every admin page in the Android app. */
+function AdminTabs({ active, tab }: { active: AppPage; tab: AdminTab }) {
+  const current = currentAdminTab(active, tab) ?? "dashboard";
+  const pageTitle = active === "admin" ? TAB_TITLES[tab] : TITLES[active];
   return (
     <>
       {/* Phones: the page's name above its tabs (the page's own h1 stays for screen readers). */}
@@ -471,7 +467,7 @@ function rupeesShort(amount: number) {
  * "Hide" lasts for this tab until the numbers change, and is kept apart for Billing, so hiding a notice elsewhere
  * doesn't hide a credit warning that wasn't there to see.
  */
-function CreditBanner({ active }: { active: AppPage }) {
+function CreditBanner({ active, links = active !== "admin" }: { active: AppPage; links?: boolean }) {
   const onBilling = usePathname() === "/billing";
   const hiddenKey = onBilling ? `${CREDIT_ALERT_HIDDEN}-billing` : CREDIT_ALERT_HIDDEN;
   const [body, setBody] = useState<CreditAlertBody | null>(null);
@@ -571,13 +567,13 @@ function CreditBanner({ active }: { active: AppPage }) {
             Change limit
           </a>
         ) : null}
-        {asked > 0 && active !== "admin" ? (
-          <a className="credit-banner-link" href="/admin?tab=people#accounts">
+        {asked > 0 && links ? (
+          <a className="credit-banner-link" href="/admin?tab=people">
             Review
           </a>
         ) : null}
-        {clients > 0 && active !== "admin" ? (
-          <a className="credit-banner-link" href="/admin?accounts=low#accounts">
+        {clients > 0 && links ? (
+          <a className="credit-banner-link" href="/admin?tab=people&accounts=low">
             See accounts
           </a>
         ) : null}
@@ -619,6 +615,7 @@ export function AppShell({
   const path = usePathname() || "/";
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
+  const [adminChecked, setAdminChecked] = useState(false);
   const [user, setUser] = useState<SignedInUser | null>(null);
   /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
   const [viewAs, setViewAs] = useState(false);
@@ -626,12 +623,9 @@ export function AppShell({
   const [siteAccess, setSiteAccess] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   // On the Admin page, which of its tabs is open (?tab=), so the sidebar marks the right link.
-  const [adminPageTab, setAdminPageTab] = useState<AdminTab>(adminTab ?? "previews");
-  useEffect(() => {
-    setAdminPageTab(adminTabFrom(window.location.search, window.location.hash, window.location.pathname));
-  }, []);
+  const adminPageTab: AdminTab = adminTab ?? "dashboard";
   const labels = useSiteLabels();
-  const pageTitle = active === "admin" && adminPageTab === "people" ? "People & money" : active === "clients" || active === "testimonials" ? labels[active] : TITLES[active];
+  const pageTitle = active === "admin" ? TAB_TITLES[adminPageTab] : active === "clients" || active === "testimonials" ? labels[active] : TITLES[active];
   const websitePage = WEBSITE_PAGES.includes(active);
   // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
   const [appMode, setAppMode] = useState(false);
@@ -789,6 +783,9 @@ export function AppShell({
       })
       .catch(() => {
         if (!cancelled) setSignedIn(false);
+      })
+      .finally(() => {
+        if (!cancelled) setAdminChecked(true);
       });
     return () => {
       cancelled = true;
@@ -860,7 +857,7 @@ export function AppShell({
 
   async function stopViewing() {
     await fetch("/api/admin/view-as", { method: "DELETE", credentials: "include" }).catch(() => undefined);
-    window.location.assign("/admin?tab=people#accounts");
+    window.location.assign("/admin?tab=people");
   }
 
   async function signOut() {
@@ -897,6 +894,35 @@ export function AppShell({
       ))}
     </nav>
   );
+
+  const section = active === "admin" ? TAB_SECTIONS[adminPageTab] : SECTIONS[active];
+  if (section && !bare && !appMode && (adminShown || (!adminChecked && GATED.includes(active)))) {
+    const ownNav = section === "dashboard";
+    return (
+      <AdminFrame
+        section={section}
+        title={active === "settings" || active === "comments" ? TITLES[active] : undefined}
+        ownNav={ownNav}
+        searchRef={searchRef}
+        theme={theme}
+        onTheme={chooseTheme}
+        onSignOut={() => void signOut()}
+        onCommands={() => setPaletteOpen(true)}
+        user={user}
+        onUserSignOut={() => void userSignOut()}
+        githubConnected={githubConnected}
+        banner={ownNav ? null : <CreditBanner active={active} links={!(active === "admin" && adminPageTab === "people" && path === "/admin")} />}
+        extras={
+          <>
+            <InstallSheet />
+            <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={paletteCommands} />
+          </>
+        }
+      >
+        {children}
+      </AdminFrame>
+    );
+  }
 
   return (
     <div className="app-frame" data-bare={bare ? "1" : undefined} data-site={websiteChrome ? "1" : undefined}>
@@ -1063,9 +1089,9 @@ export function AppShell({
             </button>
           </div>
         ) : null}
-        <CreditBanner active={active} />
+        <CreditBanner active={active} links={!(active === "admin" && adminPageTab === "people")} />
         <main className="board-content">
-          {(ADMIN_PAGES.includes(active) || (active === "website" && adminShown)) && !bare ? <AdminTabs active={active} initialTab={adminPageTab} /> : null}
+          {(ADMIN_PAGES.includes(active) || (active === "website" && adminShown)) && !bare ? <AdminTabs active={active} tab={adminPageTab} /> : null}
           {children}
         </main>
         {footer !== null && appMode ? (

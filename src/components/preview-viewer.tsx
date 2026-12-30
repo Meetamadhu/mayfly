@@ -143,7 +143,7 @@ export function PreviewViewer({
     setSrc(`${framePath}${query ? `?${query}` : ""}`);
   }, [framePath, fromAdmin]);
 
-  const back = fromAdmin ? { href: "/admin", label: "Back to admin" } : { href: "/board", label: "Back to board" };
+  const back = fromAdmin ? { href: "/admin?tab=previews", label: "Back to admin" } : { href: "/board", label: "Back to board" };
   const review = `/review/${encodeURIComponent(repository.split("/")[0])}/${encodeURIComponent(repository.split("/")[1] ?? "")}/${prNumber}`;
 
   // Nothing to show in the frame: an ordinary page with the site header, sidebar and footer.

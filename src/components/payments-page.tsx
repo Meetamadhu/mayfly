@@ -9,6 +9,29 @@ import { formatRupees } from "@/lib/plans";
 
 /** Admins only: every payment Razorpay confirmed, for the server and every account, newest first, with receipts. */
 export function PaymentsPage() {
+  return (
+    <AppShell active="payments">
+      <section className="board-welcome">
+        <div>
+          <h1 className="title-in-header">Payments</h1>
+          <p className="lede">
+            For admins: every payment Razorpay confirmed, for this server and for every account, newest first. Each
+            customer sees their own payments and receipts on <a href="/billing">Billing</a>.
+          </p>
+        </div>
+      </section>
+      <nav className="adm-sublinks" aria-label="More about payments">
+        <a href="/admin?tab=money#revenue">Revenue</a>
+        <a href="/admin?tab=money#promo-codes">Promo codes</a>
+        <a href="/admin?tab=money#invoices">Invoices</a>
+      </nav>
+      <PaymentsList />
+    </AppShell>
+  );
+}
+
+/** The list itself, also shown in Admin → Payments. */
+export function PaymentsList() {
   const [data, setData] = useState<{ orders: Payment[]; invoices: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -44,17 +67,7 @@ export function PaymentsPage() {
   const total = orders.reduce((sum, order) => sum + order.amount, 0);
 
   return (
-    <AppShell active="payments">
-      <section className="board-welcome">
-        <div>
-          <h1 className="title-in-header">Payments</h1>
-          <p className="lede">
-            For admins: every payment Razorpay confirmed, for this server and for every account, newest first. Each
-            customer sees their own payments and receipts on <a href="/billing">Billing</a>.
-          </p>
-        </div>
-      </section>
-
+    <>
       {needsSignIn ? (
         <p className="bl-signin" role="status">
           Payments are for admins. <a href="/signin?tab=admin&next=/payments">Admin sign-in</a>
@@ -117,6 +130,6 @@ export function PaymentsPage() {
           )}
         </section>
       ) : null}
-    </AppShell>
+    </>
   );
 }

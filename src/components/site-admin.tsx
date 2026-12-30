@@ -198,7 +198,7 @@ export function SiteAdmin() {
       <div className="wa">
         <header className="wa-head">
           <div>
-            <h1>Content</h1>
+            <h1 className="md-dup-title">Content</h1>
             <p>Every public page is here. Edit the words, pictures, services, blog, jobs, clients, reviews and FAQs. A saved change is on the website straight away.</p>
           </div>
           {view ? (

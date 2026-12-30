@@ -1,0 +1,379 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { MayflyMark } from "@/components/admin-header";
+import type { AdminNav, SearchItem } from "@/lib/admin-dashboard";
+
+/** The admin area's frame: navy sidebar and a top bar with search, notifications and the account menu. */
+
+const ICONS = {
+  home: <path d="M3 11 12 3l9 8M5 9.5V20h14V9.5M10 20v-6h4v6" />,
+  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
+  branch: <><circle cx="6" cy="5" r="2.5" /><circle cx="6" cy="19" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 7.5v9M18 10.5c0 4-6 4-12 6" /></>,
+  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 14.4A5 5 0 0 1 21.5 19v1" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
+  rupee: <path d="M6 4h12M6 9h12M6 14l8 7M6 14h3a5 5 0 0 0 0-10" />,
+  receipt: <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h6" />,
+  card: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></>,
+  pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  timer: <path d="M6 3h12M6 21h12M7 3v3l5 6 5-6V3M7 21v-3l5-6 5 6v3" />,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>,
+  sliders: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0" />,
+  chev: <path d="m6 9 6 6 6-6" />,
+  next: <path d="m9 6 6 6-6 6" />,
+  download: <path d="M12 4v11m-5-5 5 5 5-5M4 20h16" />,
+  refresh: <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />,
+  alert: <path d="M10.3 4 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0zM12 9.5v4M12 17h.01" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  tag: <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01" />,
+  db: <><ellipse cx="12" cy="5.5" rx="8" ry="3" /><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
+  ok: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  x: <path d="M6 6l12 12M18 6 6 18" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+};
+export type AdminIconName = keyof typeof ICONS;
+
+export function AdminIcon({ name }: { name: AdminIconName }) {
+  return (
+    <svg className="md-i" viewBox="0 0 24 24" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+export type AdminSection = "dashboard" | "previews" | "accounts" | "payments" | "messages" | "health" | "rules" | "content" | "settings";
+
+const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIconName; sub: string }[] = [
+  { id: "dashboard", label: "Dashboard", href: "/admin", icon: "home", sub: "" },
+  { id: "previews", label: "Previews", href: "/admin?tab=previews", icon: "grid", sub: "Every live preview on this server" },
+  { id: "accounts", label: "Accounts", href: "/admin?tab=people", icon: "users", sub: "Clients, their credit and repositories" },
+  { id: "payments", label: "Payments", href: "/admin?tab=money", icon: "receipt", sub: "Revenue, receipts, promo codes and invoices" },
+  { id: "messages", label: "Messages", href: "/messages", icon: "mail", sub: "Contact form and feedback" },
+  { id: "health", label: "Health", href: "/ops", icon: "pulse", sub: "Server checks and audit log" },
+  { id: "rules", label: "Lifetime rules", href: "/policies", icon: "timer", sub: "How long previews live and when they sleep" },
+  { id: "content", label: "Content", href: "/admin/website", icon: "globe", sub: "Edit the public website" },
+  { id: "settings", label: "Settings", href: "/admin?tab=settings", icon: "sliders", sub: "Setup, security and backups" },
+];
+
+/** Pages dispatch this after changing something the sidebar counts (messages, previews). */
+export const ADMIN_CHANGED_EVENT = "mayfly-admin-changed";
+export const adminChanged = () => window.dispatchEvent(new Event(ADMIN_CHANGED_EVENT));
+
+/** The dashboard hands its counts to the frame, so both always agree. */
+const NavContext = createContext<((nav: AdminNav) => void) | null>(null);
+export const useAdminNav = () => useContext(NavContext);
+
+/** "Wednesday, 30 December 2026" in the viewer's own time. */
+export function longDate(ms: number) {
+  const day = new Date(ms);
+  return `${day.toLocaleDateString("en-GB", { weekday: "long" })}, ${day.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+}
+
+/** GET from an admin API; an ended sign-in goes back to the sign-in page. */
+export async function adminGet<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: "no-store", credentials: "include" });
+  if (response.status === 401) {
+    window.location.assign(`/signin?tab=admin&next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    throw new Error("Your sign-in ran out. Please sign in again.");
+  }
+  const body = (await response.json().catch(() => null)) as (T & { ok?: boolean; error?: string }) | null;
+  if (!response.ok || !body?.ok) throw new Error(body?.error ?? "Couldn't load this. Please try again.");
+  return body;
+}
+
+function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const down = (event: PointerEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) close();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [ref, open, close]);
+}
+
+function Search({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) {
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<SearchItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLFormElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(ref, open, close);
+
+  function load() {
+    setOpen(true);
+    setFailed(false);
+    adminGet<{ items: SearchItem[] }>("/api/admin/dashboard?part=search").then((body) => setItems(body.items), () => setFailed(true));
+  }
+
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = words.length && items ? items.filter((item) => words.every((word) => item.text.includes(word))).slice(0, 7) : [];
+  const fallback = `/board?q=${encodeURIComponent(query.trim())}`;
+
+  return (
+    <form
+      ref={ref}
+      className="md-search"
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (words.length) window.location.assign(hits[0]?.href ?? fallback);
+      }}
+    >
+      <AdminIcon name="search" />
+      <input
+        ref={inputRef}
+        type="search"
+        aria-label="Search repo, branch or person"
+        placeholder="Search repo, branch or person"
+        autoComplete="off"
+        value={query}
+        onFocus={load}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setOpen(true);
+        }}
+      />
+      {open && words.length ? (
+        <div className="md-pop">
+          {hits.map((hit, i) => (
+            <a key={`${hit.href}-${i}`} href={hit.href}>
+              {hit.label}
+              <small>{hit.detail}</small>
+            </a>
+          ))}
+          {hits.length ? null : <p role="status">{failed ? "Search isn't working right now." : items ? "No matches." : "Searching…"}</p>}
+          <a href={fallback}>Search the board for “{query.trim()}”</a>
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
+function Slots({ slots }: { slots: AdminNav["slots"] | undefined }) {
+  const total = slots?.total ?? 0;
+  const used = slots?.used ?? 0;
+  const awake = slots?.awake ?? 0;
+  // Many slots share one bar.
+  const parts = total > 12 ? 1 : total;
+  return (
+    <a className="md-slots" href="/admin?tab=previews">
+      <span className="md-slots-head">
+        <strong>Preview slots</strong>
+        <span>{slots ? `${used} of ${total} used` : "–"}</span>
+      </span>
+      <span className="md-segs" style={{ gridTemplateColumns: `repeat(${parts || 1}, 1fr)` }} aria-hidden="true">
+        {total > 12 ? (
+          <i>
+            <b style={{ width: `${(awake / total) * 100}%` }} data-on="awake" />
+            <b style={{ width: `${((used - awake) / total) * 100}%` }} data-on="used" />
+          </i>
+        ) : (
+          Array.from({ length: parts || 1 }, (_, i) => <i key={i} data-on={i < awake ? "awake" : i < used ? "used" : undefined} />)
+        )}
+      </span>
+      <span className="md-slots-foot">{slots ? `${awake} awake now` : "Loading…"}</span>
+    </a>
+  );
+}
+
+export function AdminFrame({
+  section,
+  title,
+  ownNav = false,
+  searchRef,
+  theme,
+  onTheme,
+  onSignOut,
+  onCommands,
+  user,
+  onUserSignOut,
+  githubConnected,
+  banner,
+  children,
+  extras,
+}: {
+  section: AdminSection;
+  title?: string;
+  /** The page supplies the counts itself. */
+  ownNav?: boolean;
+  searchRef: RefObject<HTMLInputElement | null>;
+  theme: "light" | "dark";
+  onTheme: (theme: "light" | "dark") => void;
+  onSignOut: () => void;
+  onCommands: () => void;
+  user: { name: string } | null;
+  onUserSignOut: () => void;
+  githubConnected?: boolean;
+  banner?: ReactNode;
+  children: ReactNode;
+  extras?: ReactNode;
+}) {
+  const [nav, setNav] = useState<AdminNav | null>(null);
+  const [sideOpen, setSideOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  useDismiss(menuRef, menuOpen, closeMenu);
+  const current = SECTIONS.find((item) => item.id === section)!;
+  // Set in the browser, so the date is the viewer's own.
+  const [today, setToday] = useState("");
+  useEffect(() => setToday(longDate(Date.now())), [nav]);
+
+  useEffect(() => {
+    if (ownNav) return;
+    let cancelled = false;
+    const load = () => {
+      if (document.hidden) return;
+      void fetch("/api/admin/dashboard?part=nav", { cache: "no-store", credentials: "include" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body: AdminNav | null) => {
+          if (!cancelled && body) setNav(body);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = window.setInterval(load, 30_000);
+    window.addEventListener(ADMIN_CHANGED_EVENT, load);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener(ADMIN_CHANGED_EVENT, load);
+    };
+  }, [ownNav]);
+
+  const waiting = nav ? nav.low + nav.unread + nav.failed + nav.requests : 0;
+
+  return (
+    <NavContext.Provider value={setNav}>
+      <div className="md-app">
+        <aside className="md-side md-ui" data-open={sideOpen ? "1" : undefined}>
+          <div className="md-side-in">
+            <div className="md-brand-row">
+              <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
+                <MayflyMark />
+                <b>mayfly</b>
+                <span>Admin</span>
+              </a>
+              <button type="button" className="md-side-toggle" aria-expanded={sideOpen} aria-controls="md-side-body" onClick={() => setSideOpen((open) => !open)}>
+                <AdminIcon name={sideOpen ? "x" : "menu"} />
+                Menu
+              </button>
+            </div>
+            <div className="md-side-body" id="md-side-body">
+              <nav aria-label="Admin">
+                <ul className="md-nav">
+                  {SECTIONS.map((item) => (
+                    <li key={item.id}>
+                      <a href={item.href} aria-current={item.id === section ? "page" : undefined}>
+                        <AdminIcon name={item.icon} />
+                        {item.label}
+                        {item.id === "messages" && nav?.unread ? (
+                          <span className="md-count">
+                            {nav.unread}
+                            <span className="md-sr"> unread</span>
+                          </span>
+                        ) : null}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className="md-side-foot">
+                {githubConnected ? <p className="md-gh">GitHub connected</p> : null}
+                <Slots slots={nav?.slots} />
+                <a className="md-me" href="/admin?tab=settings#two-step">
+                  <span className="md-avatar" aria-hidden="true">A</span>
+                  <span>
+                    <b>Admin</b>
+                    <small>{nav ? `Two-step sign-in ${nav.twoStep ? "on" : "off"}` : "Signed in"}</small>
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </aside>
+        <div className="md-col">
+          <header className="md-top md-ui">
+            <div className="md-top-t">
+              {ownNav ? (
+                <>
+                  <h1>Welcome back, Admin</h1>
+                  <p className="md-top-date">{today || "\u00a0"}</p>
+                </>
+              ) : (
+                <>
+                  <p className="md-title">{title ?? current.label}</p>
+                  <p>{current.sub}</p>
+                </>
+              )}
+            </div>
+            <Search inputRef={searchRef} />
+            <a className="md-icon-btn" href={ownNav ? "#attention" : "/admin#attention"} aria-label={`Notifications: ${waiting} waiting`}>
+              <AdminIcon name="bell" />
+              {waiting > 0 ? <span className="md-dot" /> : null}
+            </a>
+            <div className="md-menu" ref={menuRef}>
+              <button type="button" className="md-top-me" aria-label="Admin menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+                <span className="md-avatar" aria-hidden="true">A</span>
+                <AdminIcon name="chev" />
+              </button>
+              {menuOpen ? (
+                <div className="md-pop md-pop-scroll">
+                  <p>Workspace</p>
+                  <a href="/board">Preview board</a>
+                  <a href="/activity">Activity</a>
+                  <a href="/cost">Cost</a>
+                  <a href="/billing">Billing</a>
+                  <a href="/docs">Docs</a>
+                  <a href="/">Website</a>
+                  {user ? (
+                    <>
+                      <p>{user.name}</p>
+                      <a href="/account">Your account</a>
+                      <a href="/repositories">Repositories</a>
+                      <a href="/team">Team</a>
+                    </>
+                  ) : (
+                    <a href={`/signin?next=${encodeURIComponent(window.location.pathname)}`}>Sign in as a client</a>
+                  )}
+                  <hr />
+                  <button type="button" onClick={() => onTheme(theme === "dark" ? "light" : "dark")}>
+                    {theme === "dark" ? "Light mode" : "Dark mode"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onCommands();
+                    }}
+                  >
+                    Quick commands<small>Ctrl K</small>
+                  </button>
+                  {user ? <button type="button" onClick={onUserSignOut}>Sign out of {user.name}</button> : null}
+                  <button type="button" onClick={onSignOut}>{user ? "Sign out of admin" : "Sign out"}</button>
+                </div>
+              ) : null}
+            </div>
+          </header>
+          {banner}
+          <main className={ownNav ? "md-main" : "board-content md-legacy"}>{children}</main>
+        </div>
+      </div>
+      {extras}
+    </NavContext.Provider>
+  );
+}
