@@ -12432,6 +12432,8 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 .ao-page a:not([class]), .ao-back { color: var(--brand-text); }
 #payments, #invoice-details { scroll-margin-top: 6.5rem; }
 .ao-facts dd { overflow-wrap: anywhere; }
+/* A longer email gets two columns, so it stays on one line. */
+.ao-facts > div[data-email="1"] { grid-column: span 2; }
 .ao-address { white-space: pre-line; }
 .ao-card .ao-big { font-size: 1.75rem; font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; }
 .ao-card .help { margin: 0; }
@@ -12439,7 +12441,7 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 .ao-meter[data-full="1"] > span { background: #dc2626; }
 .ao-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 0.25rem; }
 .ao-actions :is(.np-primary, .np-secondary), .ao-problem .np-secondary { min-height: 2.5rem; margin: 0; padding: 0 1rem; text-decoration: none; font-size: 0.92rem; }
-.ao-card .bl-payments li { padding-bottom: 0; }
+.ao-card .bl-payments li, .ao-card .bl-payments li:first-child { padding: 0.8rem 0.9rem; border-top: 1px solid var(--line); }
 .ao-card .bl-payments span, .ao-card .bl-payments a { overflow-wrap: anywhere; }
 .ao-card .bl-payments a { font-weight: 650; }
 .ao-card .bl-payments .ao-entry { font-size: 0.95rem; font-weight: 600; }

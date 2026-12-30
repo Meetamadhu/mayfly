@@ -81,14 +81,24 @@ export function Card({ id, title, aside, wide, children }: { id: string; title: 
   );
 }
 
+/** An email too long for its line breaks before the @, not in the middle of a word. */
+function EmailText({ email }: { email: string }) {
+  const at = email.lastIndexOf("@");
+  return at < 1 ? <>{email}</> : <>{email.slice(0, at)}<wbr />{email.slice(at)}</>;
+}
+
 export function Facts({ items }: { items: ([string, ReactNode] | null | false)[] }) {
   return (
     <dl className="bl-stmt ao-facts">
       {items.map((item) =>
         item ? (
-          <div key={item[0]} data-long={typeof item[1] === "string" && item[1].length > 14 ? "1" : undefined}>
+          <div
+            key={item[0]}
+            data-long={typeof item[1] === "string" && item[1].length > 14 ? "1" : undefined}
+            data-email={item[0] === "Email" && typeof item[1] === "string" && item[1].length > 16 ? "1" : undefined}
+          >
             <dt>{item[0]}</dt>
-            <dd>{item[1]}</dd>
+            <dd>{item[0] === "Email" && typeof item[1] === "string" ? <EmailText email={item[1]} /> : item[1]}</dd>
           </div>
         ) : null,
       )}
@@ -193,6 +203,9 @@ export function CreditCard({ billing, admin = false, readOnly = false }: { billi
 export function PlanCard({ billing, admin = false, readOnly = false }: { billing: OverviewBilling; admin?: boolean; readOnly?: boolean }) {
   const plan = PLANS[billing.plan];
   const repos = billing.repositories.length;
+  const included = plan.maxRepositories;
+  // More than the plan includes (added by the admin, or kept after a plan change): "2 of 1" would read like a mistake.
+  const repoCount = included === null ? `${repos}` : repos > included ? `${repos} (plan includes ${included})` : `${repos} of ${included}`;
   return (
     <Card id="plan" title="Plan" aside={<span className="bl-soon">{plan.price} {plan.per}</span>}>
       <p className="ao-big">{plan.name}</p>
@@ -200,7 +213,7 @@ export function PlanCard({ billing, admin = false, readOnly = false }: { billing
         items={[
           ["Started", billing.planSince ? day(billing.planSince) : "Default free plan"],
           ["Previews", `${billing.statement.previews}${plan.maxPreviews !== null ? ` of ${plan.maxPreviews}` : ""}`],
-          ["Repositories", `${repos}${plan.maxRepositories !== null ? ` of ${plan.maxRepositories}` : ""}`],
+          ["Repositories", repoCount],
           plan.billed ? ["Payment", billing.planDemo ? "Nothing charged yet" : "Paid through Razorpay"] : null,
         ]}
       />
