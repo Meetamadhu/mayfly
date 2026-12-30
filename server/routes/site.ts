@@ -545,6 +545,12 @@ siteRouter.post(
       sendJson(res, { ok: false, code: "closed", error: "This job isn't taking applications any more." }, 409);
       return;
     }
+    // Applying needs an account. The page asks for it first; this covers a sign-in that ended while the form was open.
+    const userId = userIdFromSession(cookieFrom(req.headers.cookie, USER_COOKIE));
+    if (!userId || !(await loadState()).users?.some((user) => user.id === userId)) {
+      sendJson(res, { ok: false, code: "signed_out", error: "You're signed out. Sign in again, then send your application." }, 401);
+      return;
+    }
     const fail = (field: string, error: string) => sendJson(res, { ok: false, code: "invalid", field, error }, 400);
     const name = cleanText(body.name, 200).replace(/\s+/g, " ");
     if (!name) return fail("name", "Enter your name.");

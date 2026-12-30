@@ -4,9 +4,20 @@ import { useState, type FormEvent } from "react";
 
 const MAX_CV = 3 * 1024 * 1024;
 
-/** A job's application form: sent to /api/site/apply, read by the hiring team in Admin → Website, and emailed to the HR address. */
-export function ApplyForm({ jobId }: { jobId: string }) {
-  const [fields, setFields] = useState({ name: "", email: "", phone: "", website: "" });
+/** The signed-in person applying. Their name and email start filled in, and can be changed. */
+export type Applicant = { name: string; email: string };
+
+/** Sign up, then back to the form on the job's own page. */
+export function applySignUpHref(jobHref: string) {
+  return `/signin?tab=signup&next=${encodeURIComponent(`${jobHref}#apply`)}`;
+}
+
+/**
+ * A job's application form, for people with an account: sent to /api/site/apply, read by the hiring team in
+ * Admin → Website, and emailed to the HR address.
+ */
+export function ApplyForm({ jobId, applicant }: { jobId: string; applicant: Applicant }) {
+  const [fields, setFields] = useState({ name: applicant.name, email: applicant.email, phone: "", website: "" });
   const [cv, setCv] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ field: string | null; text: string } | null>(null);

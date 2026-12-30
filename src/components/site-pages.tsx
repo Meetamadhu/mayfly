@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { AppShell, type AppPage } from "@/components/app-shell";
 import { CardStack } from "@/components/card-stack";
 import { RichText } from "@/components/rich-text";
-import { ApplyForm } from "@/components/site-apply-form";
+import { ApplyForm, type Applicant } from "@/components/site-apply-form";
 import { JobApply } from "@/components/site-job-apply";
 import { ADMIN_COOKIE, sessionIsValid } from "@/lib/admin";
 import { USER_COOKIE, userIdFromSession } from "@/lib/accounts";
@@ -126,6 +126,18 @@ async function canPublish(key: CollectionKey) {
     return canEditCollection({ admin: false, role: staff.role, label: staff.role, userId }, key);
   } catch {
     return false;
+  }
+}
+
+/** The signed-in person, for a job's application form. Null for visitors, who sign up before applying. */
+async function currentApplicant(): Promise<Applicant | null> {
+  try {
+    const state = await loadState();
+    const userId = userIdFromSession((await cookies()).get(USER_COOKIE)?.value ?? "");
+    const user = userId ? state.users?.find((item) => item.id === userId) : undefined;
+    return user ? { name: user.name ?? "", email: user.email ?? "" } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -688,8 +700,9 @@ function JobDetails({ job }: { job: Item }) {
   );
 }
 
-export function CareersPage({ site }: { site: PublicSite }) {
+export async function CareersPage({ site }: { site: PublicSite }) {
   const page = site.pages.careers;
+  const applicant = await currentApplicant();
   // Open roles first, then the ones that stopped taking applications.
   const jobs = [...site.jobs].sort((a, b) => Number(b.open === true) - Number(a.open === true));
   const culture = text(page.culture);
@@ -729,7 +742,7 @@ export function CareersPage({ site }: { site: PublicSite }) {
                       <JobDetails job={job} />
                     </div>
                     {job.open ? (
-                      <JobApply jobId={job.id} title={text(job.title)} href={href} />
+                      <JobApply jobId={job.id} title={text(job.title)} href={href} applicant={applicant} />
                     ) : (
                       <span className="cr-closed">Applications closed</span>
                     )}
@@ -783,7 +796,9 @@ export function CareersPage({ site }: { site: PublicSite }) {
   );
 }
 
-export function JobPage({ job }: { job: Item }) {
+export async function JobPage({ job }: { job: Item }) {
+  const applicant = await currentApplicant();
+  const applyNext = encodeURIComponent(`/careers/${text(job.slug)}#apply`);
   const closes = text(job.closes);
   return (
     <SiteFrame page="job">
@@ -804,8 +819,20 @@ export function JobPage({ job }: { job: Item }) {
           <h2 id="ws-apply-title">Apply for this job</h2>
           {job.sample ? (
             <p>This is a sample opening, so it doesn&apos;t take applications. You&apos;re welcome to introduce yourself through the Contact us page.</p>
+          ) : job.open && applicant ? (
+            <ApplyForm jobId={job.id} applicant={applicant} />
           ) : job.open ? (
-            <ApplyForm jobId={job.id} />
+            <>
+              <p>Create a free account to apply. You&apos;ll come straight back to the form.</p>
+              <div className="cr-join">
+                <a className="lp-btn" href={`/signin?tab=signup&next=${applyNext}`}>
+                  Sign up to apply
+                </a>
+                <p>
+                  Already have an account? <a href={`/signin?next=${applyNext}`}>Sign in</a>
+                </p>
+              </div>
+            </>
           ) : (
             <p>This job isn&apos;t taking applications any more. See the other openings on the Careers page.</p>
           )}

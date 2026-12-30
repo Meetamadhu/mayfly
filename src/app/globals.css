@@ -10193,8 +10193,11 @@ html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 .ws-legal-other { margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); }
 .ws-legal-other a { color: var(--brand-text); }
 
-.ws-apply { padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.ws-apply { scroll-margin-top: 5.5rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 .ws-apply h2 { margin: 0 0 1rem; font-size: 1.3rem; }
+.cr-join { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1rem; }
+.cr-join p { margin: 0; }
+.cr-join p a { color: var(--brand-text); font-weight: 600; }
 .ws-form { display: grid; gap: 1rem; }
 .ws-form-row { display: grid; gap: 1rem; }
 @media (min-width: 640px) { .ws-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
