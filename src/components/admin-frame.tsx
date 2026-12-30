@@ -346,6 +346,15 @@ export function AdminFrame({
               <AdminIcon name="bell" />
               {waiting > 0 ? <span className="md-dot" /> : null}
             </a>
+            <button
+              type="button"
+              className="md-icon-btn"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              onClick={() => onTheme(theme === "dark" ? "light" : "dark")}
+            >
+              <AdminIcon name={theme === "dark" ? "sun" : "moon"} />
+            </button>
             <div className="md-menu" ref={menuRef}>
               <button type="button" className="md-top-me" aria-label="Admin menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
                 <span className="md-avatar" aria-hidden="true">A</span>
