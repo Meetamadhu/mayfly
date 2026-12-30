@@ -97,8 +97,13 @@ environmentsRouter.get(
       const state = await loadState();
       const accountId = accountIdOf(state.users, user.id);
       // Their own previews (totals and usage are theirs only), plus the demo preview to try.
+      const own = overviewFor(overview, reposOf(state.repoOwners, accountId));
+      const shown = publicOverview(withDemo(own, overview));
+      // The team may read the comments on its own previews (/api/feedback lets them too), so the details list them.
+      const comments = new Map(own.environments.map((env) => [env.id, env.feedback]));
+      const environments = shown.environments.map((env) => (comments.get(env.id)?.length ? { ...env, feedback: comments.get(env.id) } : env));
       sendJson(res, {
-        ...withPublicDemoName(publicOverview(withDemo(overviewFor(overview, reposOf(state.repoOwners, accountId)), overview)), getConfig().demo),
+        ...withPublicDemoName({ ...shown, environments }, getConfig().demo),
         viewer: "user",
         repoAccounts: repoAccountsOf(state, user.id),
       });

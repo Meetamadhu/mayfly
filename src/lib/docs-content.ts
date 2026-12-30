@@ -274,6 +274,7 @@ export const DOC_PAGES: DocPage[] = [
       {
         ul: [
           "Each comment is saved with the preview and posted on the pull request, so developers see it where they work.",
+          "You and your team also see the comments on the board: click the preview's name and look under **Feedback**.",
           "The link contains a key. Share it with the people you want comments from; without it, comments can't be read or added.",
           "If the Mayfly server posts to a chat channel, new feedback shows up there too (without the key).",
         ],

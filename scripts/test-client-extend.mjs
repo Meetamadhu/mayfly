@@ -1,6 +1,7 @@
 /**
  * A client extends their own preview: the account that owns the repository and its teammates may, with the admin's
  * limits; another account, a visitor and another site may not, and clients still can't use the admin-only actions.
+ * They also see the comments on their own previews, and nobody else does.
  * Run: npm run build && node scripts/test-client-extend.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and port 13091. MONGODB_URI is ignored.
  */
@@ -118,6 +119,20 @@ try {
   check(r.status === 200 && Date.parse(after.expiresAt) - Date.parse(after.createdAt) === 24 * 3600_000, "extending stops at the longest a preview may be kept", after);
   r = await extend(2, as("u-owner"));
   check(r.status === 400 && /longest/.test(r.json.error), "and then says so", r.json);
+
+  const pin = { author: "Rita", body: "The button is too small", path: "/", x: 10, y: 10, w: 40, h: 20, viewportWidth: 1200 };
+  const link = (await api("GET", "/api/feedback/acme/web/5", undefined, as("u-owner"))).json.link;
+  r = await api("POST", "/api/feedback/acme/web/5", pin, { "x-mayfly-feedback-key": new URL(link).searchParams.get("key") });
+  check(r.status === 200 || r.status === 201, "a reviewer with the link comments on the preview", r);
+  const board = async (headers) => (await api("GET", "/api/environments", undefined, headers)).json;
+  for (const who of ["u-owner", "u-mate"]) {
+    const seen = (await board(as(who))).environments.find((e) => e.id === id);
+    check(seen?.feedback?.length === 1 && seen.feedback[0].body === pin.body && seen.feedback[0].author === "Rita", `${who} gets the comment with their preview`, seen);
+  }
+  for (const [who, headers] of [["another account", as("u-other")], ["a visitor", {}], ["a paused account", as("u-paused")]]) {
+    check(!JSON.stringify(await board(headers)).includes(pin.body), `${who} doesn't`);
+  }
+  check(!JSON.stringify((await api("GET", `/api/environments/${id}`, undefined, as("u-other"))).json).includes(pin.body), "nor from the preview's own address");
   console.log(`\n${passed} checks passed`);
 } finally {
   if (mayfly.exitCode == null) {

@@ -3,7 +3,8 @@ import type { DeploymentRecord, Environment, Overview } from "./types";
 /**
  * What /api/environments shows to visitors who aren't signed in as admin. The board, Activity and Cost pages
  * only need lifecycle data, so the PR comment text, reviewers' feedback, GitHub ids, PR labels, full build errors and local process
- * details (ports, pids, images) are left out. Signed-in admins get everything.
+ * details (ports, pids, images) are left out. Signed-in admins get everything, and a client also gets the comments
+ * on their own previews (added in /api/environments).
  */
 export function publicEnvironment(env: Environment): Environment {
   // Check results and screenshots stay with the admins (they can name a production site).
