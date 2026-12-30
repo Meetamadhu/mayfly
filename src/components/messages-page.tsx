@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { adminChanged } from "@/components/admin-frame";
 
@@ -21,6 +21,8 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "contact", label: "Contact" },
   { id: "feedback", label: "Feedback" },
 ];
+/** Cards on one page: two rows of three on a computer. */
+const PAGE_SIZE = 6;
 const RATING_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
 
 const kindOf = (m: Message) => (m.kind === "feedback" ? "feedback" : "contact");
@@ -35,13 +37,45 @@ function replyHref(m: Message) {
   return `mailto:${m.email}?subject=${encodeURIComponent("Re: your message to Mayfly")}`;
 }
 
+/** The message text, cut to a few lines so the cards match; "Show full message" appears only when some is hidden. */
+function MessageText({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, open]);
+
+  return (
+    <div className="ms-text">
+      <p ref={ref} className="ms-body" data-open={open ? "true" : undefined}>
+        {text}
+      </p>
+      {cut ? (
+        <button type="button" className="ms-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Show less" : "Show full message"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * Messages (admins only): Contact us messages and signed-in users' product feedback, newest first. Filter by kind,
- * unread marked, reply by email, mark read, delete.
+ * Messages (admins only): Contact us messages and signed-in users' product feedback, newest first, as cards in two
+ * rows with Previous and Next for the rest. Filter by kind, unread marked, reply by email, mark read, delete.
  */
 export function MessagesPage() {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [page, setPage] = useState(0);
+  const gridRef = useRef<HTMLUListElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -113,6 +147,17 @@ export function MessagesPage() {
   const feedback = messages?.filter((m) => kindOf(m) === "feedback" && typeof m.rating === "number") ?? [];
   const average = feedback.length ? feedback.reduce((sum, m) => sum + (m.rating ?? 0), 0) / feedback.length : null;
   const shown = messages?.filter((m) => filter === "all" || kindOf(m) === filter) ?? [];
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  // Deleting the last card on the last page moves back a page.
+  const current = Math.min(page, pages - 1);
+  const first = current * PAGE_SIZE;
+  const cards = shown.slice(first, first + PAGE_SIZE);
+
+  function goTo(next: number) {
+    setPage(next);
+    gridRef.current?.focus({ preventScroll: true });
+    gridRef.current?.scrollIntoView({ block: "nearest" });
+  }
 
   return (
     <AppShell active="messages" onSignOut={signOut}>
@@ -168,7 +213,10 @@ export function MessagesPage() {
                   type="button"
                   aria-pressed={filter === item.id}
                   className="ms-filter"
-                  onClick={() => setFilter(item.id)}
+                  onClick={() => {
+                    setFilter(item.id);
+                    setPage(0);
+                  }}
                 >
                   {item.label} <span className="ms-filter-count">{count}</span>
                 </button>
@@ -176,8 +224,8 @@ export function MessagesPage() {
             })}
           </div>
           {shown.length === 0 ? <p className="ms-empty">No {filter === "feedback" ? "feedback" : "Contact us messages"} yet.</p> : null}
-          <ul className="ms-list">
-            {shown.map((m) => {
+          <ul className="ms-list" ref={gridRef} tabIndex={-1} aria-label="Messages">
+            {cards.map((m) => {
               const reply = replyHref(m);
               const kind = kindOf(m);
               return (
@@ -188,10 +236,12 @@ export function MessagesPage() {
                       <span className="ms-kind" data-kind={kind}>
                         {kind === "feedback" ? "Feedback" : "Contact"}
                       </span>
-                      <strong>{m.name}</strong>
-                      <span className="ms-email">{m.email}</span>
                     </div>
                     <time dateTime={m.createdAt}>{when(m.createdAt)}</time>
+                  </div>
+                  <div className="ms-who">
+                    <strong>{m.name}</strong>
+                    <span className="ms-email">{m.email}</span>
                   </div>
                   {kind === "feedback" && typeof m.rating === "number" ? (
                     <p className="ms-rating">
@@ -205,11 +255,11 @@ export function MessagesPage() {
                       {m.page ? <span className="ms-page">on {m.page}</span> : null}
                     </p>
                   ) : null}
-                  {m.message ? <p className="ms-body">{m.message}</p> : kind === "feedback" ? <p className="ms-body ms-nocomment">No comment.</p> : null}
+                  {m.message ? <MessageText text={m.message} /> : kind === "feedback" ? <p className="ms-body ms-nocomment">No comment.</p> : null}
                   <div className="ms-actions">
                     {reply ? (
-                      <a className="btn" href={reply} onClick={() => (m.read ? undefined : void setRead(m, true))}>
-                        Reply by email
+                      <a className="btn" href={reply} aria-label={`Reply to ${m.name} by email`} onClick={() => (m.read ? undefined : void setRead(m, true))}>
+                        Reply
                       </a>
                     ) : null}
                     <button type="button" className="secondary" disabled={busyId === m.id} onClick={() => void setRead(m, !m.read)}>
@@ -223,6 +273,19 @@ export function MessagesPage() {
               );
             })}
           </ul>
+          {pages > 1 ? (
+            <nav className="ms-pager" aria-label="Message pages">
+              <button type="button" className="secondary" disabled={current === 0} onClick={() => goTo(current - 1)}>
+                Previous
+              </button>
+              <span aria-live="polite">
+                {first + 1}–{first + cards.length} of {shown.length}
+              </span>
+              <button type="button" className="secondary" disabled={current === pages - 1} onClick={() => goTo(current + 1)}>
+                Next
+              </button>
+            </nav>
+          ) : null}
         </>
       ) : null}
     </AppShell>
