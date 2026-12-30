@@ -1,13 +1,15 @@
 /**
- * Mayfly's public profiles. Each can be changed with a NEXT_PUBLIC_SOCIAL_* setting at build time. LinkedIn,
- * Instagram and GitHub have defaults. X shows only when set.
+ * Mayfly's public profiles. Each can be changed with a NEXT_PUBLIC_SOCIAL_* setting at build time.
  */
 export const GITHUB_URL = process.env.NEXT_PUBLIC_SOCIAL_GITHUB?.trim() || "https://github.com/Meetamadhu/mayfly";
 export const LINKEDIN_URL = process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN?.trim() || "https://www.linkedin.com/company/mayflyy/posts/";
 export const INSTAGRAM_URL = process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM?.trim() || "https://www.instagram.com/mayflyinfo/";
 /** "@mayflyinfo", read from the address so the two always match. */
 export const INSTAGRAM_HANDLE = /instagram\.com\/([\w.]+)/i.exec(INSTAGRAM_URL)?.[1] ?? "";
-export const X_URL = process.env.NEXT_PUBLIC_SOCIAL_X?.trim() || "";
+export const X_URL = process.env.NEXT_PUBLIC_SOCIAL_X?.trim() || "https://x.com/mayflydevops";
+export const PINTEREST_URL = process.env.NEXT_PUBLIC_SOCIAL_PINTEREST?.trim() || "https://in.pinterest.com/mayfly565/mayfly/";
+export const SNAPCHAT_URL = process.env.NEXT_PUBLIC_SOCIAL_SNAPCHAT?.trim() || "https://www.snapchat.com/@mayflydevops";
+export const MASTODON_URL = process.env.NEXT_PUBLIC_SOCIAL_MASTODON?.trim() || "https://mastodon.social/@mayflydevops";
 
 /**
  * Email and WhatsApp for the Contact us page. Until they are set (NEXT_PUBLIC_CONTACT_EMAIL, and
