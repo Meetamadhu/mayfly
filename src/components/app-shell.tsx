@@ -1203,7 +1203,7 @@ export function AppShell({
                 <a className="app-sheet-link" href={`/signin?next=${encodeURIComponent(window.location.pathname)}`}>
                   Sign in
                 </a>
-                <a className="app-sheet-link" href={`/signin?tab=admin&next=${encodeURIComponent(window.location.pathname)}`}>
+                <a className="app-sheet-link" href="/signin?tab=admin">
                   Admin sign-in
                 </a>
               </>

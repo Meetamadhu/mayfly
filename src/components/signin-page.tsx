@@ -73,6 +73,8 @@ export function SignInPage() {
   // A wrong password (or too many tries) on Sign in: the error offers a way to reset it.
   const [offerReset, setOfferReset] = useState(false);
   const [next, setNext] = useState("/board");
+  // The address itself opened the Admin tab (not a click on it), so ?next= is meant for the admin.
+  const [openedOnAdmin, setOpenedOnAdmin] = useState(false);
   const [idle, setIdle] = useState(false);
   const [closed, setClosed] = useState(false);
   // ?changed=1: the password was just changed (or reset), which signs out everywhere.
@@ -95,6 +97,7 @@ export function SignInPage() {
       if (made?.email) setEmail(made.email);
     }
     setTab(tabFrom(params));
+    setOpenedOnAdmin(tabFrom(params) === "admin");
     setIdle(params.get("idle") === "1");
     setClosed(params.get("closed") === "1");
     setChanged(params.get("changed") === "1");
@@ -290,7 +293,7 @@ export function SignInPage() {
                       You were signed out after 30 minutes without activity. Sign in again to continue.
                     </p>
                   ) : null}
-                  <AdminSignInForm />
+                  <AdminSignInForm openedOnAdmin={openedOnAdmin} />
                 </>
               ) : (
                 <>
