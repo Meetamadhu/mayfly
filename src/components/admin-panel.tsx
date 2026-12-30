@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { ActionToast } from "@/components/action-toast";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { adminChanged } from "@/components/admin-frame";
 import { NewPreviewDialog } from "@/components/new-preview-dialog";
@@ -171,7 +172,21 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const clearMessages = useCallback(() => {
+    setError(null);
+    setNotice(null);
+  }, []);
   const [busy, setBusy] = useState(false);
+  // The hand-driven pull request form acts on real previews, so it stays closed until someone opens it.
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === "#simulator") setSimulatorOpen(true);
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [repository, setRepository] = useState(SAMPLE.repository);
   const [prNumber, setPrNumber] = useState(SAMPLE.prNumber);
   const [branch, setBranch] = useState(SAMPLE.branch);
@@ -300,6 +315,14 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
     action: "opened" | "synchronize" | "closed" | "reopened",
     overrides?: { sha?: string; merged?: boolean },
   ) {
+    const target = `${repository.trim()} #${prNumber.trim()}`;
+    if (
+      action === "closed" &&
+      !window.confirm(
+        `Remove the preview for ${target}?\n\nThis is a real preview: its link stops working for everyone, as if the pull request was ${overrides?.merged ? "merged" : "closed"}. The pull request on GitHub doesn't change.`,
+      )
+    )
+      return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -323,7 +346,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
         body: JSON.stringify(body),
       });
       await readBody(response);
-      setNotice(action === "opened" ? "Preview opened." : null);
+      setNotice(action === "closed" ? `The preview for ${target} is removed.` : action === "opened" ? "Preview opened." : `Updated the preview for ${target}.`);
       await reload();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
@@ -339,6 +362,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
     try {
       const response = await fetch(`/api/environments/${id}?action=sleep`, { method: "POST", credentials: "include" });
       await readBody(response);
+      setNotice("Put to sleep. It wakes on the next visit.");
       await reload();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
@@ -357,7 +381,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
         { method: "POST", credentials: "include" },
       );
       const body = (await readBody(response)) as { environment: Environment };
-      setNotice(`Extended. New expiry ${body.environment.expiresAt}.`);
+      setNotice(`Extended. It now ends ${formatLocalTime(body.environment.expiresAt)}.`);
       await reload();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
@@ -416,6 +440,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
         credentials: "include",
       });
       await readBody(response);
+      setNotice(`The preview for ${env.repository} #${env.prNumber} is removed.`);
       await reload();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
@@ -425,6 +450,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
   }
 
   async function runReaper() {
+    if (!window.confirm("Remove every preview whose time has run out?\n\nThis covers all clients' previews on this server, not just the one in this form.")) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -509,6 +535,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
   return (
     <AppShell active="admin" adminTab={tab} githubConnected={Boolean(config?.githubConnected)} onSignOut={signOut}>
       <div className="admin-panel admin-in-shell">
+      <ActionToast notice={notice} error={error} onClose={clearMessages} />
       <section className="board-welcome page-head-inline">
         <div>
           <h1 className="title-in-header">{TAB_NAMES[tab]}</h1>
@@ -697,20 +724,18 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
             })}
           </ul>
         ) : null}
-        {error ? <p className="error" role="alert">{error}</p> : null}
-        {notice ? <p className="notice" role="status">{notice}</p> : null}
       </section>
       </>
       ) : null}
 
       <div className="workspace">
         {tab === "previews" ? (
-        <details id="simulator" className="panel simulator" open>
+        <details id="simulator" className="panel simulator" open={simulatorOpen} onToggle={(event) => setSimulatorOpen(event.currentTarget.open)}>
           <summary>
-            Try a pull request <span className="adm-chip" data-tone="ok">Practice mode</span>
+            Try a pull request <span className="adm-chip" data-tone="warn">Changes real previews</span>
           </summary>
           <p className="help">
-            Pretend to be GitHub: open, update, close or merge a pull request and see what Mayfly does.
+            Send Mayfly the message GitHub would send when a pull request opens, updates, closes or merges. It acts on the real preview for that pull request; nothing changes on GitHub.
           </p>
           <article className="sim-pr-card" aria-label="Pull request draft">
             <header className="sim-pr-band">

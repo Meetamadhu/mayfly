@@ -288,6 +288,13 @@ html[data-theme="dark"] .md-banner { outline: 1px solid var(--md-line); }
 .md-dialog .md-feed { max-height: 55vh; overflow-y: auto; }
 .md-end { justify-content: flex-end; }
 .md-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content; padding: 12px 18px; border-radius: 10px; background: var(--md-navy); color: #ffffff; font-weight: 500; z-index: 30; border: 1px solid #475569; text-align: center; }
+/* What an action did (action-toast.tsx). Own colours, so it looks the same in the Android shell. */
+.action-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: flex-start; gap: 12px; width: max-content; max-width: min(560px, calc(100% - 32px)); padding: 12px 8px 12px 18px; border-radius: 10px; border: 1px solid #475569; background: #0b1633; color: #ffffff; font-weight: 500; line-height: 1.45; box-shadow: 0 8px 24px rgb(2 6 23 / 0.25); }
+.action-toast[hidden] { display: none; }
+.action-toast[data-tone="bad"] { background: #7f1d1d; border-color: #fca5a5; }
+.action-toast p { margin: 0; color: inherit; overflow-wrap: anywhere; }
+.action-toast button { flex: none; width: 32px; height: 32px; min-height: 0; margin: -5px 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.action-toast button:hover { background: rgb(255 255 255 / 0.15); }
 
 @media (max-width: 1320px) {
   .md-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -381,3 +388,9 @@ html .md-app .admin-panel .rev-panel .rev-bar { background: var(--md-mint); }
 .md-app .adm-card .adm-remove { min-height: 40px; border: 1px solid var(--md-line); color: var(--md-ink); }
 .md-app .adm-card .adm-remove:hover:not(:disabled) { border-color: var(--md-rest); background: var(--md-page); }
 html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font-variant-numeric: normal; }
+
+/* Today's numbers stay two by two on phones, so "Needs your attention" starts on the first screen. */
+@media (max-width: 760px) {
+  .md-banner .md-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .md-banner .md-today { padding: 12px 14px; }
+}
