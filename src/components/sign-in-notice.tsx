@@ -12,6 +12,7 @@ export function SignInNotice({ title, text, compact = false }: { title: string; 
     setNext(window.location.pathname + window.location.search);
   }, []);
   const href = `/signin?next=${encodeURIComponent(next)}`;
+  const signUpHref = `/signin?tab=signup&next=${encodeURIComponent(next)}`;
   return (
     <section className="sn-card" data-compact={compact ? "1" : undefined} aria-labelledby="sn-title">
       <h1 id="sn-title">{title}</h1>
@@ -20,7 +21,7 @@ export function SignInNotice({ title, text, compact = false }: { title: string; 
         <a className="np-primary" href={href}>
           Sign in
         </a>
-        <a className="np-secondary" href={href}>
+        <a className="np-secondary" href={signUpHref}>
           Create an account
         </a>
       </div>
