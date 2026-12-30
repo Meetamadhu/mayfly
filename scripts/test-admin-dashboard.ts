@@ -4,6 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { adminDashboardOf, adminSearchOf } from "../src/lib/admin-dashboard";
+import { failedBuilds } from "../src/lib/failed-builds";
+import { revenueOf } from "../src/lib/revenue";
 import { adminTabFrom } from "../src/lib/admin-tabs";
 import type { State } from "../src/lib/store";
 import type { Environment } from "../src/lib/types";
@@ -76,6 +78,48 @@ assert.deepEqual([withDemo.feed[0].who, withDemo.feed[0].kind], ["Demo preview",
 assert.ok(!withDemo.feed.some((item) => item.kind === "build"));
 const building = env("e", "2026-12-30T11:00:00.000Z", { status: "provisioning", events: [{ at: "2026-12-30T11:00:00.000Z", type: "opened" }] });
 assert.equal(adminDashboardOf({ environments: [building] }, [building], { nowMs, paymentsOn: true }).feed[0].kind, "build");
+
+// A failed build still counts after Mayfly removes its preview, for seven days or until the pull request has a newer one.
+const gone = (id: string, prNumber: number, at: string, extra: Partial<Environment> = {}) =>
+  env(id, at, { prNumber, status: "destroyed", destroyReason: "failed", destroyedAt: at, ...extra });
+const failing = [
+  gone("f1", 21, "2026-12-30T11:00:00.000Z"),
+  gone("f2", 22, "2026-12-29T11:00:00.000Z", { destroyReason: "stuck" }),
+  gone("f3", 23, "2026-12-20T11:00:00.000Z"),
+  gone("f4", 24, "2026-12-30T09:00:00.000Z"),
+  env("f5", "2026-12-30T10:00:00.000Z", { prNumber: 24, repository: "Asha/Web" }),
+  gone("f6", 25, "2026-12-30T09:00:00.000Z", { destroyReason: "manual" }),
+  env("f7", "2026-12-30T11:55:00.000Z", { prNumber: 26, status: "failed" }),
+  gone("f8", 27, "2026-12-30T08:00:00.000Z"),
+  gone("f9", 27, "2026-12-30T09:30:00.000Z"),
+];
+assert.deepEqual(failedBuilds(failing, nowMs).map((item) => item.id), ["f7", "f1", "f9", "f2"]);
+assert.equal(adminDashboardOf({ environments: failing }, failing, { nowMs, paymentsOn: true }).failed, 4);
+
+// Refunded money is neither sold nor waiting to be used; a payment refunded in full is not a payment.
+const refunded = {
+  environments: [],
+  users: [{ id: "u1", name: "Asha", createdAt: "2026-10-01T00:00:00.000Z" }],
+  accounts: {
+    u1: {
+      billing: {
+        credited: 900,
+        spent: 450,
+        warnBelow: 0,
+        orders: [
+          { ...order("r1", 1000, "2026-12-30T09:00:00.000Z"), refunds: [{ id: "rfnd_1", amount: 1000, credit: 1000, at: "2026-12-30T10:00:00.000Z" }] },
+          { ...order("r2", 1000, "2026-12-30T08:00:00.000Z"), refunds: [{ id: "rfnd_2", amount: 100, credit: 100, at: "2026-12-30T10:00:00.000Z" }] },
+        ],
+      },
+    },
+  },
+} as never as State;
+const back = adminDashboardOf(refunded, [], { nowMs, paymentsOn: true });
+assert.deepEqual([back.months[5].sold, back.months[5].used, back.months[5].payments, back.today.credit.now], [900, 450, 1, 900]);
+const rev = revenueOf(refunded, { nowMs });
+assert.deepEqual([rev.total, rev.thisMonth, rev.payments, rev.refunded, rev.creditUnused, rev.topSpenders[0].paid], [900, 900, 1, 1100, 450, 900]);
+assert.equal(back.months[5].sold - back.months[5].used, rev.creditUnused);
+
 const search = adminSearchOf(state, environments);
 assert.ok(search.some((item) => item.text.includes("fix-cart")));
 assert.ok(!JSON.stringify([d, search]).includes("scrypt"));

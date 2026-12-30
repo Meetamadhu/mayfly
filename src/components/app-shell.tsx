@@ -54,20 +54,32 @@ const SITE_PATHS: Partial<Record<AppPage, string>> = { home: "/", services: "/se
 const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "settings", "comments", "messages"];
 
 type AdminTab = AdminPageTab;
-/** The Android app keeps the shared shell: its Admin links and tabs. Browsers get AdminFrame. */
-const ADMIN_TABS: { id: AdminTab | "health" | "website"; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
+/**
+ * The Android app keeps the shared shell: its Admin links and tabs. Browsers get AdminFrame, except on a client's own
+ * pages (Profile, Team, Repositories). The same places in the same order as the sidebar in admin-frame.tsx.
+ */
+const ADMIN_TABS: { id: AdminTab | "messages" | "health" | "rules" | "website"; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
   { id: "dashboard", label: "Dashboard", href: "/admin", pages: [], icon: "home" },
   { id: "previews", label: "Previews", href: "/admin?tab=previews", pages: [], icon: "admin" },
-  { id: "people", label: "Accounts", href: "/admin?tab=people", pages: ["messages"], icon: "team" },
+  { id: "people", label: "Accounts", href: "/admin?tab=people", pages: [], icon: "team" },
   { id: "money", label: "Payments", href: "/admin?tab=money", pages: ["payments"], icon: "payments" },
+  { id: "messages", label: "Messages", href: "/messages", pages: ["messages"], icon: "messages" },
   { id: "health", label: "Health", href: "/ops", pages: ["ops"], icon: "ops" },
-  { id: "settings", label: "Settings", href: "/admin?tab=settings", pages: ["settings", "policies", "comments"], icon: "settings" },
+  { id: "rules", label: "Lifetime rules", href: "/policies", pages: ["policies"], icon: "policies" },
   { id: "website", label: "Content", href: "/admin/website", pages: ["website"], icon: "website" },
+  { id: "settings", label: "Settings", href: "/admin?tab=settings", pages: ["settings", "comments"], icon: "settings" },
 ];
 const TAB_TITLES: Record<AdminTab, string> = { dashboard: "Dashboard", previews: "Previews", people: "Accounts", money: "Payments", settings: "Settings" };
 
 /** Where each admin page sits in the admin sidebar. */
-const SECTIONS: Partial<Record<AppPage, AdminSection>> = { payments: "payments", messages: "messages", ops: "health", policies: "rules", settings: "settings", comments: "settings", website: "content" };
+const SECTIONS: Partial<Record<AppPage, AdminSection>> = { payments: "payments", messages: "messages", ops: "health", policies: "rules", settings: "settings", comments: "settings", website: "content", dashboard: "previews", activity: "previews", cost: "payments", billing: "payments" };
+/** Workspace pages an admin also uses. They keep their own name and one-line description in the admin frame. */
+const WORKSPACE_SUBS: Partial<Record<AppPage, string>> = {
+  dashboard: "Every preview, with search and filters",
+  activity: "What happened across every preview",
+  cost: "Awake hours and what they cost",
+  billing: "Credit, plan and payments",
+};
 const TAB_SECTIONS: Record<AdminTab, AdminSection> = { dashboard: "dashboard", previews: "previews", people: "accounts", money: "payments", settings: "settings" };
 /** Pages the server only sends to a signed-in admin, so the admin frame can show before the session check returns. */
 const GATED: AppPage[] = ["admin", "policies", "settings", "comments"];
@@ -901,7 +913,9 @@ export function AppShell({
     return (
       <AdminFrame
         section={section}
-        title={active === "settings" || active === "comments" ? TITLES[active] : undefined}
+        title={active === "dashboard" ? "Preview board" : active === "settings" || active === "comments" || WORKSPACE_SUBS[active] ? TITLES[active] : undefined}
+        sub={WORKSPACE_SUBS[active]}
+        pageSearch={search}
         ownNav={ownNav}
         searchRef={searchRef}
         theme={theme}

@@ -6,6 +6,7 @@ import { AdminDashboard } from "@/components/admin-dashboard";
 import { adminChanged } from "@/components/admin-frame";
 import { NewPreviewDialog } from "@/components/new-preview-dialog";
 import { PaymentsList } from "@/components/payments-page";
+import { failedBuilds, removedAfterFailure } from "@/lib/failed-builds";
 import { adminTabFrom, type AdminPageTab } from "@/lib/admin-tabs";
 import { STANDARD_RATE } from "@/lib/plans";
 import { AccountsPanel } from "@/components/accounts-panel";
@@ -100,11 +101,67 @@ const LIST_TABS: { id: ListTab; label: string }[] = [
 ];
 
 function inListTab(env: Environment, tab: ListTab) {
+  if (removedAfterFailure(env)) return tab === "failed";
   const state = cardState(env);
   if (tab === "awake") return state === "running";
   if (tab === "asleep") return state === "sleeping";
   if (tab === "failed") return state === "failed";
   return true;
+}
+
+/** A build that failed and whose preview Mayfly already removed: what went wrong and where to fix it. */
+function RemovedFailure({ env, now }: { env: Environment; now: number }) {
+  const avatar = repoAvatar(env.repository);
+  const timeline = timelineNewestFirst(env.events);
+  const failed = timeline.find((event) => event.type === "failed");
+  const reason = failed?.detail?.split("\n")[0].trim().replace(/\.$/, "");
+  return (
+    <li className="env adm-card" data-state="failed">
+      <header className="adm-card-head">
+        <span className="pv-avatar" data-tone={avatar.tone} aria-hidden="true">
+          {avatar.letter}
+        </span>
+        <div className="adm-card-title">
+          <h3>PR #{env.prNumber}</h3>
+          <span className="card-repo">{env.repository}</span>
+        </div>
+        <span className="state-pill" data-state="failed">
+          Failed
+        </span>
+      </header>
+      <p className="adm-branch mono">{env.branch}</p>
+      <p className="adm-note">
+        {env.destroyReason === "stuck" && !failed ? "This build got stuck" : "This build failed"}
+        {reason ? `: ${reason}` : ""}. Mayfly removed the preview. Push a new commit to try again.
+      </p>
+      <p className="adm-facts">
+        <span>
+          <OpenedBy env={env} />
+          Commit <span className="mono">{env.sha.slice(0, 7)}</span>
+        </span>
+        <span>Failed {formatAgo(failed?.at ?? env.destroyedAt ?? env.updatedAt, now)}</span>
+      </p>
+      <div className="adm-actions">
+        <a className="adm-btn" href={`https://github.com/${env.repository}/pull/${env.prNumber}`} target="_blank" rel="noopener noreferrer">
+          Open pull request <span aria-hidden="true">↗</span>
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      </div>
+      <footer className="adm-card-foot">
+        <details className="adm-history">
+          <summary>History</summary>
+          <ol className="env-timeline-list">
+            {timeline.map((event, index) => (
+              <li key={`${event.at}-${event.type}-${index}`}>
+                <time dateTime={event.at}>{formatLocalTime(event.at)}</time>
+                <span>{timelineLabel(event)}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      </footer>
+    </li>
+  );
 }
 
 const TAB_NAMES: Record<AdminPageTab, string> = { dashboard: "Dashboard", previews: "Previews", people: "Accounts", money: "Payments", settings: "Settings" };
@@ -404,7 +461,10 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
   const rows = overview?.environments.filter((env) => env.status !== "destroyed") ?? [];
   const activity = overview ? recentItems(overview.environments, demoKey || null) : [];
   const unread = activity.filter((item) => isUnread(item, readMs)).length;
-  const listed = rows.filter((env) => inListTab(env, listTab) && (!find || `${env.repository} #${env.prNumber}` === find));
+  // Mayfly removes a failed preview after a few minutes; the Failed tab keeps it, so this list and the dashboard's count agree.
+  const failures = failedBuilds(overview?.environments ?? [], now);
+  const removedFailures = failures.filter((env) => env.status === "destroyed");
+  const listed = [...rows, ...(listTab === "failed" ? removedFailures : [])].filter((env) => inListTab(env, listTab) && (!find || `${env.repository} #${env.prNumber}` === find));
   const setupIssues = config
     ? (config.webhookVerification === "signed" ? 0 : 1) + (isLocalPreviewBase(config.previewBaseUrl) ? 1 : 0)
     : 0;
@@ -481,11 +541,12 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
             </h2>
           </div>
         </div>
-        {rows.length > 0 ? (
+        {rows.length + failures.length > 0 ? (
           <div className="adm-tabs" role="tablist" aria-label="Show previews">
             {LIST_TABS.map((item) => (
               <button key={item.id} type="button" role="tab" aria-selected={listTab === item.id} onClick={() => setListTab(item.id)}>
                 {item.label}
+                {item.id === "failed" && failures.length > 0 ? ` (${failures.length})` : ""}
               </button>
             ))}
           </div>
@@ -496,13 +557,14 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
             <button type="button" className="adm-btn" onClick={() => { setFind(""); window.history.replaceState(null, "", "/admin?tab=previews"); }}>Show all</button>
           </p>
         ) : null}
-        {rows.length > 0 && listed.length === 0 ? <p className="empty">No previews here right now.</p> : null}
+        {overview && listed.length === 0 && (rows.length > 0 || listTab !== "all") ? <p className="empty">No previews here right now.</p> : null}
         {loadError ? <p className="error" role="alert">{loadError}</p> : null}
         {!overview && !loadError ? <p className="empty">Loading previews…</p> : null}
-        {overview && rows.length === 0 ? <p className="empty">Nothing is running right now.</p> : null}
+        {overview && rows.length === 0 && listTab === "all" ? <p className="empty">Nothing is running right now.</p> : null}
         {listed.length > 0 ? (
           <ul className="preview-list">
             {listed.map((env) => {
+              if (env.status === "destroyed") return <RemovedFailure key={env.id} env={env} now={now} />;
               const demo = demoKey === `${env.repository}#${env.prNumber}`;
               const canSleep = env.status === "ready" && env.sleep === "awake";
               const canKeepAwake = env.status === "ready" || env.status === "updating";

@@ -303,7 +303,7 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
   const attention: { tone: Tone; icon: AdminIconName; n: number; title: string; text: string; label: string; href: string }[] = [
     { tone: "n", icon: "card", n: data.low, title: "Low credit", text: "Accounts close to running out", label: "See accounts", href: "/admin?tab=people&accounts=low" },
     { tone: "m", icon: "mail", n: data.unread, title: "Unread messages", text: "Contact form and feedback", label: "Read messages", href: "/messages" },
-    { tone: "o", icon: "alert", n: data.failed, title: "Failed builds", text: "Previews that couldn't start", label: "Check builds", href: "/admin?tab=previews&show=failed" },
+    { tone: "o", icon: "alert", n: data.failed, title: "Failed builds", text: "Couldn't start, last 7 days", label: "Check builds", href: "/admin?tab=previews&show=failed" },
   ];
 
   return (
