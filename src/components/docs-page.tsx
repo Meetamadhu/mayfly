@@ -58,6 +58,19 @@ function Block({ block, id }: { block: DocBlock; id?: string }) {
     );
   if ("code" in block) return <CodeBlock code={block.code} />;
   if ("image" in block) return <ImageBlock image={block.image} />;
+  if ("video" in block)
+    return (
+      <figure className="dc-video">
+        {/* Nothing is downloaded until someone presses play. */}
+        <video src={block.video.src} poster={block.video.poster} preload="none" playsInline controls aria-label={block.video.title} />
+        <details>
+          <summary>Read the transcript</summary>
+          {block.video.transcript.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </details>
+      </figure>
+    );
   if ("ul" in block)
     return (
       <ul className="dc-ul">

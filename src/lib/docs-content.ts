@@ -13,6 +13,8 @@ export type DocBlock =
   | { note: string }
   | { table: { head: string[]; rows: string[][] } }
   | { image: { src: string; alt: string; width: number; height: number } }
+  /** A narrated video with its captions drawn into the picture, so the words are also given as text. */
+  | { video: { src: string; poster: string; title: string; transcript: string[] } }
   | { cards: { title: string; text: string; href: string }[] };
 
 export type DocPage = {
@@ -38,6 +40,23 @@ export const DOC_PAGES: DocPage[] = [
         p: "Mayfly gives every pull request its own running copy of your app. Reviewers, designers and clients open a link instead of pulling the branch. When nobody has used a preview for a while it goes to sleep, wakes on the next visit in seconds, and is removed when the pull request closes or merges.",
       },
       { p: "You pay for **awake time only**. A preview that is asleep costs nothing." },
+      { h2: "Watch the demo" },
+      { p: "Follow one change from sign-up to merge in a little over two minutes. The video uses sample data, and waits for approval, builds and sleep are shortened." },
+      {
+        video: {
+          src: "/media/mayfly-user-demo.mp4",
+          poster: "/media/mayfly-user-demo-poster.jpg",
+          title: "Mayfly demo: from sign-up to merge, a narrated video with captions",
+          transcript: [
+            "This is Mayfly, from your side of the screen. Let's follow one change, from sign-up to merge. Mayfly gives every pull request its own live preview, so your team can try a change before it goes live. Click Start free to begin. Create your account with GitHub, Google, or your email. It's free for one project, and you don't need a card.",
+            "A Getting started checklist walks you through setup. First, add a repository. Enter your GitHub repository and press Ask to connect. The Mayfly team reviews and approves each one. Once it's connected, you can add variables, a test database, or your own domain.",
+            "Now work the way you always do. Push a branch, and open a pull request on GitHub. Mayfly picks it up and builds that exact commit. No Dockerfile? Mayfly writes one for common web apps. You can follow the build log live. Within a few minutes, Mayfly comments on your pull request. Click Open preview to see your change running.",
+            "Here's the new checkout, live in Mayfly's viewer. Previews are private to you and your team. Spotted something? Press Comment. Copy the share link for reviewers outside your team. They don't need a GitHub account. Click the spot that needs changing, write a note, and post it. The feedback lands right on the pull request. Push a fix, and Mayfly rebuilds the preview. The link stays the same.",
+            "All your previews live on one board. When nobody is looking, a preview goes to sleep. Time asleep costs nothing. Need it again? Just open the same link. Mayfly wakes it up, usually in a few seconds. Happy with the change? Merge the pull request. Mayfly removes the preview for you. There's nothing to clean up.",
+            "Start free with 30 awake hours a month. Need more? Pay as you go starts at ₹1.50 per awake hour. Try Mayfly today.",
+          ],
+        },
+      },
       { h2: "How it fits together" },
       {
         ol: [
@@ -77,6 +96,7 @@ export const DOC_PAGES: DocPage[] = [
     title: "Quickstart",
     summary: "Create an account, connect a repository and open your first preview.",
     blocks: [
+      { p: "Prefer to watch first? [See the two-minute demo](/docs#watch-the-demo)." },
       { h2: "1. Create your account" },
       {
         p: "Open [Sign up](/signin?tab=signup) and create an account with your email and a password, or continue with GitHub or Google. Your account holds your previews, your plan, your credit and your team.",
@@ -798,6 +818,7 @@ export function docText(page: DocPage) {
     else if ("ol" in block) parts.push(...block.ol);
     else if ("table" in block) parts.push(...block.table.head, ...block.table.rows.flat());
     else if ("image" in block) parts.push(block.image.alt);
+    else if ("video" in block) parts.push(block.video.title, ...block.video.transcript);
     else if ("cards" in block) parts.push(...block.cards.map((c) => `${c.title} ${c.text}`));
   }
   return parts.join(" ").replace(/[*`[\]]/g, "").replace(/\(\/[^)]*\)/g, "");

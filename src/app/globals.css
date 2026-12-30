@@ -12362,6 +12362,12 @@ html[data-app="1"] .board-footer:has(.lp-footer) { background: #0b1633; }
 @media (forced-colors: active) { .lp-footer-word { display: none; } }
 
 /* Docs pictures, with zoom for detailed charts. */
+.dc .dc-video { margin: 0 0 1.6rem; }
+.dc .dc-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 12px; background: #0b1633; }
+.dc .dc-video video:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.dc .dc-video details { margin-top: 0.6rem; }
+.dc .dc-video summary { width: fit-content; padding: 0.4rem 0; font-weight: 600; cursor: pointer; }
+.dc .dc-video details p { margin: 0.5rem 0 0.8rem; color: var(--muted); }
 .dc .dc-figure { margin: 0 0 1.4rem; }
 .dc .dc-figure-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-bottom: 0.7rem; font-size: 0.92rem; }
 .dc .dc-figure-bar button { min-height: 36px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
