@@ -5042,10 +5042,8 @@ html[data-theme="dark"] .board-sidebar { --sidebar: #070d1d; }
 .pv-menu-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); }
 .pv-menu-btn:hover, .pv-menu-btn[aria-expanded="true"] { border-color: var(--line); color: var(--ink); background: var(--paper); }
 .pv-menu-list {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  z-index: 12;
+  position: fixed; /* previews-view.tsx places it, so the table's edges can't cut it off */
+  z-index: 30;
   display: grid;
   min-width: 11rem;
   padding: 0.35rem;
