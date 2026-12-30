@@ -95,6 +95,7 @@ export function RevenuePanel() {
               </small>
             </div>
           </div>
+          {revenue.refunded > 0 ? <p className="rev-note">{rupees(revenue.refunded)} was refunded and is not counted here.</p> : null}
           {!includeTest && revenue.testPayments > 0 ? (
             <p className="rev-note">
               {revenue.testPayments} test {revenue.testPayments === 1 ? "payment" : "payments"} ({rupees(revenue.testAmount)}) left out.

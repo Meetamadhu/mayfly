@@ -193,6 +193,8 @@ function Slots({ slots }: { slots: AdminNav["slots"] | undefined }) {
 export function AdminFrame({
   section,
   title,
+  sub,
+  pageSearch,
   ownNav = false,
   searchRef,
   theme,
@@ -208,6 +210,10 @@ export function AdminFrame({
 }: {
   section: AdminSection;
   title?: string;
+  /** The line under the title, when the page is not one of the sidebar's own. */
+  sub?: string;
+  /** The page filters its own list, so the search box works on that instead of the whole server. */
+  pageSearch?: { value: string; onChange: (value: string) => void; placeholder: string };
   /** The page supplies the counts itself. */
   ownNav?: boolean;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -317,11 +323,25 @@ export function AdminFrame({
               ) : (
                 <>
                   <p className="md-title">{title ?? current.label}</p>
-                  <p>{current.sub}</p>
+                  <p>{sub ?? current.sub}</p>
                 </>
               )}
             </div>
-            <Search inputRef={searchRef} />
+            {pageSearch ? (
+              <form className="md-search" role="search" onSubmit={(event) => event.preventDefault()}>
+                <AdminIcon name="search" />
+                <input
+                  ref={searchRef}
+                  type="search"
+                  aria-label={pageSearch.placeholder}
+                  placeholder={pageSearch.placeholder}
+                  value={pageSearch.value}
+                  onChange={(event) => pageSearch.onChange(event.target.value)}
+                />
+              </form>
+            ) : (
+              <Search inputRef={searchRef} />
+            )}
             <a className="md-icon-btn" href={ownNav ? "#attention" : "/admin#attention"} aria-label={`Notifications: ${waiting} waiting`}>
               <AdminIcon name="bell" />
               {waiting > 0 ? <span className="md-dot" /> : null}

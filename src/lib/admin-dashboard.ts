@@ -1,5 +1,6 @@
-import { creditOf, razorpaySettings, type BillingOrder } from "./billing";
+import { creditOf, keptOf, razorpaySettings, type BillingOrder } from "./billing";
 import { creditAlert } from "./credit-alert";
+import { failedBuilds } from "./failed-builds";
 import { explainFailure } from "./failure-help";
 import { allLedgers, ledgerFor, ledgerOf, removedName } from "./ledger";
 import { currentPlan } from "./plans";
@@ -73,7 +74,7 @@ export function adminNavOf(state: State, environments: Environment[], options: O
     },
     low: lowClients(state, paymentsOn).length,
     unread: (state.messages ?? []).filter((message) => !message.read).length,
-    failed: environments.filter((env) => env.status === "failed").length,
+    failed: failedBuilds(environments, options.nowMs ?? Date.now()).length,
     requests: (state.repoRequests ?? []).length,
     twoStep: options.twoStep ?? Boolean(state.adminTwoStep),
   };
@@ -154,12 +155,14 @@ export function adminDashboardOf(
       left -= spent;
       if (order.mode === "test" && !includeTest) continue;
       const at = paidAt(order);
-      if (at.startsWith(today)) credit.now += order.amount;
-      if (at.startsWith(yesterday)) credit.before += order.amount;
+      // Refunded money was not sold, so it is neither used nor waiting to be used.
+      const amount = keptOf(order);
+      if (at.startsWith(today)) credit.now += amount;
+      if (at.startsWith(yesterday)) credit.before += amount;
       const bucket = months.get(at.slice(0, 7));
-      if (bucket) {
-        bucket.sold += order.amount;
-        bucket.used += bought > 0 ? (order.amount * spent) / bought : 0;
+      if (bucket && amount > 0) {
+        bucket.sold += amount;
+        bucket.used += bought > 0 ? (amount * spent) / bought : 0;
         bucket.payments += 1;
       }
       feed.push({ at, kind: "credit", who: nameOf(state, id), what: `added ₹${Math.round(creditOf(order)).toLocaleString("en-IN")} credit` });

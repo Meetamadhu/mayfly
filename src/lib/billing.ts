@@ -67,6 +67,12 @@ export function creditOf(order: Pick<BillingOrder, "amount" | "credit">) {
   return typeof order.credit === "number" && order.credit > order.amount ? order.credit : order.amount;
 }
 
+/** The rupees Mayfly kept from a payment, after refunds. */
+export function keptOf(order: Pick<BillingOrder, "amount" | "refunds">) {
+  const refunded = (order.refunds ?? []).reduce((sum, refund) => sum + refund.amount, 0);
+  return Math.max(0, Math.round((order.amount - refunded) * 100) / 100);
+}
+
 export type Billing = {
   /** Rupees added through paid orders. */
   credited: number;

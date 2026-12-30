@@ -349,3 +349,30 @@ html[data-theme="dark"] .md-banner { outline: 1px solid var(--md-line); }
   .md-rank a { grid-template-columns: 40px minmax(0, 1fr) auto; }
 }
 @media (prefers-reduced-motion: reduce) { .md-icon-btn[data-spin] .md-i { animation: none; } }
+
+/* Payments, Accounts and Previews in the dashboard's colours: flat fills, one line round each card, orange for problems.
+   globals.css (and the Android app) keep their own edges, so these are scoped to the admin frame. */
+html .md-app .admin-panel :is(.rev-panel, .ac-panel, .al-panel, .pc-panel, .inv-panel) { border: 1px solid var(--md-line); border-radius: 14px; background: var(--md-card); box-shadow: none; }
+html .md-app .admin-panel :is(.ac-panel .ac-list > li, .al-panel .al-list li) { border-left: 1px solid var(--md-line); }
+html .md-app .admin-panel .adm-sublinks a[href] { border-color: var(--md-line); background: var(--md-card); color: var(--md-ink); box-shadow: none; }
+html .md-app .admin-panel .adm-sublinks a[href]:hover { border-color: var(--md-rest); background: var(--md-page); color: var(--md-ink); }
+html .md-app .admin-panel .adm-tool { box-shadow: none; }
+
+html .md-app .admin-panel .rev-panel .rev-tile:nth-child(n) { border: 1px solid var(--md-line); background: var(--md-page); box-shadow: none; }
+html .md-app .admin-panel .rev-panel .rev-tile.rev-main:nth-child(n) { border-color: var(--md-mint-l); background: var(--md-mint-t); }
+html .md-app .admin-panel .rev-panel .rev-tile > :is(span, small) { color: var(--md-grey); }
+html .md-app .admin-panel .rev-panel .rev-tile.rev-main > :is(span, small, strong) { color: var(--md-ink); }
+html .md-app .admin-panel .rev-panel .rev-tile > strong { color: var(--md-ink); }
+html .md-app .admin-panel .rev-panel .rev-tile > span, html .md-app .admin-panel .rev-panel h3 { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
+html .md-app .admin-panel .rev-panel h3 { color: var(--md-ink); font-size: 16px; }
+html .md-app .admin-panel .rev-panel .rev-bar { background: var(--md-mint); }
+
+.md-app .preview-list > .adm-card { border: 1px solid var(--md-line); border-radius: 14px; }
+.md-app .preview-list > .adm-card[data-state="failed"] { border-color: var(--md-orange-l); }
+.md-app .adm-card .pv-avatar[data-tone] { background: var(--md-navy-t); color: var(--md-ink); }
+.md-app .adm-card .state-pill[data-state] { background: var(--md-navy-t); color: var(--md-ink); }
+.md-app .adm-card .state-pill[data-state="running"] { background: var(--md-mint-t); color: var(--md-link); }
+.md-app .adm-card .state-pill[data-state="failed"] { background: var(--md-orange-t); color: var(--md-warn-ink); }
+.md-app .adm-card .adm-remove { min-height: 40px; border: 1px solid var(--md-line); color: var(--md-ink); }
+.md-app .adm-card .adm-remove:hover:not(:disabled) { border-color: var(--md-rest); background: var(--md-page); }
+html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font-variant-numeric: normal; }

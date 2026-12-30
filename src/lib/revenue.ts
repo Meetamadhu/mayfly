@@ -1,4 +1,4 @@
-import type { BillingOrder } from "./billing";
+import { keptOf, type BillingOrder } from "./billing";
 import { allLedgers, ledgerOf, removedName } from "./ledger";
 import { PLANS, DEFAULT_PLAN } from "./plans";
 import type { State } from "./store";
@@ -6,6 +6,7 @@ import type { State } from "./store";
 /**
  * Revenue for the admin: money taken through Razorpay (paid orders on every ledger), how much of that prepaid
  * credit has been used, active clients and the top spenders. Live payments only, unless test payments are asked for.
+ * Refunded money is left out everywhere, and a payment refunded in full does not count as a payment.
  */
 export type RevenueMonth = { month: string; amount: number; payments: number };
 export type Spender = {
@@ -25,6 +26,8 @@ export type Revenue = {
   thisMonth: number;
   lastMonth: number;
   payments: number;
+  /** Rupees given back to clients (not in any of the totals above). */
+  refunded: number;
   /** Prepaid credit used for awake time, and still unused (owed as service). */
   creditUsed: number;
   creditUnused: number;
@@ -69,6 +72,7 @@ export function revenueOf(state: State, options: { includeTest?: boolean; nowMs?
   let thisMonth = 0;
   let lastMonth = 0;
   let payments = 0;
+  let refunded = 0;
   let creditUsed = 0;
   let creditUnused = 0;
   let testPayments = 0;
@@ -87,16 +91,19 @@ export function revenueOf(state: State, options: { includeTest?: boolean; nowMs?
         testAmount += order.amount;
         if (!includeTest) continue;
       }
-      ledgerPaid += order.amount;
+      const amount = keptOf(order);
+      refunded += order.amount - amount;
+      if (amount <= 0) continue;
+      ledgerPaid += amount;
       ledgerPayments += 1;
       const at = paidAt(order);
       if (!lastPaid || at > lastPaid) lastPaid = at;
       const key = at.slice(0, 7);
-      if (key === thisKey) thisMonth += order.amount;
-      if (key === lastKey) lastMonth += order.amount;
+      if (key === thisKey) thisMonth += amount;
+      if (key === lastKey) lastMonth += amount;
       const bucket = months.get(key);
       if (bucket) {
-        bucket.amount += order.amount;
+        bucket.amount += amount;
         bucket.payments += 1;
       }
     }
@@ -135,6 +142,7 @@ export function revenueOf(state: State, options: { includeTest?: boolean; nowMs?
     thisMonth: round2(thisMonth),
     lastMonth: round2(lastMonth),
     payments,
+    refunded: round2(refunded),
     creditUsed: round2(creditUsed),
     creditUnused: round2(creditUnused),
     payingClients: spenders.filter((spender) => spender.id !== null).length,
