@@ -294,6 +294,11 @@ export function SignInPage() {
                 </>
               ) : (
                 <>
+                  {next.startsWith("/careers/") && !problem ? (
+                    <p className="si-idle" role="status">
+                      {isNew ? "Create a free account to apply for this job." : "Sign in to apply for this job."} You&apos;ll go to the application form next.
+                    </p>
+                  ) : null}
                   {tab === "signin" && changed && !problem ? (
                     <p className="si-idle" role="status">
                       Your password has been changed and you have been signed out. Sign in again with your new password.
