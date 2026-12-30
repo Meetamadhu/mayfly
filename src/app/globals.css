@@ -7229,7 +7229,6 @@ html[data-theme="dark"] .ct-field input, html[data-theme="dark"] .ct-field texta
 .ms-empty h2 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--ink); }
 .ms-empty p { margin: 0; }
 .ms-error { margin: 0 0 1rem; padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--danger-bg); color: var(--danger); }
-.ms-feedback-summary { margin: 0 0 0.75rem; }
 .ms-filters { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 1rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .ms-filter { min-height: 38px; padding: 0 0.9rem; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .ms-filter:hover { color: var(--ink); }

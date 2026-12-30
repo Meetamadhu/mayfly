@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MessagesPage } from "@/components/messages-page";
 
 export const metadata: Metadata = {
-  title: "Messages · Mayfly",
+  title: "Admin messages · Mayfly",
   description: "Messages sent from the Contact us page.",
 };
 

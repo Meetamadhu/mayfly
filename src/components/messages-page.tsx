@@ -144,8 +144,6 @@ export function MessagesPage() {
   }
 
   const unread = messages?.filter((m) => !m.read).length ?? 0;
-  const feedback = messages?.filter((m) => kindOf(m) === "feedback" && typeof m.rating === "number") ?? [];
-  const average = feedback.length ? feedback.reduce((sum, m) => sum + (m.rating ?? 0), 0) / feedback.length : null;
   const shown = messages?.filter((m) => filter === "all" || kindOf(m) === filter) ?? [];
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   // Deleting the last card on the last page moves back a page.
@@ -163,11 +161,7 @@ export function MessagesPage() {
     <AppShell active="messages" onSignOut={signOut}>
       <section className="board-welcome">
         <div>
-          <h1 className="title-in-header">Messages</h1>
-          <p className="lede">
-            What people sent from the <a href="/contact">Contact us</a> page, and feedback from signed-in clients, newest
-            first. Reply opens your email app; the newest 200 messages are kept.
-          </p>
+          <h1 className="title-in-header">Admin messages</h1>
         </div>
       </section>
 
@@ -193,16 +187,6 @@ export function MessagesPage() {
           <p className="ms-count" aria-live="polite">
             {messages.length} message{messages.length === 1 ? "" : "s"}
             {unread ? `, ${unread} unread` : ""}
-          </p>
-          <p className="ms-feedback-summary">
-            {average !== null ? (
-              <>
-                Feedback: <strong>{average.toFixed(1)} out of 5</strong> on average from {feedback.length}{" "}
-                {feedback.length === 1 ? "rating" : "ratings"}
-              </>
-            ) : (
-              "No feedback ratings yet."
-            )}
           </p>
           <div className="ms-filters" role="group" aria-label="Show messages">
             {FILTERS.map((item) => {

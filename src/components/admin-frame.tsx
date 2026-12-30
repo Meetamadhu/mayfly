@@ -53,7 +53,7 @@ const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIcon
   { id: "previews", label: "Previews", href: "/admin?tab=previews", icon: "grid", sub: "Every live preview on this server" },
   { id: "accounts", label: "Accounts", href: "/admin?tab=people", icon: "users", sub: "Clients, their credit and repositories" },
   { id: "payments", label: "Payments", href: "/admin?tab=money", icon: "receipt", sub: "Revenue, receipts, promo codes and invoices" },
-  { id: "messages", label: "Messages", href: "/messages", icon: "mail", sub: "Contact form and feedback" },
+  { id: "messages", label: "Messages", href: "/messages", icon: "mail", sub: "" },
   { id: "health", label: "Health", href: "/ops", icon: "pulse", sub: "Server checks and audit log" },
   { id: "rules", label: "Lifetime rules", href: "/policies", icon: "timer", sub: "How long previews live and when they sleep" },
   { id: "content", label: "Content", href: "/admin/website", icon: "globe", sub: "Edit the public website" },
@@ -323,7 +323,7 @@ export function AdminFrame({
               ) : (
                 <>
                   <p className="md-title">{title ?? current.label}</p>
-                  <p>{sub ?? current.sub}</p>
+                  {(sub ?? current.sub) ? <p>{sub ?? current.sub}</p> : null}
                 </>
               )}
             </div>
