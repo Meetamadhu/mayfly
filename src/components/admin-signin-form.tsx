@@ -2,20 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { SignInIcon } from "@/components/signin-icons";
+import { afterAdminSignIn } from "@/lib/admin-next";
 import { markInternalTraffic } from "@/lib/analytics-events";
-
-/** Where to go after signing in: `next` when it is a page on this site, otherwise the Previews dashboard. */
-function afterSignIn(next: string | null) {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.length > 300) return "/board";
-  if (/[\u0000-\u001f]/.test(next) || /^\/(signin|admin\/login)(?:[/?#]|$)/.test(next) || next.startsWith("/api/")) return "/board";
-  return next;
-}
 
 /**
  * The admin token form, with the two-step code step when it is on. Used in the Admin tab of
- * /signin. Goes to ?next= (a page on this site) or /board.
+ * /signin. Goes to the admin dashboard, or back to the page that asked for the sign-in (see afterAdminSignIn).
  */
-export function AdminSignInForm() {
+export function AdminSignInForm({ openedOnAdmin }: { openedOnAdmin: boolean }) {
   const [token, setToken] = useState("");
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -37,8 +31,7 @@ export function AdminSignInForm() {
       });
       if (response.ok) {
         markInternalTraffic();
-        // Back to the page they came from (only a page on this site), otherwise the Previews dashboard.
-        window.location.assign(afterSignIn(new URLSearchParams(window.location.search).get("next")));
+        window.location.assign(afterAdminSignIn(new URLSearchParams(window.location.search).get("next"), openedOnAdmin));
         return;
       }
       const body = await response.json().catch(() => null);
