@@ -1,6 +1,6 @@
 import { accountIdOf } from "@/lib/teams";
 import { Router } from "express";
-import { checkAdmin } from "@/lib/admin";
+import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import {
   destroyEnvironment,
   extendEnvironment,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/lifecycle";
 import { publicEnvironment, publicOverview, withPublicDemoEnvironment, withPublicDemoName } from "@/lib/public-view";
 import { overviewFor, reposOf, repoKey } from "@/lib/ownership";
+import { ownsRepository } from "@/lib/preview-share";
 import { getConfig } from "@/lib/config";
 import type { Overview } from "@/lib/types";
 import { loadState } from "@/lib/store";
@@ -139,14 +140,30 @@ environmentsRouter.post(
     const action = typeof req.query.action === "string" ? req.query.action : null;
     const wait = req.query.wait === "1";
 
+    // Clients (the account that owns the repository, and its team) may extend their own previews. The admin's limits on
+    // extensions and total lifetime apply to them too. A visitor falls through to the admin check, which refuses them.
+    const client = action === "extend" && !isAdmin(req) && Boolean(await currentUser(req));
+    if (client) {
+      if (!originMatchesHost(headerOf(req))) {
+        sendJson(res, { ok: false, code: "forbidden", error: "Origin does not match this host." }, 403);
+        return;
+      }
+      const env = await getEnvironment(id);
+      if (!env || !(await ownsRepository(req.headers, env.repository))) {
+        sendJson(res, { ok: false, code: "not_found", error: "No preview with that id, or it isn't yours." }, 404);
+        return;
+      }
+    }
+
     if (
-      action === "destroy" ||
-      action === "sleep" ||
-      action === "activity" ||
-      action === "extend" ||
-      action === "keep_awake" ||
-      action === "keep_awake_off" ||
-      action === "rebuild"
+      !client &&
+      (action === "destroy" ||
+        action === "sleep" ||
+        action === "activity" ||
+        action === "extend" ||
+        action === "keep_awake" ||
+        action === "keep_awake_off" ||
+        action === "rebuild")
     ) {
       const denied = checkAdmin({ method: req.method, header: headerOf(req) });
       if (denied) {
@@ -179,7 +196,8 @@ environmentsRouter.post(
         return;
       }
       const hours = Number(hoursRaw);
-      sendLifecycle(res, await extendEnvironment(id, hours));
+      const result = await extendEnvironment(id, hours);
+      sendLifecycle(res, client && "environment" in result && result.environment ? { ...result, environment: publicEnvironment(result.environment) } : result);
       return;
     }
     if (action === "keep_awake") {

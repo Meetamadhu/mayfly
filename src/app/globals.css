@@ -5695,6 +5695,11 @@ html[data-theme="dark"] .act-icon[data-tone="failed"] { background: #3b1518; col
 .pd-btn-line:hover:not(:disabled) { background: var(--asleep-bg); }
 .pd-btn:disabled { opacity: 0.55; cursor: progress; }
 .pd-hint { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.pd-extend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.pd-extend label { font-weight: 600; }
+.pd-extend select { width: auto; min-height: 46px; margin: 0; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; }
+.pd-extend .pd-btn { flex: 1 1 6rem; }
+.pd-extend .pd-hint { flex-basis: 100%; }
 .pd-error { margin: 0; color: var(--danger); font-weight: 600; }
 
 .pd-heading { margin: 0.4rem 0 0.5rem; color: var(--muted); font-size: 0.8rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
