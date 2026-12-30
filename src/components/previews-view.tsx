@@ -184,6 +184,8 @@ type RowProps = {
   now: number;
   demo: boolean;
   signedIn: boolean;
+  /** A signed-in client: these are their own previews, which they may extend. */
+  client?: boolean;
   busy: boolean;
   currency: string;
   costPerHour: number;
@@ -194,7 +196,7 @@ type RowProps = {
   onPickAuthor: (login: string) => void;
 };
 
-function RowMenu({ env, signedIn, busy, state, onAdminAction, onShowHistory }: Pick<RowProps, "env" | "signedIn" | "busy" | "onAdminAction" | "onShowHistory"> & { state: CardState }) {
+function RowMenu({ env, signedIn, client, busy, state, onAdminAction, onShowHistory }: Pick<RowProps, "env" | "signedIn" | "client" | "busy" | "onAdminAction" | "onShowHistory"> & { state: CardState }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -264,6 +266,11 @@ function RowMenu({ env, signedIn, busy, state, onAdminAction, onShowHistory }: P
           <button type="button" role="menuitem" onClick={act(() => onShowHistory(env))}>
             History
           </button>
+          {client && !signedIn && state !== "destroying" ? (
+            <button type="button" role="menuitem" onClick={act(() => onShowHistory(env))}>
+              Extend time
+            </button>
+          ) : null}
           {signedIn ? (
             <>
               <button type="button" role="menuitem" disabled={busy || state !== "running"} onClick={act(() => onAdminAction(env, "sleep"))}>
@@ -391,7 +398,7 @@ function PreviewRow(props: RowProps) {
         <td className="pv-cell-cost">{cost === null ? "—" : formatEstMoney(cost, currency)}</td>
         <td className="pv-cell-action">
           {action}
-          <RowMenu env={env} signedIn={signedIn} busy={busy} state={state} onAdminAction={props.onAdminAction} onShowHistory={onShowHistory} />
+          <RowMenu env={env} signedIn={signedIn} client={props.client && !demo} busy={busy} state={state} onAdminAction={props.onAdminAction} onShowHistory={onShowHistory} />
         </td>
       </tr>
       {state === "failed" && env.error ? (

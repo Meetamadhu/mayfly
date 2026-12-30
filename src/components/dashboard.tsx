@@ -442,6 +442,7 @@ export function Dashboard() {
           demoKey={demoKey}
           now={now}
           signedIn={signedIn}
+          client={overview?.viewer === "user"}
           busy={busy}
           currency={currency}
           costPerHour={costPerHour}

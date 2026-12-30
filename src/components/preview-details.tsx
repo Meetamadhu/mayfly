@@ -17,7 +17,7 @@ import { detailState, endsText, lastBuildMs, statusCard, type DetailState } from
 import { numbered, reviewPath } from "@/lib/review";
 import { formatEventTime, timelineLabel, timelineNewestFirst, timelineTone } from "@/lib/timeline";
 import type { Environment } from "@/lib/types";
-import type { PreviewAction } from "@/lib/use-preview-actions";
+import { EXTEND_CHOICES, type PreviewAction } from "@/lib/use-preview-actions";
 import { formatBytes, useResources } from "@/lib/use-resources";
 
 /**
@@ -92,6 +92,8 @@ function PanelBody(props: Props & { env: Environment }) {
   const { env, demo, now, signedIn, client, busy, error, currency, costPerHour, backLabel, onAction, onClose } = props;
   const resources = useResources(15_000);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [extendHours, setExtendHours] = useState(4);
+  const [extended, setExtended] = useState(false);
   const [copied, setCopied] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -137,6 +139,7 @@ function PanelBody(props: Props & { env: Environment }) {
     setMenuOpen(false);
     const done = await onAction(env, action, hours);
     if (done && action === "destroy") onClose();
+    setExtended(Boolean(done) && action === "extend");
   }
 
   const menuItems: { label: string; run: () => void; danger?: boolean }[] = [];
@@ -253,7 +256,27 @@ function PanelBody(props: Props & { env: Environment }) {
             ) : null}
           </div>
         ) : null}
-        {!signedIn && live && state !== "failed" ? (
+        {(signedIn || client) && !demo && live ? (
+          <div className="pd-extend">
+            <label htmlFor="pd-extend-hours">Keep it longer</label>
+            <select id="pd-extend-hours" value={extendHours} disabled={busy} onChange={(event) => setExtendHours(Number(event.target.value))}>
+              {EXTEND_CHOICES.map((hours) => (
+                <option key={hours} value={hours}>
+                  {hours} hours
+                </option>
+              ))}
+            </select>
+            <button type="button" className="pd-btn pd-btn-line" disabled={busy} onClick={() => void act("extend", extendHours)}>
+              Extend
+            </button>
+            {extended && !error ? (
+              <span className="pd-hint" role="status">
+                Extended. It now ends {new Date(env.expiresAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {!signedIn && !client && live && state !== "failed" ? (
           <p className="pd-hint">
             <a href="/signin?tab=admin">Sign in as admin</a> to keep it awake, put it to sleep or remove it.
           </p>

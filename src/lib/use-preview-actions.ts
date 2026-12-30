@@ -4,11 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { PREVIEW_PARAM, previewIdFromSearch } from "./preview-details";
 import type { Environment } from "./types";
 
+/** How much longer a preview can be kept, in hours (the server takes only these). */
+export const EXTEND_CHOICES = [2, 4, 12, 24] as const;
+
 export type PreviewAction = "sleep" | "extend" | "destroy" | "keep_awake" | "keep_awake_off" | "rebuild";
 
 /**
- * The admin actions on one preview (put to sleep, extend, keep awake, remove), shared by the Previews, Activity
- * and Cost pages and the details panel. Also says whether the viewer is a signed-in admin.
+ * The actions on one preview (put to sleep, extend, keep awake, remove), shared by the Previews, Activity and Cost
+ * pages and the details panel. Clients may only extend their own previews; the rest is for admins. Also says whether
+ * the viewer is a signed-in admin.
  */
 export function usePreviewActions(reload: () => Promise<unknown> | void) {
   const [signedIn, setSignedIn] = useState(false);

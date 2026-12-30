@@ -339,7 +339,7 @@ export const DOC_PAGES: DocPage[] = [
           "Every preview has a lifetime (a default, or one set for the repository). A new commit resets it.",
           "Mayfly can post a warning on the pull request before a preview expires.",
           "A label on the pull request (by default `keep-preview`) stops its preview expiring while the pull request is open.",
-          "A preview can be extended, up to a limit if one is set.",
+          "To keep a preview longer, open it on [Previews](/board), choose 2, 4, 12 or 24 hours under **Keep it longer** and press **Extend**. Anyone in your team can. Mayfly may limit how many times, and how long a preview can be kept in all.",
         ],
       },
     ],

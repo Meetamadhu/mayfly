@@ -349,7 +349,7 @@ export function PoliciesPage() {
                   ))}
                 </select>
                 <p id="policy-ext-help" className="help">
-                  How many times Extend works on one preview. Extending never goes past{" "}
+                  How many times Extend works on one preview, for you and for the client it belongs to. Extending never goes past{" "}
                   {formatHours(defaults.maxLifetimeHours)} after the preview opened (PREVIEW_MAX_LIFETIME_HOURS).
                 </p>
 
