@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { adminChanged } from "@/components/admin-frame";
+import { showPart, useSectionPart } from "@/lib/section-menus";
 
 type Message = {
   id: string;
@@ -15,9 +16,10 @@ type Message = {
   rating?: number;
   page?: string;
 };
-type Filter = "all" | "contact" | "feedback";
+type Filter = "all" | "unread" | "contact" | "feedback";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
+  { id: "unread", label: "Unread" },
   { id: "contact", label: "Contact" },
   { id: "feedback", label: "Feedback" },
 ];
@@ -26,6 +28,7 @@ const PAGE_SIZE = 6;
 const RATING_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
 
 const kindOf = (m: Message) => (m.kind === "feedback" ? "feedback" : "contact");
+const inFilter = (m: Message, filter: Filter) => filter === "all" || (filter === "unread" ? !m.read : kindOf(m) === filter);
 
 function when(iso: string) {
   return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -73,8 +76,10 @@ function MessageText({ text }: { text: string }) {
  */
 export function MessagesPage() {
   const [messages, setMessages] = useState<Message[] | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
+  // The menu beside the page, or the buttons above the list, pick the filter through the address.
+  const filter = useSectionPart("messages") as Filter;
   const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [filter]);
   const gridRef = useRef<HTMLUListElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -144,7 +149,7 @@ export function MessagesPage() {
   }
 
   const unread = messages?.filter((m) => !m.read).length ?? 0;
-  const shown = messages?.filter((m) => filter === "all" || kindOf(m) === filter) ?? [];
+  const shown = messages?.filter((m) => inFilter(m, filter)) ?? [];
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   // Deleting the last card on the last page moves back a page.
   const current = Math.min(page, pages - 1);
@@ -190,24 +195,21 @@ export function MessagesPage() {
           </p>
           <div className="ms-filters" role="group" aria-label="Show messages">
             {FILTERS.map((item) => {
-              const count = item.id === "all" ? messages.length : messages.filter((m) => kindOf(m) === item.id).length;
+              const count = messages.filter((m) => inFilter(m, item.id)).length;
               return (
                 <button
                   key={item.id}
                   type="button"
                   aria-pressed={filter === item.id}
                   className="ms-filter"
-                  onClick={() => {
-                    setFilter(item.id);
-                    setPage(0);
-                  }}
+                  onClick={() => showPart(item.id === "all" ? "/messages" : `/messages#${item.id}`)}
                 >
                   {item.label} <span className="ms-filter-count">{count}</span>
                 </button>
               );
             })}
           </div>
-          {shown.length === 0 ? <p className="ms-empty">No {filter === "feedback" ? "feedback" : "Contact us messages"} yet.</p> : null}
+          {shown.length === 0 ? <p className="ms-empty">{filter === "unread" ? "Nothing unread." : `No ${filter === "feedback" ? "feedback" : "Contact us messages"} yet.`}</p> : null}
           <ul className="ms-list" ref={gridRef} tabIndex={-1} aria-label="Messages">
             {cards.map((m) => {
               const reply = replyHref(m);

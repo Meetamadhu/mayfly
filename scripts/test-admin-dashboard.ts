@@ -7,6 +7,7 @@ import { adminDashboardOf, adminSearchOf } from "../src/lib/admin-dashboard";
 import { failedBuilds } from "../src/lib/failed-builds";
 import { revenueOf } from "../src/lib/revenue";
 import { adminTabFrom } from "../src/lib/admin-tabs";
+import { SECTION_MENUS, sectionPartFrom } from "../src/lib/section-menus";
 import type { State } from "../src/lib/store";
 import type { Environment } from "../src/lib/types";
 
@@ -130,6 +131,18 @@ assert.ok(!JSON.stringify([d, search]).includes("scrypt"));
 
 assert.equal(adminTabFrom("", ""), "dashboard");
 assert.equal(adminTabFrom("?tab=people", "#invoices"), "money");
+
+// Every link in the submenus opens its own part, and older links still land on the right one.
+for (const [section, items] of Object.entries(SECTION_MENUS)) {
+  for (const item of items) {
+    const url = new URL(item.href, "http://localhost");
+    assert.equal(sectionPartFrom(section as keyof typeof SECTION_MENUS, url.pathname, url.search, url.hash), item.id, `${section}: ${item.label}`);
+  }
+}
+assert.equal(sectionPartFrom("payments", "/payments", "", ""), "recent");
+assert.equal(sectionPartFrom("accounts", "/admin", "?tab=people&q=asha", "#accounts"), "all");
+assert.equal(sectionPartFrom("accounts", "/admin/accounts/u1", "", ""), "all");
+assert.equal(sectionPartFrom("settings", "/admin", "?tab=settings", ""), "setup-check");
 assert.equal(adminTabFrom("", "#accounts"), "people");
 assert.equal(adminTabFrom("?accounts=low", ""), "people");
 assert.equal(adminTabFrom("", "#setup-check"), "settings");

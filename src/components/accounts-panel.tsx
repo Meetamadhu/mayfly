@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { showPart, useSectionPart } from "@/lib/section-menus";
 import { ActionToast } from "@/components/action-toast";
 
 type AccountRow = {
@@ -103,13 +104,6 @@ function matchesSearch(user: AccountRow, query: string) {
   return words.every((word) => text.includes(word));
 }
 
-/** ?accounts=low (from the low-credit banner) opens the list already filtered. */
-function filterFromUrl(): AccountFilter {
-  if (typeof window === "undefined") return "all";
-  const wanted = new URLSearchParams(window.location.search).get("accounts");
-  return FILTERS.some((item) => item.id === wanted) ? (wanted as AccountFilter) : "all";
-}
-
 function rupees(amount: number) {
   const value = Math.abs(amount);
   const digits = Number.isInteger(value) ? 0 : 2;
@@ -162,13 +156,18 @@ export function AccountsPanel() {
   }, [fresh]);
 
   useEffect(() => {
-    setFilter(filterFromUrl());
     // ?q= (from "Manage account" on a client's page) opens the list on that client.
     setQuery((new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 254));
   }, []);
 
   // A link to #accounts (the "See accounts" button) opens before the panels above have loaded and pushed this one
   // down, so go there once the list is in, and again while the page settles, until the admin scrolls.
+  // The menu beside the page picks the filter through the address, and the list's own box writes it there.
+  const part = useSectionPart("accounts");
+  useEffect(() => {
+    if (FILTERS.some((item) => item.id === part)) setFilter(part as AccountFilter);
+  }, [part]);
+  const repositoriesOnly = part === "repositories";
   const listed = listing !== null;
   useEffect(() => {
     if (!listed || window.location.hash !== "#accounts") return;
@@ -558,17 +557,18 @@ export function AccountsPanel() {
   return (
     <section className="panel config-check ac-panel" id="accounts" aria-label="Accounts">
       <div className="ac-head">
-        <h2>Accounts</h2>
-        {!addOpen ? (
+        <h2>{repositoriesOnly ? "Repositories" : "Accounts"}</h2>
+        {!addOpen && !repositoriesOnly ? (
           <button type="button" className="np-primary" onClick={() => setAddOpen(true)}>
             + Add client
           </button>
         ) : null}
       </div>
       <p className="help">
+        {repositoriesOnly ? "Which account each repository is billed to. Ones nobody owns use the server's own plan and credit." : <>
         Your clients, and the repositories billed to each of them. Click a name to see that client&apos;s full details.
         Clients can sign up themselves, or you can add one
-        here. Repositories nobody owns use the server&apos;s own plan and credit, as before.
+        here. Repositories nobody owns use the server&apos;s own plan and credit, as before.</>}
       </p>
       {addOpen ? (
         <>
@@ -677,7 +677,7 @@ export function AccountsPanel() {
           </ul>
         </div>
       ) : null}
-      {!listing ? (
+      {repositoriesOnly && listing ? null : !listing ? (
         <p className="help">Loading…</p>
       ) : users.length === 0 ? (
         <p className="ac-empty">No accounts yet. They appear here when someone signs up, or when you add one with Add client.</p>
@@ -699,7 +699,7 @@ export function AccountsPanel() {
           </label>
           <label className="ac-filter">
             <span className="visually-hidden">Show</span>
-            <select value={filter} onChange={(event) => setFilter(event.target.value as AccountFilter)}>
+            <select value={filter} onChange={(event) => showPart(event.target.value === "all" ? "/admin?tab=people" : `/admin?tab=people&accounts=${event.target.value}`)}>
               {FILTERS.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.label} ({users.filter((user) => matchesFilter(user, item.id)).length})
@@ -719,7 +719,7 @@ export function AccountsPanel() {
               className="link-button"
               onClick={() => {
                 setQuery("");
-                setFilter("all");
+                showPart("/admin?tab=people");
               }}
             >
               Show everyone
@@ -967,6 +967,7 @@ export function AccountsPanel() {
       )}
 
 
+      <div className="md-part" id="repositories" data-on={repositoriesOnly ? "1" : undefined}>
       {listing && listing.pending.length > 0 ? (
         <p className="help">
           Waiting for their owner to sign in with GitHub: {listing.pending.map((item) => item.repository).join(", ")}.
@@ -1031,6 +1032,7 @@ export function AccountsPanel() {
           />
         </div>
       ) : null}
+      </div>
       <dialog
         ref={deleteRef}
         className="ac-delete"

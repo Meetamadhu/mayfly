@@ -49,7 +49,7 @@ export function BackupsPanel() {
   const latest = daily[0] ?? null;
 
   return (
-    <section className="panel config-check" aria-label="Backups">
+    <section className="panel config-check" id="backups" aria-label="Backups">
       <h2>Backups</h2>
       <p className="help">
         Mayfly saves its preview records and lifetime rules once a day and keeps the newest {listing?.keep ?? 7}.
