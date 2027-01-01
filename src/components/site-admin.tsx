@@ -67,15 +67,15 @@ const BOARDS: Board[] = [
   { id: "home", label: "Home", group: "Pages", page: "home" },
   { id: "about", label: "About us", group: "Pages", page: "about", collections: ["team", "milestones"] },
   { id: "services", label: "Services and products", group: "Pages", page: "services", collections: ["services"] },
-  { id: "blog", label: "Blog", group: "Pages", page: "blog", collections: ["posts"] },
   { id: "careers", label: "Careers", group: "Pages", page: "careers", collections: ["jobs"] },
+  { id: "blog", label: "Blog", group: "Pages", page: "blog", collections: ["posts"] },
   { id: "contact", label: "Contact us", group: "Pages", page: "contact" },
   { id: "clients", label: "Clients and partners", group: "Pages", page: "clients", collections: ["clients"] },
   { id: "testimonials", label: "Testimonials", group: "Pages", page: "testimonials", collections: ["testimonials"] },
   { id: "faq", label: "FAQs", group: "Pages", page: "faq", collections: ["faqs"] },
   { id: "legal", label: "Privacy and Terms", group: "Pages", legal: true },
-  { id: "media", label: "Pictures and media", group: "Library", media: true },
   { id: "applications", label: "Job applications", group: "Library", applications: true },
+  { id: "media", label: "Pictures and media", group: "Library", media: true },
   { id: "access", label: "Who can edit", group: "Library", access: true },
   { id: "log", label: "Change log", group: "Library", log: true },
 ];
@@ -251,18 +251,23 @@ export function SiteAdmin() {
               </label>
               <div className="wa-nav-list">
                 {groups.map((group) => (
-                  <div key={group}>
-                    <p>{group}</p>
-                    {sections
-                      .filter((s) => s.group === group)
-                      .map((s) => (
-                        <button key={s.id} type="button" aria-current={s.id === section ? "page" : undefined} onClick={() => go(s.id)}>
-                          {s.label}
-                          {s.id === "applications" && view.site.applications.some((a) => a.status === "new") ? (
-                            <span className="wa-badge">{view.site.applications.filter((a) => a.status === "new").length}</span>
-                          ) : null}
-                        </button>
-                      ))}
+                  <div key={group} role="group" aria-label={group}>
+                    <p aria-hidden="true">{group}</p>
+                    <div>
+                      {sections
+                        .filter((s) => s.group === group)
+                        .map((s) => (
+                          <button key={s.id} type="button" aria-current={s.id === section ? "page" : undefined} onClick={() => go(s.id)}>
+                            {s.label}
+                            {s.id === "applications" && view.site.applications.some((a) => a.status === "new") ? (
+                              <span className="wa-badge">
+                                {view.site.applications.filter((a) => a.status === "new").length}
+                                <span className="wa-sr"> new</span>
+                              </span>
+                            ) : null}
+                          </button>
+                        ))}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -273,10 +278,11 @@ export function SiteAdmin() {
                 .map((board) =>
                   board.page || board.collections ? (
                     <PageBoard key={board.id} board={board} view={view} onView={setView} onOpen={go} />
+                  ) : board.applications ? (
+                    <ApplicationsSection key={board.id} view={view} onView={setView} />
                   ) : (
                     <div key={board.id} className="wa-card">
                       {board.legal ? <LegalSection view={view} onView={setView} /> : null}
-                      {board.applications ? <ApplicationsSection view={view} onView={setView} /> : null}
                       {board.media ? <MediaSection view={view} onView={setView} /> : null}
                       {board.access ? <AccessSection view={view} onView={setView} /> : null}
                       {board.log ? <LogSection view={view} /> : null}
@@ -977,12 +983,24 @@ function SlugNote({ spec, item }: { spec: CollectionSpec; item: Item }) {
   );
 }
 
+const when = (at: string) => new Date(at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
 function ApplicationsSection({ view, onView }: SectionProps) {
   const apps = view.site.applications;
   const [job, setJob] = useState("");
   const jobs = [...new Map(apps.map((a) => [a.jobId, a.jobTitle])).entries()];
   const shown = job ? apps.filter((a) => a.jobId === job) : apps;
   const [sending, setSending] = useState("");
+  const [picked, setPicked] = useState("");
+  const details = useRef<HTMLElement>(null);
+  // The first one, until someone is picked; also after a delete or a change of job.
+  const current = shown.find((a) => a.id === picked) ?? shown[0];
+
+  function pick(app: JobApplication) {
+    setPicked(app.id);
+    // Phones show the details below the list.
+    if (window.matchMedia("(max-width: 900px)").matches) details.current?.scrollIntoView({ block: "start" });
+  }
 
   async function confirmAgain(app: JobApplication) {
     setSending(app.id);
@@ -1008,73 +1026,133 @@ function ApplicationsSection({ view, onView }: SectionProps) {
   }
 
   return (
-    <section>
-      <SectionHead title="Job applications">
-        {jobs.length > 1 ? (
-          <label className="wa-field wa-inline">
-            <span className="wa-sr">Job</span>
-            <select value={job} onChange={(event) => setJob(event.target.value)}>
-              <option value="">All jobs</option>
-              {jobs.map(([id, title]) => (
-                <option key={id} value={id}>
-                  {title}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-      </SectionHead>
-      <p className="wa-help">From the forms on each job&apos;s page. Delete applications you no longer need: they hold people&apos;s personal details.</p>
-      {shown.length ? (
-        <ul className="wa-apps">
-          {shown.map((app) => (
-            <li key={app.id} className="wa-app">
-              <div className="wa-app-head">
-                <div>
-                  <h3>{app.name}</h3>
-                  <p className="wa-help">
-                    {app.jobTitle} · {new Date(app.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                  </p>
-                </div>
-                <select aria-label={`Status of ${app.name}'s application`} value={app.status} onChange={(event) => void setStatus(app, event.target.value)}>
+    <div className="wa-split">
+      <section className="wa-people" aria-label="Applicants">
+        <div className="wa-people-head">
+          <h2>Job applications</h2>
+          <p>From the forms on each job&apos;s page.</p>
+          {jobs.length > 1 ? (
+            <label className="wa-field">
+              <span className="wa-sr">Job</span>
+              <select value={job} onChange={(event) => setJob(event.target.value)}>
+                <option value="">All jobs</option>
+                {jobs.map(([id, title]) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+        {shown.length ? (
+          <ul>
+            {shown.map((app) => (
+              <li key={app.id}>
+                <button type="button" aria-current={app.id === current?.id ? "true" : undefined} onClick={() => pick(app)}>
+                  <span>
+                    <b>{app.name}</b>
+                    <small>{app.jobTitle}</small>
+                  </span>
+                  <span>
+                    <small>{new Date(app.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small>
+                    <em data-new={app.status === "new" ? "1" : undefined}>{APPLICATION_STATUSES.find((status) => status.value === app.status)?.label}</em>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="wa-people-none">No applications yet.</p>
+        )}
+      </section>
+      <section className="wa-person" aria-label="Application details" ref={details}>
+        {current ? (
+          <>
+            <div className="wa-person-row wa-person-head">
+              <div>
+                <h3>{current.name}</h3>
+                <p>
+                  {current.jobTitle}, applied {when(current.createdAt)}
+                </p>
+              </div>
+              <label>
+                <span>Status</span>
+                <select aria-label={`Status of ${current.name}'s application`} value={current.status} onChange={(event) => void setStatus(current, event.target.value)}>
                   {APPLICATION_STATUSES.map((status) => (
                     <option key={status.value} value={status.value}>
                       {status.label}
                     </option>
                   ))}
                 </select>
+              </label>
+            </div>
+            {current.resume ? (
+              <div className="wa-person-row wa-person-cv">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5" />
+                </svg>
+                <div>
+                  <b>CV</b>
+                  <p>{Math.max(1, Math.round(current.resume.size / 1024))} KB</p>
+                </div>
+                <a className="lp-btn" href={`/api/site/admin/applications/${current.id}/cv`}>
+                  Download CV
+                </a>
               </div>
-              <p className="wa-app-contact">
-                <a href={`mailto:${app.email}`}>{app.email}</a>
-                {app.phone ? <span>{app.phone}</span> : null}
-                {app.link ? (
-                  <a href={app.link} target="_blank" rel="noopener noreferrer nofollow">
-                    Profile link ↗
-                  </a>
-                ) : null}
-                {app.resume ? <a href={`/api/site/admin/applications/${app.id}/cv`}>Download CV ({Math.max(1, Math.round(app.resume.size / 1024))} KB)</a> : null}
-              </p>
-              {app.note ? <p className="wa-app-note">{app.note}</p> : null}
-              <p className="wa-help wa-app-mail" data-failed={app.confirmation?.error ? "1" : undefined} role="status">
-                {!app.confirmation
-                  ? "Confirmation email: no record."
-                  : app.confirmation.error
-                    ? `Confirmation email not sent: ${app.confirmation.error}`
-                    : `Confirmation email handed to your mail service on ${new Date(app.confirmation.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. If it didn't arrive, check spam.`}{" "}
-                <button type="button" disabled={sending !== ""} onClick={() => void confirmAgain(app)}>
-                  {sending === app.id ? "Sending…" : app.confirmation && !app.confirmation.error ? "Send again" : "Send now"}
-                </button>
-              </p>
-              <button type="button" className="wa-delete" onClick={() => void remove(app)}>
+            ) : null}
+            <dl>
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <a href={`mailto:${current.email}`}>{current.email}</a>
+                </dd>
+              </div>
+              {current.phone ? (
+                <div>
+                  <dt>Phone</dt>
+                  <dd>{current.phone}</dd>
+                </div>
+              ) : null}
+              {current.link ? (
+                <div>
+                  <dt>Profile</dt>
+                  <dd>
+                    <a href={current.link} target="_blank" rel="noopener noreferrer nofollow">
+                      Profile link ↗
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            {current.note ? <p className="wa-app-note">{current.note}</p> : null}
+            <div className="wa-person-row wa-person-line">
+              <div role="status">
+                <b>Confirmation email</b>
+                <p data-failed={current.confirmation?.error ? "1" : undefined}>
+                  {!current.confirmation
+                    ? "No record."
+                    : current.confirmation.error
+                      ? `Not sent: ${current.confirmation.error}`
+                      : `Handed to your mail service on ${when(current.confirmation.at)}. If it didn't arrive, check spam.`}
+                </p>
+              </div>
+              <button type="button" className="lp-btn-ghost" disabled={sending !== ""} onClick={() => void confirmAgain(current)}>
+                {sending === current.id ? "Sending…" : current.confirmation && !current.confirmation.error ? "Send again" : "Send now"}
+              </button>
+            </div>
+            <div className="wa-person-row wa-person-line">
+              <p>Delete applications you no longer need: they hold people&apos;s personal details.</p>
+              <button type="button" className="wa-delete" onClick={() => void remove(current)}>
                 Delete
               </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="wa-empty">No applications yet.</p>
-      )}
-    </section>
+            </div>
+          </>
+        ) : (
+          <p className="wa-person-none">When someone applies on a job&apos;s page, their details show here.</p>
+        )}
+      </section>
+    </div>
   );
 }
 

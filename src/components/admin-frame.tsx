@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { MayflyMark } from "@/components/admin-header";
 import type { AdminNav, SearchItem } from "@/lib/admin-dashboard";
 
-/** The admin area's frame: navy sidebar and a top bar with search, notifications and the account menu. */
+/** The admin area's frame: a green sidebar that slides in from the Dashboard button, and a top bar with search, notifications and the account menu. */
 
 const ICONS = {
   home: <path d="M3 11 12 3l9 8M5 9.5V20h14V9.5M10 20v-6h4v6" />,
@@ -24,6 +24,7 @@ const ICONS = {
   bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0" />,
   chev: <path d="m6 9 6 6 6-6" />,
   next: <path d="m9 6 6 6-6 6" />,
+  back: <path d="m15 6-6 6 6 6" />,
   download: <path d="M12 4v11m-5-5 5 5 5-5M4 20h16" />,
   refresh: <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
@@ -48,7 +49,8 @@ export function AdminIcon({ name }: { name: AdminIconName }) {
 
 export type AdminSection = "dashboard" | "previews" | "accounts" | "payments" | "messages" | "health" | "rules" | "content" | "settings";
 
-const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIconName; sub: string }[] = [
+/** `badge` shows beside the title. Only the admin sees this frame, so Content can say so without asking the server. */
+const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIconName; sub: string; badge?: string }[] = [
   { id: "dashboard", label: "Dashboard", href: "/admin", icon: "home", sub: "" },
   { id: "previews", label: "Previews", href: "/admin?tab=previews", icon: "grid", sub: "Every live preview on this server" },
   { id: "accounts", label: "Accounts", href: "/admin?tab=people", icon: "users", sub: "Clients, their credit and repositories" },
@@ -56,9 +58,12 @@ const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIcon
   { id: "messages", label: "Messages", href: "/messages", icon: "mail", sub: "" },
   { id: "health", label: "Health", href: "/ops", icon: "pulse", sub: "Server checks and audit log" },
   { id: "rules", label: "Lifetime rules", href: "/policies", icon: "timer", sub: "How long previews live and when they sleep" },
-  { id: "content", label: "Content", href: "/admin/website", icon: "globe", sub: "Edit the public website" },
+  { id: "content", label: "Content", href: "/admin/website", icon: "globe", sub: "Edit the public website. Saved changes go live straight away.", badge: "Admin: everything" },
   { id: "settings", label: "Settings", href: "/admin?tab=settings", icon: "sliders", sub: "Setup, security and backups" },
 ];
+
+/** Below this width the sidebar slides over the page instead of moving it (the same width as in admin-dashboard.css). */
+const SIDE_COVERS = "(max-width: 1100px)";
 
 /** Pages dispatch this after changing something the sidebar counts (messages, previews). */
 export const ADMIN_CHANGED_EVENT = "mayfly-admin-changed";
@@ -233,6 +238,22 @@ export function AdminFrame({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const sideToggle = useRef<HTMLButtonElement>(null);
+  const sideClose = useRef<HTMLButtonElement>(null);
+  const closeSide = useCallback(() => {
+    setSideOpen(false);
+    sideToggle.current?.focus();
+  }, []);
+  // Escape puts the sidebar away. On small screens it covers the page, so focus moves into it.
+  useEffect(() => {
+    if (!sideOpen) return;
+    if (window.matchMedia(SIDE_COVERS).matches) sideClose.current?.focus();
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) closeSide();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [sideOpen, closeSide]);
   useDismiss(menuRef, menuOpen, closeMenu);
   const current = SECTIONS.find((item) => item.id === section)!;
   // Set in the browser, so the date is the viewer's own.
@@ -265,8 +286,8 @@ export function AdminFrame({
 
   return (
     <NavContext.Provider value={setNav}>
-      <div className="md-app">
-        <aside className="md-side md-ui" data-open={sideOpen ? "1" : undefined}>
+      <div className="md-app" data-side={sideOpen ? "open" : undefined}>
+        <aside className="md-side md-ui" id="md-side" aria-label="Admin menu">
           <div className="md-side-in">
             <div className="md-brand-row">
               <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
@@ -274,12 +295,11 @@ export function AdminFrame({
                 <b>mayfly</b>
                 <span>Admin</span>
               </a>
-              <button type="button" className="md-side-toggle" aria-expanded={sideOpen} aria-controls="md-side-body" onClick={() => setSideOpen((open) => !open)}>
-                <AdminIcon name={sideOpen ? "x" : "menu"} />
-                Menu
+              <button ref={sideClose} type="button" className="md-side-close" aria-label="Close menu" onClick={closeSide}>
+                <AdminIcon name="x" />
               </button>
             </div>
-            <div className="md-side-body" id="md-side-body">
+            <div className="md-side-body">
               <nav aria-label="Admin">
                 <ul className="md-nav">
                   {SECTIONS.map((item) => (
@@ -305,15 +325,23 @@ export function AdminFrame({
                   <span className="md-avatar" aria-hidden="true">A</span>
                   <span>
                     <b>Admin</b>
-                    <small>{nav ? `Two-step sign-in ${nav.twoStep ? "on" : "off"}` : "Signed in"}</small>
+                    <small data-off={nav && !nav.twoStep ? "1" : undefined}>{nav ? `Two-step sign-in ${nav.twoStep ? "on" : "off"}` : "Signed in"}</small>
                   </span>
                 </a>
               </div>
             </div>
           </div>
         </aside>
+        <div className="md-scrim" aria-hidden="true" onClick={closeSide} />
         <div className="md-col">
           <header className="md-top md-ui">
+            <a className="md-top-mark" href="/admin" aria-label="mayfly Admin, dashboard">
+              <MayflyMark />
+            </a>
+            <button ref={sideToggle} type="button" className="md-side-toggle" aria-expanded={sideOpen} aria-controls="md-side" onClick={() => setSideOpen((open) => !open)}>
+              <AdminIcon name={sideOpen ? "back" : "menu"} />
+              Dashboard
+            </button>
             <div className="md-top-t">
               {ownNav ? (
                 <>
@@ -322,7 +350,10 @@ export function AdminFrame({
                 </>
               ) : (
                 <>
-                  <p className="md-title">{title ?? current.label}</p>
+                  <div className="md-title-row">
+                    <p className="md-title">{title ?? current.label}</p>
+                    {!title && current.badge ? <span className="md-pill">{current.badge}</span> : null}
+                  </div>
                   {(sub ?? current.sub) ? <p>{sub ?? current.sub}</p> : null}
                 </>
               )}
