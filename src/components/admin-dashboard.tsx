@@ -135,13 +135,13 @@ function CurrentPreviews({ previews, demoKey, error, now }: { previews: Environm
   );
 }
 
-function Stat({ icon, tone, pill, value, label, what, part, whole, show, bar }: {
-  icon: AdminIconName; tone: Tone; pill: { text: string; up: boolean }; value: string; label: string;
+function Stat({ href, icon, tone, pill, value, label, what, part, whole, show, bar }: {
+  href: string; icon: AdminIconName; tone: Tone; pill: { text: string; up: boolean }; value: string; label: string;
   what: string; part: number; whole: number; show: (n: number) => string; bar: Tone;
 }) {
   const pct = percent(part, whole);
   return (
-    <article className="md-card md-stat">
+    <a className="md-folder md-stat" href={href}>
       <div className="md-stat-top">
         <Tile icon={icon} tone={tone} />
         <span className="md-pill" data-tone={pill.up ? "m" : "n"}>{pill.text}</span>
@@ -157,7 +157,7 @@ function Stat({ icon, tone, pill, value, label, what, part, whole, show, bar }: 
           <i data-tone={bar} style={{ width: `${pct}%` }} />
         </div>
       </div>
-    </article>
+    </a>
   );
 }
 
@@ -294,11 +294,11 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
   const peak = Math.max(1, ...rows.map((row) => row.sold));
   const totals = totalsOf(rows);
   const waiting = data.low + data.unread + data.failed + data.requests;
-  const today: [string, Pair, (n: number) => string][] = [
-    ["Previews created", data.today.previews, count],
-    ["New accounts", data.today.accounts, count],
-    ["Credit sold", data.today.credit, rupees],
-    ["Awake hours", data.today.awakeHours, hours],
+  const today: [string, Pair, (n: number) => string, string][] = [
+    ["Previews created", data.today.previews, count, "/admin?tab=previews"],
+    ["New accounts", data.today.accounts, count, "/admin?tab=people"],
+    ["Credit sold", data.today.credit, rupees, "/admin?tab=money#revenue"],
+    ["Awake hours", data.today.awakeHours, hours, "/cost"],
   ];
   const attention: { tone: Tone; icon: AdminIconName; n: number; title: string; text: string; label: string; href: string }[] = [
     { tone: "n", icon: "card", n: data.low, title: "Low credit", text: "Accounts close to running out", label: "See accounts", href: "/admin?tab=people&accounts=low" },
@@ -335,12 +335,12 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
           </div>
         </div>
         <div className="md-grid md-four" title="Days are counted in UTC">
-          {today.map(([label, pair, show]) => (
-            <div className="md-today" key={label}>
+          {today.map(([label, pair, show, href]) => (
+            <a className="md-folder md-today" key={label} href={href}>
               <div>{label}</div>
               <strong>{show(pair.now)}</strong>
               <p data-up={diff(pair) > 0 ? "1" : undefined}>{show === count ? versusYesterday(pair, show) : versusYesterday(pair, show).replace("fewer", "less")}</p>
-            </div>
+            </a>
           ))}
         </div>
       </section>
@@ -361,7 +361,7 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
         ) : null}
         {waiting ? <div className="md-grid md-three">
           {attention.map((item) => (
-            <article key={item.title} className="md-attn" data-tone={item.tone}>
+            <article key={item.title} className="md-folder md-attn" data-tone={item.tone}>
               <div className="md-attn-top">
                 <Tile icon={item.icon} />
                 <span className="md-badge">{count(item.n)}</span>
@@ -375,10 +375,10 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
       </section>
 
       <section className="md-grid md-four" aria-label="This month">
-        <Stat icon="users" tone="n" pill={{ text: `+${count(data.accounts.added)} this month`, up: data.accounts.added > 0 }} value={count(data.accounts.total)} label="Accounts" what="Active, last 30 days" part={data.accounts.active} whole={data.accounts.total} show={count} bar="n" />
-        <Stat icon="branch" tone="m" pill={change(data.previews.month, count, than)} value={count(data.previews.month.now)} label="Previews this month" what="Built without errors" part={data.previews.built} whole={data.previews.month.now} show={count} bar="m" />
-        <Stat icon="sun" tone="n" pill={change(data.awake.week, hours, "last week")} value={hours(data.awake.hours)} label="Awake time this month" what="Billed hours" part={data.awake.billedHours} whole={data.awake.hours} show={hours} bar="o" />
-        <Stat icon="rupee" tone="d" pill={change({ now: Math.round(month.sold), before: Math.round(last.sold) }, rupees, than)} value={rupees(month.sold)} label="Credit sold this month" what="Used so far" part={month.used} whole={month.sold} show={rupees} bar="n" />
+        <Stat href="/admin?tab=people" icon="users" tone="n" pill={{ text: `+${count(data.accounts.added)} this month`, up: data.accounts.added > 0 }} value={count(data.accounts.total)} label="Accounts" what="Active, last 30 days" part={data.accounts.active} whole={data.accounts.total} show={count} bar="n" />
+        <Stat href="/admin?tab=previews" icon="branch" tone="m" pill={change(data.previews.month, count, than)} value={count(data.previews.month.now)} label="Previews this month" what="Built without errors" part={data.previews.built} whole={data.previews.month.now} show={count} bar="m" />
+        <Stat href="/cost" icon="sun" tone="n" pill={change(data.awake.week, hours, "last week")} value={hours(data.awake.hours)} label="Awake time this month" what="Billed hours" part={data.awake.billedHours} whole={data.awake.hours} show={hours} bar="o" />
+        <Stat href="/admin?tab=money#revenue" icon="rupee" tone="d" pill={change({ now: Math.round(month.sold), before: Math.round(last.sold) }, rupees, than)} value={rupees(month.sold)} label="Credit sold this month" what="Used so far" part={month.used} whole={month.sold} show={rupees} bar="n" />
       </section>
 
       <CurrentPreviews previews={previews} demoKey={demoKey} error={previewsError} now={now} />
@@ -478,16 +478,16 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
             </div>
           </div>
           <div className="md-actions">
-            <button type="button" className="md-act" data-tone="m" onClick={onNewPreview}>
+            <button type="button" className="md-folder md-act" data-tone="m" onClick={onNewPreview}>
               <AdminIcon name="plus" /><b>Open a preview</b><span>From any pull request</span>
             </button>
-            <a className="md-act" data-tone="n" href="/admin?tab=money#promo-codes">
+            <a className="md-folder md-act" data-tone="n" href="/admin?tab=money#promo-codes">
               <AdminIcon name="tag" /><b>New promo code</b><span>Free credit or a discount</span>
             </a>
-            <a className="md-act" data-tone="o" href="/policies">
+            <a className="md-folder md-act" data-tone="o" href="/policies">
               <AdminIcon name="timer" /><b>Lifetime rules</b><span>When previews sleep or go</span>
             </a>
-            <button type="button" className="md-act" data-tone="t" disabled={busy !== null} onClick={() => void backUp()}>
+            <button type="button" className="md-folder md-act" data-tone="t" disabled={busy !== null} onClick={() => void backUp()}>
               <AdminIcon name="db" /><b>{busy === "backup" ? "Backing up…" : "Back up now"}</b>
               <span>{data.lastBackup ? `Last backup ${ago(data.lastBackup, now).toLowerCase()}` : "No backup yet"}</span>
             </button>

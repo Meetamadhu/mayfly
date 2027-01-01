@@ -63,8 +63,13 @@ html[data-admin-menu="open"] .md-words { opacity: 1; }
 .md-side-toggle, .md-nav a { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 13px; width: 44px; height: 44px; padding-left: 12.5px; border-radius: 22px; background: var(--md-panel); color: #ffffff; font-weight: 500; font-size: 15px; text-align: left; }
 html[data-admin-menu="open"] :is(.md-side-toggle, .md-nav a) { width: calc(var(--md-side-w) - 32px); }
 .md-side-toggle { padding-block: 0; background: none; box-shadow: inset 0 0 0 1px #3e8577; }
-.md-side-toggle:hover:not(:disabled), .md-nav a:hover { background: #083d34; }
 html[data-admin-menu="open"] .md-side-toggle .md-i { transform: rotate(180deg); }
+/* Pointing at a button in either menu turns it orange. The page you are on keeps its own colour. */
+@media (hover: hover) {
+  .md-side .md-side-toggle:hover:not(:disabled), .md-side .md-nav a:hover:not([data-on], [aria-current]), .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]) { background: var(--md-orange); color: var(--md-on-orange); }
+  .md-side .md-side-toggle:hover { box-shadow: none; }
+  .md-app .md-sub-list button:hover:not([aria-current]) .wa-badge { background: #ffffff; color: var(--md-on-orange); }
+}
 .md-nav a[data-on] { background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; }
 .md-side .md-nav a[data-on]:focus-visible { outline-color: #ffffff; }
 /* On the thin bar the count sits on the icon; with the menu open it moves to the end of the pill. */
@@ -96,7 +101,8 @@ html[data-admin-menu="open"] .md-slots > :not(.md-slots-mini) { opacity: 1; }
 .md-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; font-size: 14px; }
 .md-scrim { display: none; }
 /* The pill that slides out of an icon, over the page, while the bar is thin. */
-.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: var(--md-mint); color: var(--md-on-mint); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: var(--md-orange); color: var(--md-on-orange); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.md-side-pill[data-on] { background: var(--md-mint); color: var(--md-on-mint); }
 @keyframes md-pill-out { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
 /* It slides when someone uses it, not when a page loads with the menu already open. The pills go one after another from
    the top, and back together. */
@@ -216,13 +222,23 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-icon-btn[data-spin] .md-i { animation: md-spin 0.8s linear infinite; }
 @keyframes md-spin { to { transform: rotate(360deg); } }
 .md-banner .md-grid { gap: 14px; }
-.md-today { background: var(--md-panel); border-radius: 14px; padding: 16px 18px; }
+.md-today { --md-folder: var(--md-panel); --md-ink: #ffffff; display: block; padding: 16px 18px; }
 .md-today > div { color: #c5d2e0; }
 .md-today strong { display: block; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; margin: 4px 0; white-space: nowrap; }
 .md-today p { color: #c5d2e0; font-size: 13px; }
 .md-today p[data-up] { color: var(--md-mint); }
 
 .md-card { background: var(--md-card); border: 1px solid var(--md-line); border-radius: 14px; padding: 22px; }
+/* Small cards are folders: a tab on the top left corner, no line round them, a soft shadow. Pointing at one turns it orange. */
+.md-folder, .md-ui button.md-folder { position: relative; margin-top: 14px; border-radius: 0 16px 16px 16px; background: var(--md-folder, var(--md-card)); color: var(--md-ink); font-weight: 400; filter: drop-shadow(0 6px 12px rgb(11 22 51 / 0.08)); }
+.md-folder::before { content: ""; position: absolute; top: -14px; left: 0; width: 132px; height: 15px; background: inherit; clip-path: path("M0 15V14Q0 0 14 0H88C100 0 104 14 120 14H132V15Z"); }
+@media (hover: hover) {
+  .md-app .md-folder:hover:not(:disabled) { --md-folder: var(--md-orange); --md-ink: var(--md-on-orange); --md-grey: var(--md-on-orange); --md-link: var(--md-on-orange); --md-line: rgb(43 19 0 / 0.22); --md-mint-t: #ffd9b5; --md-navy-t: #ffd9b5; --md-orange-t: #ffd9b5; --md-warn-ink: var(--md-on-orange); color: var(--md-on-orange); }
+  .md-folder:hover:not(:disabled) :is(.md-tile, .md-i) { background: var(--md-on-orange); color: #ffffff; }
+  .md-folder:hover:not(:disabled) .md-tile .md-i { background: none; }
+  .md-folder:hover:not(:disabled) .md-bar i { background: var(--md-on-orange); }
+  .md-today:hover :is(div, p, p[data-up]) { color: var(--md-on-orange); }
+}
 .md-stack { display: flex; flex-direction: column; }
 .md-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
 .md-head .md-muted { margin-top: 4px; }
@@ -306,15 +322,14 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-more:hover:not(:disabled) { background: var(--md-mint-t); }
 
 .md-actions { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.md-act { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 112px; padding: 16px; border-radius: 12px; text-align: left; font-weight: 400; }
-.md-act .md-i { width: 22px; height: 22px; margin-bottom: auto; }
+.md-act { --md-folder: var(--md-page); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 124px; padding: 16px; text-align: left; }
+.md-act .md-i { width: 40px; height: 40px; margin-bottom: auto; padding: 9px; border-radius: 10px; }
 .md-act b { font-size: 16px; margin-top: 14px; }
-.md-act span { font-size: 13px; }
-.md-act:hover:not(:disabled) b { text-decoration: underline; text-underline-offset: 3px; }
-.md-act[data-tone="m"] { background: var(--md-mint); color: var(--md-on-mint); }
-.md-act[data-tone="n"] { background: var(--md-solid); color: #ffffff; }
-.md-act[data-tone="o"] { background: var(--md-orange); color: var(--md-on-orange); }
-.md-act[data-tone="t"] { background: var(--md-teal); color: #ffffff; }
+.md-act span { color: var(--md-grey); font-size: 13px; }
+.md-act[data-tone="m"] .md-i { background: var(--md-mint); color: var(--md-on-mint); }
+.md-act[data-tone="n"] .md-i { background: var(--md-solid); color: #ffffff; }
+.md-act[data-tone="o"] .md-i { background: var(--md-orange); color: var(--md-on-orange); }
+.md-act[data-tone="t"] .md-i { background: var(--md-teal); color: #ffffff; }
 
 .md-rank { display: grid; gap: 10px; }
 .md-rank a { display: grid; grid-template-columns: 16px 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 12px; background: var(--md-page); color: var(--md-ink); font-weight: 400; overflow-wrap: anywhere; }
@@ -333,9 +348,9 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 
 #attention { scroll-margin-top: 16px; }
 .md-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: var(--md-page); }
-.md-attn { display: flex; flex-direction: column; gap: 2px; padding: 20px; border-radius: 14px; border: 1px solid var(--md-line); background: var(--md-navy-t); }
-.md-attn[data-tone="m"] { background: var(--md-mint-t); border-color: var(--md-mint-l); }
-.md-attn[data-tone="o"] { background: var(--md-orange-t); border-color: var(--md-orange-l); }
+.md-attn { display: flex; flex-direction: column; gap: 2px; padding: 20px; --md-folder: var(--md-navy-t); }
+.md-attn[data-tone="m"] { --md-folder: var(--md-mint-t); }
+.md-attn[data-tone="o"] { --md-folder: var(--md-orange-t); }
 .md-attn-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .md-attn .md-tile { background: var(--md-solid); color: #ffffff; }
 .md-attn[data-tone="m"] .md-tile { background: var(--md-mint); color: var(--md-on-mint); }
@@ -345,6 +360,9 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-attn[data-tone="o"] .md-badge { color: var(--md-warn-ink); }
 .md-attn p { color: var(--md-grey); margin-bottom: 16px; }
 .md-attn .md-btn { width: 100%; margin-top: auto; }
+/* The whole card opens its link. */
+.md-attn .md-btn::after { content: ""; position: absolute; inset: -14px 0 0; }
+@media (hover: hover) { .md-attn:hover .md-btn[data-tone] { background: var(--md-on-orange); border-color: var(--md-on-orange); color: #ffffff; } }
 
 .md-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 24px; border: 1px solid var(--md-line); border-radius: 14px; background: var(--md-card); color: var(--md-ink); }
 .md-dialog::backdrop { background: color-mix(in srgb, #0b1633 60%, transparent); }
@@ -464,59 +482,67 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-banner .md-today { padding: 12px 14px; }
 }
 
-/* Content. Its own menu is a green panel that slides out of the admin menu, and the page tucks in under its curve.
-   The panel is part of the 1160px. */
+/* Content and Payments have a menu of their own: a green panel that slides out of the admin menu, and the page tucks in
+   under its curve. The panel is part of the 1160px. */
+.md-app { --md-sub: 248px; }
+.md-col:has(> .md-sub-layout) { display: flex; flex-direction: column; }
+.md-col > .md-sub-layout { flex: 1; }
+.md-sub-layout .adm-sublinks { display: none; }
+/* Payments shows one part at a time. Opening a link to a part leaves the page at the top. */
+.md-part { display: contents; }
+.md-sub-layout .md-part:not([data-on]) { display: none; }
+.md-sub-layout .md-legacy :is(#revenue, #pm-title, #promo-codes, #invoices) { scroll-margin-top: 100vh; }
 .md-col:has(> .md-legacy > .wa) { display: flex; flex-direction: column; }
 .md-col > .md-legacy:has(> .wa) { flex: 1; display: grid; max-width: none; padding: 0; }
-.md-legacy > .wa { --wa-sub: 248px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
+.md-legacy > .wa { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
 .md-legacy .wa-head { height: 0; }
 .md-legacy .wa-head > div > p, .md-legacy .wa-who { display: none; }
 .md-legacy .wa-problem, .md-legacy .wa-loading { align-self: start; margin: 24px var(--md-right) 24px 18px; }
-.md-legacy .wa-layout { gap: 0; align-items: stretch; }
-.md-legacy .wa-main { padding: 24px max(18px, 100% - 1178px + var(--wa-sub)) 40px 18px; background: var(--md-page); }
+.md-app .md-sub-layout { display: grid; gap: 0; align-items: stretch; }
+.md-app .md-sub-page { min-width: 0; width: auto; max-width: none; margin: 0; padding: 24px max(18px, 100% - 1178px + var(--md-sub)) 40px 18px; background: var(--md-page); }
 @media (min-width: 761px) {
-  .md-app[data-sub="closed"] .wa { --wa-sub: 0px; }
-  .md-legacy .wa-layout { grid-template-columns: var(--wa-sub) minmax(0, 1fr); overflow-x: clip; transition: grid-template-columns 420ms cubic-bezier(0.22, 0.8, 0.25, 1); }
-  .md-legacy .wa-nav { width: 248px; border-radius: 0 64px 0 0; background: #0e5f52; color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
-  .md-app[data-sub="closed"] .wa-nav { transform: translateX(-100%); visibility: hidden; animation: none; transition-delay: 0s, 420ms; }
-  .md-legacy .wa-nav-select { display: none; }
+  .md-app[data-sub="closed"] { --md-sub: 0px; }
+  .md-app .md-sub-layout { grid-template-columns: var(--md-sub) minmax(0, 1fr); overflow-x: clip; transition: grid-template-columns 420ms cubic-bezier(0.22, 0.8, 0.25, 1); }
+  .md-app .md-sub-nav { width: 248px; border-radius: 0 64px 0 0; background: #0e5f52; color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
+  .md-app[data-sub="closed"] .md-sub-nav { transform: translateX(-100%); visibility: hidden; animation: none; transition-delay: 0s, 420ms; }
+  .md-app .md-sub-select { display: none; }
   /* It stays in view while a long page scrolls. */
-  .md-legacy .wa-nav-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 26px 16px 26px 12px; overflow-y: auto; scrollbar-width: none; }
-  .md-legacy .wa-nav-list > div { display: block; }
-  .md-legacy .wa-nav-list > div > div { display: grid; gap: 2px; }
-  .md-legacy .wa-nav-list > div:first-child:not(:last-child) > p { display: none; }
-  .md-legacy .wa-nav-list p { display: flex; align-items: center; gap: 12px; padding: 14px 0 6px 14px; color: #cdebe2; font-size: 14px; line-height: 1.5; }
-  .md-legacy .wa-nav-list p::after { content: ""; flex: 1; height: 1px; background: #3e8577; }
-  .md-legacy .wa-nav-list button { justify-content: flex-start; gap: 12px; width: 100%; min-height: 42px; padding: 0 14px; border-radius: 21px; color: #ffffff; font-size: 15px; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
-  .md-app[data-sub="closed"] .wa-nav-list button { animation: none; }
-  .md-legacy .wa-nav-list button .md-i { display: block; width: 18px; height: 18px; }
-  .md-legacy .wa-nav-list button:hover { background: #0a4f44; }
-  .md-legacy .wa-nav-list button[aria-current] { background: #ffffff; color: #0b3d34; }
-  .md-legacy .wa-nav-list button:focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
-  .md-legacy .wa-nav-list button[aria-current]:focus-visible { outline-color: #0b3d34; }
-  .md-legacy .wa-nav-list .wa-badge { margin-left: auto; background: var(--md-mint); color: var(--md-on-mint); font-size: 13px; line-height: 20px; }
+  .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 26px 16px 26px 12px; overflow-y: auto; scrollbar-width: none; }
+  .md-app .md-sub-list > div { display: block; }
+  .md-app .md-sub-list > div > div { display: grid; gap: 2px; }
+  .md-app .md-sub-list > div:first-child:not(:last-child) > p { display: none; }
+  .md-app .md-sub-list p { margin: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0 6px 14px; color: #cdebe2; font-size: 14px; line-height: 1.5; }
+  .md-app .md-sub-list p::after { content: ""; flex: 1; height: 1px; background: #3e8577; }
+  .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 14px; border-radius: 21px; color: #ffffff; font-size: 15px; white-space: nowrap; text-decoration: none; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
+  .md-app[data-sub="closed"] .md-sub-list :is(a, button) { animation: none; }
+  .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 18px; height: 18px; }
+  .md-app .md-sub-list :is(a, button)[aria-current] { background: #ffffff; color: #0b3d34; }
+  .md-app .md-sub-list :is(a, button):focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
+  .md-app .md-sub-list :is(a, button)[aria-current]:focus-visible { outline-color: #0b3d34; }
+  .md-app .md-sub-list .wa-badge { margin-left: auto; background: var(--md-mint); color: var(--md-on-mint); font-size: 13px; line-height: 20px; }
 }
 @media (min-width: 761px) and (max-height: 800px) {
-  .md-legacy .wa-nav-list { padding-block: 16px; }
-  .md-legacy .wa-nav-list button { min-height: 38px; }
+  .md-app .md-sub-list { padding-block: 16px; }
+  .md-app .md-sub-list :is(a, button) { min-height: 38px; }
 }
 @keyframes wa-sub-in { from { transform: translateX(-100%); } }
 @keyframes wa-row-in { from { transform: translateX(-60px); opacity: 0; } }
 @media (max-width: 760px) {
   .md-legacy .wa-problem, .md-legacy .wa-loading { margin: 16px; }
-  .md-legacy .wa-layout { grid-template-rows: auto 1fr; }
-  .md-legacy .wa-nav { padding: 12px 16px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
-  .md-legacy .wa-main { padding: 16px 16px 32px; }
+  .md-app .md-sub-layout { grid-template-rows: auto 1fr; }
+  .md-app .md-sub-list { display: none; }
+  .md-app .md-sub-nav { padding: 12px 16px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
+  .md-app .md-sub-page { padding: 16px 16px 32px; }
 }
-/* On phones the sections open under Content, inside the admin menu. */
+/* On phones they open under Content or Payments, inside the admin menu. */
 .md-nav-sub { display: grid; gap: 2px; padding: 6px 0 4px 12px; }
-html[data-admin-menu="open"] .md-nav .md-nav-sub a { width: 100%; height: 42px; gap: 10px; padding-left: 12px; background: none; font-size: 14px; font-weight: 500; white-space: nowrap; transition: none; animation: wa-row-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
-html[data-admin-menu="open"] .md-nav .md-nav-sub a:hover { background: #083d34; }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a { width: 100%; height: 42px; gap: 10px; padding-left: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: none; animation: wa-row-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.md-nav .md-nav-sub a { background: none; }
 html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: #ffffff; color: #0b3d34; }
 .md-nav-sub .md-i { width: 18px; height: 18px; }
 
 /* Picking a section: only the page beside the panel slides, inside its own box, over the one before it. */
-html[data-admin-section] .md-legacy .wa-main { view-transition-name: admin-section; }
+html[data-admin-section] .md-sub-page { view-transition-name: admin-section; }
 html[data-admin-section]::view-transition { pointer-events: none; }
 html[data-admin-section]::view-transition-new(root) { clip-path: none; box-shadow: none; animation: none; }
 ::view-transition-group(admin-section), ::view-transition-old(admin-section) { animation: none; }
@@ -525,5 +551,5 @@ html[data-admin-section]::view-transition-new(root) { clip-path: none; box-shado
 ::view-transition-new(admin-section) { animation: md-section-in 480ms cubic-bezier(0.22, 0.8, 0.25, 1) both; }
 @keyframes md-section-in { from { transform: translateX(-100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .md-legacy :is(.wa-layout, .wa-nav, .wa-nav-list button), .md-nav .md-nav-sub a { animation: none !important; transition: none !important; }
+  .md-app :is(.md-sub-layout, .md-sub-nav, .md-sub-list :is(a, button)), .md-nav .md-nav-sub a { animation: none !important; transition: none !important; }
 }

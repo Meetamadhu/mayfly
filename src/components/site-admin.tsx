@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { AdminIcon } from "@/components/admin-frame";
 import { AppShell } from "@/components/app-shell";
 import { RichText } from "@/components/rich-text";
 import { CONTENT_MENU, type ContentSectionId } from "@/lib/content-menu";
 import { mediaUrl } from "@/lib/rich-text";
+import { slideSection } from "@/lib/section-slide";
 import {
   APPLICATION_STATUSES,
   COLLECTIONS,
@@ -161,31 +161,6 @@ function mayLeaveForm() {
   return ![...openForms].some((dirty) => dirty.current) || window.confirm("Leave without saving? The changes you made on this page will be lost.");
 }
 
-/**
- * In the admin frame, the section picked slides in beside the Content menu, over the one before it (admin-dashboard.css).
- * Elsewhere, and where the browser can't or the person asked for less motion, it just changes.
- */
-let lastSlide: ViewTransition | null = null;
-function slideSection(change: () => void) {
-  const root = document.documentElement;
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (calm || !document.querySelector(".md-legacy > .wa") || typeof document.startViewTransition !== "function") {
-    change();
-    return;
-  }
-  root.dataset.adminSection = "slides";
-  const slide = document.startViewTransition(() => {
-    flushSync(change);
-    window.scrollTo(0, 0);
-  });
-  lastSlide = slide;
-  // A quick second click skips the first slide, which rejects its `ready`.
-  slide.ready.catch(() => undefined);
-  void slide.finished.catch(() => undefined).then(() => {
-    if (lastSlide === slide) delete root.dataset.adminSection;
-  });
-}
-
 export function SiteAdmin() {
   const [view, setView] = useState<View | null>(null);
   const [problem, setProblem] = useState<{ status: number; text: string } | null>(null);
@@ -258,9 +233,9 @@ export function SiteAdmin() {
         ) : null}
         {!view && !problem ? <p className="wa-loading">Loading…</p> : null}
         {view ? (
-          <div className="wa-layout">
-            <nav className="wa-nav" id="wa-nav" aria-label="Website sections">
-              <label className="wa-nav-select">
+          <div className="wa-layout md-sub-layout">
+            <nav className="wa-nav md-sub-nav" aria-label="Website sections">
+              <label className="wa-nav-select md-sub-select">
                 <span className="wa-sr">Section</span>
                 <select value={section} onChange={(event) => go(event.target.value)}>
                   {groups.map((group) => (
@@ -276,7 +251,7 @@ export function SiteAdmin() {
                   ))}
                 </select>
               </label>
-              <div className="wa-nav-list">
+              <div className="wa-nav-list md-sub-list">
                 {groups.map((group) => (
                   <div key={group} role="group" aria-label={group}>
                     <p aria-hidden="true">{group}</p>
@@ -306,7 +281,7 @@ export function SiteAdmin() {
                 ))}
               </div>
             </nav>
-            <div className="wa-main">
+            <div className="wa-main md-sub-page">
               {sections
                 .filter((board) => board.id === section)
                 .map((board) =>

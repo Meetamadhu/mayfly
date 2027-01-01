@@ -1675,7 +1675,7 @@ button.destroy:disabled,
   min-height: 44px;
 }
 
-.admin-panel > .panel { margin-bottom: 1rem; }
+.admin-panel > .panel, .admin-panel > .md-part > .panel { margin-bottom: 1rem; }
 
 /* As many columns as fit the panel (not the window: the sidebar takes part of it), each card at least 17rem wide,
    so titles like "Demo preview" never break mid-word. */
