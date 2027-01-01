@@ -87,6 +87,16 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Script id="mayfly-theme" strategy="beforeInteractive" nonce={nonce}>
           {`try{var t=localStorage.getItem("mayfly-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`}
         </Script>
+        {/* The admin menu stays open from page to page. A plain script, since next/script can run after the first paint,
+            which would show the page without the menu for a moment. */}
+        <script
+          id="mayfly-admin-menu"
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("mayfly-admin-menu")==="open"&&!matchMedia("(max-width: 1100px)").matches)document.documentElement.dataset.adminMenu="open"}catch(e){}`,
+          }}
+        />
         {/* Inside the Android app, mark the page before it paints so app screens never flash the website. */}
         <Script id="mayfly-app-mode" strategy="beforeInteractive" nonce={nonce}>
           {APP_MODE_SCRIPT}
