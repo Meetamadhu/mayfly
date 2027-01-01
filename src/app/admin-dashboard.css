@@ -42,8 +42,12 @@ html[data-theme="dark"] .md-banner { outline: 1px solid var(--md-line); }
 .md-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Sidebar: out of sight until the Dashboard button slides it in. The page (.md-col) moves over to make room. */
-.md-side { --ink: #ffffff; --mint: #3ddbb0; --md-panel: #0a4f44; position: fixed; inset: 0 auto 0 0; z-index: 1; width: var(--md-side-w); background: var(--md-side); color: #ffffff; transform: translateX(-100%); visibility: hidden; transition: transform var(--md-slide), visibility 0s 340ms; }
-.md-app[data-side="open"] .md-side { transform: none; visibility: visible; transition: transform var(--md-slide); }
+.md-side { --ink: #ffffff; --mint: #3ddbb0; --md-panel: #0a4f44; position: fixed; inset: 0 auto 0 0; z-index: 1; width: var(--md-side-w); background: var(--md-side); color: #ffffff; transform: translateX(-100%); visibility: hidden; }
+html[data-admin-menu="open"] .md-app .md-side { transform: none; visibility: visible; }
+html[data-admin-menu-slides] .md-side { transition: transform var(--md-slide), visibility 0s 340ms; }
+html[data-admin-menu-slides][data-admin-menu="open"] .md-side { transition: transform var(--md-slide); }
+html[data-admin-menu-slides] .md-col { transition: margin-left var(--md-slide), border-radius var(--md-slide); }
+html[data-admin-menu-slides] .md-top { transition: border-radius var(--md-slide); }
 .md-side-in { height: 100%; overflow: hidden auto; scrollbar-width: thin; display: flex; flex-direction: column; padding: 16px 0 16px 14px; }
 .md-brand-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-right: 12px; flex: none; }
 .md-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; color: #ffffff; min-height: 44px; }
@@ -90,16 +94,17 @@ html[data-theme="dark"] .md-banner { outline: 1px solid var(--md-line); }
 }
 
 /* Top bar */
-.md-col { min-width: 0; min-height: 100vh; background: var(--md-page); transition: margin-left var(--md-slide), border-radius var(--md-slide); }
-.md-top { transition: border-radius var(--md-slide); }
+.md-col { min-width: 0; min-height: 100vh; background: var(--md-page); }
 @media (min-width: 1101px) {
-  .md-app[data-side="open"] .md-col { margin-left: var(--md-side-w); border-radius: 36px 0 0 36px; }
-  .md-app[data-side="open"] .md-top { border-top-left-radius: 36px; }
-  .md-app[data-side="open"] .md-top-mark { display: none; }
+  html[data-admin-menu="open"] .md-app .md-col { margin-left: var(--md-side-w); border-radius: 36px 0 0 36px; }
+  html[data-admin-menu="open"] .md-app .md-top { border-top-left-radius: 36px; }
+  html[data-admin-menu="open"] .md-app .md-top-mark { display: none; }
 }
 .md-top-mark { display: grid; place-items: center; flex: none; min-height: 44px; color: var(--md-ink); }
 .md-top-mark svg { width: 36px; height: 36px; }
 .md-side-toggle { display: inline-flex; align-items: center; gap: 10px; flex: none; min-height: 44px; margin-right: 6px; padding: 0 18px 0 14px; border-radius: 999px; background: var(--md-teal); color: #ffffff; font-size: 15px; font-weight: 600; }
+/* Two icons, so the right one shows from the first paint. */
+html[data-admin-menu="open"] .md-side-toggle .md-i:first-child, html:not([data-admin-menu="open"]) .md-side-toggle .md-i:nth-child(2) { display: none; }
 .md-side-toggle:hover:not(:disabled) { background: #0a4f44; }
 .md-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .md-title-row .md-pill { padding-block: 2px; }
@@ -333,8 +338,8 @@ html[data-theme="dark"] .md-banner { outline: 1px solid var(--md-line); }
   /* The sidebar slides over the page, and has its own close button. */
   .md-side { z-index: 50; }
   .md-side-close { display: grid; }
-  .md-app[data-side="open"] .md-scrim { display: block; position: fixed; inset: 0; z-index: 49; background: rgb(2 6 24 / 0.6); }
-  .md-app, .md-app[data-side="open"] { background: var(--md-page); }
+  html[data-admin-menu="open"] .md-app .md-scrim { display: block; position: fixed; inset: 0; z-index: 49; background: rgb(2 6 24 / 0.6); }
+  .md-app, html[data-admin-menu="open"] .md-app { background: var(--md-page); }
 }
 @media (max-width: 1000px) {
   /* The title gets its own line under the buttons. */
@@ -379,7 +384,7 @@ html[data-theme="dark"] .md-banner { outline: 1px solid var(--md-line); }
 }
 @media (prefers-reduced-motion: reduce) {
   .md-icon-btn[data-spin] .md-i { animation: none; }
-  .md-side, .md-app[data-side="open"] .md-side, .md-col, .md-top { transition: none; }
+  html[data-admin-menu-slides] :is(.md-side, .md-col, .md-top), html[data-admin-menu-slides][data-admin-menu="open"] .md-side { transition: none; }
 }
 
 /* Payments, Accounts and Previews in the dashboard's colours: flat fills, one line round each card, orange for problems.

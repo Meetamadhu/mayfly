@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import type { AdminNav, SearchItem } from "@/lib/admin-dashboard";
 
@@ -64,6 +64,47 @@ const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIcon
 
 /** Below this width the sidebar slides over the page instead of moving it (the same width as in admin-dashboard.css). */
 const SIDE_COVERS = "(max-width: 1100px)";
+const SIDE_KEY = "mayfly-admin-menu";
+const SIDE_EVENT = "mayfly:admin-menu";
+
+/** Whether the sidebar is out lives on <html>, where the script in layout.tsx puts it before the first paint. */
+const sideIsOpen = () => document.documentElement.dataset.adminMenu === "open";
+function showSide(open: boolean) {
+  if (open) document.documentElement.dataset.adminMenu = "open";
+  else delete document.documentElement.dataset.adminMenu;
+  window.dispatchEvent(new Event(SIDE_EVENT));
+}
+/** Opens or closes the sidebar, and keeps it that way on the next pages. Where it covers the page, it isn't kept. */
+function setSide(open: boolean) {
+  if (!window.matchMedia(SIDE_COVERS).matches) {
+    try {
+      localStorage.setItem(SIDE_KEY, open ? "open" : "closed");
+    } catch {
+      // Storage is blocked: it still opens on this page.
+    }
+  }
+  // It slides only when someone moves it, not when a page loads with it already out.
+  document.documentElement.dataset.adminMenuSlides = "1";
+  showSide(open);
+}
+function watchSide(changed: () => void) {
+  const covers = window.matchMedia(SIDE_COVERS);
+  const resized = () => {
+    let kept = false;
+    try {
+      kept = localStorage.getItem(SIDE_KEY) === "open";
+    } catch {
+      // Storage is blocked.
+    }
+    showSide(kept && !covers.matches);
+  };
+  window.addEventListener(SIDE_EVENT, changed);
+  covers.addEventListener("change", resized);
+  return () => {
+    window.removeEventListener(SIDE_EVENT, changed);
+    covers.removeEventListener("change", resized);
+  };
+}
 
 /** Pages dispatch this after changing something the sidebar counts (messages, previews). */
 export const ADMIN_CHANGED_EVENT = "mayfly-admin-changed";
@@ -234,20 +275,20 @@ export function AdminFrame({
   extras?: ReactNode;
 }) {
   const [nav, setNav] = useState<AdminNav | null>(null);
-  const [sideOpen, setSideOpen] = useState(false);
+  const sideOpen = useSyncExternalStore(watchSide, sideIsOpen, () => false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const sideToggle = useRef<HTMLButtonElement>(null);
   const sideClose = useRef<HTMLButtonElement>(null);
   const closeSide = useCallback(() => {
-    setSideOpen(false);
+    setSide(false);
     sideToggle.current?.focus();
   }, []);
-  // Escape puts the sidebar away. On small screens it covers the page, so focus moves into it.
+  // Where the sidebar covers the page, focus moves into it and Escape puts it away. Beside the page, it stays until the button closes it.
   useEffect(() => {
-    if (!sideOpen) return;
-    if (window.matchMedia(SIDE_COVERS).matches) sideClose.current?.focus();
+    if (!sideOpen || !window.matchMedia(SIDE_COVERS).matches) return;
+    sideClose.current?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !document.querySelector("dialog[open]")) closeSide();
     };
@@ -286,7 +327,7 @@ export function AdminFrame({
 
   return (
     <NavContext.Provider value={setNav}>
-      <div className="md-app" data-side={sideOpen ? "open" : undefined}>
+      <div className="md-app">
         <aside className="md-side md-ui" id="md-side" aria-label="Admin menu">
           <div className="md-side-in">
             <div className="md-brand-row">
@@ -338,8 +379,9 @@ export function AdminFrame({
             <a className="md-top-mark" href="/admin" aria-label="mayfly Admin, dashboard">
               <MayflyMark />
             </a>
-            <button ref={sideToggle} type="button" className="md-side-toggle" aria-expanded={sideOpen} aria-controls="md-side" onClick={() => setSideOpen((open) => !open)}>
-              <AdminIcon name={sideOpen ? "back" : "menu"} />
+            <button ref={sideToggle} type="button" className="md-side-toggle" aria-expanded={sideOpen} aria-controls="md-side" onClick={() => setSide(!sideOpen)}>
+              <AdminIcon name="menu" />
+              <AdminIcon name="back" />
               Dashboard
             </button>
             <div className="md-top-t">
