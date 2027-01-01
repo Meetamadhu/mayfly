@@ -6,7 +6,7 @@ html:not([data-theme="dark"]):has(.md-app) {
 .md-app, .md-ui {
   --md-side: #0e5f52; --md-navy: #0b1633; --md-panel: #16233f;
   --md-mint: #3ddbb0; --md-on-mint: #04130f; --md-teal: #0e5f52;
-  --md-orange: #f5892a; --md-on-orange: #2b1300;
+  --md-orange: #f5892a; --md-on-orange: #2b1300; --md-orange-g: linear-gradient(100deg, #ffae5c, #f5892a 48%, #ec7414);
   --md-page: #f4f7fb; --md-card: #ffffff; --md-line: #dce4ee; --md-grey: #475569; --md-rest: #c5d2e0;
   --md-ink: #0b1633; --md-link: #0e5f52; --md-solid: #0b1633; --md-solid-hover: #16233f;
   --md-mint-t: color-mix(in srgb, #3ddbb0 16%, #ffffff); --md-mint-l: color-mix(in srgb, #3ddbb0 55%, #ffffff);
@@ -14,18 +14,16 @@ html:not([data-theme="dark"]):has(.md-app) {
   --md-orange-t: color-mix(in srgb, #f5892a 15%, #ffffff); --md-orange-l: color-mix(in srgb, #f5892a 50%, #ffffff);
   --md-warn-ink: #2b1300;
   /* Glass cards: a faint light from the top left, a thin edge, and a soft lift. */
-  --md-glass: linear-gradient(155deg, rgb(61 219 176 / 0.08), rgb(61 219 176 / 0) 45%);
-  --md-edge: #d5e3e2; --md-lift: 0 1px 2px rgb(11 22 51 / 0.04), 0 10px 26px rgb(11 40 51 / 0.06);
+  --md-glass: linear-gradient(155deg, rgb(58 98 205 / 0.06), rgb(58 98 205 / 0) 45%);
+  --md-edge: #d5deee; --md-lift: 0 1px 2px rgb(11 22 51 / 0.04), 0 10px 26px rgb(11 40 51 / 0.06);
   --md-bar: #ffffff;
-  --md-scene: radial-gradient(760px 420px at 78% -140px, rgb(61 219 176 / 0.22), transparent 70%), linear-gradient(#f4f8f9, #f4f8f9);
+  --md-scene: radial-gradient(820px 460px at 78% -140px, rgb(58 98 205 / 0.16), transparent 70%), linear-gradient(#f3f6fc, #f3f6fc);
   /* What a preview is doing, the same everywhere in the admin. */
   --st-awake: #0b6b4f; --st-awake-t: #d8f5ea; --st-asleep: #7a5200; --st-asleep-t: #fbeecb; --st-building: #1d55a5; --st-building-t: #e0ecfd; --st-failed: #8a3d00; --st-failed-t: #fde6d3;
   --mo-with: #0d8f6b; --mo-without: #5b6fd6;
-  /* A page's own menu. */
-  --sub-bg: linear-gradient(180deg, #ffffff, #f3f7fd); --sub-edge: #d3deee; --sub-ink: #3b4a66; --sub-head: #5a6a87; --sub-on: #0a5a47; --sub-on-bg: #dcf5ec; --sub-rail: #d3deee;
 }
 /* The other admin pages use the site's own colour names. Inside the frame, in dark mode, they follow the same palette. */
-html[data-theme="dark"]:has(.md-app) { --bg: #04121a; --surface: #0c222b; --paper: #0a1e26; --line: #1d3d43; --soft: #122d37; --field: #06171f; --muted: #a3bbbf; }
+html[data-theme="dark"]:has(.md-app) { --bg: #060d22; --surface: #132044; --paper: #0f1b3b; --line: #26365f; --soft: #1a284f; --field: #091431; --muted: #acb9d3; }
 /* The menu and the page's content stand side by side in the middle of the screen. The content is 1160px wide, like the
    website's, in an 1196px column: 18px on its left, and --md-right, which takes the space that is left over.
    --md-shift moves the menu in from the left edge. Opening it moves the icons only if there is no room on the right. */
@@ -33,16 +31,15 @@ html[data-theme="dark"]:has(.md-app) { --bg: #04121a; --surface: #0c222b; --pape
 @media (min-width: 1101px) { html[data-admin-menu="open"] .md-app { --md-shift: max(0px, min((100% - 1272px) / 2, 100% - 1440px)); } }
 .board-content .adm-tabs-nav { justify-content: flex-start; gap: 1.1rem; }
 html[data-theme="dark"] :is(.md-app, .md-ui) {
-  --md-page: #04121a; --md-card: #0a1e26; --md-line: #1d3d43; --md-grey: #a3bbbf; --md-rest: #3c5f65;
-  --md-ink: #eaf5f2; --md-link: #5fe3bd; --md-solid: #17414a; --md-solid-hover: #1f525c;
-  --md-mint-t: #0f3d34; --md-mint-l: #23705f; --md-navy-t: #15303b;
-  --md-glass: linear-gradient(155deg, rgb(61 219 176 / 0.1), rgb(61 219 176 / 0.02) 42%, rgb(61 219 176 / 0) 70%);
-  --md-edge: rgb(110 231 197 / 0.17); --md-lift: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 14px 34px rgb(0 0 0 / 0.28);
-  --md-bar: rgb(5 20 28 / 0.72);
-  --md-scene: radial-gradient(760px 420px at 78% -120px, rgb(38 190 144 / 0.26), transparent 70%), radial-gradient(620px 520px at 8% 108%, rgb(20 120 104 / 0.2), transparent 70%), linear-gradient(165deg, #051a22, #030d16 60%, #04131a);
+  --md-page: #060d22; --md-card: #0f1b3b; --md-line: #26365f; --md-grey: #acb9d3; --md-rest: #4a5d8c;
+  --md-ink: #edf2fb; --md-link: #5fe3bd; --md-solid: #2a3c6e; --md-solid-hover: #344a85;
+  --md-mint-t: #113f45; --md-mint-l: #24756b; --md-navy-t: #1c2b55;
+  --md-glass: linear-gradient(155deg, rgb(126 160 255 / 0.13), rgb(126 160 255 / 0.03) 42%, rgb(126 160 255 / 0) 70%);
+  --md-edge: rgb(140 168 236 / 0.22); --md-lift: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 14px 34px rgb(0 0 0 / 0.28);
+  --md-bar: rgb(9 17 41 / 0.78);
+  --md-scene: radial-gradient(820px 460px at 78% -120px, rgb(58 98 205 / 0.34), transparent 70%), radial-gradient(640px 520px at 6% 108%, rgb(40 72 160 / 0.28), transparent 70%), linear-gradient(165deg, #0b1633, #070f27 55%, #091230);
   --st-awake: #4ade9f; --st-awake-t: #0f3b2c; --st-asleep: #f0c75e; --st-asleep-t: #37301a; --st-building: #7db7ff; --st-building-t: #142f4e; --st-failed: #ffad6b; --st-failed-t: #40270f;
   --mo-with: #1fb58a; --mo-without: #7f93ea;
-  --sub-bg: linear-gradient(180deg, #13213f, #0c1730 55%, #0a1428); --sub-edge: rgb(140 166 222 / 0.22); --sub-ink: #b4c2dc; --sub-head: #8b9dbf; --sub-on: #7cf0cd; --sub-on-bg: rgb(61 219 176 / 0.12); --sub-rail: rgb(140 166 222 / 0.24);
   --md-orange-t: #3a2a1a; --md-orange-l: #8a5522; --md-warn-ink: #f6c89c;
 }
 
@@ -63,9 +60,9 @@ html[data-theme="dark"] :is(.md-app, .md-ui) {
 .md-muted { color: var(--md-grey); font-size: 14px; }
 .md-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The main menu, in emerald: a thin bar of icons that slides open into the full menu. The icons never move; only the words and the
+/* Sidebar: a thin bar of icons that slides open into the full menu. The icons never move; only the words and the
    pills behind them come and go. */
-.md-side { --ink: #ffffff; --mint: #3ddbb0; --md-panel: #0a4f44; position: fixed; inset: 0 auto 0 var(--md-shift); z-index: 21; width: var(--md-bar-w); border-right: 1px solid rgb(110 231 197 / 0.2); background: radial-gradient(260px 300px at 30% 102%, rgb(61 219 176 / 0.34), transparent 72%), linear-gradient(185deg, #11584c, #0a3f3a 38%, #072c2e); color: #ffffff; }
+.md-side { --ink: #ffffff; --mint: #3ddbb0; --md-panel: #0a4f44; position: fixed; inset: 0 auto 0 var(--md-shift); z-index: 21; width: var(--md-bar-w); background: var(--md-side); color: #ffffff; }
 html[data-admin-menu="open"] .md-side { width: var(--md-side-w); }
 .md-side-in { height: 100%; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 16px; }
 .md-words { opacity: 0; white-space: nowrap; }
@@ -75,24 +72,24 @@ html[data-admin-menu="open"] .md-words { opacity: 1; }
 .md-brand .md-words { display: flex; align-items: center; gap: 9px; }
 .md-brand b { font-size: 24px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
 .md-brand small { font-size: 12px; font-weight: 500; color: #ddf3ec; border: 1px solid #5fa597; padding: 2px 8px; border-radius: 6px; }
-.md-side-body { flex: 1; display: flex; flex-direction: column; padding-top: 16px; border-top: 1px solid rgb(110 231 197 / 0.22); }
+.md-side-body { flex: 1; display: flex; flex-direction: column; padding-top: 16px; border-top: 1px solid #3e8577; }
 .md-nav { display: grid; gap: 7px; }
-/* Every button is a square on the thin bar, which slides out to the right when the menu opens. */
-.md-side-toggle, .md-nav a { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 13px; width: 44px; height: 44px; padding-left: 12.5px; border-radius: 12px; background: none; color: #d3e9e3; font-weight: 500; font-size: 15px; text-align: left; }
+/* Every button is a pill: a circle on the thin bar, which slides out to the right when the menu opens. */
+.md-side-toggle, .md-nav a { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 13px; width: 44px; height: 44px; padding-left: 12.5px; border-radius: 22px; background: var(--md-panel); color: #ffffff; font-weight: 500; font-size: 15px; text-align: left; }
 html[data-admin-menu="open"] :is(.md-side-toggle, .md-nav a) { width: calc(var(--md-side-w) - 32px); }
-.md-side-toggle { padding-block: 0; background: none; box-shadow: inset 0 0 0 1px rgb(110 231 197 / 0.3); }
+.md-side-toggle { padding-block: 0; background: none; box-shadow: inset 0 0 0 1px #3e8577; }
 html[data-admin-menu="open"] .md-side-toggle .md-i { transform: rotate(180deg); }
-/* Pointing at a button in either menu warms it to orange. The page you are on keeps its own colour. */
+/* Pointing at a button in either menu turns it the brand orange. The page you are on keeps its own colour. */
 @media (hover: hover) {
-  .md-side .md-side-toggle:hover:not(:disabled), .md-side .md-nav a:hover:not([data-on], [aria-current]) { background: rgb(245 137 42 / 0.2); color: #ffc894; box-shadow: inset 0 0 0 1px rgb(245 137 42 / 0.5); }
-  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]) { background: color-mix(in srgb, var(--md-orange) 14%, transparent); color: var(--md-warn-ink); }
+  .md-side .md-side-toggle:hover:not(:disabled), .md-side .md-nav a:hover:not([data-on], [aria-current]) { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; box-shadow: 0 6px 18px rgb(245 137 42 / 0.3); }
+  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]) { background: var(--md-orange-g); color: var(--md-on-orange); }
+  .md-app .md-sub-list :is(a, button):hover:not([aria-current]) .md-i { opacity: 1; }
+  .md-app .md-sub-list button:hover:not([aria-current]) .wa-badge { background: #ffffff; color: var(--md-on-orange); }
 }
-/* The page you are on: lit from the left, with a mint edge. */
-.md-nav a[data-on] { background: linear-gradient(90deg, rgb(61 219 176 / 0.42), rgb(61 219 176 / 0.14)); color: #ffffff; font-weight: 600; box-shadow: inset 3px 0 0 var(--md-mint), inset 0 0 0 1px rgb(110 231 197 / 0.28), 0 6px 20px rgb(61 219 176 / 0.16); }
-.md-nav a[data-on] > .md-i { color: #7cf0cd; }
+.md-nav a[data-on] { background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; }
 .md-side .md-nav a[data-on]:focus-visible { outline-color: #ffffff; }
 /* On the thin bar the count sits on the icon; with the menu open it moves to the end of the pill. */
-.md-count { position: absolute; top: -3px; left: 27px; min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--md-mint); color: var(--md-on-mint); font-size: 12px; line-height: 20px; font-weight: 700; text-align: center; }
+.md-count { position: absolute; top: -3px; left: 27px; min-width: 20px; padding: 0 5px; border-radius: 999px; background: #ffffff; color: #0a463c; font-size: 12px; line-height: 20px; font-weight: 700; text-align: center; }
 html[data-admin-menu="open"] .md-count { top: 12px; left: calc(var(--md-side-w) - 72px); }
 .md-side-foot { margin-top: auto; padding-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .md-gh { display: flex; align-items: center; gap: 12px; padding-left: 18px; color: #cdebe2; font-size: 13px; }
@@ -109,10 +106,10 @@ html[data-admin-menu="open"] .md-slots > :not(.md-slots-mini) { opacity: 1; }
 .md-slots-head span, .md-slots-foot { color: #cdebe2; font-size: 13px; }
 .md-segs { top: 29px; display: grid; gap: 4px; }
 .md-slots-foot { top: 42px; }
-.md-segs i { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgb(110 231 197 / 0.24); }
+.md-segs i { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #3e8577; }
 .md-segs [data-on="awake"] { background: var(--md-mint); }
 .md-segs [data-on="used"] { background: #cdebe2; }
-.md-me { display: flex; align-items: center; gap: 12px; padding: 14px 0 0 4px; border-top: 1px solid rgb(110 231 197 / 0.22); color: #ffffff; font-weight: 400; }
+.md-me { display: flex; align-items: center; gap: 12px; padding: 14px 0 0 4px; border-top: 1px solid #3e8577; color: #ffffff; font-weight: 400; }
 .md-me:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .md-me b { font-weight: 600; font-size: 15px; }
 .md-me small { display: block; color: #cdebe2; font-size: 13px; }
@@ -120,9 +117,9 @@ html[data-admin-menu="open"] .md-slots > :not(.md-slots-mini) { opacity: 1; }
 .md-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; font-size: 14px; }
 .md-scrim { display: none; }
 /* The pill that slides out of an icon, over the page, while the bar is thin. */
-.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 11.5px; border-radius: 12px; border: 1px solid rgb(245 137 42 / 0.6); background: #2c2116; color: #ffc894; box-shadow: 0 10px 26px rgb(0 0 0 / 0.35); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.md-side-pill[data-on] { border-color: rgb(110 231 197 / 0.5); background: #0d4a41; color: #ffffff; }
-@keyframes md-pill-out { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 12px); } to { clip-path: inset(0 0 0 0 round 12px); } }
+.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: var(--md-orange-g); color: var(--md-on-orange); box-shadow: 0 10px 26px rgb(0 0 0 / 0.35); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.md-side-pill[data-on] { background: var(--md-mint); color: var(--md-on-mint); }
+@keyframes md-pill-out { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
 /* It slides when someone uses it, not when a page loads with the menu already open. The pills go one after another from
    the top, and back together. */
 html[data-admin-menu-slides] .md-side { transition: width var(--md-slide), left var(--md-slide); }
@@ -166,6 +163,8 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 /* Top bar */
 .md-col { position: relative; min-width: 0; min-height: 100vh; margin-left: calc(var(--md-shift) + var(--md-bar-w)); }
 @media (min-width: 1101px) { html[data-admin-menu="open"] .md-col { margin-left: calc(var(--md-shift) + var(--md-side-w)); } }
+/* The curve where the page meets the menu. */
+.md-col::before { content: ""; position: absolute; top: 0; left: 0; z-index: 21; width: 32px; height: 32px; background: radial-gradient(circle at 100% 100%, transparent 31.5px, var(--md-side) 32px); pointer-events: none; }
 /* The top bar carries on behind the menu to the left edge of the screen. */
 .md-top::before { content: ""; position: absolute; top: 0; right: 100%; bottom: -1px; width: 100vw; border-bottom: inherit; background: inherit; pointer-events: none; }
 .md-phone-menu { display: none; }
@@ -349,7 +348,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 @media (max-width: 700px) {
   /* Phones: no thin bar, so the page keeps its full width. */
   .md-col { margin-left: 0; }
-  .md-top::before { display: none; }
+  .md-col::before, .md-top::before { display: none; }
   .md-side { z-index: 50; width: var(--md-side-w); transform: translateX(-100%); visibility: hidden; }
   html[data-admin-menu="open"] .md-side { transform: none; visibility: visible; }
   html[data-admin-menu-slides] .md-side { transition: transform var(--md-slide), visibility 0s 340ms; }
@@ -420,9 +419,8 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 @media (max-width: 760px) {
 }
 
-/* Content and Payments have a menu of their own: a panel that slides out of the admin menu, part of the 1160px. It is a
-   second level, so it looks like one: navy beside the emerald menu, with a heading, smaller plain rows and a rail down
-   the side that lights up next to the section you are on. */
+/* Content and Payments have a menu of their own: a green panel that slides out of the admin menu, and the page tucks in
+   under its curve. The panel is part of the 1160px. */
 .md-app { --md-sub: 248px; }
 .md-col:has(> .md-sub-layout) { display: flex; flex-direction: column; }
 .md-col > .md-sub-layout { flex: 1; }
@@ -442,26 +440,27 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 @media (min-width: 761px) {
   .md-app[data-sub="closed"] { --md-sub: 0px; }
   .md-app .md-sub-layout { grid-template-columns: var(--md-sub) minmax(0, 1fr); overflow-x: clip; transition: grid-template-columns 420ms cubic-bezier(0.22, 0.8, 0.25, 1); }
-  .md-app .md-sub-nav { width: 248px; border-right: 1px solid var(--sub-edge); border-radius: 0 40px 0 0; background: var(--sub-bg); color: var(--sub-ink); animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
+  .md-app .md-sub-nav { width: 248px; border-radius: 0 64px 0 0; background: #0e5f52; color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
   .md-app[data-sub="closed"] .md-sub-nav { transform: translateX(-100%); visibility: hidden; animation: none; transition-delay: 0s, 420ms; }
   .md-app .md-sub-select { display: none; }
   /* It stays in view while a long page scrolls. */
-  .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 20px 16px 26px 22px; overflow-y: auto; scrollbar-width: none; }
+  .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 26px 16px 26px 12px; overflow-y: auto; scrollbar-width: none; }
   .md-app .md-sub-list > div { display: block; }
-  .md-app .md-sub-list > div > div { display: grid; border-left: 2px solid var(--sub-rail); }
-  .md-app .md-sub-list p { margin: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 8px; color: var(--sub-head); font-size: 13px; font-weight: 600; line-height: 1.5; }
-  .md-app .md-sub-list > div + div { margin-top: 12px; }
-  .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 10px; position: relative; width: 100%; min-height: 38px; padding: 0 10px 0 14px; border-radius: 0 9px 9px 0; color: var(--sub-ink); font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
+  .md-app .md-sub-list > div > div { display: grid; gap: 2px; }
+  .md-app .md-sub-list > div:first-child:not(:last-child) > p { display: none; }
+  .md-app .md-sub-list p { margin: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0 6px 14px; color: #cdebe2; font-size: 14px; line-height: 1.5; }
+  .md-app .md-sub-list p::after { content: ""; flex: 1; height: 1px; background: #3e8577; }
+  .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 14px; border-radius: 21px; color: #ffffff; font-size: 15px; white-space: nowrap; text-decoration: none; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
   .md-app[data-sub="closed"] .md-sub-list :is(a, button) { animation: none; }
-  .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 16px; height: 16px; opacity: 0.75; }
-  .md-app .md-sub-list :is(a, button)[aria-current] { background: var(--sub-on-bg); color: var(--sub-on); font-weight: 600; box-shadow: -2px 0 0 var(--md-mint); }
-  .md-app .md-sub-list [aria-current] .md-i { opacity: 1; }
-  .md-app .md-sub-list :is(a, button):focus-visible { outline: 3px solid var(--md-link); outline-offset: -3px; }
+  .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 18px; height: 18px; }
+  .md-app .md-sub-list :is(a, button)[aria-current] { background: #ffffff; color: #0b3d34; }
+  .md-app .md-sub-list :is(a, button):focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
+  .md-app .md-sub-list :is(a, button)[aria-current]:focus-visible { outline-color: #0b3d34; }
   .md-app .md-sub-list .wa-badge { margin-left: auto; background: var(--md-mint); color: var(--md-on-mint); font-size: 13px; line-height: 20px; }
 }
 @media (min-width: 761px) and (max-height: 800px) {
   .md-app .md-sub-list { padding-block: 16px; }
-  .md-app .md-sub-list :is(a, button) { min-height: 34px; }
+  .md-app .md-sub-list :is(a, button) { min-height: 38px; }
 }
 @keyframes wa-sub-in { from { transform: translateX(-100%); } }
 @keyframes wa-row-in { from { transform: translateX(-60px); opacity: 0; } }
@@ -473,11 +472,11 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-app .md-sub-page { padding: 16px 16px 32px; }
 }
 /* On phones they open under Content or Payments, inside the admin menu. */
-.md-nav-sub { display: grid; margin: 4px 0 6px 22px; border-left: 2px solid rgb(110 231 197 / 0.25); }
-html[data-admin-menu="open"] .md-nav .md-nav-sub a { width: 100%; height: 42px; gap: 10px; padding-left: 12px; border-radius: 0 9px 9px 0; color: #b9d6cf; font-size: 14px; font-weight: 500; white-space: nowrap; transition: none; animation: wa-row-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.md-nav-sub { display: grid; gap: 2px; padding: 6px 0 4px 12px; }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a { width: 100%; height: 42px; gap: 10px; padding-left: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: none; animation: wa-row-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
 .md-nav .md-nav-sub a { background: none; }
-html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: rgb(61 219 176 / 0.14); color: #7cf0cd; box-shadow: -2px 0 0 var(--md-mint); }
-.md-nav-sub .md-i { width: 16px; height: 16px; }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: #ffffff; color: #0b3d34; }
+.md-nav-sub .md-i { width: 18px; height: 18px; }
 
 /* Picking a section: only the page beside the panel slides, inside its own box, over the one before it. */
 html[data-admin-section] .md-sub-page { view-transition-name: admin-section; }
