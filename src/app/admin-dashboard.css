@@ -14,7 +14,8 @@ html:not([data-theme="dark"]):has(.md-app) {
   --md-orange-t: color-mix(in srgb, #f5892a 15%, #ffffff); --md-orange-l: color-mix(in srgb, #f5892a 50%, #ffffff);
   --md-warn-ink: #2b1300;
 }
-.md-app { --md-bar-w: 76px; --md-side-w: 244px; --md-slide: 340ms cubic-bezier(0.2, 0.8, 0.2, 1); min-height: 100vh; overflow-x: clip; background: var(--md-side); }
+/* --md-gutter: the space beside each page, its top bar and its tabs, so their content is 1160px wide like the website's. */
+.md-app { --md-bar-w: 76px; --md-gutter: max(18px, (100% - 1160px) / 2); --md-side-w: 244px; --md-slide: 340ms cubic-bezier(0.2, 0.8, 0.2, 1); min-height: 100vh; overflow-x: clip; background: var(--md-side); }
 .board-content .adm-tabs-nav { justify-content: flex-start; gap: 1.1rem; }
 html[data-theme="dark"] :is(.md-app, .md-ui) {
   --md-page: #020618; --md-card: #0f172b; --md-line: #24324a; --md-grey: #a8b5c7; --md-rest: #475569;
@@ -133,7 +134,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-phone-menu { display: none; }
 .md-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .md-title-row .md-pill { padding-block: 2px; }
-.md-top { position: relative; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: var(--md-card); border-bottom: 1px solid var(--md-line); }
+.md-top { position: relative; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px var(--md-gutter); background: var(--md-card); border-bottom: 1px solid var(--md-line); }
 .md-top-t { margin-right: auto; min-width: 0; }
 .md-top h1, .md-top .md-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--md-ink); margin: 0; }
 .md-top-t p { color: var(--md-grey); margin-top: 2px; }
@@ -158,9 +159,8 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-top-me .md-i { width: 16px; height: 16px; }
 
 /* Existing admin pages inside the frame */
-.md-col > .md-legacy { width: auto; max-width: 1240px; margin: 0 auto; padding: 24px 28px 40px; }
-.md-col > .credit-banner { width: auto; max-width: 1184px; margin: 20px 28px 0; }
-@media (min-width: 1488px) { .md-col > .credit-banner { margin-inline: auto; } }
+.md-col > .md-legacy { width: auto; max-width: none; margin: 0; padding: 24px var(--md-gutter) 40px; }
+.md-col > .credit-banner { width: auto; max-width: none; margin: 20px var(--md-gutter) 0; }
 .md-legacy h1:is(.title-in-header, .md-dup-title) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .md-legacy .page-head-inline { display: contents; }
 .md-legacy .board-welcome:has(.title-in-header) .lede { margin-top: 0; }
@@ -170,7 +170,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-legacy .md-find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
 
 /* Dashboard */
-.md-main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 40px; }
+.md-main { padding: 24px var(--md-gutter) 40px; }
 .md-dash, .md-grid { display: grid; gap: 20px; }
 .md-dash > *, .md-grid > * { min-width: 0; }
 .md-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -455,10 +455,10 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 .md-col > .md-legacy:has(> .wa) { max-width: none; padding: 0; }
 .md-legacy > .wa { gap: 0; }
 .md-legacy .wa-head > div > p, .md-legacy .wa-who { display: none; }
-.md-legacy .wa-problem, .md-legacy .wa-loading { margin: 24px 28px; }
+.md-legacy .wa-problem, .md-legacy .wa-loading { margin: 24px var(--md-gutter); }
 .md-legacy .wa-layout { gap: 0; }
-.md-legacy .wa-nav { padding: 10px 28px 12px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
-.md-legacy .wa-main { width: 100%; max-width: 1440px; padding: 24px 28px 40px; }
+.md-legacy .wa-nav { padding: 10px var(--md-gutter) 12px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
+.md-legacy .wa-main { width: 100%; padding: 24px var(--md-gutter) 40px; }
 @media (max-width: 760px) {
   .md-legacy .wa-problem, .md-legacy .wa-loading { margin: 16px; }
   .md-legacy .wa-nav { padding: 12px 16px; }
