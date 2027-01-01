@@ -446,6 +446,8 @@ accountsAdminRouter.get(
       ...adminDashboardOf(state, overview.environments, {
         ...base,
         includeTest,
+        costPerHour: overview.costPerHour,
+        currency: overview.currency,
         lastBackup: backups.find((item) => !item.beforeRestore)?.takenAt ?? null,
         isDemo,
       }),

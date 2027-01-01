@@ -39,6 +39,11 @@ const ICONS = {
   x: <path d="M6 6l12 12M18 6 6 18" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   file: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
+  layers: <path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5" />,
+  play: <path d="M7 4.5v15l12-7.5z" />,
+  build: <path d="M14 6.5 17.5 3l3.5 3.5L17.5 10zM15.5 8.5 4 20M9 4l3 3M4 9l3 3" />,
+  open: <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" />,
+  pull: <><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3M14.5 3.5 12 6l2.5 2.5" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></>,
   box: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
   case: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
@@ -187,7 +192,7 @@ function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: ()
   }, [ref, open, close]);
 }
 
-function Search({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) {
+function Search({ inputRef, onCommands }: { inputRef: RefObject<HTMLInputElement | null>; onCommands: () => void }) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<SearchItem[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -230,6 +235,7 @@ function Search({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) 
           setOpen(true);
         }}
       />
+      <button type="button" className="md-keys" aria-label="Quick commands, Ctrl K" title="Quick commands" onClick={onCommands}>Ctrl K</button>
       {open && words.length ? (
         <div className="md-pop">
           {hits.map((hit, i) => (
@@ -446,9 +452,6 @@ export function AdminFrame({
   }, [sideOpen, closeSide]);
   useDismiss(menuRef, menuOpen, closeMenu);
   const current = SECTIONS.find((item) => item.id === section)!;
-  // Set in the browser, so the date is the viewer's own.
-  const [today, setToday] = useState("");
-  useEffect(() => setToday(longDate(Date.now())), [nav]);
 
   useEffect(() => {
     if (ownNav) return;
@@ -572,27 +575,21 @@ export function AdminFrame({
         ) : null}
         <div className="md-scrim" aria-hidden="true" onClick={closeSide} />
         <div className="md-col">
-          <header className="md-top md-ui">
+          <header className="md-top md-ui" data-home={ownNav ? "1" : undefined}>
             <button ref={phoneMenu} type="button" className="md-phone-menu" aria-expanded={sideOpen} aria-controls="md-side" onClick={() => toggleSide(true)}>
               <AdminIcon name="menu" />
               Menu
             </button>
-            <div className="md-top-t">
-              {ownNav ? (
-                <>
-                  <h1>Welcome back, Admin</h1>
-                  <p className="md-top-date">{today || "\u00a0"}</p>
-                </>
-              ) : (
-                <>
-                  <div className="md-title-row">
-                    <p className="md-title">{title ?? current.label}</p>
-                    {!title && current.badge ? <span className="md-pill">{current.badge}</span> : null}
-                  </div>
-                  {(sub ?? current.sub) ? <p>{sub ?? current.sub}</p> : null}
-                </>
-              )}
-            </div>
+            {/* The dashboard has its greeting in the page, so there the search box comes first. */}
+            {ownNav ? null : (
+              <div className="md-top-t">
+                <div className="md-title-row">
+                  <p className="md-title">{title ?? current.label}</p>
+                  {!title && current.badge ? <span className="md-pill">{current.badge}</span> : null}
+                </div>
+                {(sub ?? current.sub) ? <p>{sub ?? current.sub}</p> : null}
+              </div>
+            )}
             {pageSearch ? (
               <form className="md-search" role="search" onSubmit={(event) => event.preventDefault()}>
                 <AdminIcon name="search" />
@@ -606,8 +603,9 @@ export function AdminFrame({
                 />
               </form>
             ) : (
-              <Search inputRef={searchRef} />
+              <Search inputRef={searchRef} onCommands={onCommands} />
             )}
+            {githubConnected ? <span className="md-gh-chip"><AdminIcon name="pull" />GitHub connected</span> : null}
             <a className="md-icon-btn" href={ownNav ? "#attention" : "/admin#attention"} aria-label={`Notifications: ${waiting} waiting`}>
               <AdminIcon name="bell" />
               {waiting > 0 ? <span className="md-dot" /> : null}
