@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import type { AdminNav, SearchItem } from "@/lib/admin-dashboard";
 
-/** The admin area's frame: a green sidebar that slides in from the Dashboard button, and a top bar with search, notifications and the account menu. */
+/** The admin area's frame: a thin bar of icons that slides open into the full menu, and a top bar with search, notifications and the account menu. */
 
 const ICONS = {
   home: <path d="M3 11 12 3l9 8M5 9.5V20h14V9.5M10 20v-6h4v6" />,
@@ -24,7 +24,6 @@ const ICONS = {
   bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0" />,
   chev: <path d="m6 9 6 6 6-6" />,
   next: <path d="m9 6 6 6-6 6" />,
-  back: <path d="m15 6-6 6 6 6" />,
   download: <path d="M12 4v11m-5-5 5 5 5-5M4 20h16" />,
   refresh: <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
@@ -62,19 +61,21 @@ const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIcon
   { id: "settings", label: "Settings", href: "/admin?tab=settings", icon: "sliders", sub: "Setup, security and backups" },
 ];
 
-/** Below this width the sidebar slides over the page instead of moving it (the same width as in admin-dashboard.css). */
+/** Up to this width the open menu slides over the page instead of moving it (the same width as in admin-dashboard.css). */
 const SIDE_COVERS = "(max-width: 1100px)";
+/** Phones have no thin bar: a Menu button in the top bar opens the menu. */
+const NO_BAR = "(max-width: 700px)";
 const SIDE_KEY = "mayfly-admin-menu";
 const SIDE_EVENT = "mayfly:admin-menu";
 
-/** Whether the sidebar is out lives on <html>, where the script in layout.tsx puts it before the first paint. */
+/** Whether the menu is open lives on <html>, where the script in layout.tsx puts it before the first paint. */
 const sideIsOpen = () => document.documentElement.dataset.adminMenu === "open";
 function showSide(open: boolean) {
   if (open) document.documentElement.dataset.adminMenu = "open";
   else delete document.documentElement.dataset.adminMenu;
   window.dispatchEvent(new Event(SIDE_EVENT));
 }
-/** Opens or closes the sidebar, and keeps it that way on the next pages. Where it covers the page, it isn't kept. */
+/** Opens or closes the menu, and keeps it that way on the next pages. Where it covers the page, it isn't kept. */
 function setSide(open: boolean) {
   if (!window.matchMedia(SIDE_COVERS).matches) {
     try {
@@ -216,7 +217,11 @@ function Slots({ slots }: { slots: AdminNav["slots"] | undefined }) {
   // Many slots share one bar.
   const parts = total > 12 ? 1 : total;
   return (
-    <a className="md-slots" href="/admin?tab=previews">
+    <a className="md-slots" href="/admin?tab=previews" title={slots ? `Preview slots: ${used} of ${total} used, ${awake} awake` : undefined}>
+      <span className="md-slots-mini" aria-hidden="true">
+        {slots ? `${used}/${total}` : "–"}
+        <small>slots</small>
+      </span>
       <span className="md-slots-head">
         <strong>Preview slots</strong>
         <span>{slots ? `${used} of ${total} used` : "–"}</span>
@@ -280,15 +285,40 @@ export function AdminFrame({
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const sideToggle = useRef<HTMLButtonElement>(null);
-  const sideClose = useRef<HTMLButtonElement>(null);
+  const phoneMenu = useRef<HTMLButtonElement>(null);
+  // On the thin bar, pointing at an icon slides its pill out over the page, with its name.
+  const [pill, setPill] = useState<{ label: string; icon: AdminIconName; top: number } | null>(null);
+  const pillOf = (label: string, icon: AdminIconName) => {
+    const show = (target: HTMLElement) => {
+      if (!sideIsOpen() && !window.matchMedia(NO_BAR).matches) setPill({ label, icon, top: target.getBoundingClientRect().top });
+    };
+    const hide = () => setPill(null);
+    return {
+      onPointerEnter: (event: ReactPointerEvent<HTMLElement>) => event.pointerType === "mouse" && show(event.currentTarget),
+      onPointerLeave: hide,
+      onFocus: (event: FocusEvent<HTMLElement>) => event.currentTarget.matches(":focus-visible") && show(event.currentTarget),
+      onBlur: hide,
+    };
+  };
+  const toggleSide = (open: boolean) => {
+    setPill(null);
+    setSide(open);
+  };
   const closeSide = useCallback(() => {
     setSide(false);
-    sideToggle.current?.focus();
+    (window.matchMedia(NO_BAR).matches ? phoneMenu : sideToggle).current?.focus();
   }, []);
-  // Where the sidebar covers the page, focus moves into it and Escape puts it away. Beside the page, it stays until the button closes it.
+  // The page just clicked is lit at once, while it loads. If the person stays after all ("Leave site?"), it goes back.
+  const [going, setGoing] = useState<AdminSection | null>(null);
+  useEffect(() => {
+    if (!going) return;
+    const timer = window.setTimeout(() => setGoing(null), 8_000);
+    return () => window.clearTimeout(timer);
+  }, [going]);
+  // Where the menu covers the page, focus moves into it and Escape puts it away. Beside the page, it stays until the button closes it.
   useEffect(() => {
     if (!sideOpen || !window.matchMedia(SIDE_COVERS).matches) return;
-    sideClose.current?.focus();
+    sideToggle.current?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !document.querySelector("dialog[open]")) closeSide();
     };
@@ -330,24 +360,45 @@ export function AdminFrame({
       <div className="md-app">
         <aside className="md-side md-ui" id="md-side" aria-label="Admin menu">
           <div className="md-side-in">
-            <div className="md-brand-row">
-              <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
-                <MayflyMark />
+            <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
+              <MayflyMark />
+              <span className="md-words">
                 <b>mayfly</b>
-                <span>Admin</span>
-              </a>
-              <button ref={sideClose} type="button" className="md-side-close" aria-label="Close menu" onClick={closeSide}>
-                <AdminIcon name="x" />
-              </button>
-            </div>
+                <small>Admin</small>
+              </span>
+            </a>
+            <button
+              ref={sideToggle}
+              type="button"
+              className="md-side-toggle"
+              aria-expanded={sideOpen}
+              aria-controls="md-side"
+              aria-label={sideOpen ? "Close menu" : "Open menu"}
+              onClick={() => (sideOpen ? (setPill(null), closeSide()) : toggleSide(true))}
+              {...pillOf("Open menu", "next")}
+            >
+              <AdminIcon name="next" />
+              <span className="md-words">Close menu</span>
+            </button>
             <div className="md-side-body">
               <nav aria-label="Admin">
                 <ul className="md-nav">
-                  {SECTIONS.map((item) => (
+                  {SECTIONS.map((item, index) => (
                     <li key={item.id}>
-                      <a href={item.href} aria-current={item.id === section ? "page" : undefined}>
+                      <a
+                        href={item.href}
+                        aria-current={item.id === section ? "page" : undefined}
+                        data-on={item.id === (going ?? section) ? "1" : undefined}
+                        style={{ "--n": index + 1 } as CSSProperties}
+                        onClick={(event) => {
+                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                          setPill(null);
+                          setGoing(item.id);
+                        }}
+                        {...pillOf(item.label, item.icon)}
+                      >
                         <AdminIcon name={item.icon} />
-                        {item.label}
+                        <span className="md-words">{item.label}</span>
                         {item.id === "messages" && nav?.unread ? (
                           <span className="md-count">
                             {nav.unread}
@@ -360,11 +411,11 @@ export function AdminFrame({
                 </ul>
               </nav>
               <div className="md-side-foot">
-                {githubConnected ? <p className="md-gh">GitHub connected</p> : null}
+                {githubConnected ? <p className="md-gh" title="GitHub connected"><span className="md-words">GitHub connected</span></p> : null}
                 <Slots slots={nav?.slots} />
                 <a className="md-me" href="/admin?tab=settings#two-step">
                   <span className="md-avatar" aria-hidden="true">A</span>
-                  <span>
+                  <span className="md-words">
                     <b>Admin</b>
                     <small data-off={nav && !nav.twoStep ? "1" : undefined}>{nav ? `Two-step sign-in ${nav.twoStep ? "on" : "off"}` : "Signed in"}</small>
                   </span>
@@ -373,16 +424,18 @@ export function AdminFrame({
             </div>
           </div>
         </aside>
+        {pill ? (
+          <div key={pill.label} className="md-ui md-side-pill" style={{ top: pill.top }} aria-hidden="true">
+            <AdminIcon name={pill.icon} />
+            {pill.label}
+          </div>
+        ) : null}
         <div className="md-scrim" aria-hidden="true" onClick={closeSide} />
         <div className="md-col">
           <header className="md-top md-ui">
-            <a className="md-top-mark" href="/admin" aria-label="mayfly Admin, dashboard">
-              <MayflyMark />
-            </a>
-            <button ref={sideToggle} type="button" className="md-side-toggle" aria-expanded={sideOpen} aria-controls="md-side" onClick={() => setSide(!sideOpen)}>
+            <button ref={phoneMenu} type="button" className="md-phone-menu" aria-expanded={sideOpen} aria-controls="md-side" onClick={() => toggleSide(true)}>
               <AdminIcon name="menu" />
-              <AdminIcon name="back" />
-              Dashboard
+              Menu
             </button>
             <div className="md-top-t">
               {ownNav ? (

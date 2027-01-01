@@ -88,13 +88,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {`try{var t=localStorage.getItem("mayfly-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`}
         </Script>
         {/* The admin menu stays open from page to page. A plain script, since next/script can run after the first paint,
-            which would show the page without the menu for a moment. */}
+            which would show the page without the menu for a moment. Its second part lets a page slide in only when both
+            it and the page before it are in the admin menu (admin-dashboard.css). */}
         <script
           id="mayfly-admin-menu"
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("mayfly-admin-menu")==="open"&&!matchMedia("(max-width: 1100px)").matches)document.documentElement.dataset.adminMenu="open"}catch(e){}`,
+            __html: `try{if(localStorage.getItem("mayfly-admin-menu")==="open"&&!matchMedia("(max-width: 1100px)").matches)document.documentElement.dataset.adminMenu="open"}catch(e){}addEventListener("pageswap",function(e){if(!e.viewTransition)return;var to="";try{to=new URL(e.activation.entry.url).pathname}catch(x){}var links=document.querySelectorAll(".md-nav a");for(var i=0;i<links.length;i++)if(links[i].pathname===to)return;e.viewTransition.skipTransition()})`,
           }}
         />
         {/* Inside the Android app, mark the page before it paints so app screens never flash the website. */}
