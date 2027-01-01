@@ -27,8 +27,8 @@ html[data-theme="dark"]:has(.md-app) { --bg: #060d22; --surface: #132044; --pape
 /* The menu and the page's content stand side by side in the middle of the screen. The content is 1160px wide, like the
    website's, in an 1196px column: 18px on its left, and --md-right, which takes the space that is left over.
    --md-shift moves the menu in from the left edge. Opening it moves the icons only if there is no room on the right. */
-.md-app { --md-bar-w: 76px; --md-right: max(18px, 100% - 1178px); --md-shift: max(0px, (100% - 1272px) / 2); --md-side-w: 244px; --md-slide: 340ms cubic-bezier(0.2, 0.8, 0.2, 1); min-height: 100vh; overflow-x: clip; background: var(--md-scene); background-attachment: fixed; }
-@media (min-width: 1101px) { html[data-admin-menu="open"] .md-app { --md-shift: max(0px, min((100% - 1272px) / 2, 100% - 1440px)); } }
+.md-app { --md-bar-w: 64px; --md-right: max(18px, 100% - 1178px); --md-shift: max(0px, (100% - 1260px) / 2); --md-side-w: 212px; --md-slide: 340ms cubic-bezier(0.2, 0.8, 0.2, 1); min-height: 100vh; overflow-x: clip; background: var(--md-scene); background-attachment: fixed; }
+@media (min-width: 1101px) { html[data-admin-menu="open"] .md-app { --md-shift: max(0px, min((100% - 1260px) / 2, 100% - 1408px)); } }
 .board-content .adm-tabs-nav { justify-content: flex-start; gap: 1.1rem; }
 html[data-theme="dark"] :is(.md-app, .md-ui) {
   --md-page: #060d22; --md-card: #0f1b3b; --md-line: #26365f; --md-grey: #acb9d3; --md-rest: #4a5d8c;
@@ -64,19 +64,19 @@ html[data-theme="dark"] :is(.md-app, .md-ui) {
    pills behind them come and go. */
 .md-side { --ink: #ffffff; --mint: #3ddbb0; --md-panel: #0a4f44; position: fixed; inset: 0 auto 0 var(--md-shift); z-index: 21; width: var(--md-bar-w); background: var(--md-side); color: #ffffff; }
 html[data-admin-menu="open"] .md-side { width: var(--md-side-w); }
-.md-side-in { height: 100%; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 16px; }
+.md-side-in { height: 100%; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 16px; padding: 18px 10px 16px; }
 .md-words { opacity: 0; white-space: nowrap; }
 html[data-admin-menu="open"] .md-words { opacity: 1; }
 .md-brand { display: flex; align-items: center; gap: 11px; flex: none; min-height: 44px; padding-left: 5px; color: #ffffff; }
 .md-brand svg { width: 34px; height: 34px; flex: none; }
 .md-brand .md-words { display: flex; align-items: center; gap: 9px; }
-.md-brand b { font-size: 24px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+.md-brand b { font-size: 22px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
 .md-brand small { font-size: 12px; font-weight: 500; color: #ddf3ec; border: 1px solid #5fa597; padding: 2px 8px; border-radius: 6px; }
 .md-side-body { flex: 1; display: flex; flex-direction: column; padding-top: 16px; border-top: 1px solid #3e8577; }
 .md-nav { display: grid; gap: 7px; }
 /* Every button is a pill: a circle on the thin bar, which slides out to the right when the menu opens. */
 .md-side-toggle, .md-nav a { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 13px; width: 44px; height: 44px; padding-left: 12.5px; border-radius: 22px; background: var(--md-panel); color: #ffffff; font-weight: 500; font-size: 15px; text-align: left; }
-html[data-admin-menu="open"] :is(.md-side-toggle, .md-nav a) { width: calc(var(--md-side-w) - 32px); }
+html[data-admin-menu="open"] :is(.md-side-toggle, .md-nav a) { width: calc(var(--md-side-w) - 20px); }
 .md-side-toggle { padding-block: 0; background: none; box-shadow: inset 0 0 0 1px #3e8577; }
 html[data-admin-menu="open"] .md-side-toggle .md-i { transform: rotate(180deg); }
 /* Pointing at a button in either menu turns it the brand orange. The page you are on keeps its own colour. */
@@ -89,7 +89,7 @@ html[data-admin-menu="open"] .md-side-toggle .md-i { transform: rotate(180deg); 
 .md-side .md-nav a[data-on]:focus-visible { outline-color: #ffffff; }
 /* On the thin bar the count sits on the icon; with the menu open it moves to the end of the pill. */
 .md-count { position: absolute; top: -3px; left: 27px; min-width: 20px; padding: 0 5px; border-radius: 999px; background: #ffffff; color: #0a463c; font-size: 12px; line-height: 20px; font-weight: 700; text-align: center; }
-html[data-admin-menu="open"] .md-count { top: 12px; left: calc(var(--md-side-w) - 72px); }
+html[data-admin-menu="open"] .md-count { top: 12px; left: calc(var(--md-side-w) - 60px); }
 .md-side-foot { margin-top: auto; padding-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .md-gh { display: flex; align-items: center; gap: 12px; padding-left: 18px; color: #cdebe2; font-size: 13px; }
 .md-gh::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--md-mint); }
@@ -98,7 +98,7 @@ html[data-admin-menu="open"] .md-count { top: 12px; left: calc(var(--md-side-w) 
 .md-slots-mini { position: absolute; top: 8px; left: 0; width: 44px; text-align: center; font-size: 15px; line-height: 1.3; font-weight: 600; }
 .md-slots-mini small { display: block; color: #cdebe2; font-size: 12px; font-weight: 400; }
 html[data-admin-menu="open"] .md-slots-mini { visibility: hidden; }
-.md-slots > :not(.md-slots-mini) { position: absolute; left: 4px; width: calc(var(--md-side-w) - 40px); opacity: 0; white-space: nowrap; }
+.md-slots > :not(.md-slots-mini) { position: absolute; left: 4px; width: calc(var(--md-side-w) - 28px); opacity: 0; white-space: nowrap; }
 html[data-admin-menu="open"] .md-slots > :not(.md-slots-mini) { opacity: 1; }
 .md-slots-head { top: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .md-slots strong { font-weight: 600; }
@@ -152,9 +152,9 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 @keyframes md-page-in { from { transform: translateX(-100%); } to { transform: none; } }
 /* With the menu in from the edge, the new page shows only to its right. The cut stays still and the picture of the page
    moves inside it: one animated property, so the two can't drift apart. */
-@media (min-width: 1273px) {
-  html { --md-cut: calc((100vw - 1272px) / 2 + 38px); }
-  html[data-admin-menu="open"] { --md-cut: calc(max(0px, min((100vw - 1272px) / 2, 100vw - 1440px)) + 122px); }
+@media (min-width: 1261px) {
+  html { --md-cut: calc((100vw - 1260px) / 2 + 32px); }
+  html[data-admin-menu="open"] { --md-cut: calc(max(0px, min((100vw - 1260px) / 2, 100vw - 1408px)) + 106px); }
   ::view-transition-new(root) { box-shadow: none; clip-path: inset(0 0 0 var(--md-cut)); object-fit: none; animation-name: md-page-in-cut; }
 }
 @keyframes md-page-in-cut { from { object-position: -100vw 0; } to { object-position: 0 0; } }
@@ -348,6 +348,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
   /* Phones: no thin bar, so the page keeps its full width. */
   .md-col { margin-left: 0; }
   .md-col::before, .md-top::before { display: none; }
+  .md-app { --md-side-w: 244px; }
   .md-side { z-index: 50; width: var(--md-side-w); transform: translateX(-100%); visibility: hidden; }
   html[data-admin-menu="open"] .md-side { transform: none; visibility: visible; }
   html[data-admin-menu-slides] .md-side { transition: transform var(--md-slide), visibility 0s 340ms; }
@@ -420,7 +421,7 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 
 /* Content, Payments, Accounts, Messages and Settings have a menu of their own: a green panel that slides out of the admin menu, and the page tucks in
    under its curve. The panel is part of the 1160px. */
-.md-app { --md-sub: 248px; }
+.md-app { --md-sub: 212px; }
 .md-col:has(> .md-sub-layout) { display: flex; flex-direction: column; }
 .md-col > .md-sub-layout { flex: 1; }
 .md-sub-layout .adm-sublinks { display: none; }
@@ -442,11 +443,11 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-app[data-sub="closed"] { --md-sub: 0px; }
   .md-app .md-sub-layout { grid-template-columns: var(--md-sub) minmax(0, 1fr); overflow-x: clip; transition: grid-template-columns 420ms cubic-bezier(0.22, 0.8, 0.25, 1); }
   /* The second level: brand green running into navy beside the flat admin menu, with the section's name on top and smaller, quieter rows. */
-  .md-app .md-sub-nav { width: 248px; border-radius: 0 64px 0 0; background: radial-gradient(260px 200px at 100% 0%, rgb(61 219 176 / 0.22), transparent 70%), linear-gradient(168deg, #11705e 0%, #0c5449 30%, #0e3a55 68%, #14275a 100%), #14275a; background-size: 100% 100vh; background-repeat: no-repeat; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.1); color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
+  .md-app .md-sub-nav { width: 212px; border-radius: 0 64px 0 0; background: radial-gradient(260px 200px at 100% 0%, rgb(61 219 176 / 0.22), transparent 70%), linear-gradient(168deg, #11705e 0%, #0c5449 30%, #0e3a55 68%, #14275a 100%), #14275a; background-size: 100% 100vh; background-repeat: no-repeat; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.1); color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
   .md-app[data-sub="closed"] .md-sub-nav { transform: translateX(-100%); visibility: hidden; animation: none; transition-delay: 0s, 420ms; }
   .md-app .md-sub-select { display: none; }
   /* It stays in view while a long page scrolls. */
-  .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 22px 16px 26px; overflow-y: auto; scrollbar-width: none; }
+  .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 22px 10px 26px; overflow-y: auto; scrollbar-width: none; }
   .md-app .md-sub-list .md-sub-title { display: block; margin: 0; padding: 0 56px 12px 12px; color: #ffffff; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
   .md-app .md-sub-list > div { display: block; }
   .md-app .md-sub-list > div > div { display: grid; gap: 2px; }
