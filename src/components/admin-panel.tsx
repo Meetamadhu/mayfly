@@ -9,7 +9,7 @@ import { NewPreviewDialog } from "@/components/new-preview-dialog";
 import { PaymentsList } from "@/components/payments-page";
 import { failedBuilds, removedAfterFailure } from "@/lib/failed-builds";
 import { adminTabFrom, type AdminPageTab } from "@/lib/admin-tabs";
-import { usePaymentsPart } from "@/lib/payments-menu";
+import { useSectionPart } from "@/lib/section-menus";
 import { STANDARD_RATE } from "@/lib/plans";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
@@ -199,7 +199,9 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
   const [activityOpen, setActivityOpen] = useState(false);
   // Which Admin tab is open (from ?tab=, or an old #section link): each shows only its own sections.
   const [tab, setTab] = useState<AdminPageTab>(initialTab);
-  const paymentsPart = usePaymentsPart();
+  const paymentsPart = useSectionPart("payments");
+  const accountsPart = useSectionPart("accounts");
+  const settingsPart = useSectionPart("settings");
   const [find, setFind] = useState("");
   const [newOpen, setNewOpen] = useState(false);
   const [started, setStarted] = useState(0);
@@ -873,6 +875,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
           <a href="/pr-comments">PR comments</a>
           <a href="/cost">Cost and budget</a>
         </nav>
+        <div className="md-part" data-on={settingsPart === "setup-check" ? "1" : undefined}>
         <section className="panel config-check adm-setup" id="setup-check" aria-label="Setup check">
           <div className="adm-setup-head">
             <h2>Setup check</h2>
@@ -934,8 +937,9 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
             </div>
           ) : null}
         </section>
-        <TwoStepPanel />
-        <BackupsPanel />
+        </div>
+        <div className="md-part" data-on={settingsPart === "two-step" ? "1" : undefined}><TwoStepPanel /></div>
+        <div className="md-part" data-on={settingsPart === "backups" ? "1" : undefined}><BackupsPanel /></div>
           </>
         ) : null}
 
@@ -947,14 +951,14 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
               <a href="/admin?tab=money">Payments</a>
               <a href="/messages">Messages</a>
             </nav>
-            <AccountsPanel />
-            <AdminActivityPanel />
+            <div className="md-part" data-on={accountsPart !== "activity" ? "1" : undefined}><AccountsPanel /></div>
+            <div className="md-part" data-on={accountsPart === "activity" ? "1" : undefined}><AdminActivityPanel /></div>
           </>
         ) : null}
 
         {tab === "money" ? (
           <>
-            {/* The Android app shows all four, one under another. In the admin frame the Payments menu shows one at a time. */}
+            {/* The Android app shows all four, one under another. In the admin frame the menu beside the page shows one at a time. */}
             <nav className="adm-sublinks" aria-label="Payments">
               <a href="#revenue">Revenue</a>
               <a href="#pm-title">Recent payments</a>

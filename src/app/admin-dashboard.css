@@ -82,9 +82,8 @@ html[data-admin-menu="open"] .md-side-toggle .md-i { transform: rotate(180deg); 
 /* Pointing at a button in either menu turns it the brand orange. The page you are on keeps its own colour. */
 @media (hover: hover) {
   .md-side .md-side-toggle:hover:not(:disabled), .md-side .md-nav a:hover:not([data-on], [aria-current]) { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; box-shadow: 0 6px 18px rgb(245 137 42 / 0.3); }
-  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]) { background: var(--md-orange-g); color: var(--md-on-orange); }
-  .md-app .md-sub-list :is(a, button):hover:not([aria-current]) .md-i { opacity: 1; }
-  .md-app .md-sub-list button:hover:not([aria-current]) .wa-badge { background: #ffffff; color: var(--md-on-orange); }
+  /* In a page's own menu the section you are on is orange, so there pointing at another only warms it. */
+  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]), .md-side .md-nav .md-nav-sub a:hover:not([aria-current]) { background: #0a4f44; color: #ffc078; font-weight: inherit; box-shadow: none; }
 }
 .md-nav a[data-on] { background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; }
 .md-side .md-nav a[data-on]:focus-visible { outline-color: #ffffff; }
@@ -419,16 +418,17 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 @media (max-width: 760px) {
 }
 
-/* Content and Payments have a menu of their own: a green panel that slides out of the admin menu, and the page tucks in
+/* Content, Payments, Accounts, Messages and Settings have a menu of their own: a green panel that slides out of the admin menu, and the page tucks in
    under its curve. The panel is part of the 1160px. */
 .md-app { --md-sub: 248px; }
 .md-col:has(> .md-sub-layout) { display: flex; flex-direction: column; }
 .md-col > .md-sub-layout { flex: 1; }
 .md-sub-layout .adm-sublinks { display: none; }
-/* Payments shows one part at a time. Opening a link to a part leaves the page at the top. */
+/* A page with a menu shows one part at a time. Opening a link to a part leaves the page at the top. */
 .md-part { display: contents; }
 .md-sub-layout .md-part:not([data-on]) { display: none; }
-.md-sub-layout .md-legacy :is(#revenue, #pm-title, #promo-codes, #invoices) { scroll-margin-top: 100vh; }
+.md-sub-layout .md-legacy :is(#revenue, #pm-title, #promo-codes, #invoices, #accounts, #account-activity, #setup-check, #two-step, #backups) { scroll-margin-top: 100vh; }
+.md-sub-layout .ms-filters { display: none; }
 .md-col:has(> .md-legacy > .wa) { display: flex; flex-direction: column; }
 .md-col > .md-legacy:has(> .wa) { flex: 1; display: grid; max-width: none; padding: 0; }
 .md-legacy > .wa { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
@@ -453,9 +453,10 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 14px; border-radius: 21px; color: #ffffff; font-size: 15px; white-space: nowrap; text-decoration: none; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
   .md-app[data-sub="closed"] .md-sub-list :is(a, button) { animation: none; }
   .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 18px; height: 18px; }
-  .md-app .md-sub-list :is(a, button)[aria-current] { background: #ffffff; color: #0b3d34; }
+  .md-app .md-sub-list :is(a, button)[aria-current] { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; box-shadow: 0 6px 18px rgb(245 137 42 / 0.28); }
+  .md-app .md-sub-list [aria-current] .wa-badge { background: #ffffff; color: var(--md-on-orange); }
   .md-app .md-sub-list :is(a, button):focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
-  .md-app .md-sub-list :is(a, button)[aria-current]:focus-visible { outline-color: #0b3d34; }
+  .md-app .md-sub-list :is(a, button)[aria-current]:focus-visible { outline-color: var(--md-on-orange); }
   .md-app .md-sub-list .wa-badge { margin-left: auto; background: var(--md-mint); color: var(--md-on-mint); font-size: 13px; line-height: 20px; }
 }
 @media (min-width: 761px) and (max-height: 800px) {
@@ -471,11 +472,11 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-app .md-sub-nav { padding: 12px 16px; border-bottom: 1px solid var(--md-edge); background: var(--md-bar); }
   .md-app .md-sub-page { padding: 16px 16px 32px; }
 }
-/* On phones they open under Content or Payments, inside the admin menu. */
+/* On phones they open under their section, inside the admin menu. */
 .md-nav-sub { display: grid; gap: 2px; padding: 6px 0 4px 12px; }
 html[data-admin-menu="open"] .md-nav .md-nav-sub a { width: 100%; height: 42px; gap: 10px; padding-left: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: none; animation: wa-row-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
 .md-nav .md-nav-sub a { background: none; }
-html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: #ffffff; color: #0b3d34; }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; }
 .md-nav-sub .md-i { width: 18px; height: 18px; }
 
 /* Picking a section: only the page beside the panel slides, inside its own box, over the one before it. */

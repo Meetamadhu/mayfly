@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { MayflyMark } from "@/components/admin-header";
 import type { AdminNav, SearchItem } from "@/lib/admin-dashboard";
 import { CONTENT_MENU } from "@/lib/content-menu";
-import { PAYMENTS_MENU, showPaymentsPart, usePaymentsPart } from "@/lib/payments-menu";
+import { isPartOfThisPage, SECTION_MENUS, sectionPartFrom, showPart, useSectionPart, type MenuSection } from "@/lib/section-menus";
 import { slideSection } from "@/lib/section-slide";
 
 /** The admin area's frame: a thin bar of icons that slides open into the full menu, and a top bar with search, notifications and the account menu. */
@@ -89,7 +89,7 @@ const NO_BAR = "(max-width: 700px)";
 /** The sections that have a menu of their own. On phones it opens under the section, inside the admin menu. */
 const MENUS: Partial<Record<AdminSection, { id: string; label: string; icon: AdminIconName; href: string }[]>> = {
   content: CONTENT_MENU.map((item) => ({ ...item, href: `/admin/website#${item.id}` })),
-  payments: [...PAYMENTS_MENU],
+  ...SECTION_MENUS,
 };
 /** Up to this width those menus open inside the admin menu. Wider, they stand beside the page. */
 const SUB_INSIDE = "(max-width: 760px)";
@@ -283,33 +283,42 @@ function Slots({ slots }: { slots: AdminNav["slots"] | undefined }) {
   );
 }
 
-/** Opens a part of Payments: in place when this page holds it, otherwise as a page. True when it stayed on this page. */
-function openPayments(href: string) {
-  const to = new URL(href, window.location.href);
-  const here = to.pathname === "/admin" && window.location.pathname === "/admin" && new URLSearchParams(window.location.search).get("tab") === "money";
-  if (!here) return false;
-  if (to.hash !== window.location.hash) slideSection(() => showPaymentsPart(href));
+const hasMenu = (section: AdminSection): section is MenuSection => section in SECTION_MENUS;
+
+/** Shows a part of this page in place, sliding in. False when the link is to another page, so the browser opens it. */
+function openPart(href: string) {
+  if (!isPartOfThisPage(href)) return false;
+  const { pathname, search, hash } = new URL(href, window.location.href);
+  if (pathname + search + hash !== window.location.pathname + window.location.search + window.location.hash) slideSection(() => showPart(href));
   return true;
 }
 
-/** Payments' own menu, beside the page. Content draws its own (site-admin.tsx), since other editors use that page too. */
-function PaymentsNav() {
-  const part = usePaymentsPart();
-  const groups = [...new Set(PAYMENTS_MENU.map((item) => item.group))];
+/** What waits in each part, beside its name. */
+const sectionCounts = (nav: AdminNav | null): Record<string, number | undefined> => ({
+  "accounts low": nav?.low,
+  "accounts repositories": nav?.requests,
+  "messages unread": nav?.unread,
+});
+
+/** A section's own menu, beside the page. Content draws its own (site-admin.tsx), since other editors use that page too. */
+function SectionNav({ section, counts }: { section: MenuSection; counts: Record<string, number | undefined> }) {
+  const part = useSectionPart(section);
+  const items = SECTION_MENUS[section];
+  const groups = [...new Set(items.map((item) => item.group))];
   return (
-    <nav className="md-sub-nav" aria-label="Payments sections">
+    <nav className="md-sub-nav" aria-label={`${SECTIONS.find((item) => item.id === section)!.label} sections`}>
       <label className="wa-nav-select md-sub-select">
         <span className="md-sr">Section</span>
         <select
           value={part}
           onChange={(event) => {
-            const href = PAYMENTS_MENU.find((item) => item.id === event.target.value)!.href;
-            if (!openPayments(href)) window.location.assign(href);
+            const href = items.find((item) => item.id === event.target.value)!.href;
+            if (!openPart(href)) window.location.assign(href);
           }}
         >
           {groups.map((group) => (
             <optgroup key={group} label={group}>
-              {PAYMENTS_MENU.filter((item) => item.group === group).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              {items.filter((item) => item.group === group).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </optgroup>
           ))}
         </select>
@@ -319,21 +328,25 @@ function PaymentsNav() {
           <div key={group} role="group" aria-label={group}>
             <p aria-hidden="true">{group}</p>
             <div>
-              {PAYMENTS_MENU.filter((item) => item.group === group).map((item) => (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  aria-current={item.id === part ? "page" : undefined}
-                  style={{ "--n": PAYMENTS_MENU.indexOf(item) + 1 } as CSSProperties}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                    if (openPayments(item.href)) event.preventDefault();
-                  }}
-                >
-                  <AdminIcon name={item.icon} />
-                  {item.label}
-                </a>
-              ))}
+              {items.filter((item) => item.group === group).map((item) => {
+                const waiting = counts[`${section} ${item.id}`];
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    aria-current={item.id === part ? "page" : undefined}
+                    style={{ "--n": items.indexOf(item) + 1 } as CSSProperties}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      if (openPart(item.href)) event.preventDefault();
+                    }}
+                  >
+                    <AdminIcon name={item.icon} />
+                    {item.label}
+                    {waiting ? <span className="wa-badge">{waiting}</span> : null}
+                  </a>
+                );
+              })}
             </div>
           </div>
         ))}
@@ -411,9 +424,8 @@ export function AdminFrame({
     setSide(false);
     (window.matchMedia(NO_BAR).matches ? phoneMenu : sideToggle).current?.focus();
   }, []);
-  // Content and Payments have menus of their own. On their pages, clicking them again tucks that menu away or brings it back.
+  // Some sections have a menu of their own. On their pages, clicking them again tucks that menu away or brings it back.
   const [subOpen, setSubOpen] = useState(true);
-  const paymentsPart = usePaymentsPart();
   // On phones: which section's menu is open inside the admin menu.
   const [inside, setInside] = useState<AdminSection | null>(MENUS[section] ? section : null);
   const subInside = useMedia(SUB_INSIDE) && sideOpen;
@@ -432,7 +444,7 @@ export function AdminFrame({
     } else setSubOpen(!subOpen);
     return true;
   };
-  const partNow = () => (section === "payments" ? paymentsPart : window.location.hash.slice(1) || "home");
+  const partNow = () => (hasMenu(section) ? sectionPartFrom(section, window.location.pathname, window.location.search, window.location.hash) : window.location.hash.slice(1) || "home");
   // The page just clicked is lit at once, while it loads. If the person stays after all ("Leave site?"), it goes back.
   const [going, setGoing] = useState<AdminSection | null>(null);
   useEffect(() => {
@@ -538,7 +550,7 @@ export function AdminFrame({
                                 href={part.href}
                                 aria-current={item.id === section && partNow() === part.id ? "page" : undefined}
                                 onClick={(event) => {
-                                  if (item.id === "payments" && openPayments(part.href)) event.preventDefault();
+                                  if (item.id !== "content" && openPart(part.href)) event.preventDefault();
                                   if (item.id === section) closeSide();
                                 }}
                               >
@@ -663,9 +675,9 @@ export function AdminFrame({
             </div>
           </header>
           {banner}
-          {section === "payments" ? (
+          {hasMenu(section) ? (
             <div className="md-sub-layout">
-              <PaymentsNav />
+              <SectionNav section={section} counts={sectionCounts(nav)} />
               <main className="board-content md-legacy md-sub-page">{children}</main>
             </div>
           ) : (

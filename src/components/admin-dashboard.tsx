@@ -241,7 +241,7 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
     { tone: "n", icon: "card", n: data.low, title: "Low credit", text: "Accounts close to running out", href: "/admin?tab=people&accounts=low" },
     { tone: "m", icon: "mail", n: data.unread, title: "Unread messages", text: "Contact form and feedback", href: "/messages" },
     { tone: "o", icon: "alert", n: data.failed, title: "Failed builds", text: "Couldn't start, last 7 days", href: "/admin?tab=previews&show=failed" },
-    ...(data.requests > 0 ? [{ tone: "m" as const, icon: "key" as const, n: data.requests, title: data.requests === 1 ? "Repository request" : "Repository requests", text: "Waiting for your approval", href: "/admin?tab=people" }] : []),
+    ...(data.requests > 0 ? [{ tone: "m" as const, icon: "key" as const, n: data.requests, title: data.requests === 1 ? "Repository request" : "Repository requests", text: "Waiting for your approval", href: "/admin?tab=people#repositories" }] : []),
   ];
 
   return (
