@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { MayflyMark } from "@/components/admin-header";
 import type { AdminNav, SearchItem } from "@/lib/admin-dashboard";
 import { CONTENT_MENU } from "@/lib/content-menu";
+import { PAYMENTS_MENU, showPaymentsPart, usePaymentsPart } from "@/lib/payments-menu";
+import { slideSection } from "@/lib/section-slide";
 
 /** The admin area's frame: a thin bar of icons that slides open into the full menu, and a top bar with search, notifications and the account menu. */
 
@@ -36,6 +38,7 @@ const ICONS = {
   ok: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  file: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></>,
   box: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
   case: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
@@ -78,7 +81,12 @@ const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIcon
 const SIDE_COVERS = "(max-width: 1100px)";
 /** Phones have no thin bar: a Menu button in the top bar opens the menu. */
 const NO_BAR = "(max-width: 700px)";
-/** Up to this width Content's own menu opens inside the admin menu. Wider, it stands beside the page (site-admin.tsx). */
+/** The sections that have a menu of their own. On phones it opens under the section, inside the admin menu. */
+const MENUS: Partial<Record<AdminSection, { id: string; label: string; icon: AdminIconName; href: string }[]>> = {
+  content: CONTENT_MENU.map((item) => ({ ...item, href: `/admin/website#${item.id}` })),
+  payments: [...PAYMENTS_MENU],
+};
+/** Up to this width those menus open inside the admin menu. Wider, they stand beside the page. */
 const SUB_INSIDE = "(max-width: 760px)";
 const SIDE_KEY = "mayfly-admin-menu";
 const SIDE_EVENT = "mayfly:admin-menu";
@@ -269,6 +277,65 @@ function Slots({ slots }: { slots: AdminNav["slots"] | undefined }) {
   );
 }
 
+/** Opens a part of Payments: in place when this page holds it, otherwise as a page. True when it stayed on this page. */
+function openPayments(href: string) {
+  const to = new URL(href, window.location.href);
+  const here = to.pathname === "/admin" && window.location.pathname === "/admin" && new URLSearchParams(window.location.search).get("tab") === "money";
+  if (!here) return false;
+  if (to.hash !== window.location.hash) slideSection(() => showPaymentsPart(href));
+  return true;
+}
+
+/** Payments' own menu, beside the page. Content draws its own (site-admin.tsx), since other editors use that page too. */
+function PaymentsNav() {
+  const part = usePaymentsPart();
+  const groups = [...new Set(PAYMENTS_MENU.map((item) => item.group))];
+  return (
+    <nav className="md-sub-nav" aria-label="Payments sections">
+      <label className="wa-nav-select md-sub-select">
+        <span className="md-sr">Section</span>
+        <select
+          value={part}
+          onChange={(event) => {
+            const href = PAYMENTS_MENU.find((item) => item.id === event.target.value)!.href;
+            if (!openPayments(href)) window.location.assign(href);
+          }}
+        >
+          {groups.map((group) => (
+            <optgroup key={group} label={group}>
+              {PAYMENTS_MENU.filter((item) => item.group === group).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <div className="md-sub-list">
+        {groups.map((group) => (
+          <div key={group} role="group" aria-label={group}>
+            <p aria-hidden="true">{group}</p>
+            <div>
+              {PAYMENTS_MENU.filter((item) => item.group === group).map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  aria-current={item.id === part ? "page" : undefined}
+                  style={{ "--n": PAYMENTS_MENU.indexOf(item) + 1 } as CSSProperties}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    if (openPayments(item.href)) event.preventDefault();
+                  }}
+                >
+                  <AdminIcon name={item.icon} />
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function AdminFrame({
   section,
   title,
@@ -338,23 +405,28 @@ export function AdminFrame({
     setSide(false);
     (window.matchMedia(NO_BAR).matches ? phoneMenu : sideToggle).current?.focus();
   }, []);
-  // Content has a menu of its own. On its page, clicking Content tucks that menu away or brings it back.
-  const [subOpen, setSubOpen] = useState(section === "content");
+  // Content and Payments have menus of their own. On their pages, clicking them again tucks that menu away or brings it back.
+  const [subOpen, setSubOpen] = useState(true);
+  const paymentsPart = usePaymentsPart();
+  // On phones: which section's menu is open inside the admin menu.
+  const [inside, setInside] = useState<AdminSection | null>(MENUS[section] ? section : null);
   const subInside = useMedia(SUB_INSIDE) && sideOpen;
-  /** True when the click only moved Content's menu, so the page stays. */
-  const moveSub = () => {
-    if (subInside) setSubOpen(!subOpen);
-    else if (section !== "content") return false;
+  /** True when the click only moved such a menu, so the page stays. */
+  const moveSub = (id: AdminSection) => {
+    if (!MENUS[id]) return false;
+    if (subInside) setInside(inside === id ? null : id);
+    else if (id !== section) return false;
     else if (window.matchMedia(SUB_INSIDE).matches) {
-      setSubOpen(true);
+      setInside(id);
       toggleSide(true);
     } else if (sideOpen && window.matchMedia(SIDE_COVERS).matches) {
-      // The admin menu covers the page here: put it away to show Content's own.
+      // The admin menu covers the page here: put it away to show the page's own.
       setSubOpen(true);
       closeSide();
     } else setSubOpen(!subOpen);
     return true;
   };
+  const partNow = () => (section === "payments" ? paymentsPart : window.location.hash.slice(1) || "home");
   // The page just clicked is lit at once, while it loads. If the person stays after all ("Leave site?"), it goes back.
   const [going, setGoing] = useState<AdminSection | null>(null);
   useEffect(() => {
@@ -436,12 +508,12 @@ export function AdminFrame({
                         href={item.href}
                         aria-current={item.id === section ? "page" : undefined}
                         data-on={item.id === (going ?? section) ? "1" : undefined}
-                        aria-expanded={item.id === "content" && (subInside || section === "content") ? subOpen : undefined}
+                        aria-expanded={MENUS[item.id] && (subInside || item.id === section) ? (subInside ? inside === item.id : subOpen) : undefined}
                         style={{ "--n": index + 1 } as CSSProperties}
                         onClick={(event) => {
                           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                           setPill(null);
-                          if (item.id === "content" && moveSub()) event.preventDefault();
+                          if (moveSub(item.id)) event.preventDefault();
                           else setGoing(item.id);
                         }}
                         {...pillOf(item.label, item.icon)}
@@ -455,15 +527,16 @@ export function AdminFrame({
                           </span>
                         ) : null}
                       </a>
-                      {item.id === "content" && subInside && subOpen ? (
-                        <ul className="md-nav-sub" aria-label="Content sections">
-                          {CONTENT_MENU.map((part) => (
+                      {subInside && inside === item.id ? (
+                        <ul className="md-nav-sub" aria-label={`${item.label} sections`}>
+                          {MENUS[item.id]?.map((part) => (
                             <li key={part.id}>
                               <a
-                                href={`/admin/website#${part.id}`}
-                                aria-current={section === "content" && (window.location.hash.slice(1) || "home") === part.id ? "page" : undefined}
-                                onClick={() => {
-                                  if (section === "content") closeSide();
+                                href={part.href}
+                                aria-current={item.id === section && partNow() === part.id ? "page" : undefined}
+                                onClick={(event) => {
+                                  if (item.id === "payments" && openPayments(part.href)) event.preventDefault();
+                                  if (item.id === section) closeSide();
                                 }}
                               >
                                 <AdminIcon name={part.icon} />
@@ -492,7 +565,7 @@ export function AdminFrame({
           </div>
         </aside>
         {pill ? (
-          <div key={pill.label} className="md-ui md-side-pill" style={{ top: pill.top, left: pill.left }} aria-hidden="true">
+          <div key={pill.label} className="md-ui md-side-pill" data-on={pill.label === current.label ? "1" : undefined} style={{ top: pill.top, left: pill.left }} aria-hidden="true">
             <AdminIcon name={pill.icon} />
             {pill.label}
           </div>
@@ -592,7 +665,14 @@ export function AdminFrame({
             </div>
           </header>
           {banner}
-          <main className={ownNav ? "md-main" : "board-content md-legacy"}>{children}</main>
+          {section === "payments" ? (
+            <div className="md-sub-layout">
+              <PaymentsNav />
+              <main className="board-content md-legacy md-sub-page">{children}</main>
+            </div>
+          ) : (
+            <main className={ownNav ? "md-main" : "board-content md-legacy"}>{children}</main>
+          )}
         </div>
       </div>
       {extras}

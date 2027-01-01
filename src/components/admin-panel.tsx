@@ -9,6 +9,7 @@ import { NewPreviewDialog } from "@/components/new-preview-dialog";
 import { PaymentsList } from "@/components/payments-page";
 import { failedBuilds, removedAfterFailure } from "@/lib/failed-builds";
 import { adminTabFrom, type AdminPageTab } from "@/lib/admin-tabs";
+import { usePaymentsPart } from "@/lib/payments-menu";
 import { STANDARD_RATE } from "@/lib/plans";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
@@ -198,6 +199,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
   const [activityOpen, setActivityOpen] = useState(false);
   // Which Admin tab is open (from ?tab=, or an old #section link): each shows only its own sections.
   const [tab, setTab] = useState<AdminPageTab>(initialTab);
+  const paymentsPart = usePaymentsPart();
   const [find, setFind] = useState("");
   const [newOpen, setNewOpen] = useState(false);
   const [started, setStarted] = useState(0);
@@ -952,6 +954,7 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
 
         {tab === "money" ? (
           <>
+            {/* The Android app shows all four, one under another. In the admin frame the Payments menu shows one at a time. */}
             <nav className="adm-sublinks" aria-label="Payments">
               <a href="#revenue">Revenue</a>
               <a href="#pm-title">Recent payments</a>
@@ -959,10 +962,10 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
               <a href="#invoices">Invoices</a>
               <a href="/billing">Server billing</a>
             </nav>
-            <RevenuePanel />
-            <PaymentsList />
-            <PromoCodesPanel />
-            <InvoiceSettingsPanel />
+            <div className="md-part" data-on={paymentsPart === "revenue" ? "1" : undefined}><RevenuePanel /></div>
+            <div className="md-part" data-on={paymentsPart === "recent" ? "1" : undefined}><PaymentsList /></div>
+            <div className="md-part" data-on={paymentsPart === "promo-codes" ? "1" : undefined}><PromoCodesPanel /></div>
+            <div className="md-part" data-on={paymentsPart === "invoices" ? "1" : undefined}><InvoiceSettingsPanel /></div>
           </>
         ) : null}
 
