@@ -83,7 +83,7 @@ html[data-admin-menu="open"] .md-side-toggle .md-i { transform: rotate(180deg); 
 @media (hover: hover) {
   .md-side .md-side-toggle:hover:not(:disabled), .md-side .md-nav a:hover:not([data-on], [aria-current]) { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; box-shadow: 0 6px 18px rgb(245 137 42 / 0.3); }
   /* In a page's own menu the section you are on is orange, so there pointing at another only warms it. */
-  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]), .md-side .md-nav .md-nav-sub a:hover:not([aria-current]) { background: #0a4f44; color: #ffc078; font-weight: inherit; box-shadow: none; }
+  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]), .md-side .md-nav .md-nav-sub a:hover:not([aria-current]) { background: rgb(3 18 34 / 0.42); color: #ffc894; font-weight: inherit; box-shadow: none; }
 }
 .md-nav a[data-on] { background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; }
 .md-side .md-nav a[data-on]:focus-visible { outline-color: #ffffff; }
@@ -425,6 +425,7 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 .md-col > .md-sub-layout { flex: 1; }
 .md-sub-layout .adm-sublinks { display: none; }
 /* A page with a menu shows one part at a time. Opening a link to a part leaves the page at the top. */
+.md-sub-title { display: none; }
 .md-part { display: contents; }
 .md-sub-layout .md-part:not([data-on]) { display: none; }
 .md-sub-layout .md-legacy :is(#revenue, #pm-title, #promo-codes, #invoices, #accounts, #account-activity, #setup-check, #two-step, #backups) { scroll-margin-top: 100vh; }
@@ -440,19 +441,22 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 @media (min-width: 761px) {
   .md-app[data-sub="closed"] { --md-sub: 0px; }
   .md-app .md-sub-layout { grid-template-columns: var(--md-sub) minmax(0, 1fr); overflow-x: clip; transition: grid-template-columns 420ms cubic-bezier(0.22, 0.8, 0.25, 1); }
-  .md-app .md-sub-nav { width: 248px; border-radius: 0 64px 0 0; background: #0e5f52; color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
+  /* The second level: brand green running into navy beside the flat admin menu, with the section's name on top and smaller, quieter rows. */
+  .md-app .md-sub-nav { width: 248px; border-radius: 0 64px 0 0; background: radial-gradient(260px 200px at 100% 0%, rgb(61 219 176 / 0.22), transparent 70%), linear-gradient(168deg, #11705e 0%, #0c5449 30%, #0e3a55 68%, #14275a 100%), #14275a; background-size: 100% 100vh; background-repeat: no-repeat; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.1); color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
   .md-app[data-sub="closed"] .md-sub-nav { transform: translateX(-100%); visibility: hidden; animation: none; transition-delay: 0s, 420ms; }
   .md-app .md-sub-select { display: none; }
   /* It stays in view while a long page scrolls. */
-  .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 26px 16px 26px 12px; overflow-y: auto; scrollbar-width: none; }
+  .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 22px 16px 26px; overflow-y: auto; scrollbar-width: none; }
+  .md-app .md-sub-list .md-sub-title { display: block; margin: 0; padding: 0 56px 12px 12px; color: #ffffff; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
   .md-app .md-sub-list > div { display: block; }
   .md-app .md-sub-list > div > div { display: grid; gap: 2px; }
-  .md-app .md-sub-list > div:first-child:not(:last-child) > p { display: none; }
-  .md-app .md-sub-list p { margin: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0 6px 14px; color: #cdebe2; font-size: 14px; line-height: 1.5; }
-  .md-app .md-sub-list p::after { content: ""; flex: 1; height: 1px; background: #3e8577; }
-  .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 14px; border-radius: 21px; color: #ffffff; font-size: 15px; white-space: nowrap; text-decoration: none; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
+  .md-app .md-sub-list > .md-sub-title + div > p { display: none; }
+  .md-app .md-sub-list p { margin: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0 6px 12px; color: #a9d3c8; font-size: 12.5px; line-height: 1.5; }
+  .md-app .md-sub-list p:not(.md-sub-title)::after { content: ""; flex: 1; height: 1px; background: rgb(255 255 255 / 0.18); }
+  .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px; border-radius: 18px; color: #dcefe9; font-size: 14px; white-space: nowrap; text-decoration: none; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
   .md-app[data-sub="closed"] .md-sub-list :is(a, button) { animation: none; }
-  .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 18px; height: 18px; }
+  .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 16px; height: 16px; opacity: 0.8; }
+  .md-app .md-sub-list [aria-current] .md-i { opacity: 1; }
   .md-app .md-sub-list :is(a, button)[aria-current] { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; box-shadow: 0 6px 18px rgb(245 137 42 / 0.28); }
   .md-app .md-sub-list [aria-current] .wa-badge { background: #ffffff; color: var(--md-on-orange); }
   .md-app .md-sub-list :is(a, button):focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
@@ -461,7 +465,7 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 }
 @media (min-width: 761px) and (max-height: 800px) {
   .md-app .md-sub-list { padding-block: 16px; }
-  .md-app .md-sub-list :is(a, button) { min-height: 38px; }
+  .md-app .md-sub-list :is(a, button) { min-height: 34px; }
 }
 @keyframes wa-sub-in { from { transform: translateX(-100%); } }
 @keyframes wa-row-in { from { transform: translateX(-60px); opacity: 0; } }

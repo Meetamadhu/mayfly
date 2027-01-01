@@ -324,6 +324,7 @@ function SectionNav({ section, counts }: { section: MenuSection; counts: Record<
         </select>
       </label>
       <div className="md-sub-list">
+        <p className="md-sub-title">{SECTIONS.find((item) => item.id === section)!.label}</p>
         {groups.map((group) => (
           <div key={group} role="group" aria-label={group}>
             <p aria-hidden="true">{group}</p>

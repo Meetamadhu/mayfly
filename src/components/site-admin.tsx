@@ -252,6 +252,7 @@ export function SiteAdmin() {
                 </select>
               </label>
               <div className="wa-nav-list md-sub-list">
+                <p className="md-sub-title">Content</p>
                 {groups.map((group) => (
                   <div key={group} role="group" aria-label={group}>
                     <p aria-hidden="true">{group}</p>
