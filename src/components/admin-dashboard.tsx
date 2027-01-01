@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ADMIN_CHANGED_EVENT, AdminIcon, adminGet, longDate, useAdminNav, type AdminIconName } from "@/components/admin-frame";
-import { cardState, previewHref, statePillLabel } from "@/components/board-parts";
+import { ActivePreviews, SavingsCard, StateTiles } from "@/components/admin-overview";
 import type { AdminDashboard as Data, DashboardMonth, FeedItem, FeedKind, Pair } from "@/lib/admin-dashboard";
 import type { Environment } from "@/lib/types";
 
@@ -74,89 +74,32 @@ function Feed({ items, now }: { items: FeedItem[]; now: number }) {
   );
 }
 
-const STATE_LOOK: Record<ReturnType<typeof cardState>, [AdminIconName, Tone]> = {
-  running: ["sun", "m"],
-  sleeping: ["moon", "n"],
-  building: ["branch", "n"],
-  failed: ["alert", "o"],
-  destroying: ["x", "n"],
-};
-
-/** The previews on the Previews page, from the same list, so both always agree. */
-function CurrentPreviews({ previews, demoKey, error, now }: { previews: Environment[] | null; demoKey: string; error: string | null; now: number }) {
-  const all = previews ?? [];
-  const tally = (["running", "sleeping", "building", "failed", "destroying"] as const)
-    .map((state) => [all.filter((env) => cardState(env) === state).length, statePillLabel(state).toLowerCase()] as const)
-    .filter(([n]) => n > 0)
-    .map(([n, label]) => `${count(n)} ${label}`);
-  const shown = [...all].sort((a, b) => (b.lastActiveAt ?? b.updatedAt).localeCompare(a.lastActiveAt ?? a.updatedAt)).slice(0, 5);
-  return (
-    <section className="md-card md-previews" aria-labelledby="md-previews">
-      <div className="md-head">
-        <div>
-          <h2 id="md-previews">Current previews{previews ? ` (${count(all.length)})` : ""}</h2>
-          <p className="md-muted">{tally.length ? tally.join(" · ") : "Previews on this server right now"}</p>
-        </div>
-        <a className="md-link" href="/admin?tab=previews">View all<AdminIcon name="next" /></a>
-      </div>
-      {error ? <p className="md-muted" role="alert">{error}</p> : null}
-      {!previews ? (
-        error ? null : <p className="md-muted" role="status">Loading previews…</p>
-      ) : shown.length ? (
-        <ul>
-          {shown.map((env) => {
-            const state = cardState(env);
-            const demo = demoKey === `${env.repository}#${env.prNumber}`;
-            const key = `${env.repository} #${env.prNumber}`;
-            const name = demo ? "Demo preview" : key;
-            return (
-              <li key={env.id}>
-                <a className="md-pv" href={`/admin?tab=previews&find=${encodeURIComponent(key)}`}>
-                  <Tile icon={STATE_LOOK[state][0]} tone={STATE_LOOK[state][1]} />
-                  <span>
-                    <b>{name}</b>
-                    <small>{demo ? env.repository : env.branch}{env.lastActiveAt ? ` · Last visited ${ago(env.lastActiveAt, now).toLowerCase()}` : ""}</small>
-                  </span>
-                </a>
-                <span className="md-pill" data-tone={STATE_LOOK[state][1]}>{statePillLabel(state)}</span>
-                {env.url ? (
-                  <a className="md-btn" href={previewHref(env.url, { from: "admin" })} target="_blank" rel="noopener noreferrer" aria-label={`Open ${name} in a new tab`}>
-                    Open <span aria-hidden="true">↗</span>
-                  </a>
-                ) : (
-                  <a className="md-btn" href={`/admin?tab=previews&find=${encodeURIComponent(key)}`} aria-label={`Details for ${name}`}>Details</a>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      ) : <p className="md-empty">Nothing is running right now.</p>}
-    </section>
-  );
-}
-
-function Stat({ href, icon, tone, pill, value, label, what, part, whole, show, bar }: {
-  href: string; icon: AdminIconName; tone: Tone; pill: { text: string; up: boolean }; value: string; label: string;
-  what: string; part: number; whole: number; show: (n: number) => string; bar: Tone;
+/** One side of the business: this month, and today under it. */
+function Stat({ href, icon, pill, value, label, what, part, whole, show, today, i }: {
+  href: string; icon: AdminIconName; pill: { text: string; up: boolean }; value: string; label: string;
+  what: string; part: number; whole: number; show: (n: number) => string; today: { label: string; pair: Pair }; i: number;
 }) {
   const pct = percent(part, whole);
+  const compared = versusYesterday(today.pair, show);
   return (
-    <a className="md-folder md-stat" href={href}>
-      <div className="md-stat-top">
-        <Tile icon={icon} tone={tone} />
+    <a className="mo-card mo-stat" href={href} style={{ "--i": i } as CSSProperties}>
+      <div className="mo-stat-top">
+        <Tile icon={icon} />
         <span className="md-pill" data-tone={pill.up ? "m" : "n"}>{pill.text}</span>
       </div>
       <strong>{value}</strong>
       <h3>{label}</h3>
-      <div className="md-stat-bar">
-        <p>
-          <span>{what}</span>
-          <b>{show(part)} ({pct}%)</b>
-        </p>
-        <div className="md-bar" role="img" aria-label={`${pct}%`}>
-          <i data-tone={bar} style={{ width: `${pct}%` }} />
-        </div>
+      <p>
+        <span>{what}</span>
+        <b>{show(part)} ({pct}%)</b>
+      </p>
+      <div className="md-bar" role="img" aria-label={`${pct}%`}>
+        <i style={{ width: `${pct}%` }} />
       </div>
+      <p className="mo-today" title="Days are counted in UTC">
+        <span>{today.label} <b>{show(today.pair.now)}</b></span>
+        <small data-up={diff(today.pair) > 0 ? "1" : undefined}>{show === count ? compared : compared.replace("fewer", "less")}</small>
+      </p>
     </a>
   );
 }
@@ -294,94 +237,107 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
   const peak = Math.max(1, ...rows.map((row) => row.sold));
   const totals = totalsOf(rows);
   const waiting = data.low + data.unread + data.failed + data.requests;
-  const today: [string, Pair, (n: number) => string, string][] = [
-    ["Previews created", data.today.previews, count, "/admin?tab=previews"],
-    ["New accounts", data.today.accounts, count, "/admin?tab=people"],
-    ["Credit sold", data.today.credit, rupees, "/admin?tab=money#revenue"],
-    ["Awake hours", data.today.awakeHours, hours, "/cost"],
-  ];
-  const attention: { tone: Tone; icon: AdminIconName; n: number; title: string; text: string; label: string; href: string }[] = [
-    { tone: "n", icon: "card", n: data.low, title: "Low credit", text: "Accounts close to running out", label: "See accounts", href: "/admin?tab=people&accounts=low" },
-    { tone: "m", icon: "mail", n: data.unread, title: "Unread messages", text: "Contact form and feedback", label: "Read messages", href: "/messages" },
-    { tone: "o", icon: "alert", n: data.failed, title: "Failed builds", text: "Couldn't start, last 7 days", label: "Check builds", href: "/admin?tab=previews&show=failed" },
+  const attention: { tone: Tone; icon: AdminIconName; n: number; title: string; text: string; href: string }[] = [
+    { tone: "n", icon: "card", n: data.low, title: "Low credit", text: "Accounts close to running out", href: "/admin?tab=people&accounts=low" },
+    { tone: "m", icon: "mail", n: data.unread, title: "Unread messages", text: "Contact form and feedback", href: "/messages" },
+    { tone: "o", icon: "alert", n: data.failed, title: "Failed builds", text: "Couldn't start, last 7 days", href: "/admin?tab=previews&show=failed" },
+    ...(data.requests > 0 ? [{ tone: "m" as const, icon: "key" as const, n: data.requests, title: data.requests === 1 ? "Repository request" : "Repository requests", text: "Waiting for your approval", href: "/admin?tab=people" }] : []),
   ];
 
   return (
     <div className="md-dash md-ui">
       {problem}
-      <section className="md-banner">
-        <div className="md-banner-head">
-          <div>
-            {/* In browsers the top bar carries the greeting. */}
-            {setNav ? <h2 className="md-sr">Today</h2> : (
-              <div className="md-banner-title">
-                <h2>Welcome back, Admin</h2>
-                <span className="md-date">{longDate(now)}</span>
-              </div>
-            )}
-            <p className="md-sub" data-lead={setNav ? "1" : undefined}>Here&apos;s how Mayfly is doing today.</p>
-          </div>
-          <svg className="md-trail" viewBox="0 0 130 92" aria-hidden="true">
-            <circle cx="21" cy="71" r="21" /><circle cx="66" cy="43" r="12" /><circle cx="98" cy="22" r="9" /><circle cx="123" cy="7" r="6" />
-          </svg>
-          <div className="md-tools">
-            <button type="button" className="md-btn" data-tone="m" onClick={() => exportCsv(data, rows)}>
-              <AdminIcon name="download" />
-              Export
-            </button>
-            <button type="button" className="md-icon-btn" aria-label="Refresh" data-spin={busy === "refresh" ? "1" : undefined} disabled={busy !== null} onClick={() => void refresh()}>
-              <AdminIcon name="refresh" />
-            </button>
-          </div>
+      <header className="mo-hero">
+        <div>
+          {/* In browsers this is the page's heading. In the Android app, the app has its own. */}
+          {setNav ? <h1>Welcome back, Admin</h1> : <h2>Welcome back, Admin</h2>}
+          <p>{longDate(now)}. Here&apos;s how Mayfly is doing today.</p>
         </div>
-        <div className="md-grid md-four" title="Days are counted in UTC">
-          {today.map(([label, pair, show, href]) => (
-            <a className="md-folder md-today" key={label} href={href}>
-              <div>{label}</div>
-              <strong>{show(pair.now)}</strong>
-              <p data-up={diff(pair) > 0 ? "1" : undefined}>{show === count ? versusYesterday(pair, show) : versusYesterday(pair, show).replace("fewer", "less")}</p>
-            </a>
-          ))}
+        <div className="md-tools">
+          <button type="button" className="md-icon-btn" aria-label="Refresh" title="Refresh" data-spin={busy === "refresh" ? "1" : undefined} disabled={busy !== null} onClick={() => void refresh()}>
+            <AdminIcon name="refresh" />
+          </button>
+          <button type="button" className="md-btn" onClick={() => exportCsv(data, rows)}>
+            <AdminIcon name="download" />
+            Export
+          </button>
+          <button type="button" className="md-btn" data-tone="m" onClick={onNewPreview}>
+            <AdminIcon name="plus" />
+            Open a preview
+          </button>
         </div>
+      </header>
+
+      <StateTiles previews={previews} savings={data.savings} now={now} />
+
+      <section className="mo-attention" id="attention" aria-labelledby="mo-attention">
+        <h2 id="mo-attention">Needs your attention</h2>
+        {waiting ? (
+          <ul>
+            {attention.map((item) => (
+              <li key={item.title}>
+                <a data-tone={item.n > 0 ? item.tone : undefined} href={item.href} title={item.text}>
+                  <AdminIcon name={item.icon} />
+                  <b>{count(item.n)}</b>
+                  {item.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p><AdminIcon name="ok" />All clear. Nothing is waiting for you.</p>
+        )}
       </section>
 
-      <section className="md-card" id="attention">
-        <div className="md-head">
-          <div>
-            <h2>Needs your attention</h2>
-            <p className="md-muted">{waiting ? "Sort these out first" : "Nothing is waiting for you"}</p>
-          </div>
-          <span className="md-pill" data-tone={waiting ? "o" : "m"}>{waiting ? `${count(waiting)} waiting` : "All clear"}</span>
-        </div>
-        {data.requests > 0 ? (
-          <div className="md-ask">
-            <p><b>{data.requests === 1 ? "1 repository request is" : `${data.requests} repository requests are`}</b> waiting for approval.</p>
-            <a className="md-btn" href="/admin?tab=people">Review</a>
-          </div>
-        ) : null}
-        {waiting ? <div className="md-grid md-three">
-          {attention.map((item) => (
-            <article key={item.title} className="md-folder md-attn" data-tone={item.tone}>
-              <div className="md-attn-top">
-                <Tile icon={item.icon} />
-                <span className="md-badge">{count(item.n)}</span>
+      <div className="md-grid mo-main">
+        <div className="md-grid mo-left">
+          <ActivePreviews previews={previews} demoKey={demoKey} error={previewsError} now={now} />
+          <section className="md-card md-stack">
+            <div className="md-head">
+              <div>
+                <h2>Quick actions</h2>
+                <p className="md-muted">Things you do most often</p>
               </div>
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-              <a className="md-btn" data-tone={item.tone} href={item.href}>{item.label}</a>
-            </article>
-          ))}
-        </div> : null}
-      </section>
+            </div>
+            <div className="md-actions">
+              <button type="button" className="mo-card md-act" data-tone="m" onClick={onNewPreview}>
+                <AdminIcon name="plus" /><b>Open a preview</b><span>From any pull request</span>
+              </button>
+              <a className="mo-card md-act" data-tone="n" href="/admin?tab=money#promo-codes">
+                <AdminIcon name="tag" /><b>New promo code</b><span>Free credit or a discount</span>
+              </a>
+              <a className="mo-card md-act" data-tone="o" href="/policies">
+                <AdminIcon name="timer" /><b>Lifetime rules</b><span>When previews sleep or go</span>
+              </a>
+              <button type="button" className="mo-card md-act" data-tone="t" disabled={busy !== null} onClick={() => void backUp()}>
+                <AdminIcon name="db" /><b>{busy === "backup" ? "Backing up…" : "Back up now"}</b>
+                <span>{data.lastBackup ? `Last backup ${ago(data.lastBackup, now).toLowerCase()}` : "No backup yet"}</span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <div className="md-grid">
+          <SavingsCard savings={data.savings} now={now} />
+          <section className="md-card md-stack md-live">
+            <div className="md-head">
+              <div>
+                <h2>Recent activity</h2>
+                <p className="md-muted">Across every account</p>
+              </div>
+              <span className="md-onair">{error ? "Paused" : "Live"}</span>
+            </div>
+            {data.feed.length ? <Feed items={data.feed.slice(0, 6)} now={now} /> : <p className="md-empty">Nothing has happened yet.</p>}
+            <button type="button" className="md-more" onClick={() => dialog.current?.showModal()}>View all activity</button>
+          </section>
+        </div>
+      </div>
 
       <section className="md-grid md-four" aria-label="This month">
-        <Stat href="/admin?tab=people" icon="users" tone="n" pill={{ text: `+${count(data.accounts.added)} this month`, up: data.accounts.added > 0 }} value={count(data.accounts.total)} label="Accounts" what="Active, last 30 days" part={data.accounts.active} whole={data.accounts.total} show={count} bar="n" />
-        <Stat href="/admin?tab=previews" icon="branch" tone="m" pill={change(data.previews.month, count, than)} value={count(data.previews.month.now)} label="Previews this month" what="Built without errors" part={data.previews.built} whole={data.previews.month.now} show={count} bar="m" />
-        <Stat href="/cost" icon="sun" tone="n" pill={change(data.awake.week, hours, "last week")} value={hours(data.awake.hours)} label="Awake time this month" what="Billed hours" part={data.awake.billedHours} whole={data.awake.hours} show={hours} bar="o" />
-        <Stat href="/admin?tab=money#revenue" icon="rupee" tone="d" pill={change({ now: Math.round(month.sold), before: Math.round(last.sold) }, rupees, than)} value={rupees(month.sold)} label="Credit sold this month" what="Used so far" part={month.used} whole={month.sold} show={rupees} bar="n" />
+        <Stat i={0} href="/admin?tab=people" icon="users" pill={{ text: `+${count(data.accounts.added)} this month`, up: data.accounts.added > 0 }} value={count(data.accounts.total)} label="Accounts" what="Active, last 30 days" part={data.accounts.active} whole={data.accounts.total} show={count} today={{ label: "New today", pair: data.today.accounts }} />
+        <Stat i={1} href="/admin?tab=previews" icon="branch" pill={change(data.previews.month, count, than)} value={count(data.previews.month.now)} label="Previews this month" what="Built without errors" part={data.previews.built} whole={data.previews.month.now} show={count} today={{ label: "Created today", pair: data.today.previews }} />
+        <Stat i={2} href="/cost" icon="timer" pill={change(data.awake.week, hours, "last week")} value={hours(data.awake.hours)} label="Awake time this month" what="Billed hours" part={data.awake.billedHours} whole={data.awake.hours} show={hours} today={{ label: "Awake today", pair: data.today.awakeHours }} />
+        <Stat i={3} href="/admin?tab=money#revenue" icon="rupee" pill={change({ now: Math.round(month.sold), before: Math.round(last.sold) }, rupees, than)} value={rupees(month.sold)} label="Credit sold this month" what="Used so far" part={month.used} whole={month.sold} show={rupees} today={{ label: "Sold today", pair: data.today.credit }} />
       </section>
-
-      <CurrentPreviews previews={previews} demoKey={demoKey} error={previewsError} now={now} />
 
       <div className="md-grid md-split">
         <section className="md-card md-stack">
@@ -455,74 +411,37 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
             ))}
           </dl>
         </section>
-
-        <section className="md-card md-stack md-live">
-          <div className="md-head">
-            <div>
-              <h2>Live activity</h2>
-              <p className="md-muted">Across every account</p>
+        <div className="md-grid mo-side">
+          <section className="md-card md-stack">
+            <div className="md-head">
+              <div>
+                <h2>Top spenders</h2>
+                <p className="md-muted">Most credit bought so far</p>
+              </div>
+              <a className="md-link" href="/admin?tab=money#revenue">View all<AdminIcon name="next" /></a>
             </div>
-            <span className="md-onair">{error ? "Paused" : "Live"}</span>
-          </div>
-          {data.feed.length ? <Feed items={data.feed.slice(0, 5)} now={now} /> : <p className="md-empty">Nothing has happened yet.</p>}
-          <button type="button" className="md-more" onClick={() => dialog.current?.showModal()}>View all activity</button>
-        </section>
-      </div>
-
-      <div className="md-grid md-two">
-        <section className="md-card md-stack">
-          <div className="md-head">
-            <div>
-              <h2>Quick actions</h2>
-              <p className="md-muted">Things you do most often</p>
-            </div>
-          </div>
-          <div className="md-actions">
-            <button type="button" className="md-folder md-act" data-tone="m" onClick={onNewPreview}>
-              <AdminIcon name="plus" /><b>Open a preview</b><span>From any pull request</span>
-            </button>
-            <a className="md-folder md-act" data-tone="n" href="/admin?tab=money#promo-codes">
-              <AdminIcon name="tag" /><b>New promo code</b><span>Free credit or a discount</span>
-            </a>
-            <a className="md-folder md-act" data-tone="o" href="/policies">
-              <AdminIcon name="timer" /><b>Lifetime rules</b><span>When previews sleep or go</span>
-            </a>
-            <button type="button" className="md-folder md-act" data-tone="t" disabled={busy !== null} onClick={() => void backUp()}>
-              <AdminIcon name="db" /><b>{busy === "backup" ? "Backing up…" : "Back up now"}</b>
-              <span>{data.lastBackup ? `Last backup ${ago(data.lastBackup, now).toLowerCase()}` : "No backup yet"}</span>
-            </button>
-          </div>
-        </section>
-
-        <section className="md-card md-stack">
-          <div className="md-head">
-            <div>
-              <h2>Top spenders</h2>
-              <p className="md-muted">Most credit bought so far</p>
-            </div>
-            <a className="md-link" href="/admin?tab=money#revenue">View all<AdminIcon name="next" /></a>
-          </div>
-          {data.spenders.length ? (
-            <ol className="md-rank">
-              {data.spenders.map((spender, i) => (
-                <li key={spender.id ?? `${spender.name}-${i}`}>
-                  <a href={spender.id ? `/admin/accounts/${encodeURIComponent(spender.id)}` : "/admin?tab=money"}>
-                    <span className="md-pos">{i + 1}</span>
-                    <span className="md-avatar" aria-hidden="true">{initials(spender.name)}</span>
-                    <span>
-                      <b>{spender.name}</b>
-                      <small>{plural(spender.payments, "payment")} · <span className="md-nw">{spender.plan}</span></small>
-                    </span>
-                    <span className="md-amt">
-                      <b>{rupees(spender.paid)}</b>
-                      <small><span className={spender.low ? "md-low" : undefined}>{rupees(spender.creditLeft)} left</span></small>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          ) : <p className="md-empty">No payments yet.</p>}
-        </section>
+            {data.spenders.length ? (
+              <ol className="md-rank">
+                {data.spenders.map((spender, i) => (
+                  <li key={spender.id ?? `${spender.name}-${i}`}>
+                    <a href={spender.id ? `/admin/accounts/${encodeURIComponent(spender.id)}` : "/admin?tab=money"}>
+                      <span className="md-pos">{i + 1}</span>
+                      <span className="md-avatar" aria-hidden="true">{initials(spender.name)}</span>
+                      <span>
+                        <b>{spender.name}</b>
+                        <small>{plural(spender.payments, "payment")} · <span className="md-nw">{spender.plan}</span></small>
+                      </span>
+                      <span className="md-amt">
+                        <b>{rupees(spender.paid)}</b>
+                        <small><span className={spender.low ? "md-low" : undefined}>{rupees(spender.creditLeft)} left</span></small>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="md-empty">No payments yet.</p>}
+          </section>
+        </div>
       </div>
 
       <dialog ref={dialog} className="md-dialog" aria-labelledby="md-all">

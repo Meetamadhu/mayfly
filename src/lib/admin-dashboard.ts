@@ -5,6 +5,7 @@ import { explainFailure } from "./failure-help";
 import { allLedgers, ledgerFor, ledgerOf, removedName } from "./ledger";
 import { currentPlan } from "./plans";
 import { revenueOf } from "./revenue";
+import { moneySeconds } from "./sizes";
 import type { State } from "./store";
 import { timelineOldestFirst } from "./timeline";
 import { isLiveStatus, type Environment } from "./types";
@@ -40,6 +41,8 @@ export type AdminDashboard = AdminNav & {
   previews: { month: Pair; built: number };
   /** Mayfly keeps 31 days of usage, so the change compares the last 7 days with the 7 before. */
   awake: { hours: number; billedHours: number; week: Pair };
+  /** The last 31 days, oldest first: what the awake time cost, and what it would have cost if previews never slept. */
+  savings: { currency: string; days: { day: string; spend: number; alwaysOn: number }[] };
   /** The last six months, oldest first. */
   months: DashboardMonth[];
   spenders: { id: string | null; name: string; plan: string; paid: number; payments: number; creditLeft: number; low: boolean }[];
@@ -47,7 +50,7 @@ export type AdminDashboard = AdminNav & {
   lastBackup: string | null;
 };
 
-type Options = { nowMs?: number; includeTest?: boolean; paymentsOn?: boolean; slots?: number; isDemo?: (env: Environment) => boolean };
+type Options = { nowMs?: number; includeTest?: boolean; paymentsOn?: boolean; slots?: number; costPerHour?: number; currency?: string; isDemo?: (env: Environment) => boolean };
 
 const DAY = 86_400_000;
 const round = (n: number, places = 2) => Math.round(n * 10 ** places) / 10 ** places;
@@ -224,6 +227,15 @@ export function adminDashboardOf(
       hours: round(monthSeconds / 3600, 1),
       billedHours: round(Math.min(billedSeconds, monthSeconds) / 3600, 1),
       week: { now: round(span(0, 7), 1), before: round(span(7, 7), 1) },
+    },
+    savings: {
+      currency: options.currency ?? "₹",
+      days: Array.from({ length: 31 }, (_, i) => {
+        const day = dayKey(nowMs - (30 - i) * DAY);
+        const seconds = moneySeconds(days[day]);
+        const cost = (n: number) => round((n / 3600) * (options.costPerHour ?? 0), 4);
+        return { day, spend: cost(seconds.awake), alwaysOn: cost(seconds.awake + seconds.asleep) };
+      }),
     },
     months: all.slice(1).map((month, i) => ({
       month: month.month,
