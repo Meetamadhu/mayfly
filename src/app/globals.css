@@ -10292,6 +10292,7 @@ html[data-theme="dark"] .ac-panel .ac-two-step { color: #6ee7c7; }
 .wa-nav-list > div > div { display: flex; flex-wrap: wrap; gap: 2px; }
 .wa-nav-list p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 40px; }
 .wa-nav-list button { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0 0.7rem; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 0.95rem; white-space: nowrap; cursor: pointer; }
+.wa-nav-list button .md-i { display: none; }
 .wa-nav-list button:hover { background: var(--soft); }
 .wa-nav-list button[aria-current] { background: var(--mint-bg); color: var(--brand-text); font-weight: 600; }
 .wa-badge { min-width: 1.4rem; padding: 0 0.35rem; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-size: 0.75rem; font-weight: 700; text-align: center; }

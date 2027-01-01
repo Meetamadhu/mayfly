@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { MayflyMark } from "@/components/admin-header";
 import type { AdminNav, SearchItem } from "@/lib/admin-dashboard";
+import { CONTENT_MENU } from "@/lib/content-menu";
 
 /** The admin area's frame: a thin bar of icons that slides open into the full menu, and a top bar with search, notifications and the account menu. */
 
@@ -35,6 +36,18 @@ const ICONS = {
   ok: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></>,
+  box: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
+  case: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
+  pen: <path d="m4 20 1-4L16.5 4.5l3 3L8 19zM14 7l3 3" />,
+  phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4c-9 1-16-6-15-15z" />,
+  quote: <path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.5h.01" /></>,
+  shield: <path d="m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4" />,
+  inbox: <path d="m4 13 3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5" />,
+  image: <><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4" /><circle cx="15" cy="9" r="1.3" /></>,
+  key: <><circle cx="8" cy="15" r="4" /><path d="m11 12 8-8M16 7l3 3" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
 };
 export type AdminIconName = keyof typeof ICONS;
 
@@ -65,6 +78,8 @@ const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIcon
 const SIDE_COVERS = "(max-width: 1100px)";
 /** Phones have no thin bar: a Menu button in the top bar opens the menu. */
 const NO_BAR = "(max-width: 700px)";
+/** Up to this width Content's own menu opens inside the admin menu. Wider, it stands beside the page (site-admin.tsx). */
+const SUB_INSIDE = "(max-width: 760px)";
 const SIDE_KEY = "mayfly-admin-menu";
 const SIDE_EVENT = "mayfly:admin-menu";
 
@@ -105,6 +120,19 @@ function watchSide(changed: () => void) {
     window.removeEventListener(SIDE_EVENT, changed);
     covers.removeEventListener("change", resized);
   };
+}
+
+/** False on the server and in the first render, then whether the screen matches. */
+function useMedia(query: string) {
+  const watch = useCallback(
+    (changed: () => void) => {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", changed);
+      return () => media.removeEventListener("change", changed);
+    },
+    [query],
+  );
+  return useSyncExternalStore(watch, () => window.matchMedia(query).matches, () => false);
 }
 
 /** Pages dispatch this after changing something the sidebar counts (messages, previews). */
@@ -310,6 +338,23 @@ export function AdminFrame({
     setSide(false);
     (window.matchMedia(NO_BAR).matches ? phoneMenu : sideToggle).current?.focus();
   }, []);
+  // Content has a menu of its own. On its page, clicking Content tucks that menu away or brings it back.
+  const [subOpen, setSubOpen] = useState(section === "content");
+  const subInside = useMedia(SUB_INSIDE) && sideOpen;
+  /** True when the click only moved Content's menu, so the page stays. */
+  const moveSub = () => {
+    if (subInside) setSubOpen(!subOpen);
+    else if (section !== "content") return false;
+    else if (window.matchMedia(SUB_INSIDE).matches) {
+      setSubOpen(true);
+      toggleSide(true);
+    } else if (sideOpen && window.matchMedia(SIDE_COVERS).matches) {
+      // The admin menu covers the page here: put it away to show Content's own.
+      setSubOpen(true);
+      closeSide();
+    } else setSubOpen(!subOpen);
+    return true;
+  };
   // The page just clicked is lit at once, while it loads. If the person stays after all ("Leave site?"), it goes back.
   const [going, setGoing] = useState<AdminSection | null>(null);
   useEffect(() => {
@@ -359,7 +404,7 @@ export function AdminFrame({
 
   return (
     <NavContext.Provider value={setNav}>
-      <div className="md-app">
+      <div className="md-app" data-sub={subOpen ? undefined : "closed"}>
         <aside className="md-side md-ui" id="md-side" aria-label="Admin menu">
           <div className="md-side-in">
             <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
@@ -391,11 +436,13 @@ export function AdminFrame({
                         href={item.href}
                         aria-current={item.id === section ? "page" : undefined}
                         data-on={item.id === (going ?? section) ? "1" : undefined}
+                        aria-expanded={item.id === "content" && (subInside || section === "content") ? subOpen : undefined}
                         style={{ "--n": index + 1 } as CSSProperties}
                         onClick={(event) => {
                           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                           setPill(null);
-                          setGoing(item.id);
+                          if (item.id === "content" && moveSub()) event.preventDefault();
+                          else setGoing(item.id);
                         }}
                         {...pillOf(item.label, item.icon)}
                       >
@@ -408,6 +455,24 @@ export function AdminFrame({
                           </span>
                         ) : null}
                       </a>
+                      {item.id === "content" && subInside && subOpen ? (
+                        <ul className="md-nav-sub" aria-label="Content sections">
+                          {CONTENT_MENU.map((part) => (
+                            <li key={part.id}>
+                              <a
+                                href={`/admin/website#${part.id}`}
+                                aria-current={section === "content" && (window.location.hash.slice(1) || "home") === part.id ? "page" : undefined}
+                                onClick={() => {
+                                  if (section === "content") closeSide();
+                                }}
+                              >
+                                <AdminIcon name={part.icon} />
+                                {part.label}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

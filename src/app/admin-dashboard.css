@@ -143,8 +143,8 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 @media (min-width: 1101px) { html[data-admin-menu="open"] .md-col { margin-left: calc(var(--md-shift) + var(--md-side-w)); } }
 /* The curve where the page meets the menu. */
 .md-col::before { content: ""; position: absolute; top: 0; left: 0; z-index: 21; width: 32px; height: 32px; background: radial-gradient(circle at 100% 100%, transparent 31.5px, var(--md-side) 32px); pointer-events: none; }
-/* The top bar and the tabs carry on behind the menu to the left edge of the screen. */
-.md-top::before, .md-legacy .wa-nav::before { content: ""; position: absolute; top: 0; right: 100%; bottom: -1px; width: 100vw; border-bottom: inherit; background: inherit; pointer-events: none; }
+/* The top bar carries on behind the menu to the left edge of the screen. */
+.md-top::before { content: ""; position: absolute; top: 0; right: 100%; bottom: -1px; width: 100vw; border-bottom: inherit; background: inherit; pointer-events: none; }
 .md-phone-menu { display: none; }
 .md-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .md-title-row .md-pill { padding-block: 2px; }
@@ -381,7 +381,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 @media (max-width: 700px) {
   /* Phones: no thin bar, so the page keeps its full width. */
   .md-col { margin-left: 0; }
-  .md-col::before, .md-top::before, .md-legacy .wa-nav::before { display: none; }
+  .md-col::before, .md-top::before { display: none; }
   .md-side { z-index: 50; width: var(--md-side-w); transform: translateX(-100%); visibility: hidden; }
   html[data-admin-menu="open"] .md-side { transform: none; visibility: visible; }
   html[data-admin-menu-slides] .md-side { transition: transform var(--md-slide), visibility 0s 340ms; }
@@ -464,16 +464,66 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-banner .md-today { padding: 12px 14px; }
 }
 
-/* Content: the section tabs run across the page under the top bar. */
-.md-col > .md-legacy:has(> .wa) { max-width: none; padding: 0; }
-.md-legacy > .wa { gap: 0; }
+/* Content. Its own menu is a green panel that slides out of the admin menu, and the page tucks in under its curve.
+   The panel is part of the 1160px. */
+.md-col:has(> .md-legacy > .wa) { display: flex; flex-direction: column; }
+.md-col > .md-legacy:has(> .wa) { flex: 1; display: grid; max-width: none; padding: 0; }
+.md-legacy > .wa { --wa-sub: 248px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
+.md-legacy .wa-head { height: 0; }
 .md-legacy .wa-head > div > p, .md-legacy .wa-who { display: none; }
-.md-legacy .wa-problem, .md-legacy .wa-loading { margin: 24px var(--md-right) 24px 18px; }
-.md-legacy .wa-layout { gap: 0; }
-.md-legacy .wa-nav { position: relative; padding: 10px var(--md-right) 12px 18px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
-.md-legacy .wa-main { width: 100%; padding: 24px var(--md-right) 40px 18px; }
+.md-legacy .wa-problem, .md-legacy .wa-loading { align-self: start; margin: 24px var(--md-right) 24px 18px; }
+.md-legacy .wa-layout { gap: 0; align-items: stretch; }
+.md-legacy .wa-main { padding: 24px max(18px, 100% - 1178px + var(--wa-sub)) 40px 18px; background: var(--md-page); }
+@media (min-width: 761px) {
+  .md-app[data-sub="closed"] .wa { --wa-sub: 0px; }
+  .md-legacy .wa-layout { grid-template-columns: var(--wa-sub) minmax(0, 1fr); overflow-x: clip; transition: grid-template-columns 420ms cubic-bezier(0.22, 0.8, 0.25, 1); }
+  .md-legacy .wa-nav { width: 248px; border-radius: 0 64px 0 0; background: #0e5f52; color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
+  .md-app[data-sub="closed"] .wa-nav { transform: translateX(-100%); visibility: hidden; animation: none; transition-delay: 0s, 420ms; }
+  .md-legacy .wa-nav-select { display: none; }
+  /* It stays in view while a long page scrolls. */
+  .md-legacy .wa-nav-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 26px 16px 26px 12px; overflow-y: auto; scrollbar-width: none; }
+  .md-legacy .wa-nav-list > div { display: block; }
+  .md-legacy .wa-nav-list > div > div { display: grid; gap: 2px; }
+  .md-legacy .wa-nav-list > div:first-child:not(:last-child) > p { display: none; }
+  .md-legacy .wa-nav-list p { display: flex; align-items: center; gap: 12px; padding: 14px 0 6px 14px; color: #cdebe2; font-size: 14px; line-height: 1.5; }
+  .md-legacy .wa-nav-list p::after { content: ""; flex: 1; height: 1px; background: #3e8577; }
+  .md-legacy .wa-nav-list button { justify-content: flex-start; gap: 12px; width: 100%; min-height: 42px; padding: 0 14px; border-radius: 21px; color: #ffffff; font-size: 15px; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
+  .md-app[data-sub="closed"] .wa-nav-list button { animation: none; }
+  .md-legacy .wa-nav-list button .md-i { display: block; width: 18px; height: 18px; }
+  .md-legacy .wa-nav-list button:hover { background: #0a4f44; }
+  .md-legacy .wa-nav-list button[aria-current] { background: #ffffff; color: #0b3d34; }
+  .md-legacy .wa-nav-list button:focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
+  .md-legacy .wa-nav-list button[aria-current]:focus-visible { outline-color: #0b3d34; }
+  .md-legacy .wa-nav-list .wa-badge { margin-left: auto; background: var(--md-mint); color: var(--md-on-mint); font-size: 13px; line-height: 20px; }
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  .md-legacy .wa-nav-list { padding-block: 16px; }
+  .md-legacy .wa-nav-list button { min-height: 38px; }
+}
+@keyframes wa-sub-in { from { transform: translateX(-100%); } }
+@keyframes wa-row-in { from { transform: translateX(-60px); opacity: 0; } }
 @media (max-width: 760px) {
   .md-legacy .wa-problem, .md-legacy .wa-loading { margin: 16px; }
-  .md-legacy .wa-nav { padding: 12px 16px; }
+  .md-legacy .wa-layout { grid-template-rows: auto 1fr; }
+  .md-legacy .wa-nav { padding: 12px 16px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
   .md-legacy .wa-main { padding: 16px 16px 32px; }
+}
+/* On phones the sections open under Content, inside the admin menu. */
+.md-nav-sub { display: grid; gap: 2px; padding: 6px 0 4px 12px; }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a { width: 100%; height: 42px; gap: 10px; padding-left: 12px; background: none; font-size: 14px; font-weight: 500; white-space: nowrap; transition: none; animation: wa-row-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a:hover { background: #083d34; }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: #ffffff; color: #0b3d34; }
+.md-nav-sub .md-i { width: 18px; height: 18px; }
+
+/* Picking a section: only the page beside the panel slides, inside its own box, over the one before it. */
+html[data-admin-section] .md-legacy .wa-main { view-transition-name: admin-section; }
+html[data-admin-section]::view-transition { pointer-events: none; }
+html[data-admin-section]::view-transition-new(root) { clip-path: none; box-shadow: none; animation: none; }
+::view-transition-group(admin-section), ::view-transition-old(admin-section) { animation: none; }
+::view-transition-image-pair(admin-section) { overflow: clip; }
+::view-transition-old(admin-section), ::view-transition-new(admin-section) { mix-blend-mode: normal; }
+::view-transition-new(admin-section) { animation: md-section-in 480ms cubic-bezier(0.22, 0.8, 0.25, 1) both; }
+@keyframes md-section-in { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .md-legacy :is(.wa-layout, .wa-nav, .wa-nav-list button), .md-nav .md-nav-sub a { animation: none !important; transition: none !important; }
 }

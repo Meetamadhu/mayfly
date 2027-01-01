@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { AdminIcon } from "@/components/admin-frame";
 import { AppShell } from "@/components/app-shell";
 import { RichText } from "@/components/rich-text";
+import { CONTENT_MENU, type ContentSectionId } from "@/lib/content-menu";
 import { mediaUrl } from "@/lib/rich-text";
 import {
   APPLICATION_STATUSES,
@@ -49,10 +52,7 @@ type View = {
   staff?: StaffRow[];
 };
 
-type Board = {
-  id: string;
-  label: string;
-  group: "Pages" | "Library";
+type BoardParts = {
   page?: PageKey;
   legal?: boolean;
   collections?: CollectionKey[];
@@ -61,24 +61,26 @@ type Board = {
   access?: boolean;
   log?: boolean;
 };
+type Board = (typeof CONTENT_MENU)[number] & BoardParts;
 
-/** One entry per public page, with the lists that belong on that page. */
-const BOARDS: Board[] = [
-  { id: "home", label: "Home", group: "Pages", page: "home" },
-  { id: "about", label: "About us", group: "Pages", page: "about", collections: ["team", "milestones"] },
-  { id: "services", label: "Services and products", group: "Pages", page: "services", collections: ["services"] },
-  { id: "careers", label: "Careers", group: "Pages", page: "careers", collections: ["jobs"] },
-  { id: "blog", label: "Blog", group: "Pages", page: "blog", collections: ["posts"] },
-  { id: "contact", label: "Contact us", group: "Pages", page: "contact" },
-  { id: "clients", label: "Clients and partners", group: "Pages", page: "clients", collections: ["clients"] },
-  { id: "testimonials", label: "Testimonials", group: "Pages", page: "testimonials", collections: ["testimonials"] },
-  { id: "faq", label: "FAQs", group: "Pages", page: "faq", collections: ["faqs"] },
-  { id: "legal", label: "Privacy and Terms", group: "Pages", legal: true },
-  { id: "applications", label: "Job applications", group: "Library", applications: true },
-  { id: "media", label: "Pictures and media", group: "Library", media: true },
-  { id: "access", label: "Who can edit", group: "Library", access: true },
-  { id: "log", label: "Change log", group: "Library", log: true },
-];
+/** What each section of the menu edits: one per public page, with the lists that belong on that page. */
+const BOARD_PARTS: Record<ContentSectionId, BoardParts> = {
+  home: { page: "home" },
+  about: { page: "about", collections: ["team", "milestones"] },
+  services: { page: "services", collections: ["services"] },
+  careers: { page: "careers", collections: ["jobs"] },
+  blog: { page: "blog", collections: ["posts"] },
+  contact: { page: "contact" },
+  clients: { page: "clients", collections: ["clients"] },
+  testimonials: { page: "testimonials", collections: ["testimonials"] },
+  faq: { page: "faq", collections: ["faqs"] },
+  legal: { legal: true },
+  applications: { applications: true },
+  media: { media: true },
+  access: { access: true },
+  log: { log: true },
+};
+const BOARDS: Board[] = CONTENT_MENU.map((item) => ({ ...item, ...BOARD_PARTS[item.id] }));
 
 const BOARD_HELP: Partial<Record<string, string>> = {
   home: "Headings, the company line and the announcement. FAQs, reviews and client logos you mark for the home page show there too.",
@@ -159,6 +161,31 @@ function mayLeaveForm() {
   return ![...openForms].some((dirty) => dirty.current) || window.confirm("Leave without saving? The changes you made on this page will be lost.");
 }
 
+/**
+ * In the admin frame, the section picked slides in beside the Content menu, over the one before it (admin-dashboard.css).
+ * Elsewhere, and where the browser can't or the person asked for less motion, it just changes.
+ */
+let lastSlide: ViewTransition | null = null;
+function slideSection(change: () => void) {
+  const root = document.documentElement;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm || !document.querySelector(".md-legacy > .wa") || typeof document.startViewTransition !== "function") {
+    change();
+    return;
+  }
+  root.dataset.adminSection = "slides";
+  const slide = document.startViewTransition(() => {
+    flushSync(change);
+    window.scrollTo(0, 0);
+  });
+  lastSlide = slide;
+  // A quick second click skips the first slide, which rejects its `ready`.
+  slide.ready.catch(() => undefined);
+  void slide.finished.catch(() => undefined).then(() => {
+    if (lastSlide === slide) delete root.dataset.adminSection;
+  });
+}
+
 export function SiteAdmin() {
   const [view, setView] = useState<View | null>(null);
   const [problem, setProblem] = useState<{ status: number; text: string } | null>(null);
@@ -190,7 +217,7 @@ export function SiteAdmin() {
     const onHash = () => {
       const id = HASH_ALIAS[window.location.hash.slice(1)] ?? window.location.hash.slice(1);
       if (id === shownSection.current || !sections.some((s) => s.id === id)) return;
-      if (mayLeaveForm()) setSection(id);
+      if (mayLeaveForm()) slideSection(() => setSection(id));
       else history.replaceState(null, "", `#${shownSection.current}`);
     };
     window.addEventListener("hashchange", onHash);
@@ -199,8 +226,8 @@ export function SiteAdmin() {
 
   function go(id: string) {
     if (id !== section && !mayLeaveForm()) return;
-    setSection(id);
     history.replaceState(null, "", `#${id}`);
+    if (id !== section) slideSection(() => setSection(id));
   }
 
   const groups = [...new Set(sections.map((s) => s.group))];
@@ -232,7 +259,7 @@ export function SiteAdmin() {
         {!view && !problem ? <p className="wa-loading">Loading…</p> : null}
         {view ? (
           <div className="wa-layout">
-            <nav className="wa-nav" aria-label="Website sections">
+            <nav className="wa-nav" id="wa-nav" aria-label="Website sections">
               <label className="wa-nav-select">
                 <span className="wa-sr">Section</span>
                 <select value={section} onChange={(event) => go(event.target.value)}>
@@ -257,7 +284,14 @@ export function SiteAdmin() {
                       {sections
                         .filter((s) => s.group === group)
                         .map((s) => (
-                          <button key={s.id} type="button" aria-current={s.id === section ? "page" : undefined} onClick={() => go(s.id)}>
+                          <button
+                            key={s.id}
+                            type="button"
+                            aria-current={s.id === section ? "page" : undefined}
+                            style={{ "--n": sections.indexOf(s) + 1 } as CSSProperties}
+                            onClick={() => go(s.id)}
+                          >
+                            <AdminIcon name={s.icon} />
                             {s.label}
                             {s.id === "applications" && view.site.applications.some((a) => a.status === "new") ? (
                               <span className="wa-badge">
