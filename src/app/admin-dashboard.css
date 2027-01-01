@@ -14,8 +14,11 @@ html:not([data-theme="dark"]):has(.md-app) {
   --md-orange-t: color-mix(in srgb, #f5892a 15%, #ffffff); --md-orange-l: color-mix(in srgb, #f5892a 50%, #ffffff);
   --md-warn-ink: #2b1300;
 }
-/* --md-gutter: the space beside each page, its top bar and its tabs, so their content is 1160px wide like the website's. */
-.md-app { --md-bar-w: 76px; --md-gutter: max(18px, (100% - 1160px) / 2); --md-side-w: 244px; --md-slide: 340ms cubic-bezier(0.2, 0.8, 0.2, 1); min-height: 100vh; overflow-x: clip; background: var(--md-side); }
+/* The menu and the page's content stand side by side in the middle of the screen. The content is 1160px wide, like the
+   website's, in an 1196px column: 18px on its left, and --md-right, which takes the space that is left over.
+   --md-shift moves the menu in from the left edge. Opening it moves the icons only if there is no room on the right. */
+.md-app { --md-bar-w: 76px; --md-right: max(18px, 100% - 1178px); --md-shift: max(0px, (100% - 1272px) / 2); --md-side-w: 244px; --md-slide: 340ms cubic-bezier(0.2, 0.8, 0.2, 1); min-height: 100vh; overflow-x: clip; background: var(--md-page); }
+@media (min-width: 1101px) { html[data-admin-menu="open"] .md-app { --md-shift: max(0px, min((100% - 1272px) / 2, 100% - 1440px)); } }
 .board-content .adm-tabs-nav { justify-content: flex-start; gap: 1.1rem; }
 html[data-theme="dark"] :is(.md-app, .md-ui) {
   --md-page: #020618; --md-card: #0f172b; --md-line: #24324a; --md-grey: #a8b5c7; --md-rest: #475569;
@@ -44,7 +47,7 @@ html[data-theme="dark"] .md-banner { outline: 1px solid var(--md-line); }
 
 /* Sidebar: a thin bar of icons that slides open into the full menu. The icons never move; only the words and the
    pills behind them come and go. */
-.md-side { --ink: #ffffff; --mint: #3ddbb0; --md-panel: #0a4f44; position: fixed; inset: 0 auto 0 0; z-index: 21; width: var(--md-bar-w); background: var(--md-side); color: #ffffff; }
+.md-side { --ink: #ffffff; --mint: #3ddbb0; --md-panel: #0a4f44; position: fixed; inset: 0 auto 0 var(--md-shift); z-index: 21; width: var(--md-bar-w); background: var(--md-side); color: #ffffff; }
 html[data-admin-menu="open"] .md-side { width: var(--md-side-w); }
 .md-side-in { height: 100%; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 16px; }
 .md-words { opacity: 0; white-space: nowrap; }
@@ -93,11 +96,11 @@ html[data-admin-menu="open"] .md-slots > :not(.md-slots-mini) { opacity: 1; }
 .md-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; font-size: 14px; }
 .md-scrim { display: none; }
 /* The pill that slides out of an icon, over the page, while the bar is thin. */
-.md-side-pill { position: fixed; left: 16px; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: var(--md-mint); color: var(--md-on-mint); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: var(--md-mint); color: var(--md-on-mint); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes md-pill-out { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
 /* It slides when someone uses it, not when a page loads with the menu already open. The pills go one after another from
    the top, and back together. */
-html[data-admin-menu-slides] .md-side { transition: width var(--md-slide); }
+html[data-admin-menu-slides] .md-side { transition: width var(--md-slide), left var(--md-slide); }
 html[data-admin-menu-slides] .md-col { transition: margin-left var(--md-slide); }
 html[data-admin-menu-slides] .md-side-toggle .md-i { transition: transform var(--md-slide); }
 html[data-admin-menu-slides] :is(.md-words, .md-slots > *) { transition: opacity 160ms ease; }
@@ -126,15 +129,26 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
 ::view-transition-new(root) { z-index: 1; box-shadow: 2px 0 0 #3ddbb0, 0 0 70px rgb(0 0 0 / 0.6); animation: md-page-in 520ms cubic-bezier(0.22, 0.8, 0.25, 1) both; }
 @keyframes md-page-in { from { transform: translateX(-100%); } to { transform: none; } }
+/* With the menu in from the edge, the new page shows only to its right. The cut stays still and the picture of the page
+   moves inside it: one animated property, so the two can't drift apart. */
+@media (min-width: 1273px) {
+  html { --md-cut: calc((100vw - 1272px) / 2 + 38px); }
+  html[data-admin-menu="open"] { --md-cut: calc(max(0px, min((100vw - 1272px) / 2, 100vw - 1440px)) + 122px); }
+  ::view-transition-new(root) { box-shadow: none; clip-path: inset(0 0 0 var(--md-cut)); object-fit: none; animation-name: md-page-in-cut; }
+}
+@keyframes md-page-in-cut { from { object-position: -100vw 0; } to { object-position: 0 0; } }
 
 /* Top bar */
-.md-col { min-width: 0; min-height: 100vh; margin-left: var(--md-bar-w); border-radius: 32px 0 0 32px; background: var(--md-page); }
-.md-top { border-top-left-radius: 32px; }
-@media (min-width: 1101px) { html[data-admin-menu="open"] .md-col { margin-left: var(--md-side-w); } }
+.md-col { position: relative; min-width: 0; min-height: 100vh; margin-left: calc(var(--md-shift) + var(--md-bar-w)); background: var(--md-page); }
+@media (min-width: 1101px) { html[data-admin-menu="open"] .md-col { margin-left: calc(var(--md-shift) + var(--md-side-w)); } }
+/* The curve where the page meets the menu. */
+.md-col::before { content: ""; position: absolute; top: 0; left: 0; z-index: 21; width: 32px; height: 32px; background: radial-gradient(circle at 100% 100%, transparent 31.5px, var(--md-side) 32px); pointer-events: none; }
+/* The top bar and the tabs carry on behind the menu to the left edge of the screen. */
+.md-top::before, .md-legacy .wa-nav::before { content: ""; position: absolute; top: 0; right: 100%; bottom: -1px; width: 100vw; border-bottom: inherit; background: inherit; pointer-events: none; }
 .md-phone-menu { display: none; }
 .md-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .md-title-row .md-pill { padding-block: 2px; }
-.md-top { position: relative; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px var(--md-gutter); background: var(--md-card); border-bottom: 1px solid var(--md-line); }
+.md-top { position: relative; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px var(--md-right) 12px 18px; background: var(--md-card); border-bottom: 1px solid var(--md-line); }
 .md-top-t { margin-right: auto; min-width: 0; }
 .md-top h1, .md-top .md-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--md-ink); margin: 0; }
 .md-top-t p { color: var(--md-grey); margin-top: 2px; }
@@ -159,8 +173,8 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-top-me .md-i { width: 16px; height: 16px; }
 
 /* Existing admin pages inside the frame */
-.md-col > .md-legacy { width: auto; max-width: none; margin: 0; padding: 24px var(--md-gutter) 40px; }
-.md-col > .credit-banner { width: auto; max-width: none; margin: 20px var(--md-gutter) 0; }
+.md-col > .md-legacy { width: auto; max-width: none; margin: 0; padding: 24px var(--md-right) 40px 18px; }
+.md-col > .credit-banner { width: auto; max-width: none; margin: 20px var(--md-right) 0 18px; }
 .md-legacy h1:is(.title-in-header, .md-dup-title) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .md-legacy .page-head-inline { display: contents; }
 .md-legacy .board-welcome:has(.title-in-header) .lede { margin-top: 0; }
@@ -170,7 +184,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-legacy .md-find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
 
 /* Dashboard */
-.md-main { padding: 24px var(--md-gutter) 40px; }
+.md-main { padding: 24px var(--md-right) 40px 18px; }
 .md-dash, .md-grid { display: grid; gap: 20px; }
 .md-dash > *, .md-grid > * { min-width: 0; }
 .md-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -366,9 +380,8 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 }
 @media (max-width: 700px) {
   /* Phones: no thin bar, so the page keeps its full width. */
-  .md-app { background: var(--md-page); }
-  .md-col { margin-left: 0; border-radius: 0; }
-  .md-top { border-radius: 0; }
+  .md-col { margin-left: 0; }
+  .md-col::before, .md-top::before, .md-legacy .wa-nav::before { display: none; }
   .md-side { z-index: 50; width: var(--md-side-w); transform: translateX(-100%); visibility: hidden; }
   html[data-admin-menu="open"] .md-side { transform: none; visibility: visible; }
   html[data-admin-menu-slides] .md-side { transition: transform var(--md-slide), visibility 0s 340ms; }
@@ -455,10 +468,10 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 .md-col > .md-legacy:has(> .wa) { max-width: none; padding: 0; }
 .md-legacy > .wa { gap: 0; }
 .md-legacy .wa-head > div > p, .md-legacy .wa-who { display: none; }
-.md-legacy .wa-problem, .md-legacy .wa-loading { margin: 24px var(--md-gutter); }
+.md-legacy .wa-problem, .md-legacy .wa-loading { margin: 24px var(--md-right) 24px 18px; }
 .md-legacy .wa-layout { gap: 0; }
-.md-legacy .wa-nav { padding: 10px var(--md-gutter) 12px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
-.md-legacy .wa-main { width: 100%; padding: 24px var(--md-gutter) 40px; }
+.md-legacy .wa-nav { position: relative; padding: 10px var(--md-right) 12px 18px; border-bottom: 1px solid var(--md-line); background: var(--md-card); }
+.md-legacy .wa-main { width: 100%; padding: 24px var(--md-right) 40px 18px; }
 @media (max-width: 760px) {
   .md-legacy .wa-problem, .md-legacy .wa-loading { margin: 16px; }
   .md-legacy .wa-nav { padding: 12px 16px; }

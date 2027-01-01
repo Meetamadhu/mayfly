@@ -287,10 +287,12 @@ export function AdminFrame({
   const sideToggle = useRef<HTMLButtonElement>(null);
   const phoneMenu = useRef<HTMLButtonElement>(null);
   // On the thin bar, pointing at an icon slides its pill out over the page, with its name.
-  const [pill, setPill] = useState<{ label: string; icon: AdminIconName; top: number } | null>(null);
+  const [pill, setPill] = useState<{ label: string; icon: AdminIconName; top: number; left: number } | null>(null);
   const pillOf = (label: string, icon: AdminIconName) => {
     const show = (target: HTMLElement) => {
-      if (!sideIsOpen() && !window.matchMedia(NO_BAR).matches) setPill({ label, icon, top: target.getBoundingClientRect().top });
+      if (sideIsOpen() || window.matchMedia(NO_BAR).matches) return;
+      const { top, left } = target.getBoundingClientRect();
+      setPill({ label, icon, top, left });
     };
     const hide = () => setPill(null);
     return {
@@ -425,7 +427,7 @@ export function AdminFrame({
           </div>
         </aside>
         {pill ? (
-          <div key={pill.label} className="md-ui md-side-pill" style={{ top: pill.top }} aria-hidden="true">
+          <div key={pill.label} className="md-ui md-side-pill" style={{ top: pill.top, left: pill.left }} aria-hidden="true">
             <AdminIcon name={pill.icon} />
             {pill.label}
           </div>
