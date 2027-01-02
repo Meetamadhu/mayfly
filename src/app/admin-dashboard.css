@@ -1,21 +1,21 @@
 /* Admin area: the frame (admin-frame.tsx) and the dashboard (admin-dashboard.tsx). */
 html:not([data-theme="dark"]):has(.md-app) {
-  --bg: #f4f7fb; --surface: #f4f7fb; --paper: #ffffff; --ink: #0b1633; --muted: #475569; --line: #dce4ee; --soft: #ebeef3;
+  --bg: #f1f4fc; --surface: #f1f4fc; --paper: #ffffff; --ink: #101f4a; --muted: #43527a; --line: #bdc9e6; --soft: #e4eaf8;
   --accent: #0e5f52; --mint: #0e5f52;
 }
 .md-app, .md-ui {
   --md-side: #0e5f52; --md-navy: #0b1633; --md-panel: #16233f;
   --md-mint: #3ddbb0; --md-on-mint: #04130f; --md-teal: #0e5f52;
   --md-orange: #f5892a;
-  --md-page: #f4f7fb; --md-card: #ffffff; --md-line: #dce4ee; --md-grey: #475569; --md-rest: #c5d2e0;
-  --md-ink: #0b1633; --md-link: #0e5f52; --md-solid: #0b1633; --md-solid-hover: #16233f;
+  --md-page: #f1f4fc; --md-card: #ffffff; --md-line: #cdd7ee; --md-grey: #43527a; --md-rest: #8c9dcb;
+  --md-ink: #101f4a; --md-link: #0e5f52; --md-solid: #14275a; --md-solid-hover: #1e3778;
   --md-mint-t: color-mix(in srgb, #3ddbb0 16%, #ffffff); --md-mint-l: color-mix(in srgb, #3ddbb0 55%, #ffffff);
-  --md-navy-t: color-mix(in srgb, #0b1633 8%, #ffffff);
+  --md-navy-t: #e1e8f8;
   --md-orange-t: color-mix(in srgb, #f5892a 15%, #ffffff); --md-orange-l: color-mix(in srgb, #f5892a 50%, #ffffff);
   --md-warn-ink: #2b1300;
   /* Glass cards: a faint light from the top left, a thin edge, and a soft lift. */
   --md-glass: linear-gradient(155deg, rgb(58 98 205 / 0.06), rgb(58 98 205 / 0) 45%);
-  --md-edge: #d5deee; --md-lift: 0 1px 2px rgb(11 22 51 / 0.04), 0 10px 26px rgb(11 40 51 / 0.06);
+  --md-edge: #a6b5dc; --md-lift: 0 1px 2px rgb(20 39 90 / 0.06), 0 10px 26px rgb(20 39 90 / 0.08);
   --md-bar: #ffffff;
   --md-scene: radial-gradient(820px 460px at 78% -140px, rgb(58 98 205 / 0.16), transparent 70%), linear-gradient(#f3f6fc, #f3f6fc);
   /* What a preview is doing, the same everywhere in the admin. */
@@ -30,7 +30,8 @@ html[data-theme="dark"]:has(.md-app) { --bg: #060d22; --surface: #132044; --pape
 .md-app { --md-bar-w: 64px; --md-right: max(18px, 100% - 1178px); --md-shift: max(0px, (100% - 1260px) / 2); --md-side-w: 212px; --md-slide: 340ms cubic-bezier(0.2, 0.8, 0.2, 1); min-height: 100vh; overflow-x: clip; background: var(--md-scene); background-attachment: fixed; }
 @media (min-width: 1101px) { html[data-admin-menu="open"] .md-app { --md-shift: max(0px, min((100% - 1260px) / 2, 100% - 1408px)); } }
 .board-content .adm-tabs-nav { justify-content: flex-start; gap: 1.1rem; }
-html[data-theme="dark"] :is(.md-app, .md-ui) {
+/* The top bar is navy in light mode too, so it and the lists that open from it always use these colours. */
+html[data-theme="dark"] :is(.md-app, .md-ui), .md-app .md-top {
   --md-page: #060d22; --md-card: #0f1b3b; --md-line: #26365f; --md-grey: #acb9d3; --md-rest: #4a5d8c;
   --md-ink: #edf2fb; --md-link: #5fe3bd; --md-solid: #2a3c6e; --md-solid-hover: #344a85;
   --md-mint-t: #113f45; --md-mint-l: #24756b; --md-navy-t: #1c2b55;
@@ -165,6 +166,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 /* Top bar */
 .md-col { position: relative; min-width: 0; min-height: 100vh; margin-left: calc(var(--md-shift) + var(--md-bar-w)); }
 @media (min-width: 1101px) { html[data-admin-menu="open"] .md-col { margin-left: calc(var(--md-shift) + var(--md-side-w)); } }
+html:not([data-theme="dark"]) .md-app .md-top { --md-bar: #14275a; --md-page: #0d1b42; --md-card: #1a2f69; --md-edge: #4a62a6; --md-line: #4a62a6; --md-grey: #c3cfea; border-bottom-color: #14275a; }
 /* The curve where the page meets the menu. */
 .md-col::before { content: ""; position: absolute; top: 0; left: 0; z-index: 21; width: 32px; height: 32px; background: radial-gradient(circle at 100% 100%, transparent 31.5px, var(--md-side) 32px); pointer-events: none; }
 /* The top bar carries on behind the menu to the left edge of the screen. */
@@ -391,6 +393,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 /* Payments, Accounts and Previews in the dashboard's colours: flat fills, one line round each card, orange for problems.
    globals.css (and the Android app) keep their own edges, so these are scoped to the admin frame. */
 html .md-app .admin-panel :is(.rev-panel, .ac-panel, .al-panel, .pc-panel, .inv-panel) { border: 1px solid var(--md-edge); border-radius: 16px; background: var(--md-glass), var(--md-card); box-shadow: var(--md-lift); }
+html:not([data-theme="dark"]) .md-app :is(.cs-seg button[aria-pressed="true"], .pv-toolbar2 .pv-tab[aria-selected="true"], .adm-tabs button[aria-selected="true"], .ra-pills button[aria-selected="true"]) { border-color: var(--md-solid); background: var(--md-solid); color: #ffffff; }
 html .md-app .admin-panel .adm-sublinks a[href] { border-color: var(--md-line); background: var(--md-card); color: var(--md-ink); box-shadow: none; }
 html .md-app .admin-panel .adm-sublinks a[href]:hover { border-color: var(--md-rest); background: var(--md-page); color: var(--md-ink); }
 html .md-app .admin-panel .adm-tool { box-shadow: none; }
