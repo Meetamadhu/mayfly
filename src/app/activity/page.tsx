@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ActivityPage } from "@/components/activity-page";
+import { AdminFirst } from "@/components/admin-first";
 
 export const metadata: Metadata = {
   title: "Activity · Mayfly",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function Activity() {
-  return <ActivityPage />;
+  return (
+    <AdminFirst>
+      <ActivityPage />
+    </AdminFirst>
+  );
 }

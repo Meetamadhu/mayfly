@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Dashboard } from "@/components/dashboard";
+import { AdminFirst } from "@/components/admin-first";
 
 export const metadata: Metadata = {
   title: "Dashboard · Mayfly",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function BoardPage() {
-  return <Dashboard />;
+  return (
+    <AdminFirst>
+      <Dashboard />
+    </AdminFirst>
+  );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { OpsPage } from "@/components/ops-page";
+import { AdminFirst } from "@/components/admin-first";
 
 export const metadata: Metadata = {
   title: "Health & ops · Mayfly",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function Ops() {
-  return <OpsPage />;
+  return (
+    <AdminFirst>
+      <OpsPage />
+    </AdminFirst>
+  );
 }

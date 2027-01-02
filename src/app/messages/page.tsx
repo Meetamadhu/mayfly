@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MessagesPage } from "@/components/messages-page";
+import { AdminFirst } from "@/components/admin-first";
 
 export const metadata: Metadata = {
   title: "Admin messages · Mayfly",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function Messages() {
-  return <MessagesPage />;
+  return (
+    <AdminFirst>
+      <MessagesPage />
+    </AdminFirst>
+  );
 }

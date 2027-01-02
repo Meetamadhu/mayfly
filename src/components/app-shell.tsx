@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { usePathname } from "next/navigation";
 import { MayflyMark } from "@/components/admin-header";
 import { AdminFrame, type AdminSection } from "@/components/admin-frame";
+import { useAdminKnown } from "@/components/admin-known";
 import { adminTabFrom, type AdminPageTab } from "@/lib/admin-tabs";
 import { useSiteLabels } from "@/components/site-labels";
 import { AppOnboarding, SHOW_INTRO_EVENT } from "@/components/app-onboarding";
@@ -628,6 +629,7 @@ export function AppShell({
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signedIn, setSignedIn] = useState(false);
   const [adminChecked, setAdminChecked] = useState(false);
+  const adminKnown = useAdminKnown();
   const [user, setUser] = useState<SignedInUser | null>(null);
   /** An admin is looking at Mayfly as this client (read-only); admin pages are hidden meanwhile. */
   const [viewAs, setViewAs] = useState(false);
@@ -908,7 +910,7 @@ export function AppShell({
   );
 
   const section = active === "admin" ? TAB_SECTIONS[adminPageTab] : SECTIONS[active];
-  if (section && !bare && !appMode && (adminShown || (!adminChecked && GATED.includes(active)))) {
+  if (section && !bare && !appMode && (adminShown || (!adminChecked && (adminKnown || GATED.includes(active))))) {
     const ownNav = section === "dashboard";
     return (
       <AdminFrame
