@@ -6,6 +6,7 @@ import Script from "next/script";
 import { headers } from "next/headers";
 import { WelcomeDialog } from "@/components/account-created";
 import { SignupTracker } from "@/components/signup-tracker";
+import { VisitTracker } from "@/components/visit-tracker";
 import { gaConfigScript } from "@/lib/analytics-events";
 import { gaMeasurementId, googleSiteVerification } from "@/lib/site-analytics";
 import { siteForPages } from "@/lib/site-bridge";
@@ -17,6 +18,7 @@ import "./landing-home.css";
 import "./admin-dashboard.css";
 import "./admin-overview.css";
 import "./accounts.css";
+import "./analytics.css";
 
 // One grotesque with some character for everything people read; Plex Mono only for commits and branches.
 const sans = Schibsted_Grotesk({
@@ -115,6 +117,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <RealEntriesProvider clients={site.clients.length > 0} testimonials={site.testimonials.length > 0}>
           {children}
         </RealEntriesProvider>
+        <VisitTracker />
         <SignupTracker />
         <WelcomeDialog />
       </body>

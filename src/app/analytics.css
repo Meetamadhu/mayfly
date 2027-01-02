@@ -1,0 +1,52 @@
+/* Admin → Analytics (analytics-page.tsx). The cards and colours come from admin-dashboard.css. Prefix an-. */
+.an-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.an .md-empty { margin-bottom: 0; }
+
+.an-tile { display: flex; align-items: flex-start; gap: 14px; }
+.an-tile h2 { color: var(--md-grey); font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.an-tile strong { display: block; margin-top: 2px; color: var(--md-ink); font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
+.an-tile p { margin-top: 4px; color: var(--md-grey); font-size: 13px; }
+
+.an-chart { margin-top: auto; }
+.an-chart .chart-plot { height: 15rem; }
+.an-chart .chart-bar { width: min(1.9rem, 68%); background: var(--mo-with); }
+/* The last date would stick out of the card on phones. */
+.an-chart .chart-col:last-child .chart-label { left: auto; }
+.an-chart .chart-tip i { background: var(--mo-with); }
+
+/* A name, its number, and a bar under both */
+.an-bars { display: grid; gap: 16px; }
+.an-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; }
+.an-bars li > :first-child { overflow-wrap: anywhere; }
+.an-bars a { color: var(--md-ink); font-weight: 500; }
+.an-bars a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.an-bars b { font-weight: 600; }
+.an-bars small { color: var(--md-grey); font-size: 13px; font-weight: 400; }
+.an-bars .md-bar { grid-column: 1 / -1; }
+
+.an-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.an-table :is(th, td) { padding: 11px 0 11px 16px; border: 0; border-bottom: 1px solid var(--md-line); background: none; color: var(--md-ink); font-weight: 500; letter-spacing: 0; text-align: right; text-transform: none; }
+.an-table :is(th, td):first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+.an-table thead th { padding-top: 0; color: var(--md-grey); font-size: 13px; font-weight: 500; }
+.an-table tbody tr:last-child > * { border-bottom: 0; }
+.an-note { margin-top: auto; padding-top: 14px; color: var(--md-grey); font-size: 13px; }
+.an code { padding: 1px 5px; border-radius: 5px; background: var(--md-navy-t); color: var(--md-ink); font-family: var(--font-mono), monospace; font-size: 12px; overflow-wrap: anywhere; }
+
+.an-errors { display: grid; }
+.an-errors li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: start; gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--md-line); }
+.an-errors li:first-child { padding-top: 0; border-top: 0; }
+.an-errors li:last-child { padding-bottom: 0; }
+.an-errors .md-pill { justify-self: start; }
+.an-errors p { overflow-wrap: anywhere; }
+.an-errors small { display: block; margin-top: 5px; color: var(--md-grey); font-size: 13px; }
+.an-errors b { font-weight: 600; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .an-head .md-tools { width: 100%; justify-content: space-between; }
+  .an .md-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .an-tile { flex-direction: column; gap: 10px; }
+  .an .md-switch button { padding: 0 11px; }
+  .an-chart .chart-plot { height: 11rem; }
+  .an-errors li { grid-template-columns: minmax(0, 1fr) auto; }
+  .an-errors li > div { grid-column: 1 / -1; grid-row: 2; }
+}

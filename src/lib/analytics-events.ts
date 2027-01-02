@@ -48,6 +48,22 @@ export function markInternalTraffic() {
   if (window.mayflyGaId) (window as unknown as Record<string, unknown>)[`ga-disable-${window.mayflyGaId}`] = true;
 }
 
+/**
+ * True in the team's own browsers, for Mayfly's own counting (visit-tracker.tsx). The same rules as the Google script
+ * above, which is only on the page when GA_MEASUREMENT_ID is set.
+ */
+export function isInternalTraffic() {
+  if (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return true;
+  try {
+    const asked = new URLSearchParams(window.location.search).get("internal");
+    if (asked === "1") window.localStorage.setItem(INTERNAL_TRAFFIC_KEY, "1");
+    if (asked === "0") window.localStorage.removeItem(INTERNAL_TRAFFIC_KEY);
+    return window.localStorage.getItem(INTERNAL_TRAFFIC_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function trackEvent(name: string, params?: Record<string, unknown>) {
   if (typeof window === "undefined" || typeof window.gtag !== "function") return;
   window.gtag("event", name, params ?? {});
