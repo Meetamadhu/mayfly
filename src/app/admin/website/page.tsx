@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteAdmin } from "@/components/site-admin";
+import { AdminFirst } from "@/components/admin-first";
 
 export const metadata: Metadata = {
   title: "Content · Admin · Mayfly",
@@ -10,5 +11,9 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function WebsiteAdmin() {
-  return <SiteAdmin />;
+  return (
+    <AdminFirst>
+      <SiteAdmin />
+    </AdminFirst>
+  );
 }

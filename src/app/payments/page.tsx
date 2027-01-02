@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PaymentsPage } from "@/components/payments-page";
+import { AdminFirst } from "@/components/admin-first";
 
 export const metadata: Metadata = {
   title: "Payments · Mayfly",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function Payments() {
-  return <PaymentsPage />;
+  return (
+    <AdminFirst>
+      <PaymentsPage />
+    </AdminFirst>
+  );
 }
