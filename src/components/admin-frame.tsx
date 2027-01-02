@@ -525,7 +525,7 @@ export function AdminFrame({
       <div className="md-app" data-sub={subMenu === "first" ? undefined : subMenu} onPointerOver={overSub} onFocus={overSub} onPointerOut={leaveSub} onBlur={leaveSub} onClick={leaveSub}>
         <aside className="md-side md-ui" id="md-side" aria-label="Admin menu">
           <div className="md-side-in">
-            <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
+            <a className="md-brand" href="/" aria-label="Mayfly home page">
               <MayflyMark />
               <span className="md-words">
                 <b>mayfly</b>
