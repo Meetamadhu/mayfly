@@ -85,6 +85,7 @@ export function AccountsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [repository, setRepository] = useState("");
+  const [declining, setDeclining] = useState<{ id: string; reason: string } | null>(null);
   const [userId, setUserId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   /** The Add client form, opened from the button next to the heading. */
@@ -181,7 +182,7 @@ export function AccountsPanel() {
     void load();
   }, [load]);
 
-  async function answerRequest(request: RepoRequestRow, approve: boolean) {
+  async function answerRequest(request: RepoRequestRow, approve: boolean, reason = "") {
     if (busy) return;
     setBusy(`req:${request.id}`);
     setError(null);
@@ -191,15 +192,21 @@ export function AccountsPanel() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approve }),
+        body: JSON.stringify({ approve, ...(reason.trim() ? { reason: reason.trim() } : {}) }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? "That didn't go through.");
+      setDeclining(null);
+      const told: string[] = body.emailed ?? [];
+      const mailed = [
+        told.length ? ` We emailed ${told.join(" and ")}.` : "",
+        body.mailProblem ? ` ${told.length ? "One email wasn't sent" : "No email was sent"}: ${String(body.mailProblem).replace(/[.!]?$/, ".")}` : "",
+      ].join("");
       setNotice(
         approve
-          ? `${request.repository} now belongs to ${request.account}.` +
+          ? `${request.repository} now belongs to ${request.account}.${mailed}` +
               (body.building ? "" : " It can't build yet: add it to PREVIEW_REPOS or install the Mayfly GitHub app on it, and point its webhook here.")
-          : `Declined ${request.repository}. ${request.account} sees it's gone from their list.`,
+          : `Declined ${request.repository}.${mailed}`,
       );
       await load();
     } catch (problem) {
@@ -678,10 +685,45 @@ export function AccountsPanel() {
                   >
                     {busy === `req:${request.id}` ? "Saving…" : "Approve"}
                   </button>
-                  <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => void answerRequest(request, false)}>
-                    Decline
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={Boolean(busy)}
+                    aria-expanded={declining?.id === request.id}
+                    onClick={() => setDeclining(declining?.id === request.id ? null : { id: request.id, reason: "" })}
+                  >
+                    Decline…
                   </button>
                 </span>
+                {declining?.id === request.id ? (
+                  <form
+                    className="ac-decline"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void answerRequest(request, false, declining.reason);
+                    }}
+                  >
+                    <label>
+                      <span>Why? (optional)</span>
+                      <input
+                        autoFocus
+                        maxLength={300}
+                        value={declining.reason}
+                        placeholder="We couldn't find this repository on GitHub"
+                        onChange={(event) => setDeclining({ id: request.id, reason: event.target.value })}
+                      />
+                    </label>
+                    <p className="ac-meta">We&apos;ll email {request.by} that it was declined. They see this reason there and in their account&apos;s activity.</p>
+                    <span className="ac-req-actions">
+                      <button type="submit" className="np-primary" disabled={Boolean(busy)}>
+                        {busy === `req:${request.id}` ? "Declining…" : "Decline"}
+                      </button>
+                      <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => setDeclining(null)}>
+                        Cancel
+                      </button>
+                    </span>
+                  </form>
+                ) : null}
               </li>
             ))}
           </ul>

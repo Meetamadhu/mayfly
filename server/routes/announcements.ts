@@ -16,8 +16,8 @@ import { currentUser } from "./auth";
  * Announcements to Mayfly's own users, and how each of them chooses what they get.
  * Admin:
  *   GET  /api/admin/announcements              what can be sent, who each choice reaches, and what was sent before
- *   POST /api/admin/announcements              { title, body, button?, audience, people?, email, push, unconfirmed, expect }
- *                                              sends it. `expect` is the number of people the admin was shown
+ *   POST /api/admin/announcements              { title, body, button?, audience, people?, email, push, unconfirmed, newOnly, expect }
+ *                                              sends it. `newOnly` leaves out people already emailed one. `expect` is the number of people the admin was shown
  *   POST /api/admin/announcements/test         { title, body, button?, to } one email to one address, to see how it looks
  *   POST /api/admin/announcements/:id/stop     stops one that is being sent
  *   POST /api/admin/announcements/:id/resume   carries on with the people still to come
@@ -40,8 +40,8 @@ const fromThisSite = (req: Request) => originMatchesHost((name) => req.get(name)
 const bodyOf = (req: Request) => (req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {});
 
 /** How many people each way would reach. Someone reached both ways is one person. */
-function reachOf(state: State, devices: Map<string, number>, audience: AudienceId, options: { people?: string[]; unconfirmed: boolean; email: boolean; push: boolean }) {
-  const users = audienceOf(state, audience, options.people);
+function reachOf(state: State, devices: Map<string, number>, audience: AudienceId, options: { people?: string[]; unconfirmed: boolean; newOnly: boolean; email: boolean; push: boolean }) {
+  const users = audienceOf(state, audience, options.people).filter((user) => !options.newOnly || !user.announcedAt);
   const reached = users.filter((user) => (options.email && !emailBlock(user, options.unconfirmed)) || (options.push && devices.has(user.id)));
   return { users, reached };
 }
@@ -65,6 +65,7 @@ announcementsRouter.get(
           ...(user.email ? { email: user.email } : {}),
           block: emailBlock(user, false),
           push: devices.has(user.id),
+          ...(user.announcedAt ? { announcedAt: user.announcedAt } : {}),
           in: AUDIENCES.filter((item) => item.id !== "chosen" && audienceOf(state, item.id).some((one) => one.id === user.id)).map((item) => item.id),
         })),
       sent: list.slice(0, 30).map(({ queue, ...item }) => ({ ...item, left: queue.length })),
@@ -94,7 +95,7 @@ announcementsRouter.post(
     const unconfirmed = body.unconfirmed === true;
     const people = Array.isArray(body.people) ? body.people.filter((id): id is string => typeof id === "string") : [];
     const [state, devices] = await Promise.all([loadState(), devicesByPerson()]);
-    const { reached } = reachOf(state, devices, audience, { people, unconfirmed, ...channels });
+    const { reached } = reachOf(state, devices, audience, { people, unconfirmed, newOnly: body.newOnly === true, ...channels });
     if (!reached.length) return fail("This wouldn't reach anyone. Pick other people or another way to send it.");
     if (body.expect !== reached.length) {
       sendJson(res, { ok: false, code: "changed", people: reached.length, error: `This now reaches ${reached.length} ${reached.length === 1 ? "person" : "people"}. Check and send again.` }, 409);

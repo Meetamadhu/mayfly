@@ -24,6 +24,8 @@ import { viewAsCookie } from "../middleware/view-as";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
 import { cleanReason, deletedRows } from "@/lib/deleted-accounts";
 import { csvCell } from "@/lib/cost-report";
+import { repositoryAllowed } from "@/lib/config";
+import { emailRepoAnswer } from "../lib/repo-answer";
 import { removeAccount } from "../lib/remove-account";
 import { forgetPerson } from "../lib/forget-person";
 import { seenNow } from "../lib/presence";
@@ -41,6 +43,7 @@ import { loadChats, waitingChats } from "@/lib/chats";
  *                                 { reason? } is kept with the name in the list of deleted accounts
  *   GET /api/admin/accounts.csv     every account as a spreadsheet
  *   GET /api/admin/deleted-accounts  accounts deleted in the last year: who, when, by whom and why
+ *   GET /api/admin/deleted-accounts.csv  the same as a spreadsheet
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
  */
 export const accountsAdminRouter = Router();
@@ -168,6 +171,32 @@ accountsAdminRouter.get(
   }),
 );
 
+accountsAdminRouter.get(
+  "/api/admin/deleted-accounts.csv",
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const state = await loadState();
+    const header = ["Name", "Email (mostly hidden)", "Type", "Plan", "Paid client", "Joined", "Deleted", "Deleted by", "Reason"];
+    // Ones from before this list was kept only have a name, a date and who did it.
+    const rows = deletedRows(state.deletedAccounts, accountLogAll(state, 2000)).map((row) => [
+      row.name,
+      row.email ?? "",
+      row.kind ? (row.kind === "member" ? "Team member" : "Client") : "",
+      row.plan ?? "",
+      row.kind ? (row.paid ? "Yes" : "No") : "",
+      row.createdAt ?? "",
+      row.deletedAt,
+      row.by === "self" ? "Themselves" : "Mayfly admin",
+      row.reason ?? "",
+    ]);
+    const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+    res
+      .status(200)
+      .set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="mayfly-deleted-accounts-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store" })
+      .send(`\uFEFF${csv}\r\n`);
+  }),
+);
+
 accountsAdminRouter.post(
   "/api/admin/accounts",
   requireAdmin,
@@ -230,14 +259,16 @@ accountsAdminRouter.put(
       else delete owners[repository];
       state.repoOwners = owners;
       // Assigning by hand answers any request for it from that account.
+      const asked = userId ? (state.repoRequests ?? []).find((item) => item.repository === repository && item.accountId === userId) : undefined;
       if (userId) state.repoRequests = (state.repoRequests ?? []).filter((item) => !(item.repository === repository && item.accountId === userId));
       await saveState(state);
-      return "ok" as const;
+      return { asked, users: state.users };
     });
     if (result === "no_user") {
       sendJson(res, { ok: false, code: "not_found", error: "No account with that id." }, 404);
       return;
     }
+    if (result.asked) await emailRepoAnswer(result.users, result.asked, { repository, approved: true, building: repositoryAllowed(repository) });
     sendJson(res, { ok: true, repository, userId });
   }),
 );
@@ -297,7 +328,9 @@ accountsAdminRouter.post(
       const user = state.users?.find((item) => item.id === userId);
       if (!user) return null;
       // Whoever was signed in to this account (perhaps the reason for the new password) is signed out.
-      const updated = withNewSessionVersion({ ...user, passwordHash: hashPassword(String(password)) });
+      // Setting it also lets in someone whose confirmation code never arrives: the admin knows who they are.
+      const { confirmFirst: _first, ...rest } = user;
+      const updated = withNewSessionVersion({ ...rest, passwordHash: hashPassword(String(password)) });
       state.users = (state.users ?? []).map((item) => (item.id === userId ? updated : item));
       logAccount(state, { accountId: accountIdOf(state.users, userId), actorId: null, kind: "password_changed", detail: `Mayfly set a new password for ${user.name}` });
       await saveState(state);

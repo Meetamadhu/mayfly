@@ -14,15 +14,17 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [seen, setSeen] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
+  const [confirmFirst, setConfirmFirst] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(async () => {
     const response = await fetch("/api/chat", { credentials: "include", cache: "no-store" }).catch(() => null);
     if (!response?.ok) return;
-    const body = (await response.json()) as { messages: ChatMessage[]; teamRead: string | null; online: boolean };
+    const body = (await response.json()) as { messages: ChatMessage[]; teamRead: string | null; online: boolean; confirmFirst?: boolean };
     setMessages(body.messages);
     setSeen(body.teamRead);
     setOnline(body.online);
+    setConfirmFirst(body.confirmFirst === true);
     setUnread(0);
   }, []);
 
@@ -84,6 +86,14 @@ export function ChatWidget() {
             me="client"
             seenUpTo={seen}
             empty="Ask us anything about Mayfly: a preview that won't start, billing, or what to do next."
+            instead={
+              confirmFirst ? (
+                <div className="ct-instead">
+                  <p>Confirm your email to chat with us. It takes a minute.</p>
+                  <a href={`/signin/confirm?next=${encodeURIComponent(`${window.location.pathname}?chat=1`)}`}>Confirm my email</a>
+                </div>
+              ) : undefined
+            }
             onSend={async (text) => {
               const response = await fetch("/api/chat", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
               const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: ChatMessage; error?: string } | null;

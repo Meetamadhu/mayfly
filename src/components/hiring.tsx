@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { AdminIcon, type AdminIconName } from "@/components/admin-frame";
-import { APPLICATION_STATUSES, INTERVIEW_OUTCOMES, type ApplicationStatus, type Interview, type Item, type JobApplication } from "@/lib/site-content";
+import { APPLICATION_STATUSES, INTERVIEW_OUTCOMES, MAX_FEEDBACK_TEXT, MAX_REJECTION_REASON, type ApplicationStatus, type Interview, type Item, type JobApplication } from "@/lib/site-content";
 
-/** Hiring in Admin → Content: the overview, and the interviews on an application (site-admin.tsx). */
+/** Hiring in Admin → Content: the overview, and the interviews, notes and "Not this time" on an application (site-admin.tsx). */
 
 export type ApplicationsShown = { id?: string; job?: string; status?: ApplicationStatus };
 
@@ -144,6 +144,19 @@ function inputTime(ms: number) {
   return new Date(ms - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+/** Changes one application. Throws with a sentence when it wasn't saved. */
+async function saveTo(application: JobApplication, path: string, method: string, body?: unknown) {
+  const response = await fetch(`/api/site/admin/applications/${application.id}${path}`, {
+    method,
+    credentials: "include",
+    ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  const json = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; mailProblem?: string };
+  if (!json.ok) throw new Error(json.error ?? "That didn't save. Try again.");
+  return json;
+}
+const problemOf = (error: unknown) => (error instanceof Error ? error.message : "That didn't save. Try again.");
+
 /** The interviews on one application: arrange, say how it went, cancel. */
 export function Interviews({ application, onView }: { application: JobApplication; onView: (view: unknown) => void }) {
   const interviews = application.interviews ?? [];
@@ -160,19 +173,12 @@ export function Interviews({ application, onView }: { application: JobApplicatio
     setBusy(true);
     setProblem(null);
     try {
-      const response = await fetch(`/api/site/admin/applications/${application.id}/interviews${path}`, {
-        method,
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const json = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; mailProblem?: string };
-      if (!json.ok) throw new Error(json.error ?? "That didn't save. Try again.");
+      const json = await saveTo(application, `/interviews${path}`, method, body);
       onView(json);
       if (json.mailProblem) setProblem(`The interview is off, but ${application.name} wasn't emailed: ${json.mailProblem}`);
       return true;
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "That didn't save. Try again.");
+      setProblem(problemOf(error));
       return false;
     } finally {
       setBusy(false);
@@ -274,6 +280,119 @@ export function Interviews({ application, onView }: { application: JobApplicatio
           </div>
         </form>
       ) : null}
+    </div>
+  );
+}
+
+/** "Not this time": saves it, and emails the applicant only when asked to. */
+export function RejectApplicant({ application, onView, onCancel }: { application: JobApplication; onView: (view: unknown) => void; onCancel: () => void }) {
+  // Opened again later with "Email them", so that is what they came for.
+  const [email, setEmail] = useState(application.status === "rejected");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    try {
+      onView(await saveTo(application, "", "PATCH", { status: "rejected", ...(email ? { email: true, reason } : {}) }));
+    } catch (error) {
+      setProblem(problemOf(error));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="wa-person-line hr-box">
+      <form onSubmit={(event) => void save(event)}>
+        <b>{application.status === "rejected" ? `Email ${application.name}` : `Mark ${application.name} as “${labelOf("rejected")}”`}</b>
+        <label className="hr-check">
+          <input type="checkbox" checked={email} onChange={(event) => setEmail(event.target.checked)} />
+          Let {application.name} know by email
+        </label>
+        {email ? (
+          <label className="wa-field">
+            <span>Reason (optional)</span>
+            <textarea rows={3} maxLength={MAX_REJECTION_REASON} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="We went with someone who has run larger React projects." />
+            <small>They read this as you write it. The email thanks them and invites them to apply again.</small>
+          </label>
+        ) : (
+          <p>They won&apos;t be told. You can email them later.</p>
+        )}
+        {problem ? <p role="alert" data-failed="1">{problem}</p> : null}
+        <div className="wa-person-row">
+          <button type="submit" className="lp-btn" disabled={busy}>{busy ? "Saving…" : email ? "Save and email" : "Save without email"}</button>
+          <button type="button" className="lp-btn-ghost" disabled={busy} onClick={onCancel}>Cancel</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/** What the team wrote about one applicant. */
+export function ApplicantFeedback({ application, onView }: { application: JobApplication; onView: (view: unknown) => void }) {
+  const notes = application.feedback ?? [];
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function save(path: string, method: string, body?: unknown) {
+    setBusy(true);
+    setProblem(null);
+    try {
+      onView(await saveTo(application, `/feedback${path}`, method, body));
+      return true;
+    } catch (error) {
+      setProblem(problemOf(error));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="wa-person-line hr-box">
+      <b>Team notes</b>
+      {notes.length ? (
+        <ul>
+          {notes.map((note) => (
+            <li key={note.id}>
+              <div>
+                <p>{note.text}</p>
+                <small>{[note.who, `${day(note.at)}, ${time(note.at)}`].filter(Boolean).join(" · ")}</small>
+              </div>
+              <button
+                type="button"
+                className="wa-delete"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm("Delete this note?")) void save(`/${note.id}`, "DELETE");
+                }}
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save("", "POST", { text }).then((saved) => saved && setText(""));
+        }}
+      >
+        <label className="wa-field">
+          <span className="wa-sr">A note about {application.name}</span>
+          <textarea rows={2} maxLength={MAX_FEEDBACK_TEXT} value={text} onChange={(event) => setText(event.target.value)} placeholder="Strong on testing. Ask about availability." />
+          <small>Only people who can see applications read this. {application.name} doesn&apos;t.</small>
+        </label>
+        {problem ? <p role="alert" data-failed="1">{problem}</p> : null}
+        <div className="wa-person-row">
+          <button type="submit" className="lp-btn-ghost" disabled={busy || !text.trim()}>{busy ? "Saving…" : "Add note"}</button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { userTwoStepRouter } from "./routes/user-two-step";
+import { emailCodeRouter } from "./routes/email-code";
 import { accountsAdminRouter } from "./routes/accounts-admin";
 import { repoRequestsRouter } from "./routes/repo-requests";
 import { repoVarsRouter } from "./routes/repo-vars";
@@ -169,6 +170,7 @@ async function main() {
   server.use(adminRouter);
   server.use(authRouter);
   server.use(userTwoStepRouter);
+  server.use(emailCodeRouter);
   server.use(accountsAdminRouter);
   server.use(teamsRouter);
   server.use(repoRequestsRouter);

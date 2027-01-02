@@ -12,8 +12,10 @@ import { accountIdOf, canManageTeam } from "@/lib/teams";
 import { logAccount } from "@/lib/account-log";
 import { isLiveStatus } from "@/lib/types";
 import { createLimiter } from "@/lib/contact";
+import { cleanReason } from "@/lib/deleted-accounts";
 import { requireAdmin } from "../middleware/require-admin";
 import { asyncHandler, sendJson } from "../lib/respond";
+import { emailRepoAnswer } from "../lib/repo-answer";
 
 /**
  * Clients ask for their repositories to be connected; the admin approves or declines. On a plan with a repository
@@ -22,7 +24,9 @@ import { asyncHandler, sendJson } from "../lib/respond";
  *   POST   /api/repos/requests                { repository, note? } owner or team admin asks for a repository
  *   DELETE /api/repos/requests/:id            owner or team admin cancels a pending request
  *   GET    /api/admin/repo-requests           every pending request, with the account's name
- *   POST   /api/admin/repo-requests/:id       { approve: boolean } approve (the repository becomes the account's) or decline
+ *   POST   /api/admin/repo-requests/:id       { approve: boolean, reason? } approve (the repository becomes the account's) or
+ *                                             decline, and email whoever asked. The reason goes in that email and in
+ *                                             the account's activity log
  */
 export const repoRequestsRouter = Router();
 
@@ -232,6 +236,7 @@ repoRequestsRouter.post(
       sendJson(res, { ok: false, code: "invalid", error: "Send { approve: true } or { approve: false }." }, 400);
       return;
     }
+    const reason = approve ? undefined : cleanReason((req.body as { reason?: unknown }).reason);
     const id = String(req.params.id ?? "");
     const result = await exclusive(async () => {
       const state = await loadState();
@@ -247,7 +252,7 @@ repoRequestsRouter.post(
         state.repoOwners = { ...(state.repoOwners ?? {}), [found.repository]: found.accountId };
         logAccount(state, { accountId: found.accountId, actorId: null, kind: "repo_added", detail: `Mayfly connected ${found.repository}` });
       } else {
-        logAccount(state, { accountId: found.accountId, actorId: null, kind: "repo_request_declined", detail: `Mayfly declined the request for ${found.repository}` });
+        logAccount(state, { accountId: found.accountId, actorId: null, kind: "repo_request_declined", detail: `Mayfly declined the request for ${found.repository}${reason ? `: ${reason}` : ""}` });
       }
       await saveState(state);
       return found;
@@ -269,6 +274,8 @@ repoRequestsRouter.post(
       return;
     }
     console.log(`[repos] an admin ${approve ? "approved" : "declined"} ${result.repository} for account ${result.accountId}`);
-    sendJson(res, { ok: true, repository: result.repository, accountId: result.accountId, approved: approve, building: repositoryAllowed(result.repository) });
+    const building = repositoryAllowed(result.repository);
+    const mail = await emailRepoAnswer((await loadState()).users, result, { repository: result.repository, approved: approve, building, ...(reason ? { reason } : {}) });
+    sendJson(res, { ok: true, repository: result.repository, accountId: result.accountId, approved: approve, building, ...mail });
   }),
 );

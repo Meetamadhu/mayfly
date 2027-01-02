@@ -3,14 +3,15 @@
  * Announcements: only the admin can send; each person gets their own email with their name and their own unsubscribe link;
  * people who unsubscribed, are paused or never confirmed their address are left out; the number has to match what the
  * admin was shown; after several failures in a row it holds, and carries on without writing to anyone twice, also after a restart.
- * Chat: each person sees only their own conversation; whoever is away is told once; an admin viewing as a client can't
+ * with "skip people already emailed", only people who never got one are written to.
+ * Chat: an address has to be confirmed first; each person sees only their own conversation; whoever is away is told once; an admin viewing as a client can't
  * write or mark anything read; and a deleted account's chat goes with it.
  * Run: npm run build && node scripts/test-messaging.mjs
  * Uses ./data (JSON state) and deletes it afterwards, and port 13099. MONGODB_URI is ignored.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { check, finish, root, server, signUp, smtpCatcher, waitFor } from "./lib/mayfly-server.mjs";
+import { check, codeFor, finish, root, server, signUp, smtpCatcher, waitFor } from "./lib/mayfly-server.mjs";
 
 const mail = await smtpCatcher();
 const app = server({
@@ -26,10 +27,12 @@ const hello = { title: "Hello {{name}}", body: "Hi {{name}},\n\nMayfly is down f
 
 try {
   await app.clean();
-  await app.start();
+  // These accounts are from before emailed codes: they can sign in, but nobody has confirmed their address.
+  await app.start({ SMTP_URL: "" });
   const people = {};
   for (const name of ["Asha", "Ravi", "Neha", "Arjun", "Meera", "Kabir", "Zoya", "Dev"]) people[name] = await signUp(app, `${name} Test`, `${name.toLowerCase()}@example.com`);
-  await waitFor(() => mail.messages.length >= 8);
+  await app.stop();
+  await app.start();
   const ids = Object.fromEntries((await view()).people.map((person) => [person.name.split(" ")[0], person.id]));
 
   // ---------- Who can, and what is checked ----------
@@ -80,6 +83,12 @@ try {
   mail.refuse = () => false;
   check(!(await api("POST", `/api/admin/announcements/${item.id}/stop`, {}, admin)).json.ok, "one that has finished can't be stopped");
 
+  // ---------- Only people who never got one ----------
+  check((await send({ newOnly: true, expect: 3 })).json.code === "changed", "people already emailed are left out of the count when asked");
+  check((await view()).people.filter((person) => person.announcedAt).map((person) => person.name.split(" ")[0]).sort().join() === "Arjun,Asha,Dev,Meera,Zoya", "the admin sees who already got one, and not the one it failed for");
+  start = mail.messages.length;
+  check((await send({ newOnly: true, expect: 1 })).status === 201 && (await settled("done")) && inbox(start).map((message) => message.to).join() === "kabir@example.com", "then only the one who never did is written to", inbox(start).map((message) => message.to));
+
   // ---------- Notifications ----------
   const key = (await api("GET", "/api/account/notifications", undefined, { cookie: people.Dev })).json.pushKey;
   check(/^[\w-]{80,}$/.test(key), "a browser gets the key it needs");
@@ -99,6 +108,13 @@ try {
   const chats = async () => (await api("GET", "/api/admin/chats", undefined, admin)).json.chats;
   check((await api("GET", "/api/chat")).status === 401, "signed out, there is no chat");
   check((await api("POST", "/api/chat", { text: "Hi" }, { ...dev, origin: "https://evil.example" })).status === 403, "another site can't write for someone");
+  const closed = await api("POST", "/api/chat", { text: "Hi" }, dev);
+  check(closed.status === 403 && closed.json.code === "confirm_email" && (await api("GET", "/api/chat", undefined, dev)).json.confirmFirst === true, "nor can someone who hasn't confirmed their email", closed.json);
+  for (const name of ["Dev", "Meera"]) {
+    await api("POST", "/api/auth/email-code/send", {}, { cookie: people[name] });
+    await api("POST", "/api/auth/email-code", { code: await codeFor(mail, `${name.toLowerCase()}@example.com`) }, { cookie: people[name] });
+  }
+  check(!("confirmFirst" in (await api("GET", "/api/chat", undefined, dev)).json), "with the emailed code typed, they can, still signed in");
   check((await api("POST", "/api/chat", { text: "  " }, dev)).status === 400 && (await api("POST", "/api/chat", { text: "a".repeat(2001) }, dev)).status === 400, "an empty or very long message is refused");
   start = mail.messages.length;
   await api("POST", "/api/chat", { text: "My preview won't start" }, dev);

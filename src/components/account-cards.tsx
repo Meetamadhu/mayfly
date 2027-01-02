@@ -7,6 +7,8 @@ export type AccountSession = {
   hasPassword?: boolean;
   viewAs?: boolean;
   pendingEmail?: string;
+  /** Nobody has shown this email is theirs yet, and a code can settle it. */
+  confirmEmail?: boolean;
   team?: { role: "owner" | "admin" | "member"; owner?: string };
   user?: { name: string; email?: string; githubLogin?: string };
 };
@@ -92,6 +94,11 @@ export function ProfileCard({ session, onChange }: { session: AccountSession; on
       ) : null}
       {session.pendingEmail && !notice ? (
         <p className="si-note">Waiting for you to open the link we sent to {session.pendingEmail}.</p>
+      ) : null}
+      {session.confirmEmail && !session.pendingEmail ? (
+        <p className="si-note">
+          Your email isn&apos;t confirmed yet. <a href="/signin/confirm?next=/account">Confirm it with a code</a> to chat with us and get our news.
+        </p>
       ) : null}
       <form className="si-form" onSubmit={(event) => void save(event)}>
         <label htmlFor="pf-name">Name</label>

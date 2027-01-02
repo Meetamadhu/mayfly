@@ -5,7 +5,7 @@ import { AdminIcon, adminGet } from "@/components/admin-frame";
 import { AppShell } from "@/components/app-shell";
 import type { Announcement, AudienceId } from "@/lib/announcements";
 
-type Person = { id: string; name: string; email?: string; block: "none" | "unsubscribed" | "unconfirmed" | null; push: boolean; in: AudienceId[] };
+type Person = { id: string; name: string; email?: string; block: "none" | "unsubscribed" | "unconfirmed" | null; push: boolean; announcedAt?: string; in: AudienceId[] };
 type Sent = Omit<Announcement, "queue"> & { left: number };
 type View = {
   mail: { ready: boolean; problem?: string };
@@ -105,6 +105,7 @@ export function AnnouncementsPage() {
   const [email, setEmail] = useState(true);
   const [push, setPush] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [newOnly, setNewOnly] = useState(false);
   const [testTo, setTestTo] = useState("");
   const [busy, setBusy] = useState<"" | "test" | "send">("");
   const [note, setNote] = useState<{ bad: boolean; text: string; field?: string } | null>(null);
@@ -132,18 +133,20 @@ export function AnnouncementsPage() {
   }, [view, mailReady]);
 
   const reach = useMemo(() => {
-    const chosen = (view?.people ?? []).filter((person) => (audience === "chosen" ? picked.has(person.id) : person.in.includes(audience)));
+    const all = (view?.people ?? []).filter((person) => (audience === "chosen" ? picked.has(person.id) : person.in.includes(audience)));
+    const chosen = newOnly ? all.filter((person) => !person.announcedAt) : all;
     const byEmail = chosen.filter((person) => person.block === null || (person.block === "unconfirmed" && unconfirmed));
     const byPush = chosen.filter((person) => person.push);
     return {
       chosen: chosen.length,
+      already: all.filter((person) => person.announcedAt).length,
       email: byEmail.length,
       push: byPush.length,
       unconfirmed: chosen.filter((person) => person.block === "unconfirmed").length,
       unsubscribed: chosen.filter((person) => person.block === "unsubscribed").length,
       people: new Set([...(email ? byEmail : []), ...(push ? byPush : [])].map((person) => person.id)).size,
     };
-  }, [view, audience, picked, unconfirmed, email, push]);
+  }, [view, audience, picked, unconfirmed, newOnly, email, push]);
 
   const text = { title, body, ...(buttonText || buttonHref ? { button: { text: buttonText, href: buttonHref } } : {}) };
   const bad = (field: string) => (note?.bad && note.field === field ? true : undefined);
@@ -251,6 +254,15 @@ export function AnnouncementsPage() {
                       {found.length > 100 ? <small>Showing the first 100. Search to find others.</small> : null}
                     </div>
                   ) : null}
+                  {reach.already || newOnly ? (
+                    <label className="nc-check">
+                      <input type="checkbox" checked={newOnly} onChange={(event) => setNewOnly(event.target.checked)} />
+                      <span>
+                        <b>Skip {people(reach.already)} already emailed</b>
+                        <small>They have had an announcement by email before. Good for a welcome message; leave it off for news everyone needs.</small>
+                      </span>
+                    </label>
+                  ) : null}
                 </fieldset>
 
                 <fieldset>
@@ -346,7 +358,7 @@ export function AnnouncementsPage() {
                     void attempt(
                       "send",
                       async () => {
-                        await post("", { ...text, audience, people: audience === "chosen" ? [...picked] : undefined, email, push, unconfirmed: email && unconfirmed, expect: reach.people });
+                        await post("", { ...text, audience, people: audience === "chosen" ? [...picked] : undefined, email, push, unconfirmed: email && unconfirmed, newOnly, expect: reach.people });
                         setTitle("");
                         setBody("");
                         setButtonText("");

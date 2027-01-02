@@ -62,8 +62,8 @@ const mayfly = spawn(process.execPath, ["dist/server.js"], {
     GITHUB_OAUTH_CLIENT_SECRET: "secret",
     GITHUB_WEB_URL: GH,
     GITHUB_API_URL: GH,
-    // A mail target that is never reached: an existing email is refused before any email is sent.
-    SMTP_URL: "smtp://127.0.0.1:1",
+    // Without email, a new account signs in with its password straight away. With it: test-email-code.mjs.
+    SMTP_URL: "",
     REPORT_EMAIL_FROM: "mayfly@example.com",
   },
   stdio: ["ignore", "pipe", "pipe"],
@@ -98,20 +98,6 @@ try {
   check(!again.session && again.location.includes("already%20exists") && again.location.includes("tab=signup"), "signing up again with the same GitHub account says the account already exists, on the Sign up tab", again);
   const plain = await github(false);
   check(plain.session && plain.location === "/board", "plain GitHub sign-in still works for that account", plain);
-
-  const post = (body) =>
-    fetch(`${BASE}/api/auth/email`, { method: "POST", headers: { "content-type": "application/json", origin: BASE }, body: JSON.stringify(body) });
-  const taken = await post({ email: "octo@example.com", name: "Octo", create: true, next: "/board" });
-  const takenBody = await taken.json();
-  // With email set up, an address that has an account gets the same answer as a new one (the email says the rest),
-  // so this form can't check who is a client. (This test's mail server is unreachable, so both fail the same way.)
-  const newOne = await post({ email: "new-person@example.com", name: "New", create: true, next: "/board" });
-  const freshBody = await newOne.json();
-  check(
-    taken.status === newOne.status && takenBody.code === freshBody.code && takenBody.code !== "exists",
-    "creating an account by email answers the same whether or not the address has one",
-    { takenBody, freshBody },
-  );
 
   // Email + password accounts (work without any email set up).
   const json = (path, body, headers = {}) =>

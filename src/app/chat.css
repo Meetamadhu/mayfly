@@ -17,6 +17,9 @@
 .ct form button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #3ddbb0; color: #04130f; font: inherit; font-weight: 700; cursor: pointer; }
 .ct form button:hover:not(:disabled) { background: #5fe6c2; }
 .ct form button:disabled { opacity: 0.5; cursor: default; }
+.ct-instead { display: grid; gap: 10px; padding: 16px; border-top: 1px solid var(--line); text-align: center; }
+.ct-instead a { display: grid; place-items: center; min-height: 44px; border-radius: 12px; background: #3ddbb0; color: #04130f; font-weight: 700; text-decoration: none; }
+.ct-instead a:hover { background: #5fe6c2; }
 
 /* The corner. In the Android app it stays above the tab bar. It is under the welcome intro (.onb, 40). */
 .cw { --cw-up: max(20px, env(safe-area-inset-bottom)); position: fixed; right: 20px; bottom: var(--cw-up); z-index: 38; }

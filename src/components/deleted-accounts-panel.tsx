@@ -44,6 +44,11 @@ export function DeletedAccountsPanel() {
     <section className="panel config-check ac-panel" id="deleted-accounts" aria-labelledby="da-title">
       <div className="ac-head">
         <h2 id="da-title">Deleted accounts</h2>
+        {rows?.length ? (
+          <a className="np-secondary" href="/api/admin/deleted-accounts.csv" download>
+            Download CSV
+          </a>
+        ) : null}
       </div>
       <p className="help ac-intro">Kept for a year, with most of each email hidden. Payments and invoices of deleted clients stay in Payments.</p>
       {error ? <p className="error" role="alert">{error}</p> : null}
