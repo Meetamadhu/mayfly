@@ -312,6 +312,15 @@ On the AWS compose setup, `deploy/aws/migrate.sh pack` and `deploy/aws/migrate.s
 
 Signed-in admins get **Health & ops** (`/ops`): this host's name, health checks (storage, disk, Docker, clean-up loop), CPU and memory, and a CSV download of the audit log (every saved lifecycle event). Uptime monitors can hit `GET /api/health` (200 or 503). Set `MAYFLY_INSTANCE` so each host is easy to tell apart.
 
+## Analytics
+
+Signed-in admins get **Analytics** (`/admin/analytics`): visits and page views on the public website, where people came from, sign-ups and how far those accounts have got (connected a repository, got a preview, added credit), website errors and the average feedback rating, for the last 7, 30 or 90 days. Mayfly counts these itself, with or without Google Analytics.
+
+- Only totals per day are saved, in `data/site-stats.json` (with MongoDB, a `stats` document in the `site` collection), for 180 days. No IP address, name, email or cookie is saved with them. They are not part of the backups.
+- A new account also keeps where its owner first came from, such as `LinkedIn`. Add `?utm_source=linkedin` to a link you share to name it.
+- Left out: browsers where an admin has signed in, any browser opened once with `?internal=1`, bots, and browsers that send Do Not Track or Global Privacy Control.
+- Errors are ones in visitors' browsers and requests Mayfly itself failed (status 500). Email addresses, link details and long codes are taken out of the text. Failed builds are on Previews.
+
 ## Several servers
 
 Each Mayfly process owns the Docker daemon on its machine. There is no shared pool that can run any preview on any host. To use more than one server, give each a **disjoint** `PREVIEW_REPOS` list, point each repository's GitHub webhook at the host that owns it, and optionally share one `MONGODB_URI` if you want one board. That is the supported way to scale out today.

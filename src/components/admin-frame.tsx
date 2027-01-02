@@ -20,6 +20,7 @@ const ICONS = {
   card: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></>,
   pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  chart: <path d="M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6" />,
   timer: <path d="M6 3h12M6 21h12M7 3v3l5 6 5-6V3M7 21v-3l5-6 5 6v3" />,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>,
   sliders: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></>,
@@ -67,7 +68,7 @@ export function AdminIcon({ name }: { name: AdminIconName }) {
   );
 }
 
-export type AdminSection = "dashboard" | "previews" | "accounts" | "payments" | "messages" | "health" | "rules" | "content" | "settings";
+export type AdminSection = "dashboard" | "previews" | "accounts" | "payments" | "messages" | "analytics" | "health" | "rules" | "content" | "settings";
 
 /** `badge` shows beside the title. Only the admin sees this frame, so Content can say so without asking the server. */
 const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIconName; sub: string; badge?: string }[] = [
@@ -76,6 +77,7 @@ const SECTIONS: { id: AdminSection; label: string; href: string; icon: AdminIcon
   { id: "accounts", label: "Accounts", href: "/admin?tab=people", icon: "users", sub: "Clients, their credit and repositories" },
   { id: "payments", label: "Payments", href: "/admin?tab=money", icon: "receipt", sub: "Revenue, receipts, promo codes and invoices" },
   { id: "messages", label: "Messages", href: "/messages", icon: "mail", sub: "" },
+  { id: "analytics", label: "Analytics", href: "/admin/analytics", icon: "chart", sub: "Website visits, sign-ups, errors and ratings" },
   { id: "health", label: "Health", href: "/ops", icon: "pulse", sub: "Server checks and audit log" },
   { id: "rules", label: "Lifetime rules", href: "/policies", icon: "timer", sub: "How long previews live and when they sleep" },
   { id: "content", label: "Content", href: "/admin/website", icon: "globe", sub: "Edit the public website. Saved changes go live straight away.", badge: "Admin: everything" },

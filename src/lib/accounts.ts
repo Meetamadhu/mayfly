@@ -60,6 +60,8 @@ export interface User {
   twoStep?: UserTwoStep;
   /** A two-step secret made in setup, waiting for its first code. */
   twoStepPending?: AdminTwoStepPending;
+  /** Where this person first came to the website from, such as "Google" or "Direct" (site-stats.ts). Only for the admin. */
+  source?: string;
 }
 
 export interface LoginLink {
@@ -110,6 +112,11 @@ function isoOrUndefined(value: unknown) {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
+/** A saved source: a short plain name, as sourceName (site-stats.ts) writes it. */
+function asSource(value: unknown) {
+  return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$/.test(value) ? value : undefined;
+}
+
 function asEmailChange(value: unknown): User["emailChange"] | undefined {
   if (!value || typeof value !== "object") return undefined;
   const r = value as Record<string, unknown>;
@@ -155,6 +162,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(asEmailChange(r.emailChange) ? { emailChange: asEmailChange(r.emailChange) } : {}),
       ...(asUserTwoStep(r.twoStep) ? { twoStep: asUserTwoStep(r.twoStep) } : {}),
       ...(asAdminTwoStepPending(r.twoStepPending) ? { twoStepPending: asAdminTwoStepPending(r.twoStepPending) } : {}),
+      ...(asSource(r.source) ? { source: asSource(r.source) } : {}),
     });
     if (users.length >= MAX_USERS) break;
   }

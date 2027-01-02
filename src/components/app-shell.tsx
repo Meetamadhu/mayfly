@@ -18,7 +18,7 @@ import { noteTabBack, noteTabLeaving, noteTabOpen, reopenedAfterClose, TAB_PING_
 /** Dispatched when the command palette asks to open New preview (the Previews page listens). */
 export const NEW_PREVIEW_EVENT = "mayfly-new-preview";
 
-export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "feedback" | "docs" | "repos" | "website" | "about" | "services" | "blog" | "careers" | "clients" | "testimonials" | "faq" | "legal" | "app" | "notfound" | "error";
+export type AppPage = "home" | "dashboard" | "activity" | "cost" | "pricing" | "policies" | "settings" | "comments" | "admin" | "analytics" | "ops" | "messages" | "billing" | "payments" | "contact" | "signin" | "team" | "join" | "password" | "feedback" | "docs" | "repos" | "website" | "about" | "services" | "blog" | "careers" | "clients" | "testimonials" | "faq" | "legal" | "app" | "notfound" | "error";
 
 /**
  * Every page, for the phone menu and the command palette. The desktop sidebar shows only the app's own pages
@@ -40,6 +40,7 @@ const NAV: { id: AppPage; href: string; label: string; group: "workspace" | "acc
   { id: "website", href: "/admin/website", label: "Content", group: "account", side: true },
   { id: "admin", href: "/admin", label: "Admin", group: "admin", side: true },
   { id: "payments", href: "/payments", label: "Payments", group: "admin" },
+  { id: "analytics", href: "/admin/analytics", label: "Analytics", group: "admin" },
   { id: "ops", href: "/ops", label: "Health & ops", group: "admin" },
   { id: "policies", href: "/policies", label: "Lifetime rules", group: "admin" },
   { id: "settings", href: "/preview-settings", label: "Preview settings", group: "admin" },
@@ -52,19 +53,20 @@ const WEBSITE_PAGES: AppPage[] = ["home", "pricing", "contact", "about", "servic
 const SITE_PATHS: Partial<Record<AppPage, string>> = { home: "/", services: "/services", about: "/about", blog: "/blog", docs: "/docs" };
 
 /** Pages that are part of Admin: the sidebar's Admin link is current on all of them, and they show AdminTabs. */
-const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "settings", "comments", "messages"];
+const ADMIN_PAGES: AppPage[] = ["admin", "payments", "analytics", "ops", "policies", "settings", "comments", "messages"];
 
 type AdminTab = AdminPageTab;
 /**
  * The shared shell's Admin links and tabs. The admin gets AdminFrame instead, in browsers and in the Android app, except on
  * a client's own pages (Profile, Team, Repositories). The same places in the same order as the sidebar in admin-frame.tsx.
  */
-const ADMIN_TABS: { id: AdminTab | "messages" | "health" | "rules" | "website"; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
+const ADMIN_TABS: { id: AdminTab | "messages" | "analytics" | "health" | "rules" | "website"; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
   { id: "dashboard", label: "Dashboard", href: "/admin", pages: [], icon: "home" },
   { id: "previews", label: "Previews", href: "/admin?tab=previews", pages: [], icon: "admin" },
   { id: "people", label: "Accounts", href: "/admin?tab=people", pages: [], icon: "team" },
   { id: "money", label: "Payments", href: "/admin?tab=money", pages: ["payments"], icon: "payments" },
   { id: "messages", label: "Messages", href: "/messages", pages: ["messages"], icon: "messages" },
+  { id: "analytics", label: "Analytics", href: "/admin/analytics", pages: ["analytics"], icon: "analytics" },
   { id: "health", label: "Health", href: "/ops", pages: ["ops"], icon: "ops" },
   { id: "rules", label: "Lifetime rules", href: "/policies", pages: ["policies"], icon: "policies" },
   { id: "website", label: "Content", href: "/admin/website", pages: ["website"], icon: "website" },
@@ -73,7 +75,7 @@ const ADMIN_TABS: { id: AdminTab | "messages" | "health" | "rules" | "website"; 
 const TAB_TITLES: Record<AdminTab, string> = { dashboard: "Dashboard", previews: "Previews", people: "Accounts", money: "Payments", settings: "Settings" };
 
 /** Where each admin page sits in the admin sidebar. */
-const SECTIONS: Partial<Record<AppPage, AdminSection>> = { payments: "payments", messages: "messages", ops: "health", policies: "rules", settings: "settings", comments: "settings", website: "content", dashboard: "previews", activity: "previews", cost: "payments", billing: "payments" };
+const SECTIONS: Partial<Record<AppPage, AdminSection>> = { payments: "payments", messages: "messages", analytics: "analytics", ops: "health", policies: "rules", settings: "settings", comments: "settings", website: "content", dashboard: "previews", activity: "previews", cost: "payments", billing: "payments" };
 /** Workspace pages an admin also uses. They keep their own name and one-line description in the admin frame. */
 const WORKSPACE_SUBS: Partial<Record<AppPage, string>> = {
   dashboard: "Every preview, with search and filters",
@@ -83,7 +85,7 @@ const WORKSPACE_SUBS: Partial<Record<AppPage, string>> = {
 };
 const TAB_SECTIONS: Record<AdminTab, AdminSection> = { dashboard: "dashboard", previews: "previews", people: "accounts", money: "payments", settings: "settings" };
 /** Pages the server only sends to a signed-in admin, so the admin frame can show before the session check returns. */
-const GATED: AppPage[] = ["admin", "policies", "settings", "comments"];
+const GATED: AppPage[] = ["admin", "analytics", "policies", "settings", "comments"];
 
 /** The Admin tab the page belongs to (the Admin page itself says which by ?tab=). */
 function currentAdminTab(active: AppPage, adminPageTab: AdminTab) {
@@ -132,6 +134,7 @@ const TITLES: Record<AppPage, string> = {
   settings: "Preview settings",
   comments: "PR comments",
   admin: "Admin",
+  analytics: "Analytics",
   ops: "Health & ops",
   messages: "Admin messages",
   billing: "Billing",
@@ -307,6 +310,12 @@ function NavIcon({ page }: { page: AppPage }) {
         <svg {...common}>
           <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />
           <path d="M9 12l2 2 4-4" />
+        </svg>
+      );
+    case "analytics":
+      return (
+        <svg {...common}>
+          <path d="M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6" />
         </svg>
       );
     case "ops":

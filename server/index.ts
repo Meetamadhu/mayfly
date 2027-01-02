@@ -21,6 +21,9 @@ import { environmentsRouter } from "./routes/environments";
 import { eventsRouter } from "./routes/events";
 import { feedbackRouter } from "./routes/feedback";
 import { contactRouter } from "./routes/contact";
+import { analyticsRouter } from "./routes/analytics";
+import { countServerErrors } from "./middleware/count-errors";
+import { flushStats } from "@/lib/site-stats-store";
 import { siteRouter } from "./routes/site";
 import { backRouter } from "./routes/back";
 import { healthRouter } from "./routes/health";
@@ -73,8 +76,10 @@ function listenForShutdown(httpServer: Server) {
         console.error("Could not remove preview containers", error instanceof Error ? error.message : error);
       }
     }
+    // Website counts are saved every few seconds: save the newest ones now, and any that come in while closing.
+    void flushStats();
     httpServer.close(() => {
-      process.exit(0);
+      void flushStats().finally(() => process.exit(0));
     });
     setTimeout(() => {
       process.exit(0);
@@ -148,6 +153,7 @@ async function main() {
   server.use(previewPortFirst);
   // Browser protections on Mayfly's own pages and API (preview apps under /p/ are left alone).
   server.use(siteHeaders);
+  server.use(countServerErrors);
   // API + preview proxy live on Express. Mount before the Next.js catch-all.
   server.use(renewSessions);
   // After renewSessions, so the admin's own sign-in is what gets renewed, never the client's they're viewing as.
@@ -179,6 +185,7 @@ async function main() {
   server.use(sleepScheduleRouter);
   server.use(feedbackRouter);
   server.use(contactRouter);
+  server.use(analyticsRouter);
   server.use(siteRouter);
   server.use(backRouter);
   server.use(policyRouter);

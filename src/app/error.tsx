@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SiteMessage } from "@/components/site-message";
+import { reportPageError } from "@/components/visit-tracker";
 
 /** A page that crashed while loading: the usual header, sidebar and footer, with Try again. */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportPageError(error.message);
   }, [error]);
   return (
     <AppShell active="error">
