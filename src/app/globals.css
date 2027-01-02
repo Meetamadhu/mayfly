@@ -11999,7 +11999,9 @@ html:not([data-theme="dark"]) .lp .lp-vision-text { color: #475569; }
 .si-problem-reset a, .si-problem-reset .si-link { font-weight: 700; }
 
 /* Sidebar: the signed-in person's name heads their account links (in place of "Your account"). */
-.board-side-heading.board-side-name { color: var(--sidebar-ink); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-side-heading.board-side-name { display: flex; align-items: center; gap: 0.6rem; min-width: 0; margin: 0.3rem 0.5rem 0.4rem; color: #ffffff; font-size: 1rem; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.board-side-name > span { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #3ddbb0; color: #04130f; font-size: 0.85rem; line-height: 1; }
+.board-side-name > b { min-width: 0; overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Every page title matches the home hero headline (the .lp .lp-hero2 h1 type scale): About, Services, Pricing,
    FAQs, Contact, Blog, Careers, Clients, Testimonials, Docs, Phone app, Privacy and Terms. */
@@ -12098,11 +12100,12 @@ html:not([data-theme="dark"]) .lp > .lp-faq { background: #ffffff; }
   .app-frame .board-side-group[data-group="admin"] { padding: 0.4rem 0.4rem 0.35rem; }
   .app-frame .board-side-group[data-group="admin"]::before { content: none; }
   .app-frame .board-side-heading { margin-bottom: 0.15rem; line-height: 1.25; }
-  .app-frame .board-side-heading.board-side-name { font-size: 0.82rem; }
+  .app-frame .board-side-heading.board-side-name { margin-block: 0.1rem 0.3rem; font-size: 0.95rem; }
+  .app-frame .board-side-name > span { width: 24px; height: 24px; font-size: 0.78rem; }
   .app-frame .board-side-foot { padding-top: 0.35rem; }
   .app-frame .board-side-nav a {
-    /* 11rem: the headings, gaps and padding around the rows. */
-    min-height: clamp(22px, calc((100dvh - var(--site-header-h, 81px) - 2rem - 11rem) / var(--side-rows, 10)), 44px);
+    /* 12rem: the headings, gaps and padding around the rows. */
+    min-height: clamp(22px, calc((100dvh - var(--site-header-h, 81px) - 2rem - 12rem) / var(--side-rows, 10)), 44px);
     padding-block: 0;
     line-height: 1.2;
   }

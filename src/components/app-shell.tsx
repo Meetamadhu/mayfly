@@ -998,7 +998,8 @@ export function AppShell({
                 // Signed in: the person's name stands in for "Your account".
                 user?.name.trim() ? (
                   <p className="board-side-heading board-side-name" title={user.name}>
-                    {user.name}
+                    <span aria-hidden="true">{[...user.name.trim()][0].toUpperCase()}</span>
+                    <b>{user.name}</b>
                   </p>
                 ) : (
                   <p className="board-side-heading">Your account</p>
