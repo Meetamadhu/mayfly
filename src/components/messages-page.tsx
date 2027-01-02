@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AdminChat } from "@/components/admin-chat";
 import { AppShell } from "@/components/app-shell";
 import { adminChanged } from "@/components/admin-frame";
 import { showPart, useSectionPart } from "@/lib/section-menus";
@@ -77,7 +78,8 @@ function MessageText({ text }: { text: string }) {
 export function MessagesPage() {
   const [messages, setMessages] = useState<Message[] | null>(null);
   // The menu beside the page, or the buttons above the list, pick the filter through the address.
-  const filter = useSectionPart("messages") as Filter;
+  const part = useSectionPart("messages");
+  const filter = (part === "chat" ? "all" : part) as Filter;
   const [page, setPage] = useState(0);
   useEffect(() => setPage(0), [filter]);
   const gridRef = useRef<HTMLUListElement>(null);
@@ -170,6 +172,14 @@ export function MessagesPage() {
         </div>
       </section>
 
+      {/* In the Android app, without the menu beside the page. */}
+      <nav className="ms-filters" aria-label="Messages">
+        <a className="ms-filter" aria-current={part === "chat" ? undefined : "page"} href="#all">Messages</a>
+        <a className="ms-filter" aria-current={part === "chat" ? "page" : undefined} href="#chat">Live chat</a>
+      </nav>
+      {part === "chat" ? <AdminChat /> : null}
+
+      <div hidden={part === "chat"}>
       {error ? (
         <p className="ms-error" role="alert">
           {error}
@@ -274,6 +284,7 @@ export function MessagesPage() {
           ) : null}
         </>
       ) : null}
+      </div>
     </AppShell>
   );
 }

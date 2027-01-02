@@ -155,6 +155,8 @@ export function defaultPaletteCommands(options: {
     { id: "admin-money", label: "Revenue and promo codes", group: "Go to", run: go("/admin?tab=money"), admin: true, keywords: ["invoices", "gst"] },
     { id: "admin-settings", label: "Admin settings", group: "Go to", run: go("/admin?tab=settings"), admin: true, keywords: ["backups", "two-step"] },
     { id: "admin-content", label: "Content", group: "Go to", run: go("/admin/website"), admin: true, keywords: ["website", "cms"] },
+    { id: "announcements", label: "Announcements", group: "Go to", run: go("/admin/announcements"), admin: true, keywords: ["email", "notification", "broadcast", "news"] },
+    { id: "chats", label: "Live chat", group: "Go to", run: go("/messages#chat"), admin: true, keywords: ["support", "clients"] },
     { id: "analytics", label: "Analytics", group: "Go to", run: go("/admin/analytics"), admin: true, keywords: ["traffic", "visits", "sign-ups", "errors"] },
     { id: "ops", label: "Health & ops", group: "Go to", run: go("/ops"), admin: true, keywords: ["metrics", "audit"] },
     { id: "policies", label: "Lifetime rules", group: "Go to", run: go("/policies"), admin: true },

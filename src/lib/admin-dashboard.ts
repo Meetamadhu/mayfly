@@ -26,6 +26,8 @@ export type AdminNav = {
   slots: { total: number; used: number; awake: number };
   low: number;
   unread: number;
+  /** Live chats with something new from a client. */
+  chats: number;
   failed: number;
   requests: number;
   twoStep: boolean;
@@ -50,7 +52,7 @@ export type AdminDashboard = AdminNav & {
   lastBackup: string | null;
 };
 
-type Options = { nowMs?: number; includeTest?: boolean; paymentsOn?: boolean; slots?: number; costPerHour?: number; currency?: string; isDemo?: (env: Environment) => boolean };
+type Options = { chats?: number; nowMs?: number; includeTest?: boolean; paymentsOn?: boolean; slots?: number; costPerHour?: number; currency?: string; isDemo?: (env: Environment) => boolean };
 
 const DAY = 86_400_000;
 const round = (n: number, places = 2) => Math.round(n * 10 ** places) / 10 ** places;
@@ -76,6 +78,7 @@ export function adminNavOf(state: State, environments: Environment[], options: O
       awake: live.filter((env) => env.status === "ready" && env.sleep !== "asleep").length,
     },
     low: lowClients(state, paymentsOn).length,
+    chats: options.chats ?? 0,
     unread: (state.messages ?? []).filter((message) => !message.read).length,
     failed: failedBuilds(environments, options.nowMs ?? Date.now()).length,
     requests: (state.repoRequests ?? []).length,

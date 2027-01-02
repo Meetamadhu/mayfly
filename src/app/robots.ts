@@ -22,6 +22,7 @@ const PRIVATE_PATHS = [
   "/reset",
   "/review",
   "/team",
+  "/unsubscribe",
   "/view",
   "/api",
 ];

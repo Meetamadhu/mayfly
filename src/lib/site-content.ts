@@ -345,14 +345,37 @@ export type Item = Record<string, unknown> & { id: string; slug?: string; create
 
 export type MediaItem = { file: string; name: string; type: string; size: number; alt: string; uploadedAt: string; by: string };
 
-export type ApplicationStatus = "new" | "reviewing" | "shortlisted" | "rejected" | "hired";
+export type ApplicationStatus = "new" | "reviewing" | "shortlisted" | "interview" | "offer" | "hired" | "hold" | "rejected";
 export const APPLICATION_STATUSES: { value: ApplicationStatus; label: string }[] = [
   { value: "new", label: "New" },
   { value: "reviewing", label: "Reviewing" },
   { value: "shortlisted", label: "Shortlisted" },
-  { value: "rejected", label: "Not this time" },
+  { value: "interview", label: "Interview" },
+  { value: "offer", label: "Offer made" },
   { value: "hired", label: "Hired" },
+  { value: "hold", label: "On hold" },
+  { value: "rejected", label: "Not this time" },
 ];
+
+export type InterviewOutcome = "passed" | "failed" | "missed";
+export const INTERVIEW_OUTCOMES: { value: InterviewOutcome; label: string }[] = [
+  { value: "passed", label: "Went well" },
+  { value: "failed", label: "Not a match" },
+  { value: "missed", label: "Didn't happen" },
+];
+export type Interview = {
+  id: string;
+  /** "Round 1: technical", in the admin's words. */
+  round: string;
+  at: string;
+  with: string;
+  /** A meeting link or a place. */
+  where: string;
+  outcome?: InterviewOutcome;
+  /** What happened to the email about it, when one was asked for. */
+  emailed?: { at: string; error?: string };
+};
+export const MAX_INTERVIEWS = 20;
 
 export type JobApplication = {
   id: string;
@@ -368,6 +391,8 @@ export type JobApplication = {
   status: ApplicationStatus;
   /** What happened to the confirmation email. No error means the mail service took it, not that it was delivered. */
   confirmation?: { at: string; error?: string };
+  /** Soonest first. */
+  interviews?: Interview[];
 };
 
 export type StaffMember = { userId: string; role: SiteRole; addedAt: string };
@@ -1156,6 +1181,31 @@ function asMedia(raw: unknown): MediaItem[] {
   return list;
 }
 
+function asInterviews(raw: unknown): Interview[] {
+  if (!Array.isArray(raw)) return [];
+  const list: Interview[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const i = entry as Record<string, unknown>;
+    const at = iso(i.at);
+    const round = cleanText(i.round, 80);
+    if (typeof i.id !== "string" || !/^[a-f0-9-]{36}$/.test(i.id) || !at || !round) continue;
+    const emailed = i.emailed && typeof i.emailed === "object" ? (i.emailed as Record<string, unknown>) : null;
+    const emailedAt = iso(emailed?.at);
+    const error = cleanText(emailed?.error, 300);
+    list.push({
+      id: i.id,
+      round,
+      at,
+      with: cleanText(i.with, 120),
+      where: cleanText(i.where, 300),
+      ...(INTERVIEW_OUTCOMES.some((o) => o.value === i.outcome) ? { outcome: i.outcome as InterviewOutcome } : {}),
+      ...(emailedAt ? { emailed: { at: emailedAt, ...(error ? { error } : {}) } } : {}),
+    });
+  }
+  return list.sort((a, b) => a.at.localeCompare(b.at)).slice(0, MAX_INTERVIEWS);
+}
+
 function asApplications(raw: unknown): JobApplication[] {
   if (!Array.isArray(raw)) return [];
   const list: JobApplication[] = [];
@@ -1169,6 +1219,7 @@ function asApplications(raw: unknown): JobApplication[] {
     const confirmation = a.confirmation && typeof a.confirmation === "object" ? (a.confirmation as Record<string, unknown>) : null;
     const confirmedAt = iso(confirmation?.at);
     const confirmError = cleanText(confirmation?.error, 300);
+    const interviews = asInterviews(a.interviews);
     list.push({
       id: a.id,
       jobId: a.jobId,
@@ -1184,6 +1235,7 @@ function asApplications(raw: unknown): JobApplication[] {
       createdAt,
       status: APPLICATION_STATUSES.some((s) => s.value === a.status) ? (a.status as ApplicationStatus) : "new",
       ...(confirmedAt ? { confirmation: { at: confirmedAt, ...(confirmError ? { error: confirmError } : {}) } } : {}),
+      ...(interviews.length ? { interviews } : {}),
     });
     if (list.length >= MAX_APPLICATIONS) break;
   }

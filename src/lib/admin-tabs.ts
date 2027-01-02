@@ -13,7 +13,7 @@ export function adminTabFrom(search: string, hash: string, path = ""): AdminPage
   const tab = params.get("tab") as AdminPageTab | null;
   if ((!tab || tab === "people") && /^#(revenue|promo-codes|invoices)/.test(hash)) return "money";
   if (tab && TABS.includes(tab)) return tab;
-  if (/^#(accounts|account-activity)/.test(hash) || params.has("accounts")) return "people";
+  if (/^#(accounts|account-activity|deleted-accounts)/.test(hash) || params.has("accounts")) return "people";
   if (/^#(setup-check|two-step|backups)/.test(hash)) return "settings";
   if (hash === "#simulator" || params.get("from") === "preview") return "previews";
   return "dashboard";

@@ -12,6 +12,7 @@ import { adminTabFrom, type AdminPageTab } from "@/lib/admin-tabs";
 import { useSectionPart } from "@/lib/section-menus";
 import { STANDARD_RATE } from "@/lib/plans";
 import { AccountsPanel } from "@/components/accounts-panel";
+import { DeletedAccountsPanel } from "@/components/deleted-accounts-panel";
 import { BackupsPanel } from "@/components/backups-panel";
 import { InvoiceSettingsPanel } from "@/components/invoice-settings-panel";
 import { PromoCodesPanel } from "@/components/promo-codes-panel";
@@ -951,7 +952,8 @@ export function AdminPanel({ initialTab = "dashboard" }: { initialTab?: AdminPag
               <a href="/admin?tab=money">Payments</a>
               <a href="/messages">Messages</a>
             </nav>
-            <div className="md-part" data-on={accountsPart !== "activity" ? "1" : undefined}><AccountsPanel /></div>
+            <div className="md-part" data-on={accountsPart !== "activity" && accountsPart !== "deleted" ? "1" : undefined}><AccountsPanel /></div>
+            <div className="md-part" data-on={accountsPart === "deleted" ? "1" : undefined}><DeletedAccountsPanel /></div>
             <div className="md-part" data-on={accountsPart === "activity" ? "1" : undefined}><AdminActivityPanel /></div>
           </>
         ) : null}

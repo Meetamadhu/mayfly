@@ -110,6 +110,7 @@ export function AccountsPanel() {
   const [filter, setFilter] = useState<AccountFilter>("all");
   const [deleteFor, setDeleteFor] = useState<AccountRow | null>(null);
   const [deleteTyped, setDeleteTyped] = useState("");
+  const [deleteReason, setDeleteReason] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const deleteRef = useRef<HTMLDialogElement>(null);
   /** The account open in the side panel, where everything that can be done to one is. */
@@ -157,7 +158,7 @@ export function AccountsPanel() {
     const dialog = deleteRef.current;
     if (!dialog || !deleteFor || dialog.open) return;
     dialog.showModal();
-    dialog.querySelector("input")?.focus();
+    dialog.querySelector<HTMLInputElement>("[data-confirm]")?.focus();
   }, [deleteFor]);
 
   const load = useCallback(async () => {
@@ -439,7 +440,12 @@ export function AccountsPanel() {
     setNotice(null);
     setDeleteError(null);
     try {
-      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}`, { method: "DELETE", credentials: "include" });
+      const response = await fetch(`/api/admin/accounts/${encodeURIComponent(user.id)}`, {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: deleteReason }),
+      });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) throw new Error(body?.error ?? `${user.name} wasn't deleted.`);
       const freed = Array.isArray(body.freed) ? body.freed.length : 0;
@@ -554,9 +560,16 @@ export function AccountsPanel() {
       <div className="ac-head">
         <h2>{repositoriesOnly ? "Repositories" : filter === "all" ? "All accounts" : FILTERS.find((item) => item.id === filter)!.label}</h2>
         {!addOpen && !repositoriesOnly ? (
-          <button type="button" className="np-primary" onClick={() => setAddOpen(true)}>
-            + Add client
-          </button>
+          <div className="ac-head-actions">
+            {users.length ? (
+              <a className="np-secondary" href="/api/admin/accounts.csv" download>
+                Download CSV
+              </a>
+            ) : null}
+            <button type="button" className="np-primary" onClick={() => setAddOpen(true)}>
+              + Add client
+            </button>
+          </div>
         ) : null}
       </div>
       <p className="help ac-intro">
@@ -976,6 +989,7 @@ export function AccountsPanel() {
         onClose={() => {
           setDeleteFor(null);
           setDeleteTyped("");
+          setDeleteReason("");
           setDeleteError(null);
         }}
         onCancel={(event) => {
@@ -997,6 +1011,10 @@ export function AccountsPanel() {
             <p>
               They can&apos;t sign in any more. Their repositories go back to the server&apos;s own plan and running previews are put to sleep. Their payments stay in Revenue and GST invoices.
             </p>
+            <label className="ac-delete-reason">
+              <span>Why? (optional, only you see it)</span>
+              <input value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} maxLength={300} placeholder="Asked to close the account" />
+            </label>
             <p className="ac-delete-warn">This can&apos;t be undone. Type DELETE to confirm.</p>
             <input
               value={deleteTyped}
@@ -1004,6 +1022,7 @@ export function AccountsPanel() {
               autoComplete="off"
               spellCheck={false}
               placeholder="DELETE"
+              data-confirm
               aria-label="Type DELETE to confirm"
             />
             {deleteError ? <p className="ac-delete-error" role="alert">{deleteError}</p> : null}

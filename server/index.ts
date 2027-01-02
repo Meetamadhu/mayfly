@@ -22,6 +22,8 @@ import { eventsRouter } from "./routes/events";
 import { feedbackRouter } from "./routes/feedback";
 import { contactRouter } from "./routes/contact";
 import { analyticsRouter } from "./routes/analytics";
+import { announcementsRouter } from "./routes/announcements";
+import { chatRouter } from "./routes/chat";
 import { countServerErrors } from "./middleware/count-errors";
 import { flushStats } from "@/lib/site-stats-store";
 import { siteRouter } from "./routes/site";
@@ -115,6 +117,9 @@ async function startBackgroundWork() {
   // every few minutes.
   const { startInstalledRepositoriesRefresh } = await import("@/lib/github-app");
   startInstalledRepositoriesRefresh();
+  // An announcement that a restart cut short carries on with the people still to come.
+  const { startAnnouncer } = await import("./lib/announcer");
+  startAnnouncer();
   // A restart nobody asked for usually means a crash, so say when Mayfly comes up.
   const { sendAlert } = await import("@/lib/alerts");
   void sendAlert("started", "started up", [
@@ -186,6 +191,8 @@ async function main() {
   server.use(feedbackRouter);
   server.use(contactRouter);
   server.use(analyticsRouter);
+  server.use(announcementsRouter);
+  server.use(chatRouter);
   server.use(siteRouter);
   server.use(backRouter);
   server.use(policyRouter);
