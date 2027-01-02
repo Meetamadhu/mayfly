@@ -61,6 +61,22 @@ body:has(.cw) .lp-top { margin-bottom: 68px; }
 .ac-chat header small[data-online] { color: var(--brand-text, var(--accent)); font-weight: 600; }
 .ac-chat .ac-chat-back { display: none; }
 
+/* The same in the corner of the admin pages: one column, the list or the open conversation. */
+.cw-panel:focus { outline: 0; }
+.cw-panel header p a { color: inherit; text-underline-offset: 3px; }
+.cw-panel > .ms-empty { margin: auto; padding: 24px; text-align: center; }
+.cw-panel .ac-chat { display: flex; flex: 1; flex-direction: column; height: auto; min-height: 0; border: 0; border-radius: 0; }
+.cw-panel .ac-chat > * { flex: 1; min-height: 0; border-right: 0; }
+.cw-panel .ac-chat:not([data-open]) > section, .cw-panel .ac-chat[data-open] > ul { display: none; }
+.cw-panel .ac-chat header { flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 12px 14px; background: none; color: inherit; }
+.cw-panel .ac-chat header > div { flex: 1 0 100%; order: -1; }
+.cw-panel .ac-chat header :is(button, .btn) { display: inline-flex; width: auto; height: auto; min-height: 36px; margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 14px; }
+.cw-panel .ac-chat header :is(button, .btn):hover { background: var(--soft); }
+.cw-panel .ac-chat header .ac-chat-back { margin-right: auto; }
+.cw-panel .ac-chat header .ms-delete { color: var(--danger); }
+/* So the button never covers the end of an admin page. */
+.md-app:has(~ .cw) .md-main { padding-bottom: 96px; }
+
 @media (max-width: 760px) {
   .cw { right: 14px; --cw-up: max(14px, env(safe-area-inset-bottom)); }
   /* On phones the open chat takes the whole screen, so the keyboard leaves room to read. */
