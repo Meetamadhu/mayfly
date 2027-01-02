@@ -8,6 +8,7 @@ import { failedBuilds } from "../src/lib/failed-builds";
 import { revenueOf } from "../src/lib/revenue";
 import { adminTabFrom } from "../src/lib/admin-tabs";
 import { SECTION_MENUS, sectionPartFrom } from "../src/lib/section-menus";
+import { sortAccounts, type AccountRow } from "../src/components/account-list";
 import type { State } from "../src/lib/store";
 import type { Environment } from "../src/lib/types";
 
@@ -143,6 +144,22 @@ assert.equal(sectionPartFrom("payments", "/payments", "", ""), "recent");
 assert.equal(sectionPartFrom("accounts", "/admin", "?tab=people&q=asha", "#accounts"), "all");
 assert.equal(sectionPartFrom("accounts", "/admin/accounts/u1", "", ""), "all");
 assert.equal(sectionPartFrom("settings", "/admin", "?tab=settings", ""), "setup-check");
+
+// The accounts list: each order, with names breaking ties and people who never signed in counted as longest ago.
+const row = (name: string, more: Partial<AccountRow>): AccountRow => ({ id: name, name, createdAt: "2026-12-01T00:00:00.000Z", repositories: [], plan: "Sandbox", credit: 0, ...more });
+const people = [
+  row("Meera", { credit: 50, lastSignInAt: "2026-12-20T00:00:00.000Z", createdAt: "2026-12-03T00:00:00.000Z" }),
+  row("asha", { credit: -10, repositories: ["a/b", "a/c"] }),
+  row("Cleo", { credit: 50, lastSignInAt: "2026-12-29T00:00:00.000Z", repositories: ["c/d"] }),
+];
+const inOrder = (key: Parameters<typeof sortAccounts>[1]["key"], down: boolean) => sortAccounts(people, { key, down }).map((user) => user.name).join(" ");
+assert.equal(inOrder("joined", true), "Meera asha Cleo");
+assert.equal(inOrder("name", false), "asha Cleo Meera");
+assert.equal(inOrder("credit", false), "asha Cleo Meera");
+assert.equal(inOrder("credit", true), "Cleo Meera asha");
+assert.equal(inOrder("signin", true), "Cleo Meera asha");
+assert.equal(inOrder("signin", false), "asha Meera Cleo");
+assert.equal(inOrder("repos", true), "asha Cleo Meera");
 assert.equal(adminTabFrom("", "#accounts"), "people");
 assert.equal(adminTabFrom("?accounts=low", ""), "people");
 assert.equal(adminTabFrom("", "#setup-check"), "settings");

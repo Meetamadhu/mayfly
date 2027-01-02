@@ -8303,22 +8303,9 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .sn-card .sn-small { margin: 0; font-size: 0.88rem; }
 
 /* Admin: accounts (who signed in, their repositories, plan and credit). */
-.ac-panel .ac-list { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.6rem; }
-.ac-panel .ac-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.7rem 1.25rem; align-items: start; padding: 1rem 1.1rem; border: 1px solid var(--line, rgba(0,0,0,0.1)); border-radius: 14px; }
-.ac-panel .ac-who { display: grid; gap: 0.2rem; min-width: 0; }
-.ac-panel .ac-who > strong { font-size: 1.05rem; letter-spacing: -0.02em; }
 .ac-panel .ac-meta { font-size: 0.85em; color: var(--muted); opacity: 1; overflow-wrap: anywhere; }
-.ac-panel .ac-ledger { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; justify-self: end; align-self: start; }
 .ac-panel .ac-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
-.ac-panel .ac-credit { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; line-height: 1.1; }
-.ac-panel .ac-credit[data-alert="low"] { color: var(--warn); }
-.ac-panel .ac-credit[data-alert="out"] { color: var(--danger); }
-.ac-panel .ac-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
-.ac-panel .ac-actions .ac-risk { margin-left: auto; }
 .ac-panel .ac-repos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.ac-panel .ac-repo { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.25rem 0.15rem 0.55rem; border-radius: 999px; background: rgba(127,127,127,0.12); font-size: 0.85em; }
-.ac-panel .ac-free { border: 0; background: transparent; padding: 0 0.35rem; line-height: 1.4; cursor: pointer; color: inherit; opacity: 0.6; }
-.ac-panel .ac-free:hover { opacity: 1; }
 .ac-panel .ac-empty { padding: 0.9rem 1rem; border: 1px dashed rgba(127,127,127,0.35); border-radius: 12px; opacity: 0.85; }
 .ac-panel .ac-assign { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-top: 0.75rem; }
 .ac-panel .ac-assign label { display: grid; gap: 0.25rem; font-size: 0.85em; }
@@ -8326,10 +8313,7 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .ac-panel .ac-assign input, .ac-panel .ac-assign select { min-width: 12rem; height: 2.6rem; box-sizing: border-box; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: inherit; font: inherit; }
 .ac-panel .ac-assign button { height: 2.6rem; }
 @media (max-width: 640px) {
-  .ac-panel .ac-list > li { grid-template-columns: 1fr; }
-  .ac-panel .ac-ledger { justify-self: start; align-items: flex-start; }
   .ac-panel .ac-chips { justify-content: flex-start; }
-  .ac-panel .ac-actions .ac-risk { margin-left: 0; padding-left: 0; border-left: 0; }
 }
 
 /* Landing header: a quiet "Sign in" next to the filled "Sign up" (both open /signin; the first sign-in creates the account). */
@@ -8365,13 +8349,11 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .si-link { border: 0; padding: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .ac-panel .ac-server { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin: 0.75rem 0; padding: 0.85rem 1rem; border: 1px solid var(--brand-line); border-left: 3px solid var(--mint); border-radius: 12px; background: var(--mint-bg); color: var(--ink); }
 .ac-panel .ac-server p { margin: 0; flex: 1 1 16rem; }
-.ac-panel .ac-risk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-left: 0.35rem; padding-left: 0.75rem; border-left: 1px solid var(--line); }
 .ac-panel .ac-give { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
 .ac-panel .ac-give select { min-width: 12rem; height: 2.6rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
 .ac-panel .ac-give button { height: 2.6rem; }
 .ac-panel .ac-pick { display: inline-flex; align-items: center; margin: 0; }
 .ac-panel .ac-pick input { width: 1.05rem; height: 1.05rem; margin: 0; }
-.ac-panel .ac-take { min-height: 34px; padding: 0 0.8rem; }
 
 /* Pricing, credit: amount chips and "Or enter an amount" on one line; "Credit left" on white. */
 .pay-pick {
@@ -9058,11 +9040,6 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
    given a repository is highlighted for a few seconds. */
 .ac-panel .ac-form-note {
   margin: 8px 0 0;
-}
-.ac-list > li[data-fresh] {
-  border-color: var(--accent, #2dd4a0);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #2dd4a0) 25%, transparent);
-  transition: box-shadow 0.4s ease, border-color 0.4s ease;
 }
 
 /* Admin → Accounts: heading with the Add client button */
@@ -10681,7 +10658,6 @@ html:not([data-theme="dark"]) .ac-panel .ac-empty {
   color: #64748b;
   opacity: 1;
 }
-html:not([data-theme="dark"]) .ac-panel .ac-list > li,
 html:not([data-theme="dark"]) .al-panel .al-list li {
   background: #f8fafc;
   border-color: #e6edf5;
@@ -10692,7 +10668,6 @@ html:not([data-theme="dark"]) .ac-panel .ac-server {
   border-left: 3px solid #14b8a6;
 }
 html:not([data-theme="dark"]) .ac-panel .ac-repotable { border-color: #e6edf5; border-radius: 12px; background: #fff; }
-html:not([data-theme="dark"]) .ac-panel .ac-repo { background: #eef2f6; }
 html:not([data-theme="dark"]) .inv-panel .inv-mode label:has(input:checked) {
   border-color: #99f6e4;
   background: #f0fdfa;
@@ -10746,7 +10721,6 @@ html[data-theme="dark"] .rev-panel .rev-tile.rev-main > strong { color: #5fe6c2;
 html[data-theme="dark"] .rev-panel .rev-table th,
 html[data-theme="dark"] .inv-panel .inv-table th,
 html[data-theme="dark"] .ac-panel .ac-repohead { background: #131d33; color: var(--muted); opacity: 1; }
-html[data-theme="dark"] .ac-panel .ac-list > li,
 html[data-theme="dark"] .al-panel .al-list li { background: #0b1324; border-color: #243044; }
 html[data-theme="dark"] .ac-panel .ac-repotable { border-color: #243044; background: #0b1324; }
 html[data-theme="dark"] .ac-panel .ac-low { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
@@ -10784,9 +10758,7 @@ html:not([data-theme="dark"]) .rev-panel .rev-tile:nth-child(4) { border-color: 
 html[data-theme="dark"] .rev-panel .rev-tile:nth-child(2) { border-color: #1e3a5f; box-shadow: inset 3px 0 0 #7eb6ff; }
 html[data-theme="dark"] .rev-panel .rev-tile:nth-child(3) { border-color: #5c4314; box-shadow: inset 3px 0 0 #f0c27a; }
 html[data-theme="dark"] .rev-panel .rev-tile:nth-child(4) { border-color: #4c1d95; box-shadow: inset 3px 0 0 #c4b5fd; }
-html:not([data-theme="dark"]) .ac-panel .ac-list > li { border-left: 3px solid #2563eb; }
 html:not([data-theme="dark"]) .al-panel .al-list li { border-left: 3px solid #d97706; }
-html[data-theme="dark"] .ac-panel .ac-list > li { border-left: 3px solid #7eb6ff; }
 html[data-theme="dark"] .al-panel .al-list li { border-left: 3px solid #f0c27a; }
 
 /* About us: the story was a skinny heading column, and a lone mission card sat in half the row. */

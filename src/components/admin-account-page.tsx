@@ -52,7 +52,7 @@ export function AdminAccountPage({ id }: { id: string }) {
   }
 
   const person = data?.person;
-  const manage = person ? `/admin?tab=people&q=${encodeURIComponent(person.email ?? person.name)}` : LIST;
+  const manage = person ? `/admin?tab=people&manage=${encodeURIComponent(person.id)}` : LIST;
 
   return (
     <AppShell active="admin" adminTab="people">

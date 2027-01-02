@@ -6,7 +6,7 @@ html:not([data-theme="dark"]):has(.md-app) {
 .md-app, .md-ui {
   --md-side: #0e5f52; --md-navy: #0b1633; --md-panel: #16233f;
   --md-mint: #3ddbb0; --md-on-mint: #04130f; --md-teal: #0e5f52;
-  --md-orange: #f5892a; --md-on-orange: #2b1300; --md-orange-g: linear-gradient(100deg, #ffae5c, #f5892a 48%, #ec7414);
+  --md-orange: #f5892a;
   --md-page: #f4f7fb; --md-card: #ffffff; --md-line: #dce4ee; --md-grey: #475569; --md-rest: #c5d2e0;
   --md-ink: #0b1633; --md-link: #0e5f52; --md-solid: #0b1633; --md-solid-hover: #16233f;
   --md-mint-t: color-mix(in srgb, #3ddbb0 16%, #ffffff); --md-mint-l: color-mix(in srgb, #3ddbb0 55%, #ffffff);
@@ -79,11 +79,11 @@ html[data-admin-menu="open"] .md-words { opacity: 1; }
 html[data-admin-menu="open"] :is(.md-side-toggle, .md-nav a) { width: calc(var(--md-side-w) - 20px); }
 .md-side-toggle { padding-block: 0; background: none; box-shadow: inset 0 0 0 1px #3e8577; }
 html[data-admin-menu="open"] .md-side-toggle .md-i { transform: rotate(180deg); }
-/* Pointing at a button in either menu turns it the brand orange. The page you are on keeps its own colour. */
+/* Pointing at a button in either menu puts a line of the brand orange round it. The page you are on keeps its own colour. */
 @media (hover: hover) {
-  .md-side .md-side-toggle:hover:not(:disabled), .md-side .md-nav a:hover:not([data-on], [aria-current]) { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; box-shadow: 0 6px 18px rgb(245 137 42 / 0.3); }
-  /* In a page's own menu the section you are on is orange, so there pointing at another only warms it. */
-  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]), .md-side .md-nav .md-nav-sub a:hover:not([aria-current]) { background: rgb(3 18 34 / 0.42); color: #ffc894; font-weight: inherit; box-shadow: none; }
+  .md-side .md-side-toggle:hover:not(:disabled), .md-side .md-nav a:hover:not([data-on], [aria-current]) { background: #073d34; color: #ffffff; font-weight: 600; box-shadow: inset 0 0 0 2px var(--md-orange); }
+  /* In a page's own menu the section you are on has the orange line, so there pointing at another only darkens it. */
+  .md-app .md-sub-nav .md-sub-list :is(a, button):hover:not([aria-current]), .md-side .md-nav .md-nav-sub a:hover:not([aria-current]) { background: rgb(3 18 34 / 0.42); color: #ffffff; font-weight: inherit; box-shadow: none; }
 }
 .md-nav a[data-on] { background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; }
 .md-side .md-nav a[data-on]:focus-visible { outline-color: #ffffff; }
@@ -116,8 +116,11 @@ html[data-admin-menu="open"] .md-slots > :not(.md-slots-mini) { opacity: 1; }
 .md-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; font-size: 14px; }
 .md-scrim { display: none; }
 /* The pill that slides out of an icon, over the page, while the bar is thin. */
-.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: var(--md-orange-g); color: var(--md-on-orange); box-shadow: 0 10px 26px rgb(0 0 0 / 0.35); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.md-side-pill[data-on] { background: var(--md-mint); color: var(--md-on-mint); }
+.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: #073d34; color: #ffffff; box-shadow: inset 0 0 0 2px var(--md-orange), 0 10px 26px rgb(0 0 0 / 0.35); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.md-side-pill:not([data-on]) { font-weight: 700; }
+.md-side-pill[data-on] { background: var(--md-mint); color: var(--md-on-mint); box-shadow: 0 10px 26px rgb(0 0 0 / 0.35); }
+.md-side-pill[data-sub] { gap: 11px; height: 40px; padding: 0 18px 0 11px; font-size: 14px; }
+.md-side-pill[data-sub] .md-i { width: 18px; height: 18px; }
 @keyframes md-pill-out { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
 /* It slides when someone uses it, not when a page loads with the menu already open. The pills go one after another from
    the top, and back together. */
@@ -143,7 +146,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 /* Opening another admin page: it slides out from behind the menu, over the page before it. The script in layout.tsx
    keeps this to moves between two admin pages. Browsers without it open the page as usual. */
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
-@media (min-width: 701px) { .md-side { view-transition-name: admin-menu; } }
+@media (min-width: 701px) { .md-side { view-transition-name: admin-menu; } .md-side, .md-side-in { border-top-left-radius: 30px; } }
 ::view-transition-group(root), ::view-transition-group(admin-menu), ::view-transition-old(root), ::view-transition-new(admin-menu) { animation: none; }
 ::view-transition-group(admin-menu) { z-index: 2; }
 ::view-transition-old(admin-menu):not(:only-child) { display: none; }
@@ -222,7 +225,7 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 .md-btn:hover:not(:disabled) { background: var(--md-page); border-color: var(--md-rest); }
 .md-btn[data-tone="m"] { background: linear-gradient(180deg, #5cebc4, #34cfa4); border-color: transparent; color: var(--md-on-mint); box-shadow: 0 6px 20px rgb(61 219 176 / 0.24); }
 .md-btn[data-tone="n"] { background: var(--md-solid); border-color: var(--md-solid); color: #ffffff; }
-.md-btn[data-tone="o"] { background: var(--md-orange); border-color: var(--md-orange); color: var(--md-on-orange); }
+.md-btn[data-tone="o"] { border-color: var(--md-orange); box-shadow: inset 0 0 0 1px var(--md-orange); }
 .md-btn[data-tone]:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .md-btn[data-tone="n"]:hover:not(:disabled) { background: var(--md-solid-hover); }
 
@@ -388,8 +391,6 @@ html[data-admin-menu-slides][data-admin-menu="open"] .md-count { transition: lef
 /* Payments, Accounts and Previews in the dashboard's colours: flat fills, one line round each card, orange for problems.
    globals.css (and the Android app) keep their own edges, so these are scoped to the admin frame. */
 html .md-app .admin-panel :is(.rev-panel, .ac-panel, .al-panel, .pc-panel, .inv-panel) { border: 1px solid var(--md-edge); border-radius: 16px; background: var(--md-glass), var(--md-card); box-shadow: var(--md-lift); }
-html .md-app .admin-panel :is(.ac-panel .ac-list > li, .al-panel .al-list li) { border-left: 1px solid var(--md-line); }
-html[data-theme="dark"] .md-app .admin-panel .ac-panel .ac-list > li { border-color: var(--md-edge); background: color-mix(in srgb, var(--md-page) 55%, var(--md-card)); }
 html .md-app .admin-panel .adm-sublinks a[href] { border-color: var(--md-line); background: var(--md-card); color: var(--md-ink); box-shadow: none; }
 html .md-app .admin-panel .adm-sublinks a[href]:hover { border-color: var(--md-rest); background: var(--md-page); color: var(--md-ink); }
 html .md-app .admin-panel .adm-tool { box-shadow: none; }
@@ -458,15 +459,32 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-app[data-sub="closed"] .md-sub-list :is(a, button) { animation: none; }
   .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 16px; height: 16px; opacity: 0.8; }
   .md-app .md-sub-list [aria-current] .md-i { opacity: 1; }
-  .md-app .md-sub-list :is(a, button)[aria-current] { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; box-shadow: 0 6px 18px rgb(245 137 42 / 0.28); }
-  .md-app .md-sub-list [aria-current] .wa-badge { background: #ffffff; color: var(--md-on-orange); }
+  .md-app .md-sub-list :is(a, button)[aria-current] { background: #073d34; color: #ffffff; font-weight: 600; box-shadow: inset 0 0 0 2px var(--md-orange); }
+  .md-app .md-sub-list [aria-current] .wa-badge { background: #ffffff; color: #073d34; }
   .md-app .md-sub-list :is(a, button):focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
-  .md-app .md-sub-list :is(a, button)[aria-current]:focus-visible { outline-color: var(--md-on-orange); }
+  .md-app .md-sub-list :is(a, button)[aria-current]:focus-visible { outline-color: #ffffff; }
   .md-app .md-sub-list .wa-badge { margin-left: auto; background: var(--md-mint); color: var(--md-on-mint); font-size: 13px; line-height: 20px; }
 }
 @media (min-width: 761px) and (max-height: 800px) {
   .md-app .md-sub-list { padding-block: 16px; }
   .md-app .md-sub-list :is(a, button) { min-height: 34px; }
+}
+/* With a mouse it is a bar of icons, like the admin menu; pointing at one slides out a pill with its name (admin-frame.tsx).
+   The words stay in the page at no size, so screen readers still have them. */
+@media (min-width: 761px) and (hover: hover) {
+  .md-app:not([data-sub="closed"]) { --md-sub: 60px; }
+  .md-app .md-sub-nav { width: 60px; border-radius: 0 30px 0 0; }
+  .md-app .md-sub-list { padding: 20px 10px; }
+  .md-app .md-sub-list .md-sub-title { display: none; }
+  .md-app .md-sub-list p:not(.md-sub-title) { height: 1px; margin: 10px 6px; padding: 0; background: rgb(255 255 255 / 0.22); font-size: 0; }
+  .md-app .md-sub-list p:not(.md-sub-title)::after { content: none; }
+  .md-app .md-sub-list :is(a, button) { position: relative; justify-content: center; gap: 0; width: 40px; min-height: 40px; padding: 0; border-radius: 20px; font-size: 0; }
+  .md-app .md-sub-list :is(a, button) .md-i { width: 18px; height: 18px; opacity: 0.9; }
+  .md-app .md-sub-list .wa-badge { position: absolute; top: -1px; right: -3px; min-width: 17px; margin: 0; padding: 0 4px; font-size: 11px; line-height: 17px; text-align: center; }
+}
+@media (min-width: 761px) and (hover: hover) and (max-height: 760px) {
+  .md-app .md-sub-list { padding-block: 12px; }
+  .md-app .md-sub-list :is(a, button) { min-height: 36px; }
 }
 @keyframes wa-sub-in { from { transform: translateX(-100%); } }
 @keyframes wa-row-in { from { transform: translateX(-60px); opacity: 0; } }
@@ -481,7 +499,7 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 .md-nav-sub { display: grid; gap: 2px; padding: 6px 0 4px 12px; }
 html[data-admin-menu="open"] .md-nav .md-nav-sub a { width: 100%; height: 42px; gap: 10px; padding-left: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: none; animation: wa-row-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
 .md-nav .md-nav-sub a { background: none; }
-html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: var(--md-orange-g); color: var(--md-on-orange); font-weight: 600; }
+html[data-admin-menu="open"] .md-nav .md-nav-sub a[aria-current] { background: #073d34; color: #ffffff; font-weight: 600; box-shadow: inset 0 0 0 2px var(--md-orange); }
 .md-nav-sub .md-i { width: 18px; height: 18px; }
 
 /* Picking a section: only the page beside the panel slides, inside its own box, over the one before it. */

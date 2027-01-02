@@ -264,6 +264,8 @@ export function SiteAdmin() {
                             key={s.id}
                             type="button"
                             aria-current={s.id === section ? "page" : undefined}
+                            data-name={s.label}
+                            data-icon={s.icon}
                             style={{ "--n": sections.indexOf(s) + 1 } as CSSProperties}
                             onClick={() => go(s.id)}
                           >

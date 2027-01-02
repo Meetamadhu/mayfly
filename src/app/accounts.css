@@ -1,0 +1,97 @@
+/* Admin → Accounts: one row for each account (account-list.tsx), and the side panel behind Manage (accounts-panel.tsx).
+   Uses the site's own colour names, so it also works in the Android app, which has no admin frame. */
+.al2-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 4px 0 10px; }
+.al2-sort { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; }
+.al2-sort select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+/* The menu beside the page already has these filters. */
+.md-sub-layout .ac-panel .ac-filter { display: none; }
+
+.al2 { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; outline: 0; }
+.al2-row { display: grid; grid-template-columns: minmax(0, 1fr) 108px 92px 108px 58px 88px; gap: 14px; align-items: center; min-height: 54px; padding: 7px 14px; border-top: 1px solid var(--line); font-size: 14px; transition: background 140ms; }
+.al2-row:first-child { border-top: 0; }
+.al2-top { min-height: 40px; padding-block: 0; background: var(--soft); }
+.al2-top button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.al2-top button:hover, .al2-top [aria-sort] button { background: none; color: var(--ink); }
+.al2-top i { font-style: normal; opacity: 0.5; }
+.al2-top [aria-sort] i { opacity: 1; }
+.al2-row :is([data-col="credit"], [data-col="repos"]) { text-align: right; justify-self: end; font-variant-numeric: tabular-nums; }
+.al2-row > [role="cell"][data-col="credit"] { font-weight: 700; }
+:is(.al2, .am) [data-alert="low"] { color: var(--warn); }
+:is(.al2, .am) [data-alert="out"] { color: var(--danger); }
+.al2-row [role="cell"]:is([data-col="plan"], [data-col="signin"]) { color: var(--muted); }
+.al2-unit { display: none; }
+.al2-row > [data-col="name"][role="cell"] { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.al2-face { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--mint-bg, var(--soft)); color: var(--brand-text, var(--ink)); font-size: 14px; font-weight: 700; }
+.al2-who { display: grid; min-width: 0; }
+.al2-name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
+.ac-panel .al2-name .ac-open { overflow: hidden; max-width: 100%; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration-color: transparent; text-overflow: ellipsis; white-space: nowrap; }
+.ac-panel .al2-name .ac-open:hover { text-decoration-color: currentColor; }
+.al2-name .adm-chip { padding: 1px 8px; font-size: 12px; white-space: nowrap; }
+.ac-panel .al2-who .ac-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al2-row [data-col="go"] button { width: 100%; min-height: 36px; padding: 0 10px; font-size: 14px; }
+.al2-row[data-fresh] { background: color-mix(in srgb, var(--success, #10a37f) 16%, transparent); }
+@media (hover: hover) { .al2-row:not(.al2-top):hover { background: color-mix(in srgb, var(--soft) 65%, transparent); } }
+.al2-pager { margin: 14px 0 4px; }
+.ac-panel .ac-server form { display: flex; flex-wrap: wrap; gap: 8px; }
+.ac-panel .ac-server select { min-height: 40px; max-width: 14rem; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+
+.al2-fit { container-type: inline-size; }
+/* Where the list is narrow: two lines instead of six columns. Sort by is the box above. */
+@container (max-width: 720px) {
+  .al2-top { display: none; }
+  .al2-row { grid-template-columns: auto auto 1fr auto; gap: 6px 12px; padding: 12px; }
+  .al2-top + .al2-row { border-top: 0; }
+  .al2-row > [data-col="name"][role="cell"] { grid-column: 1 / 4; }
+  .al2-row [data-col="go"] { grid-column: 4; grid-row: 1; }
+  .al2-row [data-col="go"] button { min-height: 44px; }
+  .al2-row :is([data-col="credit"], [data-col="repos"]) { justify-self: start; text-align: left; }
+  .al2-row > [role="cell"][data-col="credit"] { order: -1; grid-column: 1; grid-row: 2; }
+  .al2-row [role="cell"][data-col="plan"] { grid-column: 2; grid-row: 2; }
+  .al2-row [role="cell"][data-col="repos"] { grid-column: 3 / 5; grid-row: 2; color: var(--muted); }
+  .al2-row [role="cell"][data-col="signin"] { display: none; }
+  .al2-unit { display: inline; }
+}
+@media (max-width: 760px) {
+  .al2-sort { flex: 1; justify-content: flex-end; }
+  .al2-sort select { min-height: 44px; }
+  .ac-panel .ac-intro { display: none; }
+}
+
+/* The side panel */
+.am { position: fixed; inset: 0 0 0 auto; width: min(480px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--surface, var(--paper)); color: var(--ink); box-shadow: -24px 0 60px rgb(2 6 23 / 0.35); }
+.am::backdrop { background: rgb(2 6 23 / 0.55); }
+.am-in { min-height: 100%; padding: 22px 22px 90px; }
+.am header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.am header > div { min-width: 0; }
+.ac-panel .am h2 { margin: 0; overflow-wrap: anywhere; font-size: 22px; letter-spacing: -0.02em; }
+.am header p { margin: 3px 0 0; }
+.ac-panel .am .ac-chips { justify-content: flex-start; margin-top: 8px; }
+.ac-panel .am .ac-chips:empty { display: none; }
+.am .am-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: none; box-shadow: none; color: var(--ink); font-size: 24px; line-height: 1; }
+.am dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 18px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+.am dl div { padding: 10px 14px; background: var(--paper); }
+.am dt { color: var(--muted); font-size: 13px; font-weight: 500; }
+.am dd { margin: 2px 0 0; font-weight: 600; }
+.am-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.am-row > * { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 42px; margin: 0; padding: 0 14px; text-align: center; }
+.am section { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.am h3 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.01em; }
+.am .help { margin: 0 0 12px; font-size: 14px; }
+.am-form { display: flex; gap: 8px; }
+.am-form input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field, var(--paper)); color: var(--ink); font: inherit; }
+.am-form button { flex: none; min-height: 42px; }
+.ac-panel .am .ac-pw { margin-top: 10px; }
+/* The repositories table is the wide page's; here it stacks. */
+.ac-panel .am .ac-repohead { display: none; }
+.ac-panel .am .ac-reporow { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 14px; }
+.ac-panel .am .ac-repohead + .ac-reporow { border-top: 0; }
+.ac-panel .am :is(.ac-reponame, .ac-repoactions) { grid-column: 1 / -1; }
+.ac-panel .am .ac-repoactions { justify-content: stretch; }
+.ac-panel .am .ac-repoactions > * { flex: 1; max-width: none; height: 40px; min-height: 40px; }
+.ac-panel .am .ac-repototal span:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .am[open] { animation: am-in 260ms cubic-bezier(0.22, 0.8, 0.25, 1); }
+  .am[open]::backdrop { animation: am-dim 200ms ease; }
+  @keyframes am-in { from { transform: translateX(60px); opacity: 0; } }
+  @keyframes am-dim { from { opacity: 0; } }
+}
