@@ -2,31 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { showPart, useSectionPart } from "@/lib/section-menus";
+import { AccountFlags, AccountList, rupees, when, type AccountRow } from "@/components/account-list";
 import { ActionToast } from "@/components/action-toast";
-
-type AccountRow = {
-  id: string;
-  name: string;
-  email?: string;
-  githubLogin?: string;
-  createdAt: string;
-  lastSignInAt?: string;
-  repositories: string[];
-  plan: string;
-  credit: number;
-  /** Set for a team member: the team owner's name (their previews and billing are the owner's). */
-  teamOf?: string;
-  /** Set when the admin paused this account. */
-  suspendedAt?: string;
-  /** True when this person turned on two-step sign-in. */
-  twoStep?: boolean;
-  /** Set when a Pay as you go account's credit is at or below its warning amount ("low") or used up ("out"). */
-  creditAlert?: "low" | "out";
-  /** Monthly spending limit in rupees, this month's spend, and whether it's reached. */
-  monthLimit?: number;
-  monthSpend?: number;
-  limitReached?: boolean;
-};
 
 type RepoRequestRow = {
   id: string;
@@ -55,12 +32,6 @@ type Listing = {
 type RepoStat = { previews: number; awakeHours: number; monthCost: number };
 
 const NO_STAT: RepoStat = { previews: 0, awakeHours: 0, monthCost: 0 };
-
-function when(iso: string | undefined) {
-  if (!iso) return "never";
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "–" : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
 
 type AccountFilter = "all" | "clients" | "members" | "low" | "paused" | "payg" | "sandbox" | "unused";
 
@@ -104,16 +75,10 @@ function matchesSearch(user: AccountRow, query: string) {
   return words.every((word) => text.includes(word));
 }
 
-function rupees(amount: number) {
-  const value = Math.abs(amount);
-  const digits = Number.isInteger(value) ? 0 : 2;
-  return `${amount < 0 ? "-" : ""}₹${value.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
-
 /**
  * Admin: everyone who has signed in, the repositories each one owns, their plan and credit left, and repositories
  * nobody owns yet (those stay on the server's own plan and credit). An admin can give a repository to an account
- * or free it again.
+ * or take it away again. One row for each account (account-list.tsx); what can be done to one is in the side panel.
  */
 export function AccountsPanel() {
   const [listing, setListing] = useState<Listing | null>(null);
@@ -137,7 +102,6 @@ export function AccountsPanel() {
   const [newPassword, setNewPassword] = useState("");
   const [pwFor, setPwFor] = useState<string | null>(null);
   const [pwValue, setPwValue] = useState("");
-  const [limitFor, setLimitFor] = useState<string | null>(null);
   const [limitValue, setLimitValue] = useState("");
   const [resetFor, setResetFor] = useState<{ id: string; name: string; email: string | null; link: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -148,6 +112,10 @@ export function AccountsPanel() {
   const [deleteTyped, setDeleteTyped] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const deleteRef = useRef<HTMLDialogElement>(null);
+  /** The account open in the side panel, where everything that can be done to one is. */
+  const [manageId, setManageId] = useState<string | null>(null);
+  const manageRef = useRef<HTMLDialogElement>(null);
+  const [serverTo, setServerTo] = useState("");
 
   useEffect(() => {
     if (!fresh) return;
@@ -294,7 +262,7 @@ export function AccountsPanel() {
           `Created ${body.user.name} (${body.user.email}). ` +
           (newPassword
             ? "They sign in at /signin with that email and the password you set."
-            : "They can't sign in until they have a password: click Reset link on their row and send them the link."),
+            : "They can't sign in until they have a password: click Manage on their row, then Reset link, and send it to them."),
       });
       setFresh(body.user.id);
       setError(null);
@@ -382,7 +350,6 @@ export function AccountsPanel() {
           : `${user.name}'s limit is ${rupees(amount)} a month.${body.reached ? " This month's spend has already reached it, so their previews will go to sleep." : ""}`,
       );
       setError(null);
-      setLimitFor(null);
       await load();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "The limit wasn't saved.");
@@ -549,6 +516,34 @@ export function AccountsPanel() {
   }
 
   const users = listing?.users ?? [];
+  const managed = users.find((user) => user.id === manageId) ?? null;
+
+  function openManage(user: AccountRow) {
+    setPwFor(null);
+    setPwValue("");
+    setLimitValue(user.monthLimit ? String(user.monthLimit) : "");
+    setManageId(user.id);
+  }
+
+  // ?manage= (from "Manage account" on a client's page) opens that client's panel once the list is in.
+  useEffect(() => {
+    if (!listing) return;
+    const url = new URL(window.location.href);
+    const user = listing.users.find((item) => item.id === url.searchParams.get("manage"));
+    if (!url.searchParams.has("manage")) return;
+    url.searchParams.delete("manage");
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+    if (user) openManage(user);
+  }, [listing]);
+
+  // Open while there is an account to show; it closes by itself when that account is deleted.
+  const managing = managed !== null;
+  useEffect(() => {
+    const dialog = manageRef.current;
+    if (!dialog) return;
+    if (managing && !dialog.open) dialog.showModal();
+    if (!managing && dialog.open) dialog.close();
+  }, [managing]);
   const shown = users.filter((user) => matchesFilter(user, filter) && matchesSearch(user, query));
   const filtering = filter !== "all" || query.trim() !== "";
   const server = listing?.server;
@@ -557,18 +552,17 @@ export function AccountsPanel() {
   return (
     <section className="panel config-check ac-panel" id="accounts" aria-label="Accounts">
       <div className="ac-head">
-        <h2>{repositoriesOnly ? "Repositories" : "Accounts"}</h2>
+        <h2>{repositoriesOnly ? "Repositories" : filter === "all" ? "All accounts" : FILTERS.find((item) => item.id === filter)!.label}</h2>
         {!addOpen && !repositoriesOnly ? (
           <button type="button" className="np-primary" onClick={() => setAddOpen(true)}>
             + Add client
           </button>
         ) : null}
       </div>
-      <p className="help">
-        {repositoriesOnly ? "Which account each repository is billed to. Ones nobody owns use the server's own plan and credit." : <>
-        Your clients, and the repositories billed to each of them. Click a name to see that client&apos;s full details.
-        Clients can sign up themselves, or you can add one
-        here. Repositories nobody owns use the server&apos;s own plan and credit, as before.</>}
+      <p className="help ac-intro">
+        {repositoriesOnly
+          ? "Which account each repository is billed to. Ones nobody owns use the server's own plan and credit."
+          : "Clients can sign up themselves, or you can add one. Click a name for full details, or Manage to change something."}
       </p>
       {addOpen ? (
         <>
@@ -617,24 +611,27 @@ export function AccountsPanel() {
           {error}
         </p>
       ) : null}
-      <ActionToast notice={notice} error={listing ? error : null} onClose={clearMessages} />
+      {/* While the side panel is open the message shows inside it, as a modal covers the rest of the page. */}
+      {managed ? null : <ActionToast notice={notice} error={listing ? error : null} onClose={clearMessages} />}
       {server && serverHasSomething && users.length > 0 ? (
         <div className="ac-server" role="note">
           <p>
             Not on an account yet: {server.plan} plan, {rupees(server.credit)} credit and {server.payments}{" "}
             {server.payments === 1 ? "payment" : "payments"}, plus repositories nobody owns.
           </p>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              const move = document.querySelector<HTMLButtonElement>("[data-move-here]");
-              move?.scrollIntoView({ block: "center" });
-              move?.focus();
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const user = users.find((item) => item.id === serverTo);
+              if (user) void takeServer(user);
             }}
           >
-            Move here
-          </button>
+            <select aria-label="Account to move this to" value={serverTo} onChange={(event) => setServerTo(event.target.value)} required>
+              <option value="">Choose an account…</option>
+              {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
+            </select>
+            <button type="submit" className="secondary" disabled={Boolean(busy)}>{busy?.startsWith("take:") ? "Moving…" : "Move to account"}</button>
+          </form>
         </div>
       ) : null}
       {requests.length > 0 ? (
@@ -707,9 +704,6 @@ export function AccountsPanel() {
               ))}
             </select>
           </label>
-          <span className="ac-count" aria-live="polite">
-            {filtering ? `${shown.length} of ${users.length}` : `${users.length} ${users.length === 1 ? "account" : "accounts"}`}
-          </span>
         </div>
         {shown.length === 0 ? (
           <p className="ac-empty">
@@ -726,243 +720,7 @@ export function AccountsPanel() {
             </button>
           </p>
         ) : null}
-        <ul className="ac-list">
-          {shown.map((user) => (
-            <li key={user.id} data-fresh={fresh === user.id ? "1" : undefined}>
-              <div className="ac-who">
-                <strong>
-                  <a className="ac-open" href={`/admin/accounts/${encodeURIComponent(user.id)}`} title="See this client's details, credit, usage and payments">
-                    {user.name}
-                  </a>
-                </strong>
-                <span className="ac-meta">
-                  {[user.email, user.githubLogin ? `@${user.githubLogin}` : null].filter(Boolean).join(" · ")}
-                </span>
-                <span className="ac-meta">
-                  {/* Each date stays on one line; the break, if any, falls between the two. */}
-                  <span className="ac-nowrap">Joined {when(user.createdAt)}</span> ·{" "}
-                  <span className="ac-nowrap">last signed in {when(user.lastSignInAt)}</span>
-                </span>
-                {user.teamOf ? <span className="ac-meta">Member of {user.teamOf}&apos;s team</span> : null}
-              </div>
-              <div className="ac-ledger">
-                <span className="ac-credit" data-alert={user.creditAlert}>{rupees(user.credit)} credit</span>
-                <span className="ac-chips">
-                  {user.suspendedAt ? <span className="adm-chip ac-paused">Paused</span> : null}
-                  {user.twoStep ? (
-                    <span className="adm-chip ac-two-step" title="This person signs in with a code from an authenticator app too">
-                      Two-step on
-                    </span>
-                  ) : null}
-                  <span className="adm-chip ac-plan">{user.plan}</span>
-                  {user.creditAlert ? (
-                    <span className="adm-chip ac-low" data-level={user.creditAlert}>
-                      {user.creditAlert === "out" ? "Credit used up" : "Low credit"}
-                    </span>
-                  ) : null}
-                  {user.monthLimit ? (
-                    <span className="adm-chip ac-limit" data-reached={user.limitReached ? "1" : undefined} title="Monthly spending limit">
-                      {user.limitReached ? "Limit reached" : `${rupees(user.monthSpend ?? 0)} of ${rupees(user.monthLimit)} limit`}
-                    </span>
-                  ) : null}
-                </span>
-              </div>
-              <div className="ac-actions">
-                {!user.teamOf ? (
-                  <button
-                    type="button"
-                    className="secondary ac-take"
-                    disabled={Boolean(busy)}
-                    aria-expanded={limitFor === user.id}
-                    title="Set a monthly spending limit for this client"
-                    onClick={() => {
-                      setLimitFor((current) => (current === user.id ? null : user.id));
-                      setLimitValue(user.monthLimit ? String(user.monthLimit) : "");
-                    }}
-                  >
-                    Limit
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="secondary ac-take"
-                  disabled={Boolean(busy)}
-                  aria-expanded={pwFor === user.id}
-                  title="Set a new password for this account, for someone who forgot theirs"
-                  onClick={() => {
-                    setPwFor((current) => (current === user.id ? null : user.id));
-                    setPwValue("");
-                  }}
-                >
-                  Set password
-                </button>
-                {!user.suspendedAt ? (
-                  <button
-                    type="button"
-                    className="secondary ac-take"
-                    disabled={Boolean(busy)}
-                    title="Open Mayfly as this person sees it, read-only, to help them"
-                    onClick={() => void viewAsUser(user)}
-                  >
-                    View as
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="secondary ac-take"
-                  disabled={Boolean(busy)}
-                  title="Make a one-time link the client opens to pick a new password"
-                  onClick={() => void makeResetLink(user)}
-                >
-                  {busy === `reset:${user.id}` ? "Making…" : "Reset link"}
-                </button>
-                {user.twoStep ? (
-                  <button
-                    type="button"
-                    className="secondary ac-take"
-                    disabled={Boolean(busy)}
-                    title="Turn off two-step sign-in for someone who lost their phone and recovery codes"
-                    onClick={() => void resetTwoStep(user)}
-                  >
-                    {busy === `2fa:${user.id}` ? "Turning off…" : "Reset two-step"}
-                  </button>
-                ) : null}
-                {serverHasSomething ? (
-                  <button
-                    type="button"
-                    className="secondary ac-take"
-                    data-move-here=""
-                    disabled={Boolean(busy)}
-                    title="Move the server's plan, credit, payments and unowned repositories to this account"
-                    onClick={() => void takeServer(user)}
-                  >
-                    {busy === `take:${user.id}` ? "Moving…" : "Move here"}
-                  </button>
-                ) : null}
-                <span className="ac-risk">
-                {user.teamOf ? null : (
-                  <button
-                    type="button"
-                    className={`secondary ac-take${user.suspendedAt ? "" : " ac-danger"}`}
-                    disabled={Boolean(busy)}
-                    title={user.suspendedAt ? "Let this client sign in and start previews again" : "Stop this client signing in or starting previews (nothing is deleted)"}
-                    onClick={() => void setPaused(user, !user.suspendedAt)}
-                  >
-                    {busy === `pause:${user.id}` ? "Saving…" : user.suspendedAt ? "Resume" : "Pause"}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="secondary ac-take ac-danger"
-                  disabled={Boolean(busy)}
-                  title="Delete this account for good (payments are kept for your records)"
-                  onClick={() => askDelete(user)}
-                >
-                  {busy === `delete:${user.id}` ? "Deleting…" : "Delete"}
-                </button>
-                </span>
-              </div>
-              {resetFor?.id === user.id ? (
-                <div className="ac-pw ac-reset" role="status">
-                  <label htmlFor={`ac-reset-${user.id}`}>Reset link for {user.name} (works once, for 24 hours)</label>
-                  <input id={`ac-reset-${user.id}`} readOnly value={resetFor.link} onFocus={(event) => event.currentTarget.select()} />
-                  <button
-                    type="button"
-                    className="np-primary"
-                    onClick={() =>
-                      void navigator.clipboard
-                        .writeText(resetFor.link)
-                        .then(() => setCopied(true))
-                        .catch(() => setCopied(false))
-                    }
-                  >
-                    {copied ? "Copied" : "Copy link"}
-                  </button>
-                  <a
-                    className="secondary ac-wa"
-                    href={`https://wa.me/?text=${encodeURIComponent(`Open this link to set a new Mayfly password: ${resetFor.link}`)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    WhatsApp
-                  </a>
-                  <button type="button" className="secondary" onClick={() => setResetFor(null)}>
-                    Done
-                  </button>
-                </div>
-              ) : null}
-              {limitFor === user.id ? (
-                <form
-                  className="ac-pw"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void saveLimit(user);
-                  }}
-                >
-                  <label htmlFor={`ac-limit-${user.id}`}>Monthly spending limit for {user.name} (₹, 0 for none)</label>
-                  <input
-                    id={`ac-limit-${user.id}`}
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    step={100}
-                    placeholder="e.g. 2000"
-                    value={limitValue}
-                    onChange={(event) => setLimitValue(event.target.value)}
-                  />
-                  <button type="submit" className="np-primary" disabled={busy === `limit:${user.id}`}>
-                    {busy === `limit:${user.id}` ? "Saving…" : "Save limit"}
-                  </button>
-                  <button type="button" className="secondary" onClick={() => setLimitFor(null)}>
-                    Cancel
-                  </button>
-                </form>
-              ) : null}
-              {pwFor === user.id ? (
-                <form
-                  className="ac-pw"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void setPassword(user);
-                  }}
-                >
-                  <label htmlFor={`ac-pw-${user.id}`}>New password for {user.name}</label>
-                  <input
-                    id={`ac-pw-${user.id}`}
-                    type="text"
-                    autoComplete="off"
-                    minLength={8}
-                    required
-                    placeholder="At least 8 characters"
-                    value={pwValue}
-                    onChange={(event) => setPwValue(event.target.value)}
-                  />
-                  <button type="submit" className="np-primary" disabled={busy === `pw:${user.id}`}>
-                    {busy === `pw:${user.id}` ? "Saving…" : "Save password"}
-                  </button>
-                  <button type="button" className="secondary" onClick={() => setPwFor(null)}>
-                    Cancel
-                  </button>
-                </form>
-              ) : null}
-              <RepoRows
-                repos={user.repositories}
-                stats={listing?.repos ?? {}}
-                busy={busy}
-                owner={user}
-                targets={users.filter((other) => other.id !== user.id && !other.teamOf)}
-                onMove={(repo, target) => {
-                  if (window.confirm(`Move ${repo} to ${target.name}? Its previews and costs will count on ${target.name}'s account from now on.`)) {
-                    void assign(repo, target.id);
-                  }
-                }}
-                onFree={(repo) => {
-                  if (window.confirm(`Take ${repo} away from ${user.name}? It goes back to the server's own plan.`)) void assign(repo, null);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
+        {shown.length ? <AccountList users={shown} total={users.length} fresh={fresh} onManage={openManage} /> : null}
         </>
       )}
 
@@ -1033,6 +791,184 @@ export function AccountsPanel() {
         </div>
       ) : null}
       </div>
+      <dialog
+        ref={manageRef}
+        className="am"
+        aria-labelledby="am-title"
+        onClose={() => setManageId(null)}
+        onClick={(event) => {
+          if (event.target === manageRef.current) manageRef.current.close();
+        }}
+      >
+        {managed ? (
+          <div className="am-in">
+            <header>
+              <div>
+                <h2 id="am-title">{managed.name}</h2>
+                <p className="ac-meta">{[managed.email, managed.githubLogin ? `@${managed.githubLogin}` : null].filter(Boolean).join(" · ")}</p>
+                <p className="ac-chips"><AccountFlags user={managed} /></p>
+              </div>
+              <button type="button" className="am-close" aria-label="Close" onClick={() => manageRef.current?.close()}>×</button>
+            </header>
+            <dl>
+              <div><dt>Plan</dt><dd>{managed.plan}</dd></div>
+              <div><dt>Credit</dt><dd data-alert={managed.creditAlert}>{rupees(managed.credit)}</dd></div>
+              <div><dt>Joined</dt><dd>{when(managed.createdAt)}</dd></div>
+              <div><dt>Last sign-in</dt><dd>{managed.lastSignInAt ? when(managed.lastSignInAt) : "Never"}</dd></div>
+            </dl>
+            {managed.teamOf ? <p className="help">In {managed.teamOf}&apos;s team. Previews and billing are on that account.</p> : null}
+            <div className="am-row">
+              <a className="btn" href={`/admin/accounts/${encodeURIComponent(managed.id)}`}>Full details</a>
+              {!managed.suspendedAt ? (
+                <button type="button" className="secondary" disabled={Boolean(busy)} title="Open Mayfly as this person sees it, read-only, to help them" onClick={() => void viewAsUser(managed)}>
+                  View as client
+                </button>
+              ) : null}
+            </div>
+
+            {!managed.teamOf ? (
+              <section aria-labelledby="am-limit">
+                <h3 id="am-limit">Monthly spending limit</h3>
+                <p className="help">
+                  {managed.monthLimit ? `${rupees(managed.monthSpend ?? 0)} of ${rupees(managed.monthLimit)} spent this month. ` : "No limit now. "}
+                  Previews sleep when it&apos;s reached. Use 0 for no limit.
+                </p>
+                <form
+                  className="am-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveLimit(managed);
+                  }}
+                >
+                  <input type="number" inputMode="numeric" min={0} step={100} placeholder="e.g. 2000" aria-label={`Monthly spending limit for ${managed.name} in rupees`} value={limitValue} onChange={(event) => setLimitValue(event.target.value)} />
+                  <button type="submit" className="secondary" disabled={Boolean(busy)}>{busy === `limit:${managed.id}` ? "Saving…" : "Save limit"}</button>
+                </form>
+              </section>
+            ) : null}
+
+            <section aria-labelledby="am-signin">
+              <h3 id="am-signin">Signing in</h3>
+              <p className="help">A reset link lets them pick their own password. It works once, for 24 hours.</p>
+              <div className="am-row">
+                <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => void makeResetLink(managed)}>
+                  {busy === `reset:${managed.id}` ? "Making…" : "Reset link"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={Boolean(busy)}
+                  aria-expanded={pwFor === managed.id}
+                  onClick={() => {
+                    setPwFor((current) => (current === managed.id ? null : managed.id));
+                    setPwValue("");
+                  }}
+                >
+                  Set password
+                </button>
+                {managed.twoStep ? (
+                  <button type="button" className="secondary" disabled={Boolean(busy)} title="Turn off two-step sign-in for someone who lost their phone and recovery codes" onClick={() => void resetTwoStep(managed)}>
+                    {busy === `2fa:${managed.id}` ? "Turning off…" : "Reset two-step"}
+                  </button>
+                ) : null}
+              </div>
+              {resetFor?.id === managed.id ? (
+                <div className="ac-pw ac-reset" role="status">
+                  <label htmlFor={`ac-reset-${managed.id}`}>Reset link for {managed.name} (works once, for 24 hours)</label>
+                  <input id={`ac-reset-${managed.id}`} readOnly value={resetFor.link} onFocus={(event) => event.currentTarget.select()} />
+                  <button
+                    type="button"
+                    className="np-primary"
+                    onClick={() =>
+                      void navigator.clipboard
+                        .writeText(resetFor.link)
+                        .then(() => setCopied(true))
+                        .catch(() => setCopied(false))
+                    }
+                  >
+                    {copied ? "Copied" : "Copy link"}
+                  </button>
+                  <a
+                    className="secondary ac-wa"
+                    href={`https://wa.me/?text=${encodeURIComponent(`Open this link to set a new Mayfly password: ${resetFor.link}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp
+                  </a>
+                  <button type="button" className="secondary" onClick={() => setResetFor(null)}>
+                    Done
+                  </button>
+                </div>
+              ) : null}
+              {pwFor === managed.id ? (
+                <form
+                  className="ac-pw"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void setPassword(managed);
+                  }}
+                >
+                  <label htmlFor={`ac-pw-${managed.id}`}>New password for {managed.name}</label>
+                  <input
+                    id={`ac-pw-${managed.id}`}
+                    type="text"
+                    autoComplete="off"
+                    minLength={8}
+                    required
+                    placeholder="At least 8 characters"
+                    value={pwValue}
+                    onChange={(event) => setPwValue(event.target.value)}
+                  />
+                  <button type="submit" className="np-primary" disabled={busy === `pw:${managed.id}`}>
+                    {busy === `pw:${managed.id}` ? "Saving…" : "Save password"}
+                  </button>
+                  <button type="button" className="secondary" onClick={() => setPwFor(null)}>
+                    Cancel
+                  </button>
+                </form>
+              ) : null}
+            </section>
+
+            <section aria-labelledby="am-repos">
+              <h3 id="am-repos">Repositories</h3>
+              <RepoRows
+                repos={managed.repositories}
+                stats={listing?.repos ?? {}}
+                busy={busy}
+                owner={managed}
+                targets={users.filter((other) => other.id !== managed.id && !other.teamOf)}
+                onMove={(repo, target) => {
+                  if (window.confirm(`Move ${repo} to ${target.name}? Its previews and costs will count on ${target.name}'s account from now on.`)) {
+                    void assign(repo, target.id);
+                  }
+                }}
+                onFree={(repo) => {
+                  if (window.confirm(`Take ${repo} away from ${managed.name}? It goes back to the server's own plan.`)) void assign(repo, null);
+                }}
+              />
+            </section>
+
+            <section className="am-risk" aria-labelledby="am-risk">
+              <h3 id="am-risk">{managed.teamOf ? "Delete" : managed.suspendedAt ? "Resume or delete" : "Pause or delete"}</h3>
+              <p className="help">
+                {managed.teamOf ? "" : managed.suspendedAt ? "Resume lets them sign in and start previews again. " : "Pause stops them signing in and starting previews. Nothing is deleted. "}
+                Delete can&apos;t be undone.
+              </p>
+              <div className="am-row">
+                {managed.teamOf ? null : (
+                  <button type="button" className={`secondary${managed.suspendedAt ? "" : " ac-danger"}`} disabled={Boolean(busy)} onClick={() => void setPaused(managed, !managed.suspendedAt)}>
+                    {busy === `pause:${managed.id}` ? "Saving…" : managed.suspendedAt ? "Resume account" : "Pause account"}
+                  </button>
+                )}
+                <button type="button" className="secondary ac-danger" disabled={Boolean(busy)} onClick={() => askDelete(managed)}>
+                  {busy === `delete:${managed.id}` ? "Deleting…" : "Delete account"}
+                </button>
+              </div>
+            </section>
+            <ActionToast notice={notice} error={error} onClose={clearMessages} />
+          </div>
+        ) : null}
+      </dialog>
       <dialog
         ref={deleteRef}
         className="ac-delete"
@@ -1208,7 +1144,7 @@ function RepoRows({
                   title="Take this repository away (it goes back to the server's plan)"
                   onClick={() => onFree(repo)}
                 >
-                  Make free
+                  Take away
                 </button>
               ) : null}
             </span>

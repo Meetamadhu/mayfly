@@ -93,6 +93,8 @@ const MENUS: Partial<Record<AdminSection, { id: string; label: string; icon: Adm
 };
 /** Up to this width those menus open inside the admin menu. Wider, they stand beside the page. */
 const SUB_INSIDE = "(max-width: 760px)";
+/** Where a page's own menu is icons only. Touch screens can't point at one to read its name, so they keep the words. */
+const SUB_ICONS = "(min-width: 761px) and (hover: hover)";
 const SIDE_KEY = "mayfly-admin-menu";
 const SIDE_EVENT = "mayfly:admin-menu";
 
@@ -336,6 +338,8 @@ function SectionNav({ section, counts }: { section: MenuSection; counts: Record<
                     key={item.id}
                     href={item.href}
                     aria-current={item.id === part ? "page" : undefined}
+                    data-name={item.label}
+                    data-icon={item.icon}
                     style={{ "--n": items.indexOf(item) + 1 } as CSSProperties}
                     onClick={(event) => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -402,7 +406,7 @@ export function AdminFrame({
   const sideToggle = useRef<HTMLButtonElement>(null);
   const phoneMenu = useRef<HTMLButtonElement>(null);
   // On the thin bar, pointing at an icon slides its pill out over the page, with its name.
-  const [pill, setPill] = useState<{ label: string; icon: AdminIconName; top: number; left: number } | null>(null);
+  const [pill, setPill] = useState<{ label: string; icon: AdminIconName; top: number; left: number; sub?: boolean } | null>(null);
   const pillOf = (label: string, icon: AdminIconName) => {
     const show = (target: HTMLElement) => {
       if (sideIsOpen() || window.matchMedia(NO_BAR).matches) return;
@@ -445,6 +449,25 @@ export function AdminFrame({
     } else setSubOpen(!subOpen);
     return true;
   };
+  // A page's own menu is icons too, with a mouse. Content draws its menu itself, so this listens for both from here.
+  const subItem = (target: EventTarget) => (target as Element).closest<HTMLElement>(".md-sub-list [data-name]");
+  const overSub = (event: { target: EventTarget }) => {
+    const item = subItem(event.target);
+    if (!item || !window.matchMedia(SUB_ICONS).matches) return;
+    const { top, left } = item.getBoundingClientRect();
+    setPill({ label: item.dataset.name!, icon: item.dataset.icon as AdminIconName, top, left, sub: true });
+  };
+  const leaveSub = (event: { target: EventTarget }) => {
+    if (subItem(event.target)) setPill(null);
+  };
+  // The icons move with the page until they stick, and the pill does not.
+  const subPill = pill?.sub === true;
+  useEffect(() => {
+    if (!subPill) return;
+    const hide = () => setPill(null);
+    window.addEventListener("scroll", hide, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", hide, { capture: true });
+  }, [subPill]);
   const partNow = () => (hasMenu(section) ? sectionPartFrom(section, window.location.pathname, window.location.search, window.location.hash) : window.location.hash.slice(1) || "home");
   // The page just clicked is lit at once, while it loads. If the person stays after all ("Leave site?"), it goes back.
   const [going, setGoing] = useState<AdminSection | null>(null);
@@ -492,7 +515,7 @@ export function AdminFrame({
 
   return (
     <NavContext.Provider value={setNav}>
-      <div className="md-app" data-sub={subOpen ? undefined : "closed"}>
+      <div className="md-app" data-sub={subOpen ? undefined : "closed"} onPointerOver={overSub} onFocus={overSub} onPointerOut={leaveSub} onBlur={leaveSub} onClick={leaveSub}>
         <aside className="md-side md-ui" id="md-side" aria-label="Admin menu">
           <div className="md-side-in">
             <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
@@ -581,7 +604,7 @@ export function AdminFrame({
           </div>
         </aside>
         {pill ? (
-          <div key={pill.label} className="md-ui md-side-pill" data-on={pill.label === current.label ? "1" : undefined} style={{ top: pill.top, left: pill.left }} aria-hidden="true">
+          <div key={pill.label} className="md-ui md-side-pill" data-on={!pill.sub && pill.label === current.label ? "1" : undefined} data-sub={pill.sub ? "1" : undefined} style={{ top: pill.top, left: pill.left }} aria-hidden="true">
             <AdminIcon name={pill.icon} />
             {pill.label}
           </div>
