@@ -167,10 +167,12 @@ try {
   // An account, signed in with a password.
   const made = await api("POST", "/api/auth/signup", { name: "Asha Rao", email: "asha@example.com", password: "correct horse" });
   check(made.status === 201, "an account is created", made.json);
-  // Signing up sends its own confirmation email: let it arrive, then count only what comes after it.
-  check(await waitFor(() => catcher.messages.length === 1), "with its confirmation email", catcher.messages.length);
+  // Signing up sends a code, and typing it sends the welcome: let both arrive, then count only what comes after them.
+  check(await waitFor(() => catcher.messages.length === 1), "with a code by email", catcher.messages.length);
+  const code = /^Subject: (\d{6}) /m.exec(JSON.stringify(catcher.messages[0]).replace(/\\r\\n|\\n/g, "\n"))?.[1];
+  const signIn = await api("POST", "/api/auth/email-code", { code }, { cookie: cookies(made.res).join("; ") });
+  check(await waitFor(() => catcher.messages.length === 2), "and a welcome once it is typed", catcher.messages.length);
   catcher.messages.length = 0;
-  const signIn = await api("POST", "/api/auth/password", { email: "asha@example.com", password: "correct horse" });
   const user = cookies(signIn.res).find((c) => c.startsWith("mayfly_user="));
   check(signIn.status === 200 && user, "and signs in");
   const asUser = { cookie: user };

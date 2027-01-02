@@ -8,6 +8,7 @@ import { contactRecipients, createLimiter } from "@/lib/contact";
 import { mailSettings, sendMail, type Mail } from "@/lib/mailer";
 import { loadState } from "@/lib/store";
 import { notify } from "../lib/push";
+import { unconfirmed } from "../lib/confirm-email";
 import { asyncHandler, sendJson } from "../lib/respond";
 import { seenNow, isHere } from "../lib/presence";
 import { requireAdmin } from "../middleware/require-admin";
@@ -17,7 +18,7 @@ import { currentUser } from "./auth";
 /**
  * Live chat between a signed-in person and the Mayfly team.
  *   GET    /api/chat                 ?peek=1 only how many are unread; otherwise the conversation, now read
- *   POST   /api/chat                 { text }
+ *   POST   /api/chat                 { text }; needs a confirmed email, when this server can send one a code
  *   GET    /api/admin/chats          every conversation, newest first
  *   GET    /api/admin/chats/:id      one of them, now read
  *   POST   /api/admin/chats/:id      { text } answers (or starts) one
@@ -87,7 +88,7 @@ chatRouter.get(
       seenNow(user.id);
       await markChatRead(user.id, "client");
     }
-    sendJson(res, { ok: true, messages: chat?.messages ?? [], teamRead: chat?.teamRead ?? null, online: isHere() });
+    sendJson(res, { ok: true, messages: chat?.messages ?? [], teamRead: chat?.teamRead ?? null, online: isHere(), ...(unconfirmed(user) ? { confirmFirst: true } : {}) });
   }),
 );
 
@@ -102,6 +103,10 @@ chatRouter.post(
     }
     if (!originMatchesHost((name) => req.get(name) ?? null)) {
       sendJson(res, { ok: false, code: "forbidden", error: "Origin does not match this host." }, 403);
+      return;
+    }
+    if (unconfirmed(user)) {
+      sendJson(res, { ok: false, code: "confirm_email", error: "Confirm your email first, then you can chat with us." }, 403);
       return;
     }
     const text = checked(req, res);

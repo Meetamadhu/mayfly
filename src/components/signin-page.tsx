@@ -123,7 +123,7 @@ export function SignInPage() {
     if (welcomed) (email ? passwordRef : emailRef).current?.focus();
   }, [welcomed]); // Only when the welcome closes, not as the email is typed.
 
-  /** Create account (name, email, password), then sign in on /signin?created=1; or sign in (email, password). */
+  /** Create account (name, email, password), then type the emailed code, or sign in on /signin?created=1 without email; or sign in. */
   async function submitPassword(event: FormEvent) {
     event.preventDefault();
     if (!email.trim() || !password || busy) return;
@@ -136,9 +136,10 @@ export function SignInPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, next, ...(isNew && name.trim() ? { name: name.trim() } : {}) }),
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; error?: string; next?: string; created?: boolean; mailed?: boolean };
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; error?: string; next?: string; created?: boolean; confirm?: boolean; mailed?: boolean };
       if (res.ok && body.ok) {
-        window.location.assign(body.created ? createdSignInUrl(body.next ?? next, { email: email.trim(), name: name.trim(), mailed: body.mailed }) : (body.next ?? next));
+        // `confirm`: the code we emailed comes first, on its own page.
+        window.location.assign(body.created && !body.confirm ? createdSignInUrl(body.next ?? next, { email: email.trim(), name: name.trim(), mailed: body.mailed }) : (body.next ?? next));
         return;
       }
       setProblem(body.error ?? (isNew ? "That account wasn't created. Try again." : "That didn't sign you in. Try again."));

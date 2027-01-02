@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ChatMessage } from "@/lib/chats";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -16,6 +16,7 @@ export function ChatThread({
   me,
   seenUpTo,
   empty,
+  instead,
   onSend,
 }: {
   messages: ChatMessage[] | null;
@@ -23,6 +24,8 @@ export function ChatThread({
   /** The time of the newest message the other side has seen. */
   seenUpTo: string | null;
   empty: string;
+  /** Shown in place of the box while this person can't write. */
+  instead?: ReactNode;
   /** Throws with a sentence when it wasn't sent, and the words stay in the box. */
   onSend: (text: string) => Promise<void>;
 }) {
@@ -87,7 +90,7 @@ export function ChatThread({
         ))}
       </div>
       {problem ? <p className="ct-problem" role="alert">{problem}</p> : null}
-      <form
+      {instead ?? <form
         onSubmit={(event) => {
           event.preventDefault();
           void send();
@@ -110,7 +113,7 @@ export function ChatThread({
           }}
         />
         <button type="submit" disabled={busy || !text.trim()}>{busy ? "Sending…" : "Send"}</button>
-      </form>
+      </form>}
     </div>
   );
 }

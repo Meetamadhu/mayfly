@@ -393,7 +393,15 @@ export type JobApplication = {
   confirmation?: { at: string; error?: string };
   /** Soonest first. */
   interviews?: Interview[];
+  /** What the team wrote about them, oldest first. Never shown to the applicant. */
+  feedback?: FeedbackNote[];
+  /** The email saying they weren't chosen, when one was asked for, with the reason it gave. */
+  rejection?: { at: string; reason?: string; error?: string };
 };
+export type FeedbackNote = { id: string; at: string; who: string; text: string };
+export const MAX_FEEDBACK_NOTES = 50;
+export const MAX_FEEDBACK_TEXT = 2000;
+export const MAX_REJECTION_REASON = 1000;
 
 export type StaffMember = { userId: string; role: SiteRole; addedAt: string };
 export type SiteLogEntry = { at: string; who: string; what: string };
@@ -1206,6 +1214,24 @@ function asInterviews(raw: unknown): Interview[] {
   return list.sort((a, b) => a.at.localeCompare(b.at)).slice(0, MAX_INTERVIEWS);
 }
 
+/** Every word is somewhere in what they sent or what the team wrote about them. The CV itself isn't read. */
+export function applicationMatches(application: JobApplication, search: string) {
+  const all = [application.name, application.email, application.phone, application.jobTitle, application.link, application.note, ...(application.feedback ?? []).map((note) => note.text)].join("\n").toLowerCase();
+  return search.toLowerCase().split(/\s+/).filter(Boolean).every((word) => all.includes(word));
+}
+
+function asFeedback(raw: unknown): FeedbackNote[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .flatMap((entry) => {
+      const n = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;
+      const at = iso(n.at);
+      const text = cleanText(n.text, MAX_FEEDBACK_TEXT, true);
+      return typeof n.id === "string" && /^[a-f0-9-]{36}$/.test(n.id) && at && text ? [{ id: n.id, at, who: cleanText(n.who, 120), text }] : [];
+    })
+    .slice(-MAX_FEEDBACK_NOTES);
+}
+
 function asApplications(raw: unknown): JobApplication[] {
   if (!Array.isArray(raw)) return [];
   const list: JobApplication[] = [];
@@ -1220,6 +1246,11 @@ function asApplications(raw: unknown): JobApplication[] {
     const confirmedAt = iso(confirmation?.at);
     const confirmError = cleanText(confirmation?.error, 300);
     const interviews = asInterviews(a.interviews);
+    const feedback = asFeedback(a.feedback);
+    const rejection = a.rejection && typeof a.rejection === "object" ? (a.rejection as Record<string, unknown>) : null;
+    const rejectedAt = iso(rejection?.at);
+    const rejectReason = cleanText(rejection?.reason, MAX_REJECTION_REASON, true);
+    const rejectError = cleanText(rejection?.error, 300);
     list.push({
       id: a.id,
       jobId: a.jobId,
@@ -1236,6 +1267,8 @@ function asApplications(raw: unknown): JobApplication[] {
       status: APPLICATION_STATUSES.some((s) => s.value === a.status) ? (a.status as ApplicationStatus) : "new",
       ...(confirmedAt ? { confirmation: { at: confirmedAt, ...(confirmError ? { error: confirmError } : {}) } } : {}),
       ...(interviews.length ? { interviews } : {}),
+      ...(feedback.length ? { feedback } : {}),
+      ...(rejectedAt ? { rejection: { at: rejectedAt, ...(rejectReason ? { reason: rejectReason } : {}), ...(rejectError ? { error: rejectError } : {}) } } : {}),
     });
     if (list.length >= MAX_APPLICATIONS) break;
   }

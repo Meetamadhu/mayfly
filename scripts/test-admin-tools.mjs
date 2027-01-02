@@ -26,8 +26,8 @@ try {
   await app.start();
 
   // ---------- Accounts ----------
-  const asha = await signUp(app, "=HYPERLINK(\"x\")", "asha@example.com");
-  const ravi = await signUp(app, "Ravi Menon", "ravi@example.com");
+  const asha = await signUp(app, "=HYPERLINK(\"x\")", "asha@example.com", mail);
+  const ravi = await signUp(app, "Ravi Menon", "ravi@example.com", mail);
   check((await api("GET", "/api/admin/accounts.csv")).status === 401, "signed out, the accounts download is refused");
   check((await api("GET", "/api/admin/accounts.csv", undefined, { cookie: asha })).status === 401, "a client can't have it either");
   const csv = await fetch(`${app.base}/api/admin/accounts.csv`, { headers: admin });
@@ -44,6 +44,12 @@ try {
   check(deleted.length === 2 && deleted[0].name === "Ravi Menon" && deleted[0].by === "self" && deleted[0].reason === "Moved to another tool", "the newest is first, with who did it and why", deleted);
   check(deleted[1].by === "admin" && deleted[1].reason === "Asked us to close it" && deleted[1].email === "a•••@example.com", "an email is kept mostly hidden", deleted[1]);
   check((await api("GET", "/api/admin/deleted-accounts")).status === 401, "signed out, the list is refused");
+  check((await api("GET", "/api/admin/deleted-accounts.csv")).status === 401, "and so is its download");
+  const gone = await fetch(`${app.base}/api/admin/deleted-accounts.csv`, { headers: admin });
+  const goneSheet = await gone.text();
+  check(/attachment.*deleted-accounts/.test(gone.headers.get("content-disposition")) && goneSheet.split("\r\n").length === 4, "the admin gets a row for each one", goneSheet);
+  check(goneSheet.includes("Themselves,Moved to another tool") && goneSheet.includes("Mayfly admin,Asked us to close it") && goneSheet.includes(`"'=HYPERLINK(""x"")"`), "with who did it, why, and formulas made harmless", goneSheet);
+  check(!goneSheet.includes("asha@example.com") && !goneSheet.includes("ravi@example.com"), "and no full email", goneSheet);
 
   // ---------- Hiring ----------
   const url = `/api/site/admin/applications/${applicant}/interviews`;
@@ -69,13 +75,39 @@ try {
   check((await api("DELETE", `${url}/${randomUUID()}`, {}, admin)).status === 404, "one that isn't there is a 404");
   view = await api("PATCH", `/api/site/admin/applications/${applicant}`, { status: "offer" }, admin);
   check(application(view).status === "offer", "an offer is a status too");
+
+  // ---------- Team notes and "Not this time" ----------
+  const one = `/api/site/admin/applications/${applicant}`;
+  check((await api("POST", `${one}/feedback`, { text: "x" })).status === 401, "signed out, a note can't be written");
+  check((await api("POST", `${one}/feedback`, { text: "  " }, admin)).status === 400 && (await api("POST", `${one}/feedback`, { text: "a".repeat(2001) }, admin)).status === 400, "an empty or very long note is refused");
+  await api("POST", `${one}/feedback`, { text: "Strong on testing.\nAsk about Kubernetes." }, admin);
+  view = await api("POST", `${one}/feedback`, { text: "Second note" }, admin);
+  check(application(view).feedback.map((note) => note.text).join("|") === "Strong on testing.\nAsk about Kubernetes.|Second note" && application(view).feedback[0].who, "notes are kept in order, with who wrote them", application(view).feedback);
+  const note = application(view).feedback[1];
+  check((await api("DELETE", `${one}/feedback/${note.id}`)).status === 401 && (await api("DELETE", `${one}/feedback/${randomUUID()}`, undefined, admin)).status === 404, "only a team member can delete one, and only one that is there");
+  view = await api("DELETE", `${one}/feedback/${note.id}`, undefined, admin);
+  check(application(view).feedback.length === 1, "a note can be deleted");
+  mail.messages.length = 0;
+  view = await api("PATCH", one, { status: "rejected" }, admin);
+  check(application(view).status === "rejected" && !application(view).rejection && mail.messages.length === 0, "saying no doesn't email anyone by itself");
+  mail.refuse = () => true;
+  view = await api("PATCH", one, { status: "rejected", email: true, reason: "We went with someone else." }, admin);
+  check(/limit exceeded/.test(application(view).rejection.error) && mail.messages.length === 0, "a failed email is said, with why", application(view).rejection);
+  mail.refuse = () => false;
+  view = await api("PATCH", one, { status: "rejected", email: true, reason: "We went with <b>someone</b> else." }, admin);
+  check(!application(view).rejection.error && mail.messages.length === 1, "and can be tried again", application(view).rejection);
+  const no = mail.read(0);
+  check(no.to === "neha@example.com" && no.text.includes("We went with <b>someone</b> else.") && no.text.includes("Full-stack engineer") && no.header("Reply-To") === "hr@example.com", "the applicant reads the reason", no.text);
+  check(!no.text.includes("Strong on testing"), "and never the team's notes");
+  check((await api("PATCH", one, { status: "rejected", email: true }, admin)).json.code === "told" && mail.messages.length === 1, "nobody is told twice");
+
   const home = await (await fetch(`${app.base}/careers`)).text();
-  check(!home.includes("Neha") && !home.includes("meet.example.com"), "nothing about applicants is on the public site");
+  check(!home.includes("Neha") && !home.includes("meet.example.com") && !home.includes("Strong on testing"), "nothing about applicants is on the public site");
 
   await app.stop();
   await app.start();
   view = await api("GET", "/api/site/admin", undefined, admin);
-  check(application(view).interviews[0].outcome === "passed", "it is all there after a restart");
+  check(application(view).interviews[0].outcome === "passed" && application(view).feedback.length === 1 && application(view).rejection.reason, "it is all there after a restart");
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

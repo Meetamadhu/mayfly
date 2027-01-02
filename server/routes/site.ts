@@ -4,8 +4,9 @@ import { cleanEmail, cookieFrom, isPaused, USER_COOKIE, userIdFromSession } from
 import { originMatchesHost } from "@/lib/admin";
 import { applicantEmail } from "@/lib/applicant-email";
 import { interviewEmail } from "@/lib/interview-email";
+import { rejectionEmail } from "@/lib/rejection-email";
 import { applicationEmail, applicationRecipients, createLimiter, isMailAddress } from "@/lib/contact";
-import { mailSettings, sendMail } from "@/lib/mailer";
+import { mailSettings, sendMail, type Mail } from "@/lib/mailer";
 import {
   canEditCollection,
   canEditLegal,
@@ -26,7 +27,10 @@ import {
   pageFields,
   APPLICATION_STATUSES,
   INTERVIEW_OUTCOMES,
+  MAX_FEEDBACK_NOTES,
+  MAX_FEEDBACK_TEXT,
   MAX_INTERVIEWS,
+  MAX_REJECTION_REASON,
   ROLE_LABELS,
   safeHref,
   SITE_ROLES,
@@ -78,8 +82,11 @@ import { asyncHandler, sendJson } from "../lib/respond";
  *   POST   /api/site/admin/media                        upload a picture (the file itself as the body)
  *   PATCH  /api/site/admin/media/:file                  { alt }
  *   DELETE /api/site/admin/media/:file                  remove a picture nothing uses
- *   PATCH  /api/site/admin/applications/:id             { status }
+ *   PATCH  /api/site/admin/applications/:id             { status, email?, reason? }; email and reason only with "rejected",
+ *                                                       to tell the applicant
  *   DELETE /api/site/admin/applications/:id
+ *   POST   /api/site/admin/applications/:id/feedback       { text } a note for the team, never shown to the applicant
+ *   DELETE /api/site/admin/applications/:id/feedback/:nid
  *   POST   /api/site/admin/applications/:id/interviews       { round, at, with?, where?, email? } arrange an interview
  *   PATCH  /api/site/admin/applications/:id/interviews/:iid  { outcome } how it went (null: not said yet)
  *   DELETE /api/site/admin/applications/:id/interviews/:iid  { email? } take it off, and tell the applicant if asked
@@ -700,16 +707,33 @@ siteRouter.patch(
       sendJson(res, { ok: false, code: "invalid", error: "Pick a status." }, 400);
       return;
     }
+    const tell = status === "rejected" && (req.body as { email?: unknown }).email === true;
+    const reason = tell ? cleanText((req.body as { reason?: unknown }).reason, MAX_REJECTION_REASON, true) : "";
+    if (tell && (await loadSite()).applications.some((a) => a.id === id && a.rejection && !a.rejection.error)) {
+      sendJson(res, { ok: false, code: "told", error: "They've already been emailed about this." }, 409);
+      return;
+    }
     const found = await changeSite(editor.label, "", (draft) => {
       const app = draft.applications.find((a) => a.id === id);
-      if (!app) return { ok: false as const };
+      if (!app) return { ok: false as const, app: null };
       app.status = status as JobApplication["status"];
       draft.log = [{ at: new Date().toISOString(), who: editor.label, what: `Marked ${app.name}'s application for ${app.jobTitle} as ${APPLICATION_STATUSES.find((s) => s.value === status)?.label}` }, ...draft.log];
-      return { ok: true as const };
+      // Before the email goes: two clicks, or two people, can't send it twice.
+      if (tell) app.rejection = { at: new Date().toISOString(), ...(reason ? { reason } : {}) };
+      return { ok: true as const, app: structuredClone(app) };
     });
     if (!found.ok) {
       sendJson(res, { ok: false, code: "not_found", error: "That application isn't there any more." }, 404);
       return;
+    }
+    if (tell) {
+      const { error } = await mailApplicant(found.app, rejectionEmail(found.app, reason, applicationRecipients()[0]));
+      if (error) {
+        await changeSite("", "", (draft) => {
+          const saved = draft.applications.find((a) => a.id === id);
+          if (saved?.rejection) saved.rejection.error = error;
+        });
+      }
     }
     sendJson(res, await editorView(editor));
   }),
@@ -740,27 +764,74 @@ siteRouter.delete(
   }),
 );
 
-// Enough for a busy day of hiring, and a stop if something goes wrong.
-const interviewEmails = createLimiter(60, 60 * 60 * 1000);
+siteRouter.post(
+  "/api/site/admin/applications/:id/feedback",
+  content,
+  asyncHandler(async (req, res) => {
+    const editor = await editorFor(req, res);
+    if (!editor) return;
+    if (!canSeeApplications(editor)) return denied(res);
+    const given = (req.body as { text?: unknown } | undefined)?.text;
+    const text = cleanText(given, MAX_FEEDBACK_TEXT + 1, true);
+    if (!text || text.length > MAX_FEEDBACK_TEXT) {
+      sendJson(res, { ok: false, code: "invalid", field: "text", error: text ? `Keep a note under ${MAX_FEEDBACK_TEXT.toLocaleString("en-IN")} characters.` : "Write something first." }, 400);
+      return;
+    }
+    const result = await changeSite(editor.label, "", (draft) => {
+      const app = draft.applications.find((a) => a.id === param(req.params.id));
+      if (!app) return { ok: false as const, full: false };
+      if ((app.feedback?.length ?? 0) >= MAX_FEEDBACK_NOTES) return { ok: false as const, full: true };
+      app.feedback = [...(app.feedback ?? []), { id: randomUUID(), at: new Date().toISOString(), who: editor.label, text }];
+      return { ok: true as const, full: false };
+    });
+    if (!result.ok) {
+      sendJson(res, result.full ? { ok: false, code: "invalid", error: `An application can have up to ${MAX_FEEDBACK_NOTES} notes. Delete one you no longer need.` } : GONE, result.full ? 400 : 404);
+      return;
+    }
+    sendJson(res, await editorView(editor));
+  }),
+);
 
-/** Emails the applicant about an interview. Returns what to keep with it. Never throws. */
-async function tellApplicant(application: JobApplication, interview: Interview, change: "new" | "cancelled") {
+siteRouter.delete(
+  "/api/site/admin/applications/:id/feedback/:nid",
+  asyncHandler(async (req, res) => {
+    const editor = await editorFor(req, res);
+    if (!editor) return;
+    if (!canSeeApplications(editor)) return denied(res);
+    const found = await changeSite(editor.label, "", (draft) => {
+      const app = draft.applications.find((a) => a.id === param(req.params.id));
+      if (!app?.feedback?.some((note) => note.id === param(req.params.nid))) return { ok: false as const };
+      app.feedback = app.feedback.filter((note) => note.id !== param(req.params.nid));
+      return { ok: true as const };
+    });
+    sendJson(res, found.ok ? await editorView(editor) : GONE, found.ok ? 200 : 404);
+  }),
+);
+
+// Enough for a busy day of hiring, and a stop if something goes wrong.
+const hiringEmails = createLimiter(60, 60 * 60 * 1000);
+
+/** Emails an applicant. Returns when, and why it wasn't sent if it wasn't. Never throws. */
+async function mailApplicant(application: JobApplication, message: Omit<Mail, "from" | "to">): Promise<{ at: string; error?: string }> {
   const at = new Date().toISOString();
   const mail = mailSettings();
   if (!mail.ok) return { at, error: mail.problem };
   if (!isMailAddress(application.email)) return { at, error: "The email address can't be used." };
-  if (!interviewEmails("all")) return { at, error: "Too many interview emails in the last hour. Try again later." };
+  if (!hiringEmails("all")) return { at, error: "Too many emails to applicants in the last hour. Try again later." };
   try {
     await sendMail(mail.settings.target, {
       from: mail.settings.from,
       to: [application.email],
-      ...interviewEmail(application, interview, change, applicationRecipients()[0]),
+      ...message,
     });
     return { at };
   } catch (error) {
     return { at, error: (error instanceof Error ? error.message : String(error)).slice(0, 300) };
   }
 }
+
+const tellApplicant = (application: JobApplication, interview: Interview, change: "new" | "cancelled") =>
+  mailApplicant(application, interviewEmail(application, interview, change, applicationRecipients()[0]));
 
 const GONE = { ok: false, code: "not_found", error: "That isn't there any more. Reload the page." };
 const YEAR = 366 * 24 * 60 * 60 * 1000;

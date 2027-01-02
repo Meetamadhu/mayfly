@@ -321,15 +321,22 @@ Signed-in admins get **Analytics** (`/admin/analytics`): visits and page views o
 - Left out: browsers where an admin has signed in, any browser opened once with `?internal=1`, bots, and browsers that send Do Not Track or Global Privacy Control.
 - Errors are ones in visitors' browsers and requests Mayfly itself failed (status 500). Email addresses, link details and long codes are taken out of the text. Failed builds are on Previews.
 
+## Confirming an email address
+
+With email set up (`SMTP_URL` and `REPORT_EMAIL_FROM`), someone who signs up with a password is emailed a 6-digit code and types it on `/signin/confirm` before they can sign in. A code works for 15 minutes and five tries. Google, GitHub and emailed sign-in links already prove the address, so they skip this. Without email set up, nobody is asked.
+
+- Password accounts from before this still sign in. They are asked once, can say **Not now**, and need to confirm for live chat.
+- If codes can't be sent, `ALERT_WEBHOOK_URL` gets a message. To let someone in by hand, set a password for them, or make a reset link, under **Admin → Accounts**.
+
 ## Announcements, notifications and live chat
 
-**Announcements** (`/admin/announcements`) write to Mayfly's own users, by email, as a notification, or both: everyone, clients, one plan, people without a repository yet, or people picked by name. It shows how many people that reaches, and asks once more before sending.
+**Announcements** (`/admin/announcements`) write to Mayfly's own users, by email, as a notification, or both: everyone, clients, one plan, people without a repository yet, or people picked by name. It shows how many people that reaches, and asks once more before sending. **Skip people already emailed** leaves out anyone who got one before, which suits a welcome message. It counts from the version that added it.
 
 - Email uses the server's mail settings (`SMTP_URL`, `REPORT_EMAIL_FROM`) and goes out at `ANNOUNCE_PER_MINUTE` a minute (30). After five failures in a row it holds and says why, usually a daily limit at the mail service, and can carry on later without writing to anyone twice. A restart carries on by itself.
 - Every email has a link, and a header for the mail app's own button, to stop them. People who did, paused accounts and, unless asked for, addresses nobody has confirmed are left out. Receipts, password links and other mail about an account aren't announcements and always come.
 - **Notifications** use Web Push, so each person turns them on for each device under **Your account → News and notifications**. They need HTTPS. Mayfly makes its signing keys the first time and keeps them in `data/push.json`: without that file, everyone has to turn notifications on again.
 
-**Live chat** is the button in the corner for signed-in people. The admin answers under **Messages → Live chat**. If the admin has no admin page open, a new chat is emailed to `CONTACT_EMAIL_TO` and posted to `ALERT_WEBHOOK_URL`. A client who has left gets a notification or an email that there is a reply, without its words. A conversation is removed with its account, or after a year without a message.
+**Live chat** is the button in the corner for signed-in people who have confirmed their email. The admin answers under **Messages → Live chat**. If the admin has no admin page open, a new chat is emailed to `CONTACT_EMAIL_TO` and posted to `ALERT_WEBHOOK_URL`. A client who has left gets a notification or an email that there is a reply, without its words. A conversation is removed with its account, or after a year without a message.
 
 Chats, announcements and devices are in `data/chats.json`, `data/announcements.json` and `data/push.json`, or with MongoDB in documents of the same names in the `site` collection. They are not part of the backups.
 
@@ -337,7 +344,11 @@ Chats, announcements and devices are in `data/chats.json`, `data/announcements.j
 
 **Content → Hiring** shows open jobs, applications by stage and the interviews ahead. Interviews are arranged on the application, which can email the applicant the details, with the time in India time; cancelling one emails them too.
 
-**Accounts → Deleted** lists who was deleted in the last year, when, by whom and why, with most of each email hidden. **Download CSV** on the accounts list gives every account as a spreadsheet.
+**Job applications** can be searched by what people typed and by your team's notes, not by what is inside a CV. Team notes are never shown to the applicant. Choosing **Not this time** asks whether to email them, with a reason if you like; they are told once.
+
+Approving or declining a **repository request** emails whoever asked, with the reason for a decline, unless their address isn't confirmed. The reason is also in the account's activity.
+
+**Accounts → Deleted** lists who was deleted in the last year, when, by whom and why, with most of each email hidden. **Download CSV** on the accounts list gives every account as a spreadsheet, and the one on the deleted list does the same for those.
 
 ## Several servers
 

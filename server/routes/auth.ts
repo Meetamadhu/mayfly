@@ -1,5 +1,5 @@
 import express, { Router, type Request, type RequestHandler } from "express";
-import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, googleOAuthSettings, googleProfileFrom, hashToken, oauthState, newLoginLink, publicUser, readOauthState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, upsertGoogleUser, USER_COOKIE, userCookie, userIdFromSession, type GithubProfile, type GoogleProfile, type User, hashPassword, withNewSessionVersion, claimedByEmailOwner } from "@/lib/accounts";
+import { isPaused, cleanName, accountsReady, cleanEmail, cookieFrom, createPasswordUser, passwordProblem, verifyPassword, verifyPasswordEvenly, deviceCookie, deviceKnows, DEVICE_COOKIE, issueDeviceToken, githubOAuthSettings, googleOAuthSettings, googleProfileFrom, hashToken, oauthState, newLoginLink, publicUser, readOauthState, safeNext, takeLoginLink, upsertEmailUser, upsertGithubUser, upsertGoogleUser, USER_COOKIE, userCookie, userIdFromSession, type GithubProfile, type GoogleProfile, type User, hashPassword, withNewSessionVersion, claimedByEmailOwner, emailProven } from "@/lib/accounts";
 import { checkAdmin, originMatchesHost } from "@/lib/admin";
 import { findResetLink, newResetLink, withResetLink } from "@/lib/reset-links";
 import { accountIdOf, teamRoleOf } from "@/lib/teams";
@@ -17,6 +17,7 @@ import { removeAccount } from "../lib/remove-account";
 import { forgetPerson } from "../lib/forget-person";
 import { sleepEnvironment } from "@/lib/lifecycle";
 import { createHash, randomBytes } from "node:crypto";
+import { askForCode, canConfirm, confirmPage, mustConfirm, unconfirmed } from "../lib/confirm-email";
 import { finishSignIn } from "../lib/two-step-signin";
 import { viewingAs } from "../middleware/view-as";
 
@@ -146,6 +147,7 @@ authRouter.get(
       signedIn: Boolean(user),
       admin,
       ...(user ? { user: publicUser(user), team, hasPassword: Boolean(user.passwordHash), account: { id: user.id, createdAt: user.createdAt } } : {}),
+      ...(user && unconfirmed(user) ? { confirmEmail: true } : {}),
       ...(user?.emailChange ? { pendingEmail: user.emailChange.email } : {}),
       // An admin looking at Mayfly as this client (read-only).
       ...(user && viewingAs(req) === user.id ? { viewAs: true } : {}),
@@ -359,16 +361,16 @@ authRouter.get(
       const found = hash ? state.users?.find((item) => item.emailChange?.hash === hash && Date.parse(item.emailChange.expiresAt) > Date.now()) : undefined;
       if (!found?.emailChange) return "expired" as const;
       const email = found.emailChange.email;
-      const { emailChange: _pending, emailUnverified: _unverified, ...rest } = found;
+      const { emailChange: _pending, ...rest } = found;
       void _pending;
-      void _unverified;
       if ((state.users ?? []).some((item) => item.id !== found.id && item.email === email)) {
+        // The link proved the new address, not the one they keep.
         state.users = (state.users ?? []).map((item) => (item.id === found.id ? (rest as User) : item));
         await saveState(state);
         return "taken" as const;
       }
       logAccount(state, { accountId: accountIdOf(state.users, found.id), actorId: found.id, kind: "profile_changed", detail: `${found.name} changed their email from ${found.email ?? "none"} to ${email}` });
-      state.users = (state.users ?? []).map((item) => (item.id === found.id ? ({ ...rest, email } as User) : item));
+      state.users = (state.users ?? []).map((item) => (item.id === found.id ? { ...emailProven<User>(rest), email } : item));
       if (found.email) state.loginLinks = state.loginLinks?.filter((link) => link.email !== found.email);
       await saveState(state);
       return "ok" as const;
@@ -523,7 +525,10 @@ authRouter.post(
   }),
 );
 
-/** POST /api/auth/signup { name?, email, password, next? }: creates an account with a password and signs in. */
+/**
+ * POST /api/auth/signup { name?, email, password, next? }: creates an account with a password. With email set up, a code
+ * goes to the address and /signin/confirm asks for it; typing it signs in. Without, they sign in with the password.
+ */
 authRouter.post(
   "/api/auth/signup",
   withJson,
@@ -549,7 +554,7 @@ authRouter.post(
     }
     const created = await exclusive(async () => {
       const state = await loadState();
-      const made = createPasswordUser(state.users, { email, password: String(body.password), name: cleanName(body.name) });
+      const made = createPasswordUser(state.users, { email, password: String(body.password), name: cleanName(body.name), confirmFirst: canConfirm() });
       if (made.exists) return null;
       state.users = made.users;
       await saveState(state);
@@ -565,6 +570,14 @@ authRouter.post(
     }
     // No session: new accounts sign in themselves before they can buy.
     flagNewAccount(res, "password");
+    if (mustConfirm(created)) {
+      // "Your account has been created" follows once the code is typed.
+      const next = await askForCode(res, created, safeNext(body.next));
+      if (next) {
+        sendJson(res, { ok: true, created: true, confirm: true, next }, 201);
+        return;
+      }
+    }
     // Without the typed name: nobody has shown yet that this email is theirs (see createdEmail).
     const mailed = sendCreatedEmail({ email: created.email });
     sendJson(res, { ok: true, created: true, next: safeNext(body.next), ...(mailed ? { mailed } : {}) }, 201);
@@ -598,6 +611,8 @@ authRouter.post(
       const found = state.users?.find((item) => item.email === email);
       if (!verifyPasswordEvenly(body.password, found?.passwordHash) || !found) return null;
       if (isPaused(state.users, found.id)) return "paused" as const;
+      // Not signed in yet: the code comes first.
+      if (mustConfirm(found)) return found;
       const updated = { ...found, lastSignInAt: new Date().toISOString() };
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
       await saveState(state);
@@ -621,6 +636,12 @@ authRouter.post(
       );
       return;
     }
+    if (mustConfirm(user)) {
+      wrongFromSender.clear(senderKey);
+      const next = await askForCode(res, user, safeNext(body.next));
+      sendJson(res, next ? { ok: true, confirm: true, next } : { ok: false, code: "not_ready", error: "Sign-in isn't set up on this server yet." }, next ? 200 : 503);
+      return;
+    }
     // With two-step sign-in on, this only gets as far as the code page (no sign-in yet).
     const done = finishSignIn(res, user, safeNext(body.next));
     if (!done) {
@@ -631,7 +652,22 @@ authRouter.post(
     // The password was right, so this browser counts as one this email signs in from (see the lockout above).
     const device = issueDeviceToken(email);
     if (device) res.append("Set-Cookie", deviceCookie(device));
-    sendJson(res, done.twoStep ? { ok: true, twoStep: true, next: done.next } : { ok: true, next: done.next, user: publicUser(user) });
+    if (done.twoStep) {
+      sendJson(res, { ok: true, twoStep: true, next: done.next });
+      return;
+    }
+    // An account from before codes existed is asked once to confirm its email, and can say "Not now".
+    const ask = unconfirmed(user) && !user.emailCodeAskedAt;
+    if (ask) {
+      await exclusive(async () => {
+        const state = await loadState();
+        const found = state.users?.find((item) => item.id === user.id);
+        if (!found) return;
+        found.emailCodeAskedAt = new Date().toISOString();
+        await saveState(state);
+      });
+    }
+    sendJson(res, { ok: true, next: ask ? confirmPage(done.next) : done.next, user: publicUser(user) });
   }),
 );
 
@@ -978,7 +1014,8 @@ authRouter.post(
       const found = link ? state.users?.find((item) => item.id === link.userId) : undefined;
       if (!link || !found) return null;
       // An emailed link proves the email is theirs, which also settles an account made on the Sign up form.
-      const base = link.byEmail ? claimedByEmailOwner(found) : found;
+      // One the admin passed on doesn't prove that, but lets in someone whose confirmation code never arrives.
+      const base = link.byEmail ? claimedByEmailOwner(found) : { ...found, confirmFirst: undefined };
       const updated = withNewSessionVersion({ ...base, passwordHash: hashPassword(String(password)), lastSignInAt: new Date().toISOString() });
       state.users = (state.users ?? []).map((item) => (item.id === found.id ? updated : item));
       state.resetLinks = (state.resetLinks ?? []).filter((item) => item.userId !== found.id);

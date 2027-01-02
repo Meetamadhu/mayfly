@@ -2,7 +2,7 @@ import { isPaused, unsubscribeToken, type User } from "@/lib/accounts";
 import { announcementEmail, announcementNotice, changeAnnouncement, emailBlock, loadAnnouncements, noteFailure, type Announcement, type AnnouncementText } from "@/lib/announcements";
 import { getConfig } from "@/lib/config";
 import { mailSettings, sendMail } from "@/lib/mailer";
-import { loadState } from "@/lib/store";
+import { exclusive, loadState, saveState } from "@/lib/store";
 import { notify } from "./push";
 
 /**
@@ -58,6 +58,16 @@ async function sendTo(item: Announcement, user: User): Promise<{ emailed: boolea
   return { emailed, notified, ...(error ? { error } : {}) };
 }
 
+/** So a later one can leave out people who already got an announcement. */
+const noteAnnounced = (userId: string) =>
+  exclusive(async () => {
+    const state = await loadState();
+    const user = state.users?.find((item) => item.id === userId);
+    if (!user) return;
+    user.announcedAt = new Date().toISOString();
+    await saveState(state);
+  });
+
 async function send(id: string) {
   let streak: { id: string; name: string }[] = [];
   for (;;) {
@@ -75,6 +85,7 @@ async function send(id: string) {
     // People unsubscribe, leave or are paused while a long list is being worked through.
     const user = state.users?.find((one) => one.id === userId);
     const result = user && !isPaused(state.users, userId) ? await sendTo(item, user) : { emailed: false, notified: false };
+    if (result.emailed) await noteAnnounced(userId);
     if (result.error && user) streak.push({ id: userId, name: user.name });
     else if (result.emailed || result.notified) streak = [];
     const held = await changeAnnouncement(id, (one) => {

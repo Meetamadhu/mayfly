@@ -7,8 +7,9 @@ import { RichText } from "@/components/rich-text";
 import { CONTENT_MENU, type ContentSectionId } from "@/lib/content-menu";
 import { mediaUrl } from "@/lib/rich-text";
 import { slideSection } from "@/lib/section-slide";
-import { HiringOverview, Interviews, type ApplicationsShown } from "@/components/hiring";
+import { ApplicantFeedback, HiringOverview, Interviews, RejectApplicant, type ApplicationsShown } from "@/components/hiring";
 import {
+  applicationMatches,
   APPLICATION_STATUSES,
   COLLECTIONS,
   LEGAL_FIELDS,
@@ -1016,7 +1017,10 @@ function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?
   const [job, setJob] = useState(show.job ?? "");
   const [status, setStatusFilter] = useState<string>(show.status ?? "");
   const jobs = [...new Map(apps.map((a) => [a.jobId, a.jobTitle])).entries()];
-  const shown = apps.filter((a) => (!job || a.jobId === job) && (!status || a.status === status));
+  const [search, setSearch] = useState("");
+  /** Whose "Not this time" form is open: it asks whether to tell them before anything is saved. */
+  const [rejecting, setRejecting] = useState("");
+  const shown = apps.filter((a) => (!job || a.jobId === job) && (!status || a.status === status) && applicationMatches(a, search));
   const [sending, setSending] = useState("");
   const [picked, setPicked] = useState(show.id ?? "");
   const details = useRef<HTMLElement>(null);
@@ -1041,6 +1045,8 @@ function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?
   }
 
   async function setStatus(app: JobApplication, status: string) {
+    setRejecting(status === "rejected" ? app.id : "");
+    if (status === "rejected") return;
     const { json } = await call("PATCH", `/api/site/admin/applications/${app.id}`, { status });
     if (json.ok) onView(json as View);
     else window.alert(json.error ?? "Not saved.");
@@ -1058,6 +1064,12 @@ function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?
         <div className="wa-people-head">
           <h2>Job applications</h2>
           <p>From the forms on each job&apos;s page.</p>
+          {apps.length > 1 ? (
+            <label className="wa-field">
+              <span className="wa-sr">Find an applicant</span>
+              <input type="search" placeholder="Find a name, email, skill or note" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+          ) : null}
           {jobs.length > 1 ? (
             <label className="wa-field">
               <span className="wa-sr">Job</span>
@@ -1106,7 +1118,7 @@ function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?
             ))}
           </ul>
         ) : (
-          <p className="wa-people-none">{apps.length ? "Nobody matches. Pick another job or status." : "No applications yet."}</p>
+          <p className="wa-people-none">{apps.length ? search ? "Nobody matches. Search looks at what people typed and your notes, not inside their CV." : "Nobody matches. Pick another job or status." : "No applications yet."}</p>
         )}
       </section>
       <section className="wa-person" aria-label="Application details" ref={details}>
@@ -1121,7 +1133,7 @@ function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?
               </div>
               <label>
                 <span>Status</span>
-                <select aria-label={`Status of ${current.name}'s application`} value={current.status} onChange={(event) => void setStatus(current, event.target.value)}>
+                <select aria-label={`Status of ${current.name}'s application`} value={rejecting === current.id ? "rejected" : current.status} onChange={(event) => void setStatus(current, event.target.value)}>
                   {APPLICATION_STATUSES.map((status) => (
                     <option key={status.value} value={status.value}>
                       {status.label}
@@ -1130,6 +1142,35 @@ function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?
                 </select>
               </label>
             </div>
+            {rejecting === current.id ? (
+              <RejectApplicant
+                key={`reject-${current.id}`}
+                application={current}
+                onCancel={() => setRejecting("")}
+                onView={(next) => {
+                  setRejecting("");
+                  onView(next as View);
+                }}
+              />
+            ) : current.status === "rejected" ? (
+              <div className="wa-person-row wa-person-line">
+                <div role="status">
+                  <b>{current.rejection && !current.rejection.error ? "Told by email" : "Not told yet"}</b>
+                  <p data-failed={current.rejection?.error ? "1" : undefined}>
+                    {!current.rejection
+                      ? `${current.name} hasn't had an email about this from here.`
+                      : current.rejection.error
+                        ? `Not sent: ${current.rejection.error}`
+                        : `On ${when(current.rejection.at)}${current.rejection.reason ? `: “${current.rejection.reason}”` : ", without a reason."}`}
+                  </p>
+                </div>
+                {!current.rejection || current.rejection.error ? (
+                  <button type="button" className="lp-btn-ghost" onClick={() => setRejecting(current.id)}>
+                    Email them
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             {current.resume ? (
               <div className="wa-person-row wa-person-cv">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1169,7 +1210,8 @@ function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?
               ) : null}
             </dl>
             {current.note ? <p className="wa-app-note">{current.note}</p> : null}
-            <Interviews key={current.id} application={current} onView={(next) => onView(next as View)} />
+            <Interviews key={`interviews-${current.id}`} application={current} onView={(next) => onView(next as View)} />
+            <ApplicantFeedback key={`feedback-${current.id}`} application={current} onView={(next) => onView(next as View)} />
             <div className="wa-person-row wa-person-line">
               <div role="status">
                 <b>Confirmation email</b>

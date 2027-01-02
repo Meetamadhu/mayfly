@@ -51,6 +51,16 @@
 .hr-check { display: flex; align-items: center; gap: 0.6rem; }
 .hr-check input { flex: none; width: 18px; height: 18px; margin: 0; }
 
+.hr-box, .hr-box form { display: grid; gap: 0.9rem; }
+.hr-box form { padding: 1.1rem; border-radius: 10px; background: var(--soft); }
+.hr-box form .wa-person-row { justify-content: flex-start; }
+.hr-box form .wa-person-row > button { flex: none; }
+.hr-box ul { padding: 0; list-style: none; }
+.hr-box li { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.hr-box li > div { flex: 1; min-width: 0; }
+.hr-box li p { color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.hr-box small { color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+
 /* Announcements */
 .nc-main { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
 .nc .nc-form { display: grid; gap: 18px; margin: 0; }

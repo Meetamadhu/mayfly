@@ -8345,6 +8345,7 @@ html[data-theme="dark"] .si-github { background: #e8eef8; color: #0b1322; }
 .si-tab[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(11, 19, 34, 0.12); }
 .si-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .si-form input + label { margin-top: 0.35rem; }
+.ce-email { overflow-wrap: anywhere; }
 .si-switch { margin: 1rem 0 0; text-align: center; color: var(--muted); }
 .si-link { border: 0; padding: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .ac-panel .ac-server { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin: 0.75rem 0; padding: 0.85rem 1rem; border: 1px solid var(--brand-line); border-left: 3px solid var(--mint); border-radius: 12px; background: var(--mint-bg); color: var(--ink); }
@@ -8884,6 +8885,9 @@ button.rp-open { background: none; cursor: pointer; font: inherit; font-size: 0.
 .ac-requests li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .ac-requests li > div { display: grid; gap: 0.15rem; min-width: 0; }
 .ac-requests .ac-req-actions { display: inline-flex; gap: 0.5rem; }
+.ac-requests .ac-decline { display: grid; flex: 1 1 100%; gap: 0.6rem; margin: 0; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.ac-requests .ac-decline label { display: grid; gap: 0.3rem; margin: 0; font-weight: 600; }
+.ac-requests .ac-decline p { margin: 0; }
 .ac-requests .ac-req-warn { color: #b45309; font-size: 0.85rem; }
 html[data-theme="dark"] .ac-requests .ac-req-warn { color: #fcd34d; }
 .credit-banner[data-level="requests"] { border-color: rgba(43, 181, 143, 0.5); background: rgba(61, 219, 176, 0.1); }
@@ -9045,6 +9049,7 @@ html[data-theme="dark"] .dc-side { background: #070d1d; }
 /* Admin → Accounts: heading with the Add client button */
 .ac-panel .ac-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .ac-panel .ac-head h2 { margin: 0; }
+.ac-panel .ac-head a { text-decoration: none; }
 .ac-panel .ac-create { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; margin: 0.5rem 0 0.75rem; }
 /* Admin toolbar: jump links to Setup check, Revenue and Accounts. */
 a.adm-tool { text-decoration: none; }

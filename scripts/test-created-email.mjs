@@ -99,12 +99,17 @@ try {
   server = await start({ SMTP_URL: `smtp://127.0.0.1:${SMTP_PORT}`, REPORT_EMAIL_FROM: "Mayfly <hello@mayfly.test>" });
   const made = await post("/api/auth/signup", { name: "Win-a-prize evil.example", email: "asha@client.test", password: PASSWORD });
   const answer = await made.json();
-  check(made.status === 201 && answer.mailed === true, "creating an account says a confirmation email is on its way", answer);
+  check(made.status === 201 && answer.confirm === true, "creating an account asks for a code first", answer);
   check(await until(() => mails.length === 1), "one email is sent", mails.length);
-  const first = read(mails[0]);
+  const coded = read(mails[0]);
+  const code = /^\d{6}/.exec(coded.subject)?.[0];
+  check(coded.to === "asha@client.test" && code && [coded.text, coded.html].every((body) => body.includes(code)), "with the code", coded);
+  check(!/prize|evil/i.test(coded.text + coded.html + mails[0]), "and without the name typed on the form, which nobody has confirmed yet");
+  const typed = await post("/api/auth/email-code", { code }, made.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "));
+  check(typed.ok && typed.headers.getSetCookie().some((c) => c.startsWith("mayfly_welcome=mailed")) && (await until(() => mails.length === 2)), "typing it sends the confirmation and opens the welcome", mails.length);
+  const first = read(mails[1]);
   check(first.to === "asha@client.test" && first.subject === "Your Mayfly account has been created", "to the new account, saying it was created", first);
   check([first.text, first.html].every((body) => body.includes("asha@client.test") && body.includes("Sandbox") && body.includes(`${BASE}/signin`) && body.includes(`${BASE}/contact`)), "with the account, the plan, a sign-in link and what to do if it wasn't them", first);
-  check(!/prize|evil/i.test(first.text + first.html + mails[0]), "a name typed on the form is left out");
 
   const again = await post("/api/auth/signup", { name: "Asha", email: "asha@client.test", password: PASSWORD });
   check(again.status === 409, "the same email can't sign up twice", again.status);
@@ -112,7 +117,7 @@ try {
   const cookie = signIn.headers.getSetCookie().find((c) => c.startsWith("mayfly_user="))?.split(";")[0];
   check(signIn.ok && cookie, "the new account signs in", signIn.status);
   await sleep(400);
-  check(mails.length === 1, "neither sends another email", mails.length);
+  check(mails.length === 2, "neither sends another email", mails.length);
 
   const invite = await (await post("/api/team/invites", { email: "noor@client.test" }, cookie)).json();
   const token = /join\?token=([\w%.-]+)/.exec(JSON.stringify(invite))?.[1];
@@ -128,7 +133,7 @@ try {
   server = await start({ SMTP_URL: "smtp://127.0.0.1:1", REPORT_EMAIL_FROM: "Mayfly <hello@mayfly.test>" });
   const down = await post("/api/auth/signup", { name: "Ravi", email: "ravi@client.test", password: PASSWORD });
   check(down.status === 201, "a mail server that's down doesn't stop a sign-up", down.status);
-  check(await until(() => server.log().includes("Account confirmation email failed")), "it's written in the log");
+  check(await until(() => server.log().includes("Confirmation code email failed")), "it's written in the log");
   await server.stop();
 
   server = await start({});

@@ -34,7 +34,8 @@ export function server({ port, env = {} }) {
     base,
     admin: { authorization: `Bearer ${token}` },
     clean: () => rm(path.join(root, "data"), { recursive: true, force: true }),
-    async start() {
+    /** `extra` settings only hold until the next start. */
+    async start(extra = {}) {
       let log = "";
       child = spawn(process.execPath, ["dist/server.js"], {
         cwd: root,
@@ -53,6 +54,7 @@ export function server({ port, env = {} }) {
           ALERT_WEBHOOK_URL: "",
           SMTP_URL: "",
           ...env,
+          ...extra,
         },
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -81,10 +83,27 @@ export function server({ port, env = {} }) {
   };
 }
 
-/** Makes an account with a password and returns its sign-in cookie. */
-export async function signUp(app, name, email) {
+/** The cookies an answer sets, as a browser would send them back. Cleared ones are left out. */
+export const cookiesOf = (res) => (res.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).filter((c) => !c.endsWith("="));
+
+/** The newest 6-digit code emailed to this address. */
+export async function codeFor(mail, email) {
+  let index = -1;
+  const found = await waitFor(() => (index = mail.messages.findLastIndex((message, i) => message.to === email && /is your Mayfly code/.test(mail.read(i).header("Subject")))) >= 0);
+  if (!found) throw new Error(`No code was emailed to ${email}`);
+  return /^\d{6}/.exec(mail.read(index).header("Subject"))[0];
+}
+
+/** Makes an account with a password and returns its sign-in cookie. With `mail` (smtpCatcher), types the emailed code. */
+export async function signUp(app, name, email, mail) {
   const made = await app.api("POST", "/api/auth/signup", { name, email, password: "correct horse" });
   if (made.status !== 201) throw new Error(`Sign-up failed: ${JSON.stringify(made.json)}`);
+  if (made.json.confirm) {
+    const done = await app.api("POST", "/api/auth/email-code", { code: await codeFor(mail, email) }, { cookie: cookiesOf(made.res).join("; ") });
+    const cookie = cookiesOf(done.res).find((c) => c.startsWith("mayfly_user="));
+    if (!cookie) throw new Error(`Confirming the email failed: ${JSON.stringify(done.json)}`);
+    return cookie;
+  }
   const signedIn = await app.api("POST", "/api/auth/password", { email, password: "correct horse" });
   const cookie = (signedIn.res.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).find((c) => c.startsWith("mayfly_user="));
   if (!cookie) throw new Error(`Sign-in failed: ${JSON.stringify(signedIn.json)}`);
