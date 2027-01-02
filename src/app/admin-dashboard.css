@@ -116,13 +116,12 @@ html[data-admin-menu="open"] .md-slots > :not(.md-slots-mini) { opacity: 1; }
 .md-me small[data-off] { color: #ffd58a; }
 .md-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--md-mint); color: var(--md-on-mint); font-weight: 700; font-size: 14px; }
 .md-scrim { display: none; }
-/* The pill that slides out of an icon, over the page, while the bar is thin. */
-.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 20px 0 12.5px; border-radius: 22px; background: #073d34; color: #ffffff; box-shadow: inset 0 0 0 2px var(--md-orange), 0 10px 26px rgb(0 0 0 / 0.35); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: md-pill-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.md-side-pill:not([data-on]) { font-weight: 700; }
+/* The name that slides out from behind a menu of icons, over the page. Its left end stays tucked in: it starts 22px
+   inside the menu and is cut at the menu's edge, which the cut keeps to while the pill moves. */
+.md-side-pill { position: fixed; z-index: 51; display: flex; align-items: center; height: 44px; margin-left: -22px; padding: 0 20px 0 38px; border-radius: 22px; background: #073d34; color: #ffffff; box-shadow: inset 0 0 0 2px var(--md-orange), 0 10px 26px rgb(0 0 0 / 0.35); clip-path: inset(-40px -40px -40px 22px); font-size: 15px; font-weight: 700; white-space: nowrap; pointer-events: none; animation: md-pill-out 300ms cubic-bezier(0.22, 0.8, 0.25, 1); }
 .md-side-pill[data-on] { background: var(--md-mint); color: var(--md-on-mint); box-shadow: 0 10px 26px rgb(0 0 0 / 0.35); }
-.md-side-pill[data-sub] { gap: 11px; height: 40px; padding: 0 18px 0 11px; font-size: 14px; }
-.md-side-pill[data-sub] .md-i { width: 18px; height: 18px; }
-@keyframes md-pill-out { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
+.md-side-pill[data-sub] { height: 40px; padding: 0 18px 0 36px; font-size: 14px; }
+@keyframes md-pill-out { from { transform: translateX(calc(22px - 100%)); clip-path: inset(-40px -40px -40px 100%); } }
 /* It slides when someone uses it, not when a page loads with the menu already open. The pills go one after another from
    the top, and back together. */
 html[data-admin-menu-slides] .md-side { transition: width var(--md-slide), left var(--md-slide); }
@@ -446,9 +445,12 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 @media (min-width: 761px) {
   .md-app[data-sub="closed"] { --md-sub: 0px; }
   .md-app .md-sub-layout { grid-template-columns: var(--md-sub) minmax(0, 1fr); overflow-x: clip; transition: grid-template-columns 420ms cubic-bezier(0.22, 0.8, 0.25, 1); }
+  /* When a page opens, the page slides in first. Then the panel comes out from behind the admin menu, its rows just after it.
+     Opened again from the admin menu (data-sub="open") it moves at once. */
   /* The second level: brand green running into navy beside the flat admin menu, with the section's name on top and smaller, quieter rows. */
-  .md-app .md-sub-nav { width: 212px; border-radius: 0 64px 0 0; background: radial-gradient(260px 200px at 100% 0%, rgb(61 219 176 / 0.22), transparent 70%), linear-gradient(168deg, #11705e 0%, #0c5449 30%, #0e3a55 68%, #14275a 100%), #14275a; background-size: 100% 100vh; background-repeat: no-repeat; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.1); color: #ffffff; animation: wa-sub-in 420ms cubic-bezier(0.22, 0.8, 0.25, 1); transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
+  .md-app .md-sub-nav { width: 212px; border-radius: 0 64px 0 0; background: radial-gradient(260px 200px at 100% 0%, rgb(61 219 176 / 0.22), transparent 70%), linear-gradient(168deg, #11705e 0%, #0c5449 30%, #0e3a55 68%, #14275a 100%), #14275a; background-size: 100% 100vh; background-repeat: no-repeat; box-shadow: inset 12px 0 14px -12px rgb(2 20 24 / 0.6); color: #ffffff; animation: wa-sub-in 460ms cubic-bezier(0.22, 0.8, 0.25, 1) 360ms backwards; transition: transform 420ms cubic-bezier(0.22, 0.8, 0.25, 1), visibility 0s; }
   .md-app[data-sub="closed"] .md-sub-nav { transform: translateX(-100%); visibility: hidden; animation: none; transition-delay: 0s, 420ms; }
+  .md-app[data-sub="open"] .md-sub-nav { animation: none; }
   .md-app .md-sub-select { display: none; }
   /* It stays in view while a long page scrolls. */
   .md-app .md-sub-list { position: sticky; top: 0; display: grid; gap: 0; max-height: 100vh; padding: 22px 10px 26px; overflow-y: auto; scrollbar-width: none; }
@@ -458,7 +460,8 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
   .md-app .md-sub-list > .md-sub-title + div > p { display: none; }
   .md-app .md-sub-list p { margin: 0; display: flex; align-items: center; gap: 12px; padding: 14px 0 6px 12px; color: #a9d3c8; font-size: 12.5px; line-height: 1.5; }
   .md-app .md-sub-list p:not(.md-sub-title)::after { content: ""; flex: 1; height: 1px; background: rgb(255 255 255 / 0.18); }
-  .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px; border-radius: 18px; color: #dcefe9; font-size: 14px; white-space: nowrap; text-decoration: none; animation: wa-row-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--n, 0) * 24ms) backwards; }
+  .md-app .md-sub-list :is(a, button) { justify-content: flex-start; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px; border-radius: 18px; color: #dcefe9; font-size: 14px; white-space: nowrap; text-decoration: none; animation: wa-row-in 340ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(400ms + var(--n, 0) * 14ms) backwards; }
+  .md-app[data-sub="open"] .md-sub-list :is(a, button) { animation-delay: calc(var(--n, 0) * 14ms); }
   .md-app[data-sub="closed"] .md-sub-list :is(a, button) { animation: none; }
   .md-app .md-sub-list :is(a, button) .md-i { display: block; width: 16px; height: 16px; opacity: 0.8; }
   .md-app .md-sub-list [aria-current] .md-i { opacity: 1; }
@@ -488,6 +491,7 @@ html .md-app .admin-panel .rev-panel :is(.rev-tile > strong, .rev-amount) { font
 @media (min-width: 761px) and (hover: hover) and (max-height: 760px) {
   .md-app .md-sub-list { padding-block: 12px; }
   .md-app .md-sub-list :is(a, button) { min-height: 36px; }
+  .md-side-pill[data-sub] { height: 36px; }
 }
 @keyframes wa-sub-in { from { transform: translateX(-100%); } }
 @keyframes wa-row-in { from { transform: translateX(-60px); opacity: 0; } }

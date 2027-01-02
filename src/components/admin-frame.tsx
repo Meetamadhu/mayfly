@@ -339,7 +339,6 @@ function SectionNav({ section, counts }: { section: MenuSection; counts: Record<
                     href={item.href}
                     aria-current={item.id === part ? "page" : undefined}
                     data-name={item.label}
-                    data-icon={item.icon}
                     style={{ "--n": items.indexOf(item) + 1 } as CSSProperties}
                     onClick={(event) => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -405,13 +404,12 @@ export function AdminFrame({
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const sideToggle = useRef<HTMLButtonElement>(null);
   const phoneMenu = useRef<HTMLButtonElement>(null);
-  // On the thin bar, pointing at an icon slides its pill out over the page, with its name.
-  const [pill, setPill] = useState<{ label: string; icon: AdminIconName; top: number; left: number; sub?: boolean } | null>(null);
-  const pillOf = (label: string, icon: AdminIconName) => {
+  // On the thin bar, pointing at an icon slides its name out from behind the bar, over the page.
+  const [pill, setPill] = useState<{ label: string; top: number; left: number; sub?: boolean } | null>(null);
+  const pillOf = (label: string) => {
     const show = (target: HTMLElement) => {
       if (sideIsOpen() || window.matchMedia(NO_BAR).matches) return;
-      const { top, left } = target.getBoundingClientRect();
-      setPill({ label, icon, top, left });
+      setPill({ label, top: target.getBoundingClientRect().top, left: target.closest(".md-side")!.getBoundingClientRect().right });
     };
     const hide = () => setPill(null);
     return {
@@ -430,7 +428,9 @@ export function AdminFrame({
     (window.matchMedia(NO_BAR).matches ? phoneMenu : sideToggle).current?.focus();
   }, []);
   // Some sections have a menu of their own. On their pages, clicking them again tucks that menu away or brings it back.
-  const [subOpen, setSubOpen] = useState(true);
+  // "first" until then: the page has just opened, and its menu waits for the page to arrive before it slides out.
+  const [subMenu, setSubMenu] = useState<"first" | "open" | "closed">("first");
+  const subOpen = subMenu !== "closed";
   // On phones: which section's menu is open inside the admin menu.
   const [inside, setInside] = useState<AdminSection | null>(MENUS[section] ? section : null);
   const subInside = useMedia(SUB_INSIDE) && sideOpen;
@@ -444,9 +444,9 @@ export function AdminFrame({
       toggleSide(true);
     } else if (sideOpen && window.matchMedia(SIDE_COVERS).matches) {
       // The admin menu covers the page here: put it away to show the page's own.
-      setSubOpen(true);
+      setSubMenu("open");
       closeSide();
-    } else setSubOpen(!subOpen);
+    } else setSubMenu(subOpen ? "closed" : "open");
     return true;
   };
   // A page's own menu is icons too, with a mouse. Content draws its menu itself, so this listens for both from here.
@@ -454,8 +454,9 @@ export function AdminFrame({
   const overSub = (event: { target: EventTarget }) => {
     const item = subItem(event.target);
     if (!item || !window.matchMedia(SUB_ICONS).matches) return;
-    const { top, left } = item.getBoundingClientRect();
-    setPill({ label: item.dataset.name!, icon: item.dataset.icon as AdminIconName, top, left, sub: true });
+    // Where the menu's edge is once it has slid out, even if it is still on its way.
+    const menu = item.closest<HTMLElement>(".md-sub-nav")!;
+    setPill({ label: item.dataset.name!, top: item.getBoundingClientRect().top, left: menu.parentElement!.getBoundingClientRect().left + menu.offsetWidth, sub: true });
   };
   const leaveSub = (event: { target: EventTarget }) => {
     if (subItem(event.target)) setPill(null);
@@ -515,7 +516,7 @@ export function AdminFrame({
 
   return (
     <NavContext.Provider value={setNav}>
-      <div className="md-app" data-sub={subOpen ? undefined : "closed"} onPointerOver={overSub} onFocus={overSub} onPointerOut={leaveSub} onBlur={leaveSub} onClick={leaveSub}>
+      <div className="md-app" data-sub={subMenu === "first" ? undefined : subMenu} onPointerOver={overSub} onFocus={overSub} onPointerOut={leaveSub} onBlur={leaveSub} onClick={leaveSub}>
         <aside className="md-side md-ui" id="md-side" aria-label="Admin menu">
           <div className="md-side-in">
             <a className="md-brand" href="/admin" aria-label="mayfly Admin, dashboard">
@@ -533,7 +534,7 @@ export function AdminFrame({
               aria-controls="md-side"
               aria-label={sideOpen ? "Close menu" : "Open menu"}
               onClick={() => (sideOpen ? (setPill(null), closeSide()) : toggleSide(true))}
-              {...pillOf("Open menu", "next")}
+              {...pillOf("Open menu")}
             >
               <AdminIcon name="next" />
               <span className="md-words">Close menu</span>
@@ -555,7 +556,7 @@ export function AdminFrame({
                           if (moveSub(item.id)) event.preventDefault();
                           else setGoing(item.id);
                         }}
-                        {...pillOf(item.label, item.icon)}
+                        {...pillOf(item.label)}
                       >
                         <AdminIcon name={item.icon} />
                         <span className="md-words">{item.label}</span>
@@ -605,7 +606,6 @@ export function AdminFrame({
         </aside>
         {pill ? (
           <div key={pill.label} className="md-ui md-side-pill" data-on={!pill.sub && pill.label === current.label ? "1" : undefined} data-sub={pill.sub ? "1" : undefined} style={{ top: pill.top, left: pill.left }} aria-hidden="true">
-            <AdminIcon name={pill.icon} />
             {pill.label}
           </div>
         ) : null}
