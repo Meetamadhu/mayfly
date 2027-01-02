@@ -4213,8 +4213,8 @@ html[data-app="1"] .board-search-top { flex: 1 1 100%; }
 html[data-app="1"] .board-search-top input { min-height: 44px; border-radius: 12px; }
 
 /* The header already names the page, so each page's own big title is kept for screen readers only. */
-html[data-app="1"] .pv-head h1,
-html[data-app="1"] .board-welcome h1 {
+html[data-app="1"] :where(.app-frame) .pv-head h1,
+html[data-app="1"] :where(.app-frame) .board-welcome h1 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -4222,8 +4222,8 @@ html[data-app="1"] .board-welcome h1 {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-html[data-app="1"] .board-welcome .lede { margin-top: 0; font-size: 0.95rem; }
-html[data-app="1"] .board-content {
+html[data-app="1"] :where(.app-frame) .board-welcome .lede { margin-top: 0; font-size: 0.95rem; }
+html[data-app="1"] :where(.app-frame) .board-content {
   width: calc(100% - 1.5rem);
   padding: 1rem 0 calc(var(--tabbar-h) + 1.5rem + env(safe-area-inset-bottom));
 }
@@ -5115,8 +5115,8 @@ html[data-theme="dark"] .board-sidebar { --sidebar: #070d1d; }
 @media (max-width: 760px) {
   .pv-stat[data-tone="saved"] .pv-stat-label { white-space: nowrap; }
 }
-html[data-app="1"] .pv-head { margin-top: 0; }
-html[data-app="1"] .pv-lede { margin-top: 0; font-size: 0.92rem; }
+html[data-app="1"] :where(.app-frame) .pv-head { margin-top: 0; }
+html[data-app="1"] :where(.app-frame) .pv-lede { margin-top: 0; font-size: 0.92rem; }
 
 /* Top bar account menu: who you are, your account, feedback, sign in or out. */
 .board-account { position: relative; }
@@ -7811,9 +7811,9 @@ html[data-app="1"] .app-title-search {
 }
 html[data-app="1"] .board-search-top { display: none; }
 html[data-app="1"] .board-search-top[data-app-open="1"] { display: flex; }
-html[data-app="1"] .pv-lede { display: none; }
-html[data-app="1"] .pv-stats-wrap { display: none; }
-html[data-app="1"] .pv-head[data-bare] { display: none; }
+html[data-app="1"] :where(.app-frame) .pv-lede { display: none; }
+html[data-app="1"] :where(.app-frame) .pv-stats-wrap { display: none; }
+html[data-app="1"] :where(.app-frame) .pv-head[data-bare] { display: none; }
 .pv-stats-wrap[data-bare] { display: none; }
 .pv-size-pop { display: none; }
 @media (max-width: 760px) {
@@ -7826,8 +7826,8 @@ html[data-app="1"] .pv-head[data-bare] { display: none; }
   .pv-empty-card .pv-state-actions { width: 100%; }
 }
 /* App mode: Filters, Sort and New preview sit in one compact row under the chips' search. */
-html[data-app="1"] .pv-head { margin: 0 0 0.75rem; }
-html[data-app="1"] .pv-head-actions { gap: 0.5rem; }
+html[data-app="1"] :where(.app-frame) .pv-head { margin: 0 0 0.75rem; }
+html[data-app="1"] :where(.app-frame) .pv-head-actions { gap: 0.5rem; }
 
 /* Checkout on phones: presets in one row, stacked cards. */
 .ck-chips { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }

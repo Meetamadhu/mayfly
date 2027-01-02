@@ -56,8 +56,8 @@ const ADMIN_PAGES: AppPage[] = ["admin", "payments", "ops", "policies", "setting
 
 type AdminTab = AdminPageTab;
 /**
- * The Android app keeps the shared shell: its Admin links and tabs. Browsers get AdminFrame, except on a client's own
- * pages (Profile, Team, Repositories). The same places in the same order as the sidebar in admin-frame.tsx.
+ * The shared shell's Admin links and tabs. The admin gets AdminFrame instead, in browsers and in the Android app, except on
+ * a client's own pages (Profile, Team, Repositories). The same places in the same order as the sidebar in admin-frame.tsx.
  */
 const ADMIN_TABS: { id: AdminTab | "messages" | "health" | "rules" | "website"; label: string; href: string; pages: AppPage[]; icon: AppPage }[] = [
   { id: "dashboard", label: "Dashboard", href: "/admin", pages: [], icon: "home" },
@@ -641,7 +641,7 @@ export function AppShell({
   const labels = useSiteLabels();
   const pageTitle = active === "admin" ? TAB_TITLES[adminPageTab] : active === "clients" || active === "testimonials" ? labels[active] : TITLES[active];
   const websitePage = WEBSITE_PAGES.includes(active);
-  // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer.
+  // The Android app (html[data-app="1"]) keeps its own compact bar, bottom tabs and one-line footer, except in the admin.
   const [appMode, setAppMode] = useState(false);
   useLayoutEffect(() => {
     setAppMode(document.documentElement.dataset.app === "1");
@@ -910,7 +910,7 @@ export function AppShell({
   );
 
   const section = active === "admin" ? TAB_SECTIONS[adminPageTab] : SECTIONS[active];
-  if (section && !bare && !appMode && (adminShown || (!adminChecked && (adminKnown || GATED.includes(active))))) {
+  if (section && !bare && (adminShown || (!adminChecked && (adminKnown || GATED.includes(active))))) {
     const ownNav = section === "dashboard";
     return (
       <AdminFrame

@@ -363,6 +363,9 @@ html:not([data-theme="dark"]) .md-app .md-top { --md-bar: #14275a; --md-page: #0
 }
 @media (max-width: 760px) {
   .md-top { flex-wrap: wrap; padding: 12px 16px; gap: 8px; }
+  /* In the Android app the page can run under the status bar and the gesture bar. */
+  html[data-app="1"] .md-app .md-top { padding-top: max(12px, env(safe-area-inset-top)); }
+  html[data-app="1"] .md-side-in { padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .md-top-me { padding-right: 4px; }
   .md-top-me .md-i { display: none; }
   .md-search { order: 3; flex: 1 0 100%; }
