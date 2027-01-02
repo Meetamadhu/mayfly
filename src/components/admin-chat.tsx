@@ -13,7 +13,10 @@ const ago = (iso: string) => {
   return minutes < 1 ? "Now" : minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h` : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
 
-/** Messages → Live chat: every conversation on the left, the open one on the right. */
+/**
+ * Messages → Live chat: every conversation on the left, the open one on the right. In the corner of the admin pages
+ * (admin-chat-widget.tsx) the styles show one at a time: the list, or the conversation picked from it.
+ */
 export function AdminChat() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);

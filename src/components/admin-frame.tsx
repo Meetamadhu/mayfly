@@ -382,6 +382,7 @@ export function AdminFrame({
   banner,
   children,
   extras,
+  corner,
 }: {
   section: AdminSection;
   title?: string;
@@ -402,6 +403,8 @@ export function AdminFrame({
   banner?: ReactNode;
   children: ReactNode;
   extras?: ReactNode;
+  /** Sits over the page, and is told how many live chats are waiting. */
+  corner?: (chats: number) => ReactNode;
 }) {
   const [nav, setNav] = useState<AdminNav | null>(null);
   const sideOpen = useSyncExternalStore(watchSide, sideIsOpen, () => false);
@@ -715,6 +718,7 @@ export function AdminFrame({
           )}
         </div>
       </div>
+      {corner?.(nav?.chats ?? 0)}
       {extras}
     </NavContext.Provider>
   );

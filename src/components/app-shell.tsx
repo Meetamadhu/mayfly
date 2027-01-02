@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { MayflyMark } from "@/components/admin-header";
+import { AdminChatWidget } from "@/components/admin-chat-widget";
 import { ChatWidget } from "@/components/chat-widget";
 import { AdminFrame, type AdminSection } from "@/components/admin-frame";
 import { useAdminKnown } from "@/components/admin-known";
@@ -948,6 +949,7 @@ export function AppShell({
         onUserSignOut={() => void userSignOut()}
         githubConnected={githubConnected}
         banner={ownNav ? null : <CreditBanner active={active} links={!(active === "admin" && adminPageTab === "people" && path === "/admin")} />}
+        corner={adminShown ? (chats) => <AdminChatWidget waiting={chats} onMessages={active === "messages"} /> : undefined}
         extras={
           <>
             <InstallSheet />
