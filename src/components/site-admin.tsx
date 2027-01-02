@@ -7,6 +7,7 @@ import { RichText } from "@/components/rich-text";
 import { CONTENT_MENU, type ContentSectionId } from "@/lib/content-menu";
 import { mediaUrl } from "@/lib/rich-text";
 import { slideSection } from "@/lib/section-slide";
+import { HiringOverview, Interviews, type ApplicationsShown } from "@/components/hiring";
 import {
   APPLICATION_STATUSES,
   COLLECTIONS,
@@ -56,6 +57,7 @@ type BoardParts = {
   page?: PageKey;
   legal?: boolean;
   collections?: CollectionKey[];
+  hiring?: boolean;
   applications?: boolean;
   media?: boolean;
   access?: boolean;
@@ -75,6 +77,7 @@ const BOARD_PARTS: Record<ContentSectionId, BoardParts> = {
   testimonials: { page: "testimonials", collections: ["testimonials"] },
   faq: { page: "faq", collections: ["faqs"] },
   legal: { legal: true },
+  hiring: { hiring: true },
   applications: { applications: true },
   media: { media: true },
   access: { access: true },
@@ -136,7 +139,7 @@ function boardsFor(editor: EditorInfo): Board[] {
     if (board.collections?.some((key) => mayRole(editor, COLLECTIONS.find((spec) => spec.key === key)?.roles ?? []))) return true;
     if (board.legal && mayRole(editor, ["editor"])) return true;
     if (board.media && mayRole(editor, ["editor", "writer"])) return true;
-    if (board.applications && mayRole(editor, ["editor", "hiring"])) return true;
+    if ((board.applications || board.hiring) && mayRole(editor, ["editor", "hiring"])) return true;
     if (board.access && editor.admin) return true;
     if (board.log && mayRole(editor, ["editor"])) return true;
     return false;
@@ -165,6 +168,8 @@ export function SiteAdmin() {
   const [view, setView] = useState<View | null>(null);
   const [problem, setProblem] = useState<{ status: number; text: string } | null>(null);
   const [section, setSection] = useState<string>("home");
+  /** What the hiring overview asked to see in Job applications. */
+  const [shown, setShown] = useState<ApplicationsShown>({});
   const shownSection = useRef(section);
   shownSection.current = section;
 
@@ -289,8 +294,18 @@ export function SiteAdmin() {
                 .map((board) =>
                   board.page || board.collections ? (
                     <PageBoard key={board.id} board={board} view={view} onView={setView} onOpen={go} />
+                  ) : board.hiring ? (
+                    <HiringOverview
+                      key={board.id}
+                      jobs={view.site.jobs}
+                      applications={view.site.applications}
+                      onOpen={(show) => {
+                        setShown(show);
+                        go("applications");
+                      }}
+                    />
                   ) : board.applications ? (
-                    <ApplicationsSection key={board.id} view={view} onView={setView} />
+                    <ApplicationsSection key={board.id} view={view} onView={setView} show={shown} />
                   ) : (
                     <div key={board.id} className="wa-card">
                       {board.legal ? <LegalSection view={view} onView={setView} /> : null}
@@ -996,13 +1011,14 @@ function SlugNote({ spec, item }: { spec: CollectionSpec; item: Item }) {
 
 const when = (at: string) => new Date(at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
-function ApplicationsSection({ view, onView }: SectionProps) {
+function ApplicationsSection({ view, onView, show = {} }: SectionProps & { show?: ApplicationsShown }) {
   const apps = view.site.applications;
-  const [job, setJob] = useState("");
+  const [job, setJob] = useState(show.job ?? "");
+  const [status, setStatusFilter] = useState<string>(show.status ?? "");
   const jobs = [...new Map(apps.map((a) => [a.jobId, a.jobTitle])).entries()];
-  const shown = job ? apps.filter((a) => a.jobId === job) : apps;
+  const shown = apps.filter((a) => (!job || a.jobId === job) && (!status || a.status === status));
   const [sending, setSending] = useState("");
-  const [picked, setPicked] = useState("");
+  const [picked, setPicked] = useState(show.id ?? "");
   const details = useRef<HTMLElement>(null);
   // The first one, until someone is picked; also after a delete or a change of job.
   const current = shown.find((a) => a.id === picked) ?? shown[0];
@@ -1055,6 +1071,22 @@ function ApplicationsSection({ view, onView }: SectionProps) {
               </select>
             </label>
           ) : null}
+          {apps.length > 1 ? (
+            <label className="wa-field">
+              <span className="wa-sr">Status</span>
+              <select value={status} onChange={(event) => setStatusFilter(event.target.value)}>
+                <option value="">Every status ({apps.length})</option>
+                {APPLICATION_STATUSES.map((item) => {
+                  const n = apps.filter((a) => a.status === item.value).length;
+                  return n || item.value === status ? (
+                    <option key={item.value} value={item.value}>
+                      {item.label} ({n})
+                    </option>
+                  ) : null;
+                })}
+              </select>
+            </label>
+          ) : null}
         </div>
         {shown.length ? (
           <ul>
@@ -1074,7 +1106,7 @@ function ApplicationsSection({ view, onView }: SectionProps) {
             ))}
           </ul>
         ) : (
-          <p className="wa-people-none">No applications yet.</p>
+          <p className="wa-people-none">{apps.length ? "Nobody matches. Pick another job or status." : "No applications yet."}</p>
         )}
       </section>
       <section className="wa-person" aria-label="Application details" ref={details}>
@@ -1137,6 +1169,7 @@ function ApplicationsSection({ view, onView }: SectionProps) {
               ) : null}
             </dl>
             {current.note ? <p className="wa-app-note">{current.note}</p> : null}
+            <Interviews key={current.id} application={current} onView={(next) => onView(next as View)} />
             <div className="wa-person-row wa-person-line">
               <div role="status">
                 <b>Confirmation email</b>
@@ -1160,7 +1193,7 @@ function ApplicationsSection({ view, onView }: SectionProps) {
             </div>
           </>
         ) : (
-          <p className="wa-person-none">When someone applies on a job&apos;s page, their details show here.</p>
+          <p className="wa-person-none">{apps.length ? "Pick someone to see their details." : "When someone applies on a job's page, their details show here."}</p>
         )}
       </section>
     </div>

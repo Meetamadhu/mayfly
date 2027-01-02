@@ -44,6 +44,8 @@ export interface Mail {
   html?: string;
   replyTo?: string;
   attachments?: MailAttachment[];
+  /** Extra headers, such as List-Unsubscribe. */
+  headers?: Record<string, string>;
 }
 
 export interface MailAttachment {
@@ -88,6 +90,7 @@ export function buildMessage(mail: Mail, now = new Date(), boundary = `mayfly-${
     `Date: ${now.toUTCString().replace("GMT", "+0000")}`,
     `Message-ID: <${randomUUID()}@mayfly>`,
     "MIME-Version: 1.0",
+    ...Object.entries(mail.headers ?? {}).map(([name, value]) => `${name.replace(/[^A-Za-z-]/g, "")}: ${oneLine(value)}`),
   ];
   const wrap = (content: string | Buffer) => Buffer.from(content as string).toString("base64").replace(/(.{76})/g, "$1\r\n");
   let type: string[];

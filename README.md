@@ -321,6 +321,24 @@ Signed-in admins get **Analytics** (`/admin/analytics`): visits and page views o
 - Left out: browsers where an admin has signed in, any browser opened once with `?internal=1`, bots, and browsers that send Do Not Track or Global Privacy Control.
 - Errors are ones in visitors' browsers and requests Mayfly itself failed (status 500). Email addresses, link details and long codes are taken out of the text. Failed builds are on Previews.
 
+## Announcements, notifications and live chat
+
+**Announcements** (`/admin/announcements`) write to Mayfly's own users, by email, as a notification, or both: everyone, clients, one plan, people without a repository yet, or people picked by name. It shows how many people that reaches, and asks once more before sending.
+
+- Email uses the server's mail settings (`SMTP_URL`, `REPORT_EMAIL_FROM`) and goes out at `ANNOUNCE_PER_MINUTE` a minute (30). After five failures in a row it holds and says why, usually a daily limit at the mail service, and can carry on later without writing to anyone twice. A restart carries on by itself.
+- Every email has a link, and a header for the mail app's own button, to stop them. People who did, paused accounts and, unless asked for, addresses nobody has confirmed are left out. Receipts, password links and other mail about an account aren't announcements and always come.
+- **Notifications** use Web Push, so each person turns them on for each device under **Your account → News and notifications**. They need HTTPS. Mayfly makes its signing keys the first time and keeps them in `data/push.json`: without that file, everyone has to turn notifications on again.
+
+**Live chat** is the button in the corner for signed-in people. The admin answers under **Messages → Live chat**. If the admin has no admin page open, a new chat is emailed to `CONTACT_EMAIL_TO` and posted to `ALERT_WEBHOOK_URL`. A client who has left gets a notification or an email that there is a reply, without its words. A conversation is removed with its account, or after a year without a message.
+
+Chats, announcements and devices are in `data/chats.json`, `data/announcements.json` and `data/push.json`, or with MongoDB in documents of the same names in the `site` collection. They are not part of the backups.
+
+## Hiring and deleted accounts
+
+**Content → Hiring** shows open jobs, applications by stage and the interviews ahead. Interviews are arranged on the application, which can email the applicant the details, with the time in India time; cancelling one emails them too.
+
+**Accounts → Deleted** lists who was deleted in the last year, when, by whom and why, with most of each email hidden. **Download CSV** on the accounts list gives every account as a spreadsheet.
+
 ## Several servers
 
 Each Mayfly process owns the Docker daemon on its machine. There is no shared pool that can run any preview on any host. To use more than one server, give each a **disjoint** `PREVIEW_REPOS` list, point each repository's GitHub webhook at the host that owns it, and optionally share one `MONGODB_URI` if you want one board. That is the supported way to scale out today.

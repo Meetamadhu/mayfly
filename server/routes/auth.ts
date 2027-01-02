@@ -12,7 +12,9 @@ import { logAccount } from "@/lib/account-log";
 import { asyncHandler, sendJson } from "../lib/respond";
 import { sendCreatedEmail } from "../lib/created-email";
 import { flagNewAccount } from "../lib/signup-flag";
+import { cleanReason } from "@/lib/deleted-accounts";
 import { removeAccount } from "../lib/remove-account";
+import { forgetPerson } from "../lib/forget-person";
 import { sleepEnvironment } from "@/lib/lifecycle";
 import { createHash, randomBytes } from "node:crypto";
 import { finishSignIn } from "../lib/two-step-signin";
@@ -411,6 +413,7 @@ authRouter.delete(
       const removed = removeAccount(state, found.id, {
         actorId: found.id,
         detail: (user) => (user.teamOwnerId ? `${user.name} deleted their account and left the team` : `${user.name} deleted their own account`),
+        reason: cleanReason(body.reason),
       });
       if (!removed) return { code: "gone" as const };
       if ("members" in removed) return { code: "has_team" as const, members: removed.members };
@@ -435,6 +438,7 @@ authRouter.delete(
       return;
     }
     for (const id of result.removed.running) await sleepEnvironment(id).catch(() => null);
+    await forgetPerson(signedIn.id);
     console.log(`[accounts] ${signedIn.id} deleted their own account (${result.removed.freed.length} repositories freed)`);
     res.set("Set-Cookie", userCookie("", 0));
     sendJson(res, { ok: true, next: "/" });

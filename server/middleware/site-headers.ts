@@ -23,11 +23,12 @@ export const NONCE_HEADER = "x-mayfly-nonce";
  * The page's Content-Security-Policy. In production only scripts carrying this response's nonce run (Next.js adds it
  * to its own scripts when it finds the policy on the request), plus scripts those load ('strict-dynamic', which
  * Razorpay's checkout needs). An injected <script>, an onerror="..." attribute or a javascript: link doesn't run.
+ * The one worker is public/sw.js, which shows notifications.
  * The dev server needs eval, so there only frames are limited.
  */
 export function contentSecurityPolicy(nonce: string, production = process.env.NODE_ENV === "production") {
   if (!production) return "frame-ancestors 'self'";
-  return `frame-ancestors 'self'; script-src 'self' 'nonce-${nonce}' 'strict-dynamic'; object-src 'none'; base-uri 'self'`;
+  return `frame-ancestors 'self'; script-src 'self' 'nonce-${nonce}' 'strict-dynamic'; worker-src 'self'; object-src 'none'; base-uri 'self'`;
 }
 
 export function siteHeaders(req: Request, res: Response, next: NextFunction) {

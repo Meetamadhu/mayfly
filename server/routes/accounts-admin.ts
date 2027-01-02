@@ -22,7 +22,12 @@ import { setLedger } from "@/lib/ledger";
 import { requireAdmin } from "../middleware/require-admin";
 import { viewAsCookie } from "../middleware/view-as";
 import { asyncHandler, sendJson, softJson } from "../lib/respond";
+import { cleanReason, deletedRows } from "@/lib/deleted-accounts";
+import { csvCell } from "@/lib/cost-report";
 import { removeAccount } from "../lib/remove-account";
+import { forgetPerson } from "../lib/forget-person";
+import { seenNow } from "../lib/presence";
+import { loadChats, waitingChats } from "@/lib/chats";
 
 /**
  * Accounts for admins:
@@ -33,6 +38,9 @@ import { removeAccount } from "../lib/remove-account";
  *   DELETE /api/admin/accounts/:id/two-step  turns off a client's two-step sign-in (lost phone and recovery codes)
  *   GET /api/admin/activity       every client account's log: invites, roles, credit, plan changes (?account=id)
  *   DELETE /api/admin/accounts/:id  deletes a client (repositories freed, previews put to sleep, payments kept)
+ *                                 { reason? } is kept with the name in the list of deleted accounts
+ *   GET /api/admin/accounts.csv     every account as a spreadsheet
+ *   GET /api/admin/deleted-accounts  accounts deleted in the last year: who, when, by whom and why
  *   PUT /api/admin/repo-owners    { repository, userId | null } gives a repository to an account, or frees it
  */
 export const accountsAdminRouter = Router();
@@ -111,6 +119,52 @@ accountsAdminRouter.get(
     const listed = new Set([...users.flatMap((user) => user.repositories), ...unowned]);
     const repos = Object.fromEntries([...listed].map((repository) => [repository, stats[repoKey(repository)] ?? { previews: 0, awakeHours: 0, monthCost: 0 }]));
     sendJson(res, { ok: true, users, pending, unowned, server, repos });
+  }),
+);
+
+accountsAdminRouter.get(
+  "/api/admin/accounts.csv",
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const state = await loadState();
+    const users = state.users ?? [];
+    const header = ["Name", "Email", "GitHub", "Type", "Team of", "Status", "Plan", "Credit (INR)", "Repositories", "Signed up", "Last sign-in", "Came from", "Two-step sign-in"];
+    const rows = users.map((user) => {
+      const ledger = user.teamOwnerId ? null : ledgerSummary(state, user.id);
+      return [
+        user.name,
+        user.email ?? "",
+        user.githubLogin ?? "",
+        user.teamOwnerId ? "Team member" : "Client",
+        user.teamOwnerId ? (users.find((item) => item.id === user.teamOwnerId)?.name ?? "") : "",
+        user.suspendedAt ? "Paused" : "Active",
+        ledger?.plan ?? "",
+        ledger ? ledger.credit : "",
+        [...reposOf(state.repoOwners ?? {}, user.id)].sort().join(" "),
+        user.createdAt.slice(0, 10),
+        user.lastSignInAt?.slice(0, 10) ?? "Never",
+        user.source ?? "",
+        user.twoStep ? "On" : "Off",
+      ];
+    });
+    res
+      .status(200)
+      .set({
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": `attachment; filename="mayfly-accounts-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "cache-control": "no-store",
+      })
+      // The mark at the start makes Excel read names in any script correctly.
+      .send(`\ufeff${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`);
+  }),
+);
+
+accountsAdminRouter.get(
+  "/api/admin/deleted-accounts",
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const state = await loadState();
+    sendJson(res, { ok: true, deleted: deletedRows(state.deletedAccounts, accountLogAll(state, 2000)) });
   }),
 );
 
@@ -427,7 +481,8 @@ accountsAdminRouter.get(
   asyncHandler(async (req, res) => {
     const [state, overview] = await Promise.all([loadState(), getOverview()]);
     const { demo, maxConcurrent } = getConfig();
-    const base = { slots: maxConcurrent, twoStep: Boolean(state.adminTwoStep) && !twoStepSwitchedOff() };
+    seenNow();
+    const base = { chats: waitingChats(await loadChats()), slots: maxConcurrent, twoStep: Boolean(state.adminTwoStep) && !twoStepSwitchedOff() };
     // The same names /api/environments gives the admin, so links from here find the preview on the Previews page.
     const isDemo = (env: { repository: string; prNumber: number }) => Boolean(demo && env.repository.toLowerCase() === demo.repository && env.prNumber === demo.prNumber);
     if (req.query.part === "nav") {
@@ -520,6 +575,7 @@ accountsAdminRouter.post(
 accountsAdminRouter.delete(
   "/api/admin/accounts/:id",
   requireAdmin,
+  softJson("4kb"),
   asyncHandler(async (req, res) => {
     const userId = typeof req.params.id === "string" ? req.params.id.trim() : "";
     if (!/^[\w-]{1,64}$/.test(userId)) {
@@ -531,6 +587,7 @@ accountsAdminRouter.delete(
       const removed = removeAccount(state, userId, {
         actorId: null,
         detail: (user) => (user.teamOwnerId ? `Mayfly deleted ${user.name}'s account` : `Mayfly deleted this account (${user.name})`),
+        reason: cleanReason((req.body as { reason?: unknown } | undefined)?.reason),
       });
       if (removed && !("members" in removed)) await saveState(state);
       return removed;
@@ -552,6 +609,7 @@ accountsAdminRouter.delete(
       const done = await sleepEnvironment(id).catch(() => null);
       if (done?.ok) slept += 1;
     }
+    await forgetPerson(userId);
     console.log(`[accounts] an admin deleted account ${userId} (${result.freed.length} repositories freed, ${slept} previews put to sleep)`);
     sendJson(res, { ok: true, name: result.user.name, freed: result.freed, slept });
   }),

@@ -236,10 +236,11 @@ export function AdminDashboard({ onNewPreview, onStarted, previews = null, demoK
   const rows = data.months.slice(-range);
   const peak = Math.max(1, ...rows.map((row) => row.sold));
   const totals = totalsOf(rows);
-  const waiting = data.low + data.unread + data.failed + data.requests;
+  const waiting = data.low + data.unread + data.chats + data.failed + data.requests;
   const attention: { tone: Tone; icon: AdminIconName; n: number; title: string; text: string; href: string }[] = [
     { tone: "n", icon: "card", n: data.low, title: "Low credit", text: "Accounts close to running out", href: "/admin?tab=people&accounts=low" },
     { tone: "m", icon: "mail", n: data.unread, title: "Unread messages", text: "Contact form and feedback", href: "/messages" },
+    ...(data.chats > 0 ? [{ tone: "m" as const, icon: "chat" as const, n: data.chats, title: data.chats === 1 ? "Chat waiting" : "Chats waiting", text: "Live chat", href: "/messages#chat" }] : []),
     { tone: "o", icon: "alert", n: data.failed, title: "Failed builds", text: "Couldn't start, last 7 days", href: "/admin?tab=previews&show=failed" },
     ...(data.requests > 0 ? [{ tone: "m" as const, icon: "key" as const, n: data.requests, title: data.requests === 1 ? "Repository request" : "Repository requests", text: "Waiting for your approval", href: "/admin?tab=people#repositories" }] : []),
   ];

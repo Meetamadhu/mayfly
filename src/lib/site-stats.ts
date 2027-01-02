@@ -33,7 +33,7 @@ const PUBLIC_PAGES = new Set(["about", "app", "blog", "careers", "clients", "con
 /** Pages with one more level worth seeing, such as /blog/a-post. */
 const WITH_DETAIL = new Set(["blog", "careers", "docs", "services"]);
 /** Errors can come from the signed-in pages too. Anything deeper is cut off: it can hold names or one-time tokens. */
-const APP_PAGES = new Set(["account", "activity", "admin", "billing", "board", "checkout", "cost", "feedback", "join", "messages", "ops", "password", "payments", "policies", "pr-comments", "preview", "preview-settings", "repositories", "reset", "review", "team", "view"]);
+const APP_PAGES = new Set(["account", "activity", "admin", "billing", "board", "checkout", "cost", "feedback", "join", "messages", "ops", "password", "payments", "policies", "pr-comments", "preview", "preview-settings", "repositories", "reset", "review", "team", "unsubscribe", "view"]);
 
 function parts(value: unknown) {
   if (typeof value !== "string" || !value.startsWith("/") || value.length > 500) return null;

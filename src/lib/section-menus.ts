@@ -29,11 +29,13 @@ export const SECTION_MENUS: Record<MenuSection, SectionMenuItem[]> = {
     { id: "payg", label: "Pay as you go", group: "Show only", icon: "rupee", href: "/admin?tab=people&accounts=payg" },
     { id: "sandbox", label: "Sandbox", group: "Show only", icon: "box", href: "/admin?tab=people&accounts=sandbox" },
     { id: "repositories", label: "Repositories", group: "More", icon: "branch", href: "/admin?tab=people#repositories" },
+    { id: "deleted", label: "Deleted", group: "More", icon: "x", href: "/admin?tab=people#deleted-accounts" },
     { id: "activity", label: "Activity", group: "More", icon: "pulse", href: "/admin?tab=people#account-activity" },
   ],
   messages: [
     { id: "all", label: "All messages", group: "Inbox", icon: "inbox", href: "/messages" },
     { id: "unread", label: "Unread", group: "Inbox", icon: "mail", href: "/messages#unread" },
+    { id: "chat", label: "Live chat", group: "Inbox", icon: "chat", href: "/messages#chat" },
     { id: "contact", label: "Contact us", group: "Sent from", icon: "phone", href: "/messages#contact" },
     { id: "feedback", label: "Feedback", group: "Sent from", icon: "quote", href: "/messages#feedback" },
   ],
@@ -58,10 +60,11 @@ export function sectionPartFrom(section: MenuSection, path: string, search: stri
   if (section === "accounts") {
     if (at === "account-activity") return "activity";
     if (at === "repositories") return "repositories";
+    if (at === "deleted-accounts") return "deleted";
     const filter = new URLSearchParams(search).get("accounts");
     return SECTION_MENUS.accounts.slice(0, 8).some((item) => item.id === filter) ? filter! : "all";
   }
-  if (section === "messages") return ["unread", "contact", "feedback"].includes(at) ? at : "all";
+  if (section === "messages") return ["unread", "chat", "contact", "feedback"].includes(at) ? at : "all";
   if (path === "/preview-settings") return "previews";
   if (path === "/pr-comments") return "comments";
   return at === "two-step" || at === "backups" ? at : "setup-check";

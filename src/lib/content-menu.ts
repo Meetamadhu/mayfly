@@ -10,6 +10,7 @@ export const CONTENT_MENU = [
   { id: "testimonials", label: "Testimonials", group: "Pages", icon: "quote" },
   { id: "faq", label: "FAQs", group: "Pages", icon: "help" },
   { id: "legal", label: "Privacy and Terms", group: "Pages", icon: "shield" },
+  { id: "hiring", label: "Hiring", group: "Library", icon: "chart" },
   { id: "applications", label: "Job applications", group: "Library", icon: "inbox" },
   { id: "media", label: "Pictures and media", group: "Library", icon: "image" },
   { id: "access", label: "Who can edit", group: "Library", icon: "key" },

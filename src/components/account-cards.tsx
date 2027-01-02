@@ -116,6 +116,7 @@ export function ProfileCard({ session, onChange }: { session: AccountSession; on
 export function DeleteAccountCard({ session }: { session: AccountSession }) {
   const [open, setOpen] = useState(false);
   const [secret, setSecret] = useState("");
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const member = session.team?.role && session.team.role !== "owner";
@@ -126,7 +127,7 @@ export function DeleteAccountCard({ session }: { session: AccountSession }) {
     setBusy(true);
     setProblem(null);
     try {
-      const body = await send("DELETE", "/api/auth/account", session.hasPassword ? { password: secret } : { confirm: secret });
+      const body = await send("DELETE", "/api/auth/account", { ...(session.hasPassword ? { password: secret } : { confirm: secret }), reason });
       window.location.assign(typeof body.next === "string" ? body.next : "/");
       return;
     } catch (error) {
@@ -165,7 +166,9 @@ export function DeleteAccountCard({ session }: { session: AccountSession }) {
             value={secret}
             onChange={(event) => setSecret(event.target.value)}
           />
-          <p className="si-note">This can&apos;t be undone.</p>
+          <label htmlFor="del-reason">Why are you leaving? (optional)</label>
+          <input id="del-reason" type="text" maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />
+          <p className="si-note">This can&apos;t be undone. We keep your name, part of your email, the date and what you write here for a year.</p>
           <button type="submit" className="np-primary ac-self-delete-go" disabled={busy || !secret}>
             {busy ? "Deleting…" : "Delete my account for good"}
           </button>

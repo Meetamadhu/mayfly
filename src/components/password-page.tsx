@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
+import { NotificationsCard } from "@/components/notifications-card";
 import { MyAccountOverview } from "@/components/account-overview";
 import { ClientTwoStepCard } from "@/components/client-two-step-card";
 import { DeleteAccountCard, ProfileCard, type AccountSession } from "@/components/account-cards";
@@ -148,6 +149,7 @@ export function PasswordPage() {
           ) : null}
         </section>
         {signedIn && !session?.viewAs ? <ClientTwoStepCard /> : null}
+        {signedIn && session && !session.viewAs ? <NotificationsCard /> : null}
         {signedIn && session && !session.viewAs ? <DeleteAccountCard session={session} /> : null}
       </div>
     </AppShell>

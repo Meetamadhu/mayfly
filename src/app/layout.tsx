@@ -19,6 +19,8 @@ import "./admin-dashboard.css";
 import "./admin-overview.css";
 import "./accounts.css";
 import "./analytics.css";
+import "./admin-tools.css";
+import "./chat.css";
 
 // One grotesque with some character for everything people read; Plex Mono only for commits and branches.
 const sans = Schibsted_Grotesk({

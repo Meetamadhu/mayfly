@@ -1,5 +1,7 @@
 import { logAccount } from "@/lib/account-log";
-import { ledgerFor } from "@/lib/ledger";
+import { hiddenEmail } from "@/lib/deleted-accounts";
+import { ledgerFor, ledgerOf } from "@/lib/ledger";
+import { DEFAULT_PLAN, PLANS } from "@/lib/plans";
 import type { User } from "@/lib/accounts";
 import type { State } from "@/lib/store";
 
@@ -14,7 +16,7 @@ export type Removed = { user: User; freed: string[]; running: string[] };
 export function removeAccount(
   state: State,
   userId: string,
-  by: { actorId: string | null; detail: (user: User) => string },
+  by: { actorId: string | null; detail: (user: User) => string; reason?: string },
 ): Removed | { members: number } | null {
   const user = state.users?.find((item) => item.id === userId);
   if (!user) return null;
@@ -25,6 +27,24 @@ export function removeAccount(
     .map((env) => env.id);
   // Logged first, while the person is still on the list, so the entry carries their name.
   logAccount(state, { accountId: user.teamOwnerId ?? userId, actorId: by.actorId, kind: "account_deleted", detail: by.detail(user) });
+  const ledgerBefore = ledgerOf(state, userId);
+  const planId = ledgerBefore.plan?.id ?? DEFAULT_PLAN;
+  const email = user.email ? hiddenEmail(user.email) : undefined;
+  state.deletedAccounts = [
+    {
+      id: user.id,
+      name: user.name,
+      ...(email ? { email } : {}),
+      kind: user.teamOwnerId ? "member" : "client",
+      plan: user.teamOwnerId ? "" : (PLANS[planId]?.name ?? planId),
+      paid: Boolean(ledgerBefore.billing?.orders.some((order) => order.status === "paid" && order.mode === "live")),
+      createdAt: user.createdAt,
+      deletedAt: new Date().toISOString(),
+      by: by.actorId === null ? "admin" : "self",
+      ...(by.reason ? { reason: by.reason } : {}),
+    },
+    ...(state.deletedAccounts ?? []),
+  ];
   const freed: string[] = [];
   if (state.repoOwners) {
     for (const [repo, owner] of Object.entries(state.repoOwners)) {

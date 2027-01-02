@@ -3,6 +3,7 @@ import express, { Router, type Request, type RequestHandler, type Response } fro
 import { cleanEmail, cookieFrom, isPaused, USER_COOKIE, userIdFromSession } from "@/lib/accounts";
 import { originMatchesHost } from "@/lib/admin";
 import { applicantEmail } from "@/lib/applicant-email";
+import { interviewEmail } from "@/lib/interview-email";
 import { applicationEmail, applicationRecipients, createLimiter, isMailAddress } from "@/lib/contact";
 import { mailSettings, sendMail } from "@/lib/mailer";
 import {
@@ -24,11 +25,14 @@ import {
   PAGE_LABELS,
   pageFields,
   APPLICATION_STATUSES,
+  INTERVIEW_OUTCOMES,
+  MAX_INTERVIEWS,
   ROLE_LABELS,
   safeHref,
   SITE_ROLES,
   slugify,
   type Editor,
+  type Interview,
   type Item,
   type JobApplication,
   type LegalKey,
@@ -76,6 +80,9 @@ import { asyncHandler, sendJson } from "../lib/respond";
  *   DELETE /api/site/admin/media/:file                  remove a picture nothing uses
  *   PATCH  /api/site/admin/applications/:id             { status }
  *   DELETE /api/site/admin/applications/:id
+ *   POST   /api/site/admin/applications/:id/interviews       { round, at, with?, where?, email? } arrange an interview
+ *   PATCH  /api/site/admin/applications/:id/interviews/:iid  { outcome } how it went (null: not said yet)
+ *   DELETE /api/site/admin/applications/:id/interviews/:iid  { email? } take it off, and tell the applicant if asked
  *   GET    /api/site/admin/applications/:id/cv          download the CV
  * The admin only:
  *   PUT    /api/site/admin/staff                        { email, role } give an account a website role
@@ -730,6 +737,127 @@ siteRouter.delete(
     }
     if (resumeFile) await deleteResume(resumeFile);
     sendJson(res, await editorView(editor));
+  }),
+);
+
+// Enough for a busy day of hiring, and a stop if something goes wrong.
+const interviewEmails = createLimiter(60, 60 * 60 * 1000);
+
+/** Emails the applicant about an interview. Returns what to keep with it. Never throws. */
+async function tellApplicant(application: JobApplication, interview: Interview, change: "new" | "cancelled") {
+  const at = new Date().toISOString();
+  const mail = mailSettings();
+  if (!mail.ok) return { at, error: mail.problem };
+  if (!isMailAddress(application.email)) return { at, error: "The email address can't be used." };
+  if (!interviewEmails("all")) return { at, error: "Too many interview emails in the last hour. Try again later." };
+  try {
+    await sendMail(mail.settings.target, {
+      from: mail.settings.from,
+      to: [application.email],
+      ...interviewEmail(application, interview, change, applicationRecipients()[0]),
+    });
+    return { at };
+  } catch (error) {
+    return { at, error: (error instanceof Error ? error.message : String(error)).slice(0, 300) };
+  }
+}
+
+const GONE = { ok: false, code: "not_found", error: "That isn't there any more. Reload the page." };
+const YEAR = 366 * 24 * 60 * 60 * 1000;
+
+siteRouter.post(
+  "/api/site/admin/applications/:id/interviews",
+  content,
+  asyncHandler(async (req, res) => {
+    const editor = await editorFor(req, res);
+    if (!editor) return;
+    if (!canSeeApplications(editor)) return denied(res);
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const fail = (field: string, error: string) => sendJson(res, { ok: false, code: "invalid", field, error }, 400);
+    const round = cleanText(body.round, 80);
+    if (!round) return fail("round", "Give the interview a name, such as Round 1: technical.");
+    const at = typeof body.at === "string" ? Date.parse(body.at) : NaN;
+    if (!Number.isFinite(at)) return fail("at", "Pick a date and time.");
+    if (at < Date.now()) return fail("at", "Pick a time that hasn't passed.");
+    if (at > Date.now() + YEAR) return fail("at", "Pick a time within a year.");
+    const interview: Interview = { id: randomUUID(), round, at: new Date(at).toISOString(), with: cleanText(body.with, 120), where: cleanText(body.where, 300) };
+    const id = param(req.params.id);
+    const result = await changeSite(editor.label, "", (draft) => {
+      const app = draft.applications.find((a) => a.id === id);
+      if (!app) return { ok: false as const, full: false, app: null };
+      if ((app.interviews?.length ?? 0) >= MAX_INTERVIEWS) return { ok: false as const, full: true, app: null };
+      app.interviews = [...(app.interviews ?? []), interview];
+      // Arranging an interview says where the application stands. One that is further along stays there.
+      if (["new", "reviewing", "shortlisted", "hold"].includes(app.status)) app.status = "interview";
+      draft.log = [{ at: new Date().toISOString(), who: editor.label, what: `Arranged an interview with ${app.name} for ${app.jobTitle}` }, ...draft.log];
+      return { ok: true as const, full: false, app: structuredClone(app) };
+    });
+    if (!result.ok) {
+      if (result.full) return fail("round", `An application can have up to ${MAX_INTERVIEWS} interviews.`);
+      sendJson(res, GONE, 404);
+      return;
+    }
+    if (body.email === true) {
+      const emailed = await tellApplicant(result.app, interview, "new");
+      await changeSite("", "", (draft) => {
+        const saved = draft.applications.find((a) => a.id === id)?.interviews?.find((i) => i.id === interview.id);
+        if (saved) saved.emailed = emailed;
+      });
+    }
+    sendJson(res, await editorView(editor));
+  }),
+);
+
+siteRouter.patch(
+  "/api/site/admin/applications/:id/interviews/:iid",
+  content,
+  asyncHandler(async (req, res) => {
+    const editor = await editorFor(req, res);
+    if (!editor) return;
+    if (!canSeeApplications(editor)) return denied(res);
+    const outcome = (req.body as { outcome?: unknown } | undefined)?.outcome;
+    const known = INTERVIEW_OUTCOMES.find((o) => o.value === outcome);
+    if (outcome !== null && !known) {
+      sendJson(res, { ok: false, code: "invalid", error: "Pick how it went." }, 400);
+      return;
+    }
+    const found = await changeSite(editor.label, "", (draft) => {
+      const interview = draft.applications.find((a) => a.id === param(req.params.id))?.interviews?.find((i) => i.id === param(req.params.iid));
+      if (!interview) return { ok: false as const };
+      if (known) interview.outcome = known.value;
+      else delete interview.outcome;
+      return { ok: true as const };
+    });
+    sendJson(res, found.ok ? await editorView(editor) : GONE, found.ok ? 200 : 404);
+  }),
+);
+
+siteRouter.delete(
+  "/api/site/admin/applications/:id/interviews/:iid",
+  content,
+  asyncHandler(async (req, res) => {
+    const editor = await editorFor(req, res);
+    if (!editor) return;
+    if (!canSeeApplications(editor)) return denied(res);
+    const found = await changeSite(editor.label, "", (draft) => {
+      const app = draft.applications.find((a) => a.id === param(req.params.id));
+      const interview = app?.interviews?.find((i) => i.id === param(req.params.iid));
+      if (!app || !interview) return { ok: false as const, app: null, interview: null };
+      const before = structuredClone(app);
+      app.interviews = app.interviews?.filter((i) => i.id !== interview.id);
+      draft.log = [{ at: new Date().toISOString(), who: editor.label, what: `Cancelled an interview with ${app.name} for ${app.jobTitle}` }, ...draft.log];
+      return { ok: true as const, app: before, interview };
+    });
+    if (!found.ok) {
+      sendJson(res, GONE, 404);
+      return;
+    }
+    let problem: string | undefined;
+    // Nothing to tell about one that is already over.
+    if ((req.body as { email?: unknown } | undefined)?.email === true && Date.parse(found.interview.at) > Date.now()) {
+      problem = (await tellApplicant(found.app, found.interview, "cancelled")).error;
+    }
+    sendJson(res, { ...(await editorView(editor)), ...(problem ? { mailProblem: problem } : {}) });
   }),
 );
 

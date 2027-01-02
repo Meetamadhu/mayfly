@@ -60,6 +60,8 @@ export interface User {
   twoStep?: UserTwoStep;
   /** A two-step secret made in setup, waiting for its first code. */
   twoStepPending?: AdminTwoStepPending;
+  /** They asked not to get announcements by email. Emails about their own account still come. */
+  emailOptOut?: true;
   /** Where this person first came to the website from, such as "Google" or "Direct" (site-stats.ts). Only for the admin. */
   source?: string;
 }
@@ -162,6 +164,7 @@ export function asUsers(value: unknown): User[] | undefined {
       ...(asEmailChange(r.emailChange) ? { emailChange: asEmailChange(r.emailChange) } : {}),
       ...(asUserTwoStep(r.twoStep) ? { twoStep: asUserTwoStep(r.twoStep) } : {}),
       ...(asAdminTwoStepPending(r.twoStepPending) ? { twoStepPending: asAdminTwoStepPending(r.twoStepPending) } : {}),
+      ...(r.emailOptOut === true ? { emailOptOut: true as const } : {}),
       ...(asSource(r.source) ? { source: asSource(r.source) } : {}),
     });
     if (users.length >= MAX_USERS) break;
@@ -307,6 +310,21 @@ export function userIdFromViewAs(value: string, nowMs = Date.now(), env: Record<
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   if (Number(expiry) * 1000 <= nowMs) return null;
   return pausedIds.has(id) ? null : id;
+}
+
+/**
+ * The code in an announcement's "Stop these emails" link. It works without signing in, and doesn't run out, since people
+ * open old emails. Signed with its own key, so it does nothing else.
+ */
+export function unsubscribeToken(userId: string, env: Record<string, string | undefined> = process.env) {
+  const key = sessionSecret(env);
+  return key ? mac(createHash("sha256").update("mayfly-unsubscribe:").update(key).digest(), userId) : null;
+}
+
+export function unsubscribeTokenFits(userId: string, token: string) {
+  const expected = Buffer.from(unsubscribeToken(userId) ?? "");
+  const given = Buffer.from(token);
+  return expected.length > 0 && given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 /**

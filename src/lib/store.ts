@@ -6,6 +6,7 @@ import { asLoginLinks, asUsers, notePausedAccounts } from "./accounts";
 import { asAdminSessionVersion, noteAdminSessionVersion, noteAdminTwoStep } from "./admin";
 import { asTeamInvites } from "./teams";
 import { asResetLinks } from "./reset-links";
+import { asDeletedAccounts } from "./deleted-accounts";
 import { asRepoOwners } from "./ownership";
 import { asRepoRequests } from "./repo-requests";
 import { asPromoCodes } from "./promo-codes";
@@ -74,6 +75,8 @@ export interface State {
   teamInvites?: import("./teams").TeamInvite[];
   /** One-time password reset links an admin made (hashed tokens). */
   resetLinks?: import("./reset-links").ResetLink[];
+  /** Accounts that were deleted in the last year, newest first. */
+  deletedAccounts?: import("./deleted-accounts").DeletedAccount[];
   /** Which account owns each repository (lower-case owner/name to user id, or gh:<GitHub id> until they sign in). */
   repoOwners?: import("./ownership").RepoOwners;
   /** Repositories clients asked to connect, waiting for the admin. */
@@ -181,6 +184,7 @@ export function asState(value: unknown): State {
   const loginLinks = asLoginLinks((value as State).loginLinks);
   const teamInvites = asTeamInvites((value as State).teamInvites);
   const resetLinks = asResetLinks((value as State).resetLinks);
+  const deletedAccounts = asDeletedAccounts((value as State).deletedAccounts);
   const repoOwners = asRepoOwners((value as State).repoOwners);
   const repoRequests = asRepoRequests((value as State).repoRequests);
   const accounts = asAccounts((value as State).accounts);
@@ -209,6 +213,7 @@ export function asState(value: unknown): State {
     ...(loginLinks ? { loginLinks } : {}),
     ...(teamInvites ? { teamInvites } : {}),
     ...(resetLinks ? { resetLinks } : {}),
+    ...(deletedAccounts && deletedAccounts.length ? { deletedAccounts } : {}),
     ...(repoOwners ? { repoOwners } : {}),
     ...(repoRequests ? { repoRequests } : {}),
     ...(accounts ? { accounts } : {}),
